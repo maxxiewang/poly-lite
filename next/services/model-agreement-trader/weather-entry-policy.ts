@@ -16,6 +16,20 @@ export const REVIEW_TRANSPORT_RECOVERY_MS = 60_000
 // review rounds for the same station/local date/strict Celsius threshold.
 // Supersession, failure and uncertain POST outcomes do not reset this slot.
 export const REVIEW_MAX_AUTOMATIC_TASKS = 1
+// A service restart is an infrastructure interruption, not a second weather
+// opinion. One replacement request is permitted for that narrow case only.
+export const REVIEW_MAX_INFRASTRUCTURE_RECOVERIES = 1
+
+/**
+ * The weather question is intentionally independent of a volatile token or
+ * momentary book quote.  It is the key used when reusing a completed result
+ * for another signal concerning the identical airport-day-threshold event.
+ */
+export function entryAssessmentKey(signal: Pick<ModelAgreementSignalRow, 'station_icao' | 'local_date' | 'target_temperature_c'>) {
+  return createHash('sha256').update(JSON.stringify([
+    signal.station_icao, signal.local_date, signal.target_temperature_c,
+  ])).digest('hex')
+}
 
 export function entryReviewKey(signal: ModelAgreementSignalRow) {
   // A task investigates a fixed strict threshold question. It must survive

@@ -16,6 +16,12 @@ export class WeatherEntryReviewService {
     // An order eligibility check may resume an existing investigation, never
     // request a fresh one because prices changed or an approval expired.
     if (row && row.review_key === key) {
+      const recovery = reviews.recoverInfrastructureFailure(signal, key, now)
+      if (recovery && recovery.id !== row.id) {
+        row = recovery
+        this.dispatch(row)
+        return row
+      }
       if (!row.revoked_at_ms && row.status === 'APPROVED' && (row.expires_at_ms ?? 0) <= now) {
         reviews.revoke(signal.id, 'approval_expired', now)
         return reviews.latest(signal.id)!

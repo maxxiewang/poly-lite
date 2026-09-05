@@ -885,6 +885,17 @@ function MobileFuseOrders({ orders }: { orders: FuseOrder[] }) {
   </div>)}</div>
 }
 
+function weatherReviewSummary(review: SignalDetailsPayload['weather_reviews'][number]) {
+  if (review.revoked_at_ms && !review.task_id) {
+    return `${review.status} · 已撤销，未提交 · ${review.revoke_reason ?? review.reason ?? '交易信号已失效'}`
+  }
+  if (review.revoked_at_ms && ['QUEUED', 'SUBMITTING', 'RUNNING'].includes(review.status)) {
+    return `${review.status} · 已失效，远端收尾中（不可交易） · ${review.revoke_reason ?? review.reason ?? '等待远端终态'}`
+  }
+  if (review.status === 'WAIT') return `WAIT · 本轮已结束，不发布方向 · ${review.reason ?? '证据或可预测性不足'}`
+  return `${review.status}${review.revoked_at_ms ? ' · 已失效' : ''} · ${review.reason ?? '排队/分析中'}`
+}
+
 function SignalDetails({ mobile, signal, details, onShowFuses }: { mobile: boolean; signal: Signal; details: SignalDetailsPayload; onShowFuses: () => void }) {
   return <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-4">
     <div className={`grid gap-2 text-xs ${mobile ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
@@ -902,7 +913,7 @@ function SignalDetails({ mobile, signal, details, onShowFuses }: { mobile: boole
       <h3 className="font-semibold">Weather Agent 入场审核</h3>
       {!details.weather_reviews?.length ? <p className="text-gray-500">暂无审核记录；未获有效审核不得新建 BUY。</p> : null}
       {details.weather_reviews?.map(review => <details key={review.id} className="rounded border bg-white p-3">
-        <summary className="cursor-pointer">审核 #{review.id} · 第 {review.round} 轮 · {review.status}{review.revoked_at_ms ? ' · 已失效' : ''} · {review.reason ?? '排队/分析中'}</summary>
+        <summary className="cursor-pointer">审核 #{review.id} · 第 {review.round} 轮 · {weatherReviewSummary(review)}</summary>
         <div className="mt-2 break-all text-gray-600">request_id: {review.request_id}<br />task_id: {review.task_id ?? '等待提交'}<br />
           创建：{timestamp(new Date(review.created_at_ms).toISOString())} · 有效至：{review.expires_at_ms ? timestamp(new Date(review.expires_at_ms).toISOString()) : '--'}<br />
           失效原因：{review.revoke_reason ?? '--'}<br />

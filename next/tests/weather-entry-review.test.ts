@@ -198,7 +198,7 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.throws(() => validateEntryTask({ ...task, threshold_c: 29 }, task.request_id, signal), /contract_mismatch/)
   })
 
-  await t.test('FAILED from service restart is terminal and never creates another task', async () => {
+  await t.test('SERVICE_RESTARTED receives one bounded recovery task', async () => {
     signal = signals.createSignal(input())!
     remoteFailed = true
     service.ensure(signal); await service.drain(); await finish()
@@ -209,8 +209,13 @@ test('persisted async review, retries, supersession and atomic order claims (off
     const count = submissions.length
     now += 24 * 60 * 60_000
     service.ensure(signal); await service.drain(); await finish()
-    assert.equal(reviews.latest(signal.id)?.request_id, failed.request_id)
-    assert.equal(submissions.length, count)
+    assert.notEqual(reviews.latest(signal.id)?.request_id, failed.request_id)
+    assert.equal(submissions.length, count + 1)
+    const recovery = reviews.latest(signal.id)!
+    now += 60_000
+    service.ensure(signal); await service.drain(); await finish()
+    assert.equal(reviews.latest(signal.id)?.request_id, recovery.request_id)
+    assert.equal(submissions.length, count + 1)
     remoteFailed = false; decision = 'YES'; auditOverride = {}
   })
 
@@ -350,27 +355,27 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.equal(reviews.latest(signal.id)?.status, 'FAILED')
   })
 
-  await t.test('price flapping and restart never create another round after YES', async () => {
-    const candidate = input()
+  await t.test('price flapping preserves a valid weather approval without another task', async () => {
+    const candidate = { ...input(), expires_at: new Date(now + 86_400_000).toISOString() }
     signal = signals.createSignal(candidate)!
     const count = submissions.length
     service.ensure(signal); await service.drain(); await finish()
     const first = reviews.latest(signal.id)!
     assert.equal(first.status, 'APPROVED')
     for (let i = 0; i < 300; i++) {
-      reviews.revoke(signal.id, 'target_yes_bid_gap_below_10c', now)
       signals.updateSignal(signal.id, { status: 'invalidated' })
       signal = signals.rearmInvalidatedSignal(signal.id, candidate)!
       service = new WeatherEntryReviewService(client, () => now)
       service.ensure(signal); await service.drain()
-      now += 46_000
+      now += 1_000
     }
     assert.equal(reviews.list(signal.id).length, 1)
-    assert.equal(service.approval(signal), undefined)
+    assert.equal(service.approval(signal)?.id, first.id)
     signal = signals.createSignal({ ...candidate, signal_key: randomUUID() })!
     service.ensure(signal); await service.drain()
     assert.equal(submissions.length - count, 1)
-    assert.equal(reviews.latest(signal.id)?.reason, 'weather_entry_daily_threshold_budget_exhausted')
+    assert.match(reviews.latest(signal.id)?.reason ?? '', /^reused_weather_assessment:/)
+    assert.ok(service.approval(signal))
   })
 
   await t.test('source refreshes reuse successful threshold judgment without rerunning it', async () => {

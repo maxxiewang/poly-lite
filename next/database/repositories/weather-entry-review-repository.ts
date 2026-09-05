@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import getDatabase from '../db'
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from './model-agreement-trader-repository'
-import { REVIEW_MAX_AUTOMATIC_TASKS } from '@/services/model-agreement-trader/weather-entry-policy'
+import {
+  entryAssessmentKey,
+  REVIEW_MAX_AUTOMATIC_TASKS,
+  REVIEW_MAX_INFRASTRUCTURE_RECOVERIES,
+} from '@/services/model-agreement-trader/weather-entry-policy'
 
 export type EntryReviewStatus = 'QUEUED' | 'SUBMITTING' | 'RUNNING' | 'APPROVED' | 'REJECTED' | 'WAIT' | 'FAILED' | 'UNSUPPORTED'
 export type EntryReview = {
@@ -68,6 +72,23 @@ class WeatherEntryReviewRepository {
       const previous = this.latest(signal.id)
       // Another worker may already have created the same active round.
       if (previous && !previous.revoked_at_ms && previous.review_key === key) return previous
+      const reusable = this.reusableCompletedAssessment(signal, now)
+      if (reusable) {
+        const round = (previous?.round ?? 0) + 1
+        const assessmentKey = entryAssessmentKey(signal).slice(0, 12)
+        getDatabase().prepare(`INSERT INTO weather_entry_reviews
+          (signal_id,review_key,round,attempt,request_id,task_id,status,reason,input_json,task_json,audit_json,created_at_ms,next_poll_at_ms,expires_at_ms,updated_at_ms)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          signal.id, key, round, 0, `reused-weather-assessment:${assessmentKey}:${reusable.id}:${randomUUID()}`,
+          reusable.task_id, reusable.status,
+          `reused_weather_assessment:${reusable.id}${reusable.reason ? `: ${reusable.reason}` : ''}`,
+          JSON.stringify(signal), reusable.task_json, reusable.audit_json, now,
+          Number.MAX_SAFE_INTEGER, reusable.expires_at_ms, now,
+        )
+        const reused = this.latest(signal.id)!
+        this.event(reused.id, now, reused.status, reused.reason)
+        return reused
+      }
       const budget = this.submissionBudget(signal)
       const blocked = unsupported ?? (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS ? 'weather_entry_daily_threshold_budget_exhausted' : null)
       const round = (previous?.round ?? 0) + 1
@@ -80,6 +101,54 @@ class WeatherEntryReviewRepository {
       this.event(row.id, now, row.status, row.reason)
       return row
     })()
+  }
+
+  /**
+   * A stopped API process did not produce a weather answer.  Permit exactly
+   * one replacement task for the same question, while retaining both task
+   * records for audit.  WAIT, NO, model failures and provider failures never
+   * take this path.
+   */
+  recoverInfrastructureFailure(signal: ModelAgreementSignalRow, key: string, now: number) {
+    this.ensureTables()
+    return getDatabase().transaction(() => {
+      const previous = this.latest(signal.id)
+      if (!previous || previous.revoked_at_ms || previous.review_key !== key || !this.isInfrastructureFailure(previous)) return previous
+      const budget = this.submissionBudget(signal)
+      if (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS + REVIEW_MAX_INFRASTRUCTURE_RECOVERIES) return previous
+      const round = previous.round + 1
+      getDatabase().prepare(`INSERT INTO weather_entry_reviews
+        (signal_id,review_key,round,attempt,request_id,status,reason,input_json,created_at_ms,next_poll_at_ms,updated_at_ms)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
+        signal.id, key, round, 1, `model-entry:${signal.id}:${round}:${randomUUID()}`,
+        'QUEUED', 'weather_infrastructure_recovery_pending', JSON.stringify(signal), now, now, now,
+      )
+      const recovery = this.latest(signal.id)!
+      this.event(recovery.id, now, recovery.status, recovery.reason)
+      return recovery
+    })()
+  }
+
+  private reusableCompletedAssessment(signal: ModelAgreementSignalRow, now: number) {
+    return getDatabase().prepare(`SELECT * FROM weather_entry_reviews
+      WHERE status IN ('APPROVED','REJECTED','WAIT') AND revoked_at_ms IS NULL
+      AND json_extract(input_json, '$.station_icao')=?
+      AND json_extract(input_json, '$.local_date')=?
+      AND json_extract(input_json, '$.target_temperature_c')=?
+      AND (status <> 'APPROVED' OR expires_at_ms>?)
+      ORDER BY id DESC LIMIT 1`).get(
+      signal.station_icao, signal.local_date, signal.target_temperature_c, now,
+    ) as EntryReview | undefined
+  }
+
+  private isInfrastructureFailure(row: EntryReview) {
+    if (row.status !== 'FAILED') return false
+    try {
+      const code = JSON.parse(row.task_json ?? 'null')?.error?.code
+      return code === 'SERVICE_SHUTDOWN' || code === 'SERVICE_RESTARTED'
+    } catch {
+      return false
+    }
   }
 
   revoke(signalId: number, reason: string, now = Date.now()) {
@@ -114,7 +183,10 @@ class WeatherEntryReviewRepository {
       if (row.status === 'QUEUED') {
         const signal = JSON.parse(row.input_json) as ModelAgreementSignalRow
         const budget = this.submissionBudget(signal)
-        if (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS) {
+        const isInfrastructureRecovery = row.reason === 'weather_infrastructure_recovery_pending'
+        const maximumAttempts = REVIEW_MAX_AUTOMATIC_TASKS
+          + (isInfrastructureRecovery ? REVIEW_MAX_INFRASTRUCTURE_RECOVERIES : 0)
+        if (budget.used >= maximumAttempts) {
           row.status = 'FAILED'
           row.reason = 'weather_entry_daily_threshold_budget_exhausted'
           row.next_poll_at_ms = Number.MAX_SAFE_INTEGER

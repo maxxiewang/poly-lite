@@ -158,6 +158,27 @@ def test_market_guard_survives_restart_failure_and_local_midnight(tmp_path, monk
         assert repository.create_or_get(body.model_copy(update={'request_id': f'manual:{index}'}))[1]
 
 
+def test_market_guard_allows_one_service_shutdown_recovery(tmp_path):
+    repository = WeatherApiTaskRepository(tmp_path / 'isolated.db')
+    first_body = WeatherTaskSubmission(
+        request_id='model-entry:1:1:first', station='ZBAA', threshold_c=29,
+    )
+    first, created = repository.create_or_get(first_body)
+    assert created is True
+    repository.fail(first.task_id, 'SERVICE_SHUTDOWN', 'offline test interruption')
+
+    replacement, created = repository.create_or_get(
+        first_body.model_copy(update={'request_id': 'model-entry:1:2:recovery'})
+    )
+    assert created is True
+    assert replacement.task_id != first.task_id
+
+    with pytest.raises(AutomaticEntryTaskAlreadyExistsError):
+        repository.create_or_get(
+            first_body.model_copy(update={'request_id': 'model-entry:1:3:blocked'})
+        )
+
+
 def _config(tmp_path, *, authenticated: bool = True) -> WeatherAgentConfig:
     return WeatherAgentConfig(
         llm=LLMConfig(

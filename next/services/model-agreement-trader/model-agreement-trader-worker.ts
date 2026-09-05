@@ -1713,7 +1713,13 @@ export class ModelAgreementTraderWorker {
   }
 
   private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'invalidated' | 'expired') {
-    weatherEntryReviewRepository.revoke(signal.id, reason)
+    // A book can change many times while a scientific investigation runs.
+    // Keep an airport/day/threshold result alive through quote-only failures;
+    // rearming the same signal may reuse it, but every order still rereads the
+    // live book and all risk gates immediately before submission.
+    if (!['target_yes_bid_gap_below_10c', 'no_execution_price_outside_signal_range'].includes(reason)) {
+      weatherEntryReviewRepository.revoke(signal.id, reason)
+    }
     if (signal.status === 'fak_submitted') {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: fak_confirmation_pending` })
       this.notify(signal, 'FAK 订单状态待确认', `${this.signalSummary(signal)}\n信号已停止，避免在原订单未确认前重复下单。`)

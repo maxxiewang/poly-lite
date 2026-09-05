@@ -195,20 +195,30 @@ class WeatherApiTaskRepository:
                 return self._row_to_task(row), False
             if submission.request_id.startswith("model-entry:"):
                 # Defense against old/multiple market workers generating fresh
-                # UUIDs. Include all historical states, even FAILED and COMPLETED.
+                # UUIDs. Include all historical states; only a sole service
+                # shutdown/restart task receives the narrow recovery exception
+                # below.
                 zone = ZoneInfo(StationProfileRepository().load(submission.station).timezone)
                 day_start = now.astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0)
                 existing = connection.execute(
-                    """SELECT task_id FROM weather_api_tasks
+                    """SELECT task_id, error_code FROM weather_api_tasks
                     WHERE request_id LIKE 'model-entry:%' AND station=? AND threshold_c=?
                     AND julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)
-                    LIMIT 1""",
+                    ORDER BY created_at ASC""",
                     (submission.station, submission.threshold_c,
                      day_start.isoformat(), (day_start + timedelta(days=1)).isoformat()),
-                ).fetchone()
-                if existing is not None:
+                ).fetchall()
+                # A process stop is not a second weather opinion. Allow one
+                # replacement request only when the sole earlier automatic
+                # task was interrupted during shutdown/restart. All other
+                # failures, WAIT/NO/YES results and repeated retries remain
+                # blocked for this airport-local-day-threshold question.
+                if existing and not (
+                    len(existing) == 1
+                    and existing[0]["error_code"] in {"SERVICE_SHUTDOWN", "SERVICE_RESTARTED"}
+                ):
                     raise AutomaticEntryTaskAlreadyExistsError(
-                        f"Automatic entry investigation already exists for this airport/local date/threshold: {existing['task_id']}; no automatic rerun."
+                        f"Automatic entry investigation already exists for this airport/local date/threshold: {existing[0]['task_id']}; no automatic rerun."
                     )
             connection.execute(
                 """
