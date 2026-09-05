@@ -12,9 +12,10 @@ export const REVIEW_TTL_MS = 20 * 60_000
 export const REVIEW_DEADLINE_MS = 20 * 60_000
 export const REVIEW_POLL_MS = 5_000
 export const REVIEW_TRANSPORT_RECOVERY_MS = 60_000
-export const REVIEW_WAIT_MIN_RETRY_MS = 10 * 60_000
-export const REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS = 10 * 60_000
-export const REVIEW_MAX_ATTEMPTS = 3
+// Also enforced transactionally before first POST, across all signal IDs and
+// review rounds for the same station/local date/strict Celsius threshold.
+// Supersession, failure and uncertain POST outcomes do not reset this slot.
+export const REVIEW_MAX_AUTOMATIC_TASKS = 1
 
 export function entryReviewKey(signal: ModelAgreementSignalRow) {
   // A task investigates a fixed strict threshold question. It must survive

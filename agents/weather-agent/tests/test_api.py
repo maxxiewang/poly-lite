@@ -3,12 +3,14 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 import time
+import pytest
 from datetime import date, datetime, timezone
 
 from fastapi.testclient import TestClient
 
 from weather_agent.api import create_app
 from weather_agent.api_tasks import (
+    AutomaticEntryTaskAlreadyExistsError,
     ApiTaskStatus,
     WeatherApiTaskRepository,
     WeatherTaskSubmission,
@@ -23,6 +25,65 @@ from weather_agent.models import (
 )
 from weather_agent.investigation import InvestigationRunStatus, InvestigationTrace
 from weather_agent.repository import SQLiteWeatherRepository
+
+
+@pytest.mark.parametrize('station', ['ZUCK', 'ZHHH', 'KDAL'])
+def test_market_uuid_churn_does_not_schedule_after_success(tmp_path, station):
+    calls = []
+
+    async def runner(submission, task_id):
+        calls.append(task_id)
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    body = {"request_id": "model-entry:47943:117:first", "station": station, "threshold_c": 34}
+    with TestClient(app) as client:
+        first = client.post('/v1/weather/tasks', json=body, headers=headers)
+        assert first.status_code == 202
+        task_id = first.json()['task_id']
+        assert _wait_for_terminal(client, task_id)['decision'] == 'YES'
+        for round_number in range(118, 301):
+            duplicate = client.post('/v1/weather/tasks', json={**body, 'request_id': f'model-entry:99999:{round_number}:new'}, headers=headers)
+            assert duplicate.status_code == 409
+            assert duplicate.json()['detail']['code'] == 'AUTOMATIC_ENTRY_TASK_ALREADY_EXISTS'
+        assert client.post('/v1/weather/tasks', json=body, headers=headers).status_code == 200
+        assert calls == [task_id]
+
+
+def test_market_guard_survives_restart_failure_and_local_midnight(tmp_path, monkeypatch):
+    import weather_agent.api_tasks as module
+    from concurrent.futures import ThreadPoolExecutor
+    instant = datetime(2026, 9, 5, 15, 59, tzinfo=timezone.utc)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr(module, 'datetime', Clock)
+    database = tmp_path / 'isolated.db'
+    repository = WeatherApiTaskRepository(database)
+    body = WeatherTaskSubmission(request_id='model-entry:1:1:old', station='ZUCK', threshold_c=34)
+    first, _ = repository.create_or_get(body)
+    repository.fail(first.task_id, 'TEST_FAILURE', 'offline')
+    repository = WeatherApiTaskRepository(database)
+    with pytest.raises(AutomaticEntryTaskAlreadyExistsError):
+        repository.create_or_get(body.model_copy(update={'request_id': 'model-entry:1:2:new'}))
+    # A new Shanghai day, although UTC is still September 5, has its own slot.
+    instant = datetime(2026, 9, 5, 16, 1, tzinfo=timezone.utc)
+
+    def submit(index):
+        try:
+            return repository.create_or_get(body.model_copy(update={'request_id': f'model-entry:2:{index}:new'}))[1]
+        except AutomaticEntryTaskAlreadyExistsError:
+            return False
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert sum(pool.map(submit, range(12))) == 1
+    # Manual scientific investigations retain the public multi-round contract.
+    for index in range(2):
+        assert repository.create_or_get(body.model_copy(update={'request_id': f'manual:{index}'}))[1]
 
 
 def _config(tmp_path, *, authenticated: bool = True) -> WeatherAgentConfig:

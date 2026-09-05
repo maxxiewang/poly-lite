@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from weather_agent.api_tasks import (
+    AutomaticEntryTaskAlreadyExistsError,
     ApiTaskStatus,
     IdempotencyConflictError,
     WeatherApiTask,
@@ -159,6 +160,11 @@ def create_app(
     async def submit_task(submission: WeatherTaskSubmission):
         try:
             task, created = repository.create_or_get(submission)
+        except AutomaticEntryTaskAlreadyExistsError as error:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "AUTOMATIC_ENTRY_TASK_ALREADY_EXISTS", "message": str(error)},
+            ) from error
         except IdempotencyConflictError as error:
             raise HTTPException(
                 status_code=409,

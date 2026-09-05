@@ -21,6 +21,8 @@
 
 ## 公共协议与接入规范
 
+自动入场调用的费用保护：`request_id` 以 `model-entry:` 开头的请求，同机场、机场当地日期、严格阈值只允许创建一个任务，所有历史状态均计入。服务端在 SQLite 事务内执行；新的请求 ID 返回 HTTP 409 / `AUTOMATIC_ENTRY_TASK_ALREADY_EXISTS`，不调度模型。相同 ID 仍返回原任务供恢复和查询。此限制仅收紧交易循环的自动调用权限，人工科学调查仍可显式提交独立多轮任务；天气决策与发布协议不变。详见[费用保护说明](../../next/docs/weather-entry-review-cost-guard.md)。
+
 新增机场、迁移机场或调整工作流前，先读
 [机场接入与公共分析契约](docs/airport-onboarding.md) 和
 [仓库 AGENTS.md](../../AGENTS.md)。契约固定任务驱动的公共流程，机场差异通过

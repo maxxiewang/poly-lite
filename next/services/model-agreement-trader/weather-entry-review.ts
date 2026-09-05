@@ -1,7 +1,7 @@
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherEntryReviewRepository as reviews, type EntryReview } from '@/database/repositories/weather-entry-review-repository'
 import { getWeatherAgentAudit, getWeatherAgentFailureAudit, getWeatherAgentTask, submitWeatherAgentTask, WeatherAgentHttpError } from '@/services/weather-agent/weather-agent-client'
-import { entryAuditFailure, entryEvidenceKey, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS, REVIEW_MAX_ATTEMPTS, REVIEW_POLL_MS, REVIEW_TTL_MS, REVIEW_TRANSPORT_RECOVERY_MS, REVIEW_WAIT_MIN_RETRY_MS, validateEntryTask } from './weather-entry-policy'
+import { entryAuditFailure, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_POLL_MS, REVIEW_TTL_MS, REVIEW_TRANSPORT_RECOVERY_MS, validateEntryTask } from './weather-entry-policy'
 
 const api = { submit: submitWeatherAgentTask, task: getWeatherAgentTask, audit: getWeatherAgentAudit, failureAudit: getWeatherAgentFailureAudit }
 
@@ -13,29 +13,19 @@ export class WeatherEntryReviewService {
     const now = this.clock()
     const key = entryReviewKey(signal)
     let row = reviews.latest(signal.id)
-    let attempt = 1
-    if (row && !row.revoked_at_ms && row.review_key === key) {
-      if (row.status === 'APPROVED' && (row.expires_at_ms ?? 0) <= now) {
+    // An order eligibility check may resume an existing investigation, never
+    // request a fresh one because prices changed or an approval expired.
+    if (row && row.review_key === key) {
+      if (!row.revoked_at_ms && row.status === 'APPROVED' && (row.expires_at_ms ?? 0) <= now) {
         reviews.revoke(signal.id, 'approval_expired', now)
-      } else if (row.status === 'APPROVED' && entryEvidenceKey(JSON.parse(row.input_json) as ModelAgreementSignalRow) !== entryEvidenceKey(signal)) {
-        // Source movement blocks use of this approval immediately. Rate-limit
-        // a replacement investigation rather than restarting on every tick.
-        if (now - row.updated_at_ms < REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS) return row
-        reviews.revoke(signal.id, 'post_approval_evidence_changed', now)
-      } else if (row.status === 'WAIT' && row.attempt < REVIEW_MAX_ATTEMPTS && row.next_poll_at_ms <= now) {
-        attempt = row.attempt + 1
-        reviews.revoke(signal.id, 'wait_retry_after_elapsed', now)
-      } else {
-        // FAILED is terminal for this threshold candidate. A provider outage,
-        // invalid credential or workflow bug must be repaired, not amplified
-        // into a new task every worker tick.
-        this.dispatch(row)
-        return row
+        return reviews.latest(signal.id)!
       }
+      this.dispatch(row)
+      return row
     } else if (row && !row.revoked_at_ms) {
       reviews.revoke(signal.id, 'material_input_changed', now)
     }
-    row = reviews.create(signal, key, attempt, now, entryReviewUnsupportedReason(signal))
+    row = reviews.create(signal, key, 1, now, entryReviewUnsupportedReason(signal))
     this.dispatch(row)
     return row
   }
@@ -114,10 +104,9 @@ export class WeatherEntryReviewService {
         row.reason = failure ?? task.reason
         row.status = failure ? 'FAILED' : task.decision === 'YES' ? 'APPROVED' : task.decision === 'NO' ? 'REJECTED' : 'WAIT'
         row.expires_at_ms = row.status === 'APPROVED' ? Math.min(Date.parse(audit.as_of) + REVIEW_TTL_MS, Date.parse(signal.expires_at)) : null
-        const retrySeconds = task.retry_after_seconds
-        row.next_poll_at_ms = row.status === 'WAIT' && Number.isFinite(retrySeconds)
-          ? this.clock() + Math.max(REVIEW_WAIT_MIN_RETRY_MS, Math.max(0, retrySeconds!) * 1_000)
-          : Number.MAX_SAFE_INTEGER
+        // retry_after_seconds is advisory for a future investigation. A market
+        // worker is not authorized to turn WAIT into another paid analysis.
+        row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
       }
     } catch (error) {
       // Unknown POST outcome: recover with exactly the same request_id. Never

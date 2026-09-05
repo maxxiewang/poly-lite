@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -17,6 +18,7 @@ from weather_agent.models import (
     TaskPublicationStatus,
 )
 from weather_agent.investigation import InvestigationTrace
+from weather_agent.profiles import StationProfileRepository
 
 
 class ApiTaskStatus(str, Enum):
@@ -119,6 +121,10 @@ class IdempotencyConflictError(ValueError):
     pass
 
 
+class AutomaticEntryTaskAlreadyExistsError(ValueError):
+    """The market loop may not start another investigation of today's question."""
+
+
 class WeatherApiTaskRepository:
     def __init__(self, database_path: str | Path) -> None:
         self.database_path = str(database_path)
@@ -148,6 +154,9 @@ class WeatherApiTaskRepository:
                 );
                 CREATE INDEX IF NOT EXISTS weather_api_task_status
                 ON weather_api_tasks (status, created_at);
+                CREATE INDEX IF NOT EXISTS weather_api_entry_question
+                ON weather_api_tasks (station, threshold_c, created_at)
+                WHERE request_id LIKE 'model-entry:%';
                 """
             )
             # This API contract was simplified before external production use.
@@ -177,6 +186,23 @@ class WeatherApiTaskRepository:
                         "request_id already belongs to a different weather task"
                     )
                 return self._row_to_task(row), False
+            if submission.request_id.startswith("model-entry:"):
+                # Defense against old/multiple market workers generating fresh
+                # UUIDs. Include all historical states, even FAILED and COMPLETED.
+                zone = ZoneInfo(StationProfileRepository().load(submission.station).timezone)
+                day_start = now.astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0)
+                existing = connection.execute(
+                    """SELECT task_id FROM weather_api_tasks
+                    WHERE request_id LIKE 'model-entry:%' AND station=? AND threshold_c=?
+                    AND julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)
+                    LIMIT 1""",
+                    (submission.station, submission.threshold_c,
+                     day_start.isoformat(), (day_start + timedelta(days=1)).isoformat()),
+                ).fetchone()
+                if existing is not None:
+                    raise AutomaticEntryTaskAlreadyExistsError(
+                        f"Automatic entry investigation already exists for this airport/local date/threshold: {existing['task_id']}; no automatic rerun."
+                    )
             connection.execute(
                 """
                 INSERT INTO weather_api_tasks (

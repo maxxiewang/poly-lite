@@ -9,10 +9,11 @@ import type { WeatherAgentAudit, WeatherAgentTask } from '@/services/weather-age
 import { WEATHER_AGENT_STATIONS } from '@/services/weather-agent/stations'
 import { entryAuditFailure, entryEvidenceKey, entryReviewKey, entryReviewUnsupportedReason, REVIEW_TTL_MS, validateEntryTask } from '@/services/model-agreement-trader/weather-entry-policy'
 
+let fixtureDay = 0
 function input(): ModelAgreementSignalInput {
   const id = randomUUID()
   return {
-    signal_key: `test:${id}`, station_icao: 'ZBAA', city_id: 4, city_name: 'Beijing', local_date: '2026-09-04',
+    signal_key: `test:${id}`, station_icao: 'ZBAA', city_id: 4, city_name: 'Beijing', local_date: new Date(Date.UTC(2026, 8, 4 + fixtureDay++)).toISOString().slice(0, 10),
     strategy_version: 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V4', inference_id: 1,
     fusion_prediction_c: 31, metar_prediction_c: 31, target_temperature_c: 30, agreement_temperature_c: 31,
     wu_snapshot_id: 1, wu_forecast_high_f: 89.6, wu_temperature_c: 32, wu_rounded_temperature_c: 32,
@@ -141,21 +142,19 @@ test('persisted async review, retries, supersession and atomic order claims (off
     signals.updateSignal(signal.id, { status: 'armed' })
   })
 
-  await t.test('expiry revokes approval; source movement does not create a task storm', async () => {
+  await t.test('approval expiry blocks orders without creating another investigation', async () => {
     const old = reviews.latest(signal.id)!
+    const count = submissions.length
     db().prepare('UPDATE weather_entry_reviews SET expires_at_ms=? WHERE id=?').run(1, old.id)
     assert.equal(claim(old.id), undefined)
-    service.ensure(signal)
-    await service.drain()
-    await finish()
-    const approved = service.approval(signal)!
-    signal = signals.refreshSignalInput(signal.id, { ...signal, model_rounded_temperature_c: 32 })!
-    assert.ok(claim(approved.id))
-    const created = submissions.length
-    service.ensure(signal)
-    await service.drain()
-    assert.equal(submissions.length, created)
-    assert.equal(reviews.latest(signal.id)?.id, approved.id)
+    for (let i = 0; i < 10; i++) {
+      now += REVIEW_TTL_MS
+      service.ensure(signal); await service.drain()
+    }
+    assert.equal(submissions.length, count)
+    assert.equal(reviews.latest(signal.id)?.id, old.id)
+    assert.equal(reviews.latest(signal.id)?.revoke_reason, 'approval_expired')
+    assert.equal(service.approval(signal), undefined)
   })
 
   await t.test('NO is a rejection, not a reversed trade or repeated paid request', async () => {
@@ -171,24 +170,19 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.equal(service.approval(signal), undefined)
   })
 
-  await t.test('WAIT retries at server delay with new request IDs and stops after three rounds', async () => {
+  await t.test('WAIT with server retry hint stays terminal without another paid task', async () => {
     signal = signals.createSignal(input())!
     decision = 'WAIT'; auditOverride = { answer: null, publication_status: 'WITHHELD' }
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      service.ensure(signal); await service.drain(); await finish()
-      assert.equal(reviews.latest(signal.id)?.attempt, attempt)
-      assert.equal(reviews.latest(signal.id)?.status, 'WAIT')
-      const count = submissions.length
-      now += 599_999
-      service.ensure(signal); await service.drain()
-      assert.equal(submissions.length, count)
-      now += 1
-    }
     const count = submissions.length
-    now += 1_000_000
-    service.ensure(signal); await service.drain()
-    assert.equal(submissions.length, count)
-    assert.equal(new Set(reviews.list(signal.id).map(row => row.request_id)).size, 3)
+    service.ensure(signal); await service.drain(); await finish()
+    for (let i = 0; i < 20; i++) {
+      now += 10 * 60_000
+      service = new WeatherEntryReviewService(client, () => now)
+      service.ensure(signal); await service.drain()
+    }
+    assert.equal(reviews.latest(signal.id)?.status, 'WAIT')
+    assert.equal(submissions.length - count, 1)
+    assert.equal(reviews.list(signal.id).length, 1)
   })
 
   await t.test('wrong date, strictness, publication, stale/future evidence all fail closed', () => {
@@ -353,6 +347,80 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.equal(reviews.latest(signal.id)?.reason, 'superseded_with_unknown_task_identity')
     now += 20 * 60_000
     service.pump(); await service.drain()
+    assert.equal(reviews.latest(signal.id)?.status, 'FAILED')
+  })
+
+  await t.test('price flapping and restart never create another round after YES', async () => {
+    const candidate = input()
+    signal = signals.createSignal(candidate)!
+    const count = submissions.length
+    service.ensure(signal); await service.drain(); await finish()
+    const first = reviews.latest(signal.id)!
+    assert.equal(first.status, 'APPROVED')
+    for (let i = 0; i < 300; i++) {
+      reviews.revoke(signal.id, 'target_yes_bid_gap_below_10c', now)
+      signals.updateSignal(signal.id, { status: 'invalidated' })
+      signal = signals.rearmInvalidatedSignal(signal.id, candidate)!
+      service = new WeatherEntryReviewService(client, () => now)
+      service.ensure(signal); await service.drain()
+      now += 46_000
+    }
+    assert.equal(reviews.list(signal.id).length, 1)
+    assert.equal(service.approval(signal), undefined)
+    signal = signals.createSignal({ ...candidate, signal_key: randomUUID() })!
+    service.ensure(signal); await service.drain()
+    assert.equal(submissions.length - count, 1)
+    assert.equal(reviews.latest(signal.id)?.reason, 'weather_entry_daily_threshold_budget_exhausted')
+  })
+
+  await t.test('source refreshes reuse successful threshold judgment without rerunning it', async () => {
+    signal = signals.createSignal({ ...input(), expires_at: new Date(now + 86_400_000).toISOString() })!
+    const count = submissions.length
+    service.ensure(signal); await service.drain(); await finish()
+    const first = reviews.latest(signal.id)!
+    for (let i = 0; i < 30; i++) {
+      signal = signals.refreshSignalInput(signal.id, { ...signal, taf_snapshot_id: i + 10, model_rounded_temperature_c: 32 })!
+      now += 20_000
+      service.ensure(signal); await service.drain()
+      assert.equal(service.approval(signal)?.id, first.id)
+    }
+    now += REVIEW_TTL_MS
+    service.ensure(signal); await service.drain()
+    assert.equal(submissions.length - count, 1)
+    assert.equal(service.approval(signal), undefined)
+  })
+
+  await t.test('already queued duplicate signals recheck budget before POST', async () => {
+    const candidate = input()
+    const candidates = Array.from({ length: 4 }, () => signals.createSignal({ ...candidate, signal_key: randomUUID() })!)
+    for (const row of candidates) reviews.create(row, entryReviewKey(row), 1, now, null)
+    const count = submissions.length
+    service.ensure(candidates[0]); await service.drain()
+    now += 10 * 60_000
+    new WeatherEntryReviewService(client, () => now).ensure(candidates[1])
+    assert.equal(submissions.length - count, 1, 'running same-threshold task blocks another worker even after cooldown')
+    signal = candidates[0]
+    await finish()
+    for (const row of candidates.slice(1)) {
+      signal = row
+      service.ensure(signal); await service.drain(); await finish()
+      now += 10 * 60_000
+    }
+    assert.equal(submissions.length - count, 1)
+    assert.equal(reviews.latest(candidates[3].id)?.reason, 'weather_entry_daily_threshold_budget_exhausted')
+  })
+
+  await t.test('revoking a provider failure does not retry it when market recovers', async () => {
+    signal = signals.createSignal(input())!
+    remoteFailed = true
+    service.ensure(signal); await service.drain(); await finish()
+    remoteFailed = false
+    const count = submissions.length
+    reviews.revoke(signal.id, 'no_execution_price_outside_signal_range', now)
+    now += REVIEW_TTL_MS
+    service = new WeatherEntryReviewService(client, () => now)
+    service.ensure(signal); await service.drain()
+    assert.equal(submissions.length, count)
     assert.equal(reviews.latest(signal.id)?.status, 'FAILED')
   })
 })

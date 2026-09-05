@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import getDatabase from '../db'
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from './model-agreement-trader-repository'
+import { REVIEW_MAX_AUTOMATIC_TASKS } from '@/services/model-agreement-trader/weather-entry-policy'
 
 export type EntryReviewStatus = 'QUEUED' | 'SUBMITTING' | 'RUNNING' | 'APPROVED' | 'REJECTED' | 'WAIT' | 'FAILED' | 'UNSUPPORTED'
 export type EntryReview = {
@@ -26,6 +27,10 @@ class WeatherEntryReviewRepository {
       UNIQUE(signal_id, round), FOREIGN KEY(signal_id) REFERENCES model_agreement_trade_signals(id)
     );
     CREATE INDEX IF NOT EXISTS idx_weather_entry_signal ON weather_entry_reviews(signal_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_weather_entry_submission_budget ON weather_entry_reviews(
+      json_extract(input_json, '$.station_icao'), json_extract(input_json, '$.local_date'),
+      json_extract(input_json, '$.target_temperature_c'), submitted_at_ms
+    ) WHERE submitted_at_ms IS NOT NULL;
     CREATE TABLE IF NOT EXISTS weather_entry_review_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT, review_id INTEGER NOT NULL,
       at_ms INTEGER NOT NULL, status TEXT NOT NULL, reason TEXT,
@@ -45,17 +50,31 @@ class WeatherEntryReviewRepository {
       .map(row => ({ ...row, events: getDatabase().prepare('SELECT * FROM weather_entry_review_events WHERE review_id=? ORDER BY id').all(row.id) }))
   }
 
+  private submissionBudget(signal: ModelAgreementSignalRow) {
+    // Frozen inputs, not mutable signal rows or review keys: revocation,
+    // strategy changes and signal recreation must not reset paid-task limits.
+    return getDatabase().prepare(`SELECT COUNT(*) AS used
+      FROM weather_entry_reviews WHERE submitted_at_ms IS NOT NULL
+      AND json_extract(input_json, '$.station_icao')=?
+      AND json_extract(input_json, '$.local_date')=?
+      AND json_extract(input_json, '$.target_temperature_c')=?`).get(
+      signal.station_icao, signal.local_date, signal.target_temperature_c,
+    ) as { used: number }
+  }
+
   create(signal: ModelAgreementSignalRow, key: string, attempt: number, now: number, unsupported: string | null) {
     this.ensureTables()
     return getDatabase().transaction(() => {
       const previous = this.latest(signal.id)
       // Another worker may already have created the same active round.
       if (previous && !previous.revoked_at_ms && previous.review_key === key) return previous
+      const budget = this.submissionBudget(signal)
+      const blocked = unsupported ?? (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS ? 'weather_entry_daily_threshold_budget_exhausted' : null)
       const round = (previous?.round ?? 0) + 1
       getDatabase().prepare(`INSERT INTO weather_entry_reviews
         (signal_id,review_key,round,attempt,request_id,status,reason,input_json,created_at_ms,next_poll_at_ms,updated_at_ms)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(signal.id, key, round, attempt,
-        `model-entry:${signal.id}:${round}:${randomUUID()}`, unsupported ? 'UNSUPPORTED' : 'QUEUED', unsupported,
+        `model-entry:${signal.id}:${round}:${randomUUID()}`, unsupported ? 'UNSUPPORTED' : blocked ? 'FAILED' : 'QUEUED', blocked,
         JSON.stringify(signal), now, now, now)
       const row = this.latest(signal.id)!
       this.event(row.id, now, row.status, row.reason)
@@ -93,18 +112,31 @@ class WeatherEntryReviewRepository {
       const row = getDatabase().prepare('SELECT * FROM weather_entry_reviews WHERE id=?').get(id) as EntryReview
       if (!row || (row.revoked_at_ms && row.status === 'QUEUED') || row.next_poll_at_ms > now || !['QUEUED', 'SUBMITTING', 'RUNNING'].includes(row.status)) return undefined
       if (row.status === 'QUEUED') {
+        const signal = JSON.parse(row.input_json) as ModelAgreementSignalRow
+        const budget = this.submissionBudget(signal)
+        if (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS) {
+          row.status = 'FAILED'
+          row.reason = 'weather_entry_daily_threshold_budget_exhausted'
+          row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
+          row.updated_at_ms = now
+          this.save(row)
+          return undefined
+        }
+        // Reserve a paid attempt atomically before POST. Unknown POST outcomes
+        // consume this reservation and only recover the same request_id.
         // Count revoked in-flight tasks too: superseding a signal doesn't cancel
         // the Python investigation. Its slot is released on completion/deadline.
         const active = getDatabase().prepare("SELECT COUNT(*) AS n FROM weather_entry_reviews WHERE status IN ('SUBMITTING','RUNNING')").get() as {n: number}
         if (active.n >= 2) return undefined
         row.status = 'SUBMITTING'
+        row.attempt = budget.used + 1
         row.submitted_at_ms = now
         this.event(id, now, row.status, null)
       }
       // Crash-safe HTTP lease, longer than the client's 15 second request limit.
-      getDatabase().prepare('UPDATE weather_entry_reviews SET status=?,submitted_at_ms=?,next_poll_at_ms=? WHERE id=?').run(row.status, row.submitted_at_ms, now + 45_000, id)
+      getDatabase().prepare('UPDATE weather_entry_reviews SET status=?,attempt=?,submitted_at_ms=?,next_poll_at_ms=? WHERE id=?').run(row.status, row.attempt, row.submitted_at_ms, now + 45_000, id)
       return row
-    })()
+    }).immediate()
   }
 
   pending() {
