@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from agents.exceptions import ModelBehaviorError, ModelTimeoutError
+from weather_agent.failure_diagnostics import model_output_diagnostics
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -85,14 +86,20 @@ async def run_with_transient_model_retry(
     allowed_attempts = min(max_attempts, budget.remaining)
     for attempt in range(1, allowed_attempts + 1):
         budget.used += 1
+        diagnostics: list[str] = []
+        diagnostic_token = model_output_diagnostics.set(diagnostics)
         try:
             return await operation()
         except asyncio.CancelledError:
             raise
         except Exception as error:
             budget.annotate(error)
+            if diagnostics:
+                error.failure_details = list(dict.fromkeys(diagnostics))[:20]
             if attempt >= allowed_attempts or not is_transient_model_error(error):
                 raise
             ceiling = backoff_seconds * (2 ** (attempt - 1))
             await sleep(min(10.0, max(0.0, ceiling * random_source())))
+        finally:
+            model_output_diagnostics.reset(diagnostic_token)
     raise AssertionError("unreachable model retry state")

@@ -8,6 +8,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 from agents.agent_output import AgentOutputSchema, AgentOutputSchemaBase
+from agents.exceptions import ModelBehaviorError
+from pydantic import TypeAdapter, ValidationError
+from weather_agent.failure_diagnostics import failure_details, model_output_diagnostics
 
 
 def compatible_agent_output_type(
@@ -33,6 +36,7 @@ class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
 
     def __init__(self, output_type: type[Any]) -> None:
         self._delegate = AgentOutputSchema(output_type)
+        self._diagnostic_adapter = TypeAdapter(output_type)
         self._schema = _inline_anyof_definition_refs(
             self._delegate.json_schema()
         )
@@ -51,7 +55,23 @@ class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
 
     def validate_json(self, json_str: str) -> Any:
         fenced_payload = _single_fenced_json_object(json_str)
-        return self._delegate.validate_json(fenced_payload or json_str)
+        payload = fenced_payload or json_str
+        try:
+            return self._delegate.validate_json(payload)
+        except ModelBehaviorError:
+            collector = model_output_diagnostics.get()
+            if collector is not None:
+                collector.append(f"structured_output_characters={len(payload)}")
+                # Diagnostic-only validation of the same payload and strictness.
+                # The SDK remains authoritative; never return a repaired result.
+                try:
+                    self._diagnostic_adapter.validate_json(payload, strict=self.is_strict_json_schema())
+                except ValidationError as error:
+                    collector.extend(failure_details(error))
+                except Exception:
+                    collector.append("structured_output_diagnostic_unavailable")
+                del collector[20:]
+            raise
 
 
 _FENCED_JSON_OBJECT = re.compile(

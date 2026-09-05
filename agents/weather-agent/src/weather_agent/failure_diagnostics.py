@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 
 from pydantic import ValidationError
 from openai import APIStatusError
+
+
+# The list belongs to one model attempt. SDK-created child tasks inherit the
+# same collector, so their sanitized diagnostics survive SDK error replacement.
+model_output_diagnostics: ContextVar[list[str] | None] = ContextVar("model_output_diagnostics", default=None)
 
 
 def safe_error_text(value: str) -> str:
@@ -48,7 +54,12 @@ def failure_details(error: BaseException) -> list[str]:
             # SDK embeds provider output in this message. Report only a
             # classification; the chained ValidationError supplies field paths.
             text = str(cursor).lower()
-            kind = "invalid_json" if "json" in text else "output_contract_mismatch"
+            if "details are redacted" in text:
+                kind = "sdk_error_details_redacted"
+            elif "did not produce a final response" in text:
+                kind = "missing_final_response"
+            else:
+                kind = "invalid_json" if "json" in text else "output_contract_mismatch"
             details.append(f"ModelBehaviorError: {kind}; raw model output omitted")
         elif isinstance(cursor, APIStatusError):
             details.append(f"{name}: provider_request_failed; response body omitted")
