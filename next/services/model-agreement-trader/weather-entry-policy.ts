@@ -4,20 +4,33 @@ import type { WeatherAgentAudit, WeatherAgentTask } from '@/services/weather-age
 import { supportsWeatherAgent } from '@/services/weather-agent/stations'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 
-export const ENTRY_REVIEW_POLICY = 'weather-entry-v1'
+// v2 deliberately separates a stable analysis task identity from live source
+// updates. v1 put mutable TAF/model values into this key, turning a fast
+// failing provider into an unbounded stream of paid tasks.
+export const ENTRY_REVIEW_POLICY = 'weather-entry-v2'
 export const REVIEW_TTL_MS = 20 * 60_000
 export const REVIEW_DEADLINE_MS = 20 * 60_000
 export const REVIEW_POLL_MS = 5_000
-export const REVIEW_RETRY_MS = 60_000
+export const REVIEW_TRANSPORT_RECOVERY_MS = 60_000
+export const REVIEW_WAIT_MIN_RETRY_MS = 10 * 60_000
+export const REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS = 10 * 60_000
 export const REVIEW_MAX_ATTEMPTS = 3
 
 export function entryReviewKey(signal: ModelAgreementSignalRow) {
-  // Quote ticks and duplicate source collection do not invalidate a 3–5 minute
-  // investigation. A new TAF issuance, rounded source value or route does.
+  // A task investigates a fixed strict threshold question. It must survive
+  // normal source refreshes while it is queued/running for minutes.
   return createHash('sha256').update(JSON.stringify([
     ENTRY_REVIEW_POLICY, signal.signal_key, signal.station_icao, signal.local_date,
     signal.strategy_version, signal.execution_side, signal.execution_asset_id,
     signal.yes_asset_id, signal.bucket_label, signal.target_temperature_c,
+  ])).digest('hex')
+}
+
+export function entryEvidenceKey(signal: ModelAgreementSignalRow) {
+  // This remains strict at order time, but never creates a second task while
+  // the first is still running or has failed.
+  return createHash('sha256').update(JSON.stringify([
+    signal.station_icao, signal.local_date, signal.target_temperature_c,
     signal.wu_rounded_temperature_c, signal.taf_temperature_c,
     signal.taf_snapshot_id, signal.taf_issue_time_utc, signal.model_rounded_temperature_c, signal.model_prediction_route,
   ])).digest('hex')

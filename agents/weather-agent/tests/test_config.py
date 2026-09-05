@@ -121,6 +121,38 @@ max_output_tokens = 4096
     assert "deepseek-secret" not in repr(config)
 
 
+def test_official_text_connection_can_reuse_existing_official_vision_secret(
+    tmp_path,
+) -> None:
+    path = tmp_path / "weather-agent.toml"
+    path.write_text(
+        """
+[llm]
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+api_key = "old-provider-secret"
+model = "deepseek-v4-flash"
+
+[vision]
+enabled = true
+inherit_llm_connection = false
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+api_key = "official-deepseek-secret"
+model = "deepseek-v4-flash-vision-exp"
+""".strip(),
+        encoding="utf-8",
+    )
+
+    config = load_config(path)
+
+    assert config.llm.require_api_key() == "official-deepseek-secret"
+    assert config.llm.model == "deepseek-v4-flash"
+    assert "official-deepseek-secret" not in repr(config)
+
+
 def test_deepseek_rejects_chat_completions_and_accepts_responses_efforts() -> None:
     with pytest.raises(ValidationError, match="require api_mode='responses'"):
         LLMConfig(

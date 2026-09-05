@@ -7,7 +7,7 @@ import path from 'node:path'
 import type { ModelAgreementSignalInput, ModelAgreementSignalRow } from '@/database/repositories/model-agreement-trader-repository'
 import type { WeatherAgentAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
 import { WEATHER_AGENT_STATIONS } from '@/services/weather-agent/stations'
-import { entryAuditFailure, entryReviewKey, entryReviewUnsupportedReason, REVIEW_TTL_MS, validateEntryTask } from '@/services/model-agreement-trader/weather-entry-policy'
+import { entryAuditFailure, entryEvidenceKey, entryReviewKey, entryReviewUnsupportedReason, REVIEW_TTL_MS, validateEntryTask } from '@/services/model-agreement-trader/weather-entry-policy'
 
 function input(): ModelAgreementSignalInput {
   const id = randomUUID()
@@ -49,13 +49,17 @@ test('shared station list exactly matches all Python profiles; six missing citie
   }
 })
 
-test('review identity ignores price/duplicate collection but changes on material inputs', () => {
+test('task identity is stable across source refreshes; evidence identity is not', () => {
   const signal = input() as ModelAgreementSignalRow
   const key = entryReviewKey(signal)
-  assert.equal(entryReviewKey({ ...signal, last_no_bid: .65, wu_snapshot_id: 2, inference_id: 2, model_prediction_c: 31.3 }), key)
+  const evidence = entryEvidenceKey(signal)
+  const refreshed = { ...signal, last_no_bid: .65, wu_snapshot_id: 2, inference_id: 2, model_prediction_c: 31.3,
+    model_rounded_temperature_c: 32, taf_snapshot_id: 2 }
+  assert.equal(entryReviewKey(refreshed), key)
+  assert.notEqual(entryEvidenceKey(refreshed), evidence)
   for (const change of [
-    { target_temperature_c: 29 }, { model_rounded_temperature_c: 32 }, { taf_snapshot_id: 2 },
-    { wu_rounded_temperature_c: 33 }, { local_date: '2026-09-05' }, { execution_asset_id: 'other' },
+    { target_temperature_c: 29 }, { local_date: '2026-09-05' }, { execution_asset_id: 'other' },
+    { bucket_label: '29°C' }, { yes_asset_id: 'other-yes' },
   ]) assert.notEqual(entryReviewKey({ ...signal, ...change }), key)
 })
 
@@ -137,7 +141,7 @@ test('persisted async review, retries, supersession and atomic order claims (off
     signals.updateSignal(signal.id, { status: 'armed' })
   })
 
-  await t.test('expiry and changed source cannot claim an order with an old approval', async () => {
+  await t.test('expiry revokes approval; source movement does not create a task storm', async () => {
     const old = reviews.latest(signal.id)!
     db().prepare('UPDATE weather_entry_reviews SET expires_at_ms=? WHERE id=?').run(1, old.id)
     assert.equal(claim(old.id), undefined)
@@ -146,12 +150,12 @@ test('persisted async review, retries, supersession and atomic order claims (off
     await finish()
     const approved = service.approval(signal)!
     signal = signals.refreshSignalInput(signal.id, { ...signal, model_rounded_temperature_c: 32 })!
-    assert.equal(claim(approved.id), undefined)
-    assert.equal(service.approval(signal), undefined)
+    assert.ok(claim(approved.id))
+    const created = submissions.length
     service.ensure(signal)
     await service.drain()
-    await finish()
-    assert.equal(reviews.list(signal.id).find(row => row.id === approved.id)?.revoke_reason, 'material_input_changed')
+    assert.equal(submissions.length, created)
+    assert.equal(reviews.latest(signal.id)?.id, approved.id)
   })
 
   await t.test('NO is a rejection, not a reversed trade or repeated paid request', async () => {
@@ -175,7 +179,7 @@ test('persisted async review, retries, supersession and atomic order claims (off
       assert.equal(reviews.latest(signal.id)?.attempt, attempt)
       assert.equal(reviews.latest(signal.id)?.status, 'WAIT')
       const count = submissions.length
-      now += 89_999
+      now += 599_999
       service.ensure(signal); await service.drain()
       assert.equal(submissions.length, count)
       now += 1
@@ -200,7 +204,7 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.throws(() => validateEntryTask({ ...task, threshold_c: 29 }, task.request_id, signal), /contract_mismatch/)
   })
 
-  await t.test('FAILED from service restart has a new bounded retry, never an order', async () => {
+  await t.test('FAILED from service restart is terminal and never creates another task', async () => {
     signal = signals.createSignal(input())!
     remoteFailed = true
     service.ensure(signal); await service.drain(); await finish()
@@ -208,9 +212,11 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.equal(failed.status, 'FAILED')
     assert.match(failed.reason!, /SERVICE_RESTARTED/)
     assert.equal(claim(failed.id), undefined)
-    now += 60_000
+    const count = submissions.length
+    now += 24 * 60 * 60_000
     service.ensure(signal); await service.drain(); await finish()
-    assert.notEqual(reviews.latest(signal.id)?.request_id, failed.request_id)
+    assert.equal(reviews.latest(signal.id)?.request_id, failed.request_id)
+    assert.equal(submissions.length, count)
     remoteFailed = false; decision = 'YES'; auditOverride = {}
   })
 

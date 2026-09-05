@@ -26,7 +26,7 @@ import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import { weatherRiskGuard } from '@/services/weather-position-fuse/weather-risk-guard'
 import { captureFuseMarketLadder } from '@/services/weather-position-fuse/market-window'
 import { weatherEntryReview } from './weather-entry-review'
-import { entryReviewKey } from './weather-entry-policy'
+import { entryEvidenceKey, entryReviewKey } from './weather-entry-policy'
 import { weatherEntryReviewRepository } from '@/database/repositories/weather-entry-review-repository'
 
 const EPSILON = 1e-9
@@ -1329,7 +1329,7 @@ export class ModelAgreementTraderWorker {
     if (!line || source.floorTemperatureC == null || source.localDate !== signal.local_date
       || line.eventSlug !== signal.event_slug || line.noAssetId !== signal.execution_asset_id
       || line.yesAssetId !== signal.yes_asset_id || line.label !== signal.bucket_label
-      || entryReviewKey(signal) !== entryReviewKey({ ...signal,
+      || entryEvidenceKey(signal) !== entryEvidenceKey({ ...signal,
         target_temperature_c: source.targetTemperatureC!, wu_rounded_temperature_c: source.wuRoundedC,
         taf_snapshot_id: source.taf?.id ?? null,
         taf_temperature_c: source.tafTemperatureC, taf_issue_time_utc: source.taf?.issue_time_utc ?? null,

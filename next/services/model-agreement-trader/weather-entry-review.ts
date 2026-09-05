@@ -1,7 +1,7 @@
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherEntryReviewRepository as reviews, type EntryReview } from '@/database/repositories/weather-entry-review-repository'
 import { getWeatherAgentAudit, getWeatherAgentFailureAudit, getWeatherAgentTask, submitWeatherAgentTask, WeatherAgentHttpError } from '@/services/weather-agent/weather-agent-client'
-import { entryAuditFailure, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_MAX_ATTEMPTS, REVIEW_POLL_MS, REVIEW_RETRY_MS, REVIEW_TTL_MS, validateEntryTask } from './weather-entry-policy'
+import { entryAuditFailure, entryEvidenceKey, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS, REVIEW_MAX_ATTEMPTS, REVIEW_POLL_MS, REVIEW_TTL_MS, REVIEW_TRANSPORT_RECOVERY_MS, REVIEW_WAIT_MIN_RETRY_MS, validateEntryTask } from './weather-entry-policy'
 
 const api = { submit: submitWeatherAgentTask, task: getWeatherAgentTask, audit: getWeatherAgentAudit, failureAudit: getWeatherAgentFailureAudit }
 
@@ -17,10 +17,18 @@ export class WeatherEntryReviewService {
     if (row && !row.revoked_at_ms && row.review_key === key) {
       if (row.status === 'APPROVED' && (row.expires_at_ms ?? 0) <= now) {
         reviews.revoke(signal.id, 'approval_expired', now)
-      } else if (['WAIT', 'FAILED'].includes(row.status) && row.attempt < REVIEW_MAX_ATTEMPTS && row.next_poll_at_ms <= now) {
+      } else if (row.status === 'APPROVED' && entryEvidenceKey(JSON.parse(row.input_json) as ModelAgreementSignalRow) !== entryEvidenceKey(signal)) {
+        // Source movement blocks use of this approval immediately. Rate-limit
+        // a replacement investigation rather than restarting on every tick.
+        if (now - row.updated_at_ms < REVIEW_EVIDENCE_RECHECK_COOLDOWN_MS) return row
+        reviews.revoke(signal.id, 'post_approval_evidence_changed', now)
+      } else if (row.status === 'WAIT' && row.attempt < REVIEW_MAX_ATTEMPTS && row.next_poll_at_ms <= now) {
         attempt = row.attempt + 1
-        reviews.revoke(signal.id, 'bounded_retry', now)
+        reviews.revoke(signal.id, 'wait_retry_after_elapsed', now)
       } else {
+        // FAILED is terminal for this threshold candidate. A provider outage,
+        // invalid credential or workflow bug must be repaired, not amplified
+        // into a new task every worker tick.
         this.dispatch(row)
         return row
       }
@@ -65,7 +73,7 @@ export class WeatherEntryReviewService {
     if (now >= (row.submitted_at_ms ?? now) + REVIEW_DEADLINE_MS) {
       row.status = 'FAILED'
       row.reason = 'weather_task_deadline_exceeded'
-      row.next_poll_at_ms = now + REVIEW_RETRY_MS
+      row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
       row.updated_at_ms = now
       reviews.save(row)
       return
@@ -75,7 +83,7 @@ export class WeatherEntryReviewService {
       // not accidentally create a new paid task by replaying it. Retain the
       // slot until the deadline because the original task may still be running.
       row.reason = 'superseded_with_unknown_task_identity'
-      row.next_poll_at_ms = now + REVIEW_RETRY_MS
+      row.next_poll_at_ms = (row.submitted_at_ms ?? now) + REVIEW_DEADLINE_MS
       row.updated_at_ms = now
       reviews.save(row)
       return
@@ -97,7 +105,7 @@ export class WeatherEntryReviewService {
       if (task.status === 'FAILED') {
         row.status = 'FAILED'
         row.reason = task.error ? `${task.error.code}: ${task.error.message}` : 'weather_task_failed'
-        row.next_poll_at_ms = this.clock() + REVIEW_RETRY_MS
+        row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
         try { row.audit_json = JSON.stringify(await this.client.failureAudit(task.task_id)) } catch { /* Task error remains auditable. */ }
       } else if (task.status === 'COMPLETED') {
         const audit = await this.client.audit(task.task_id)
@@ -107,7 +115,9 @@ export class WeatherEntryReviewService {
         row.status = failure ? 'FAILED' : task.decision === 'YES' ? 'APPROVED' : task.decision === 'NO' ? 'REJECTED' : 'WAIT'
         row.expires_at_ms = row.status === 'APPROVED' ? Math.min(Date.parse(audit.as_of) + REVIEW_TTL_MS, Date.parse(signal.expires_at)) : null
         const retrySeconds = task.retry_after_seconds
-        row.next_poll_at_ms = this.clock() + Math.max(REVIEW_RETRY_MS, Number.isFinite(retrySeconds) ? Math.max(0, retrySeconds!) * 1_000 : 0)
+        row.next_poll_at_ms = row.status === 'WAIT' && Number.isFinite(retrySeconds)
+          ? this.clock() + Math.max(REVIEW_WAIT_MIN_RETRY_MS, Math.max(0, retrySeconds!) * 1_000)
+          : Number.MAX_SAFE_INTEGER
       }
     } catch (error) {
       // Unknown POST outcome: recover with exactly the same request_id. Never
@@ -119,7 +129,9 @@ export class WeatherEntryReviewService {
         // Permanent errors don't auto retry; preserve the exact request for audit.
         row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
       } else {
-        row.next_poll_at_ms = this.clock() + REVIEW_RETRY_MS
+        // Only an indeterminate transport response is recovered, with the
+        // same request_id. This never schedules a new analysis task.
+        row.next_poll_at_ms = this.clock() + REVIEW_TRANSPORT_RECOVERY_MS
       }
     }
     row.updated_at_ms = this.clock()

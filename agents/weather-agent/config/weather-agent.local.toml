@@ -1,9 +1,9 @@
 [llm]
 provider = "openai_compatible"
-api_mode = "chat_completions"
-base_url = "https://tokenhub.tencentmaas.com/plan/v3"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
 api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
-model = "deepseek-v4-pro-0813"
+model = "deepseek-v4-flash"
 reasoning_effort = "low"
 max_output_tokens = 12000
 timeout_seconds = 180.0

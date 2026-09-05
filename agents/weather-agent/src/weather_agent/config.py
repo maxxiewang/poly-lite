@@ -201,6 +201,21 @@ class WeatherAgentConfig(BaseModel):
             self.llm = self.llm.model_copy(
                 update={"api_key": self.deepseek.api_key}
             )
+        elif (
+            is_deepseek_endpoint(self.llm.base_url)
+            and self.vision.enabled
+            and not self.vision.inherit_llm_connection
+            and is_deepseek_endpoint(self.vision.base_url)
+            and self.vision.api_key is not None
+        ):
+            # Older local deployments kept the official DeepSeek credential on
+            # the independent vision section while text used a provider-specific
+            # credential. Once text is restored to DeepSeek, reuse that local
+            # official credential without serialising or logging it. A dedicated
+            # [deepseek] credential, when present, always wins.
+            self.llm = self.llm.model_copy(
+                update={"api_key": self.vision.api_key}
+            )
         if self.vision.enabled:
             resolved_vision = self.vision.resolve_llm(self.llm)
             if (
