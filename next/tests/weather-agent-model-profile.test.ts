@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { NextRequest } from 'next/server'
-import { POST } from '@/app/api/weather-agent/tasks/route'
+import { GET, POST } from '@/app/api/weather-agent/tasks/route'
+
+test('task list forwards bounded pagination to Weather Agent', async t => {
+  let requestUrl = ''
+  t.mock.method(globalThis, 'fetch', async (url: unknown) => {
+    requestUrl = String(url)
+    return Response.json([])
+  })
+  const response = await GET(new NextRequest('http://localhost/api/weather-agent/tasks?limit=20&offset=40'))
+  const payload = await response.json() as { success: boolean; tasks: unknown[] }
+  assert.equal(response.status, 200)
+  assert.equal(payload.success, true)
+  assert.deepEqual(payload.tasks, [])
+  assert.match(requestUrl, /\/v1\/weather\/tasks\?limit=20&offset=40$/)
+})
 
 test('manual model selection reaches Python; legacy callers default to Flash', async t => {
   const bodies: Array<Record<string, unknown>> = []

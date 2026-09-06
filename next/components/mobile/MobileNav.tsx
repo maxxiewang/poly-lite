@@ -2,14 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CloudSun, ListChecks, ShieldAlert, Thermometer, Zap } from 'lucide-react'
+import { Bot, ListChecks, ShieldAlert, Thermometer } from 'lucide-react'
 
 const navItems = [
   { href: '/m/focus-weather', label: '重点天气', icon: Thermometer },
   { href: '/m/model-agreement', label: '模型交易', icon: ListChecks },
   { href: '/m/model-fuse', label: '模型熔断', icon: ShieldAlert },
-  { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
-  { href: '/m/flash-crash', label: '闪崩信号', icon: Zap },
+  { href: '/m/weather-agent', label: '天气Agent', icon: Bot },
 ]
 
 export function MobileNav() {

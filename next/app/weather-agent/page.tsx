@@ -9,6 +9,8 @@ import { explainWeatherAgentFailure, explainWeatherAgentFailureDetail, weatherAg
 
 import { WEATHER_AGENT_STATIONS as STATIONS } from '@/services/weather-agent/stations'
 
+const PAGE_SIZE = 20
+
 const CITY_NAME_BY_STATION = new Map(
   cities.flatMap((city) => city.airportCode
     ? [[city.airportCode.toUpperCase(), city.nameCn] as const]
@@ -52,6 +54,7 @@ export default function WeatherAgentPage() {
   const [station, setStation] = useState('ZBAA')
   const [threshold, setThreshold] = useState('29')
   const [tasks, setTasks] = useState<WeatherAgentTask[]>([])
+  const [page, setPage] = useState(0)
   const [mode, setMode] = useState('shadow')
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [audit, setAudit] = useState<WeatherAgentAudit | null>(null)
@@ -62,9 +65,10 @@ export default function WeatherAgentPage() {
   const [auditLoading, setAuditLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (pageToLoad = page) => {
     try {
-      const response = await fetch('/api/weather-agent/tasks?limit=100', { cache: 'no-store' })
+      const offset = pageToLoad * PAGE_SIZE
+      const response = await fetch(`/api/weather-agent/tasks?limit=${PAGE_SIZE}&offset=${offset}`, { cache: 'no-store' })
       const payload = await response.json() as TasksResponse
       if (!response.ok || !payload.success || !payload.tasks) throw new Error(payload.error || '无法读取任务')
       setTasks(payload.tasks)
@@ -75,7 +79,7 @@ export default function WeatherAgentPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     void loadTasks()
@@ -166,7 +170,8 @@ export default function WeatherAgentPage() {
       if (!response.ok || !payload.success || !payload.task) throw new Error(payload.error || '提交失败')
       setMode(payload.mode || 'shadow')
       setSelectedTaskId(payload.task.task_id)
-      await loadTasks()
+      setPage(0)
+      await loadTasks(0)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '提交失败')
     } finally {
@@ -239,7 +244,7 @@ export default function WeatherAgentPage() {
 
         <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">任务记录</h2></div>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">任务记录</h2><span className="text-xs text-slate-500">第 {page + 1} 页 · 每页 20 条</span></div>
             {loading ? <div className="p-5 text-sm text-slate-500">正在读取…</div> : tasks.length === 0 ? <div className="p-5 text-sm text-slate-500">尚无任务</div> : (
               <div className="divide-y divide-slate-100">
                 {tasks.map((task) => (
@@ -257,6 +262,11 @@ export default function WeatherAgentPage() {
                 ))}
               </div>
             )}
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+              <button type="button" onClick={() => setPage((current) => Math.max(0, current - 1))} disabled={page === 0 || loading} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">上一页</button>
+              <span className="text-xs text-slate-500">本页 {tasks.length} 条</span>
+              <button type="button" onClick={() => setPage((current) => current + 1)} disabled={tasks.length < PAGE_SIZE || loading} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">下一页</button>
+            </div>
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

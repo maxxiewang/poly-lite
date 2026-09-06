@@ -204,11 +204,12 @@ export function submitWeatherAgentTask(input: { request_id: string; station: str
   return requestWeatherAgent<WeatherAgentTask>('/v1/weather/tasks', { method: 'POST', body: input })
 }
 
-export function listWeatherAgentTasks(options: { station?: string; status?: WeatherAgentTaskStatus; limit?: number } = {}) {
+export function listWeatherAgentTasks(options: { station?: string; status?: WeatherAgentTaskStatus; limit?: number; offset?: number } = {}) {
   const params = new URLSearchParams()
   if (options.station) params.set('station', options.station)
   if (options.status) params.set('status', options.status)
   params.set('limit', String(options.limit ?? 100))
+  if (options.offset !== undefined) params.set('offset', String(options.offset))
   return requestWeatherAgent<WeatherAgentTask[]>(`/v1/weather/tasks?${params.toString()}`)
 }
 

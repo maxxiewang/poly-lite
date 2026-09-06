@@ -5,7 +5,8 @@ This is the active Next.js app for the weather-focused Polymarket workflow.
 ## Active Areas
 
 - `app/focus-weather` and `app/m/focus-weather`: focused desktop and mobile weather market views.
-- `app/weather-analysis` and `app/m/weather-analysis`: city weather analysis, model data, METAR summaries, and trading notes.
+- `app/weather-analysis`: desktop city weather analysis, model data, METAR summaries, and trading notes.
+- `app/weather-agent` and `app/m/weather-agent`: desktop and mobile Weather Agent task submission and decision audit.
 - `app/api/weather-analysis/*`: weather analysis API routes.
 - `app/api/weather-cities/*`: active city list and trading note APIs.
 - `app/api/weather/*`: weather observations and hourly forecast APIs.

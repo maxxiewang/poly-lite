@@ -14,7 +14,9 @@ export async function GET(request: NextRequest) {
       : undefined
     const rawLimit = Number(request.nextUrl.searchParams.get('limit') ?? '100')
     const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 100
-    const tasks = await listWeatherAgentTasks({ station, status, limit })
+    const rawOffset = Number(request.nextUrl.searchParams.get('offset') ?? '0')
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0
+    const tasks = await listWeatherAgentTasks({ station, status, limit, offset })
     return NextResponse.json({ success: true, mode: process.env.WEATHER_AGENT_MODE ?? 'shadow', tasks })
   } catch (error) {
     console.error('[WEATHER-AGENT][API] failed to list tasks', error)
