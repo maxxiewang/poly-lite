@@ -101,6 +101,9 @@ def test_deepseek_inlines_definition_refs_only_inside_anyof() -> None:
         for branch in branches
     )
     assert "$defs" in schema
+    # Provider-side strict mode is disabled only for this compatibility shim;
+    # validate_json still delegates to the strict Pydantic model below.
+    assert result.is_strict_json_schema() is False
 
 
 def test_deepseek_validates_one_markdown_wrapped_json_object() -> None:

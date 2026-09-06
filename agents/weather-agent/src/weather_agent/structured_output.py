@@ -51,7 +51,14 @@ class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
         return deepcopy(self._schema)
 
     def is_strict_json_schema(self) -> bool:
-        return self._delegate.is_strict_json_schema()
+        # DeepSeek's Responses endpoint is less reliable when asked to enforce
+        # the SDK's deeply nested strict schema server-side: it can return a
+        # protocol failure before exposing an otherwise valid JSON object.
+        # This changes only the provider request.  `_delegate.validate_json`
+        # below remains the authoritative, strict Pydantic validation (extra
+        # fields, bad enums, missing fields and invalid evidence IDs still fail
+        # in Python), so it cannot relax publication quality.
+        return False
 
     def validate_json(self, json_str: str) -> Any:
         fenced_payload = _single_fenced_json_object(json_str)
@@ -65,7 +72,10 @@ class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
                 # Diagnostic-only validation of the same payload and strictness.
                 # The SDK remains authoritative; never return a repaired result.
                 try:
-                    self._diagnostic_adapter.validate_json(payload, strict=self.is_strict_json_schema())
+                    # Provider-side strictness is intentionally relaxed for
+                    # DeepSeek transport compatibility, but local diagnostics
+                    # and acceptance retain the original strict contract.
+                    self._diagnostic_adapter.validate_json(payload, strict=True)
                 except ValidationError as error:
                     collector.extend(failure_details(error))
                 except Exception:

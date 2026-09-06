@@ -54,6 +54,22 @@ class InvestigationOutputValidationError(ValueError):
         super().__init__("; ".join(problems))
 
 def build_scientific_investigator_instructions(profile: StationProfile) -> str:
+    profile_context = {
+        "station": profile.station,
+        "name": profile.name,
+        "timezone": profile.timezone,
+        "policy_version": profile.policy_version,
+        "expected_peak_local_hour_median": profile.expected_peak_local_hour_median,
+        "dry_heating_dewpoint_depression_c": profile.dry_heating_dewpoint_depression_c,
+        "wind_shift_watch_degrees": profile.wind_shift_watch_degrees,
+        "radar_site": profile.radar_site,
+        "climate_notes": profile.climate_notes,
+        "priority_mechanisms": profile.priority_mechanisms,
+        "minimum_evidence_groups": profile.minimum_evidence_groups,
+        "minimum_evidence_products": profile.minimum_evidence_products,
+        "minimum_semantic_success_groups": profile.minimum_semantic_success_groups,
+        "conditional_semantic_success_groups": profile.conditional_semantic_success_groups,
+    }
     return f"""You are the neutral Scientific Weather Investigator for a
 same-day airport reported-METAR temperature threshold task.
 
@@ -145,7 +161,7 @@ questions, overall evidence quality, and a concrete reason why the investigation
 can stop at the current as_of time.
 
 Station profile and local mechanisms:
-{profile.model_dump_json(indent=2)}
+{json.dumps(profile_context, ensure_ascii=False, separators=(',', ':'))}
 """
 
 
@@ -298,7 +314,7 @@ class OpenAIScientificWeatherInvestigator:
         )
         known_ids = {item.evidence_id for item in request.evidence.items}
         budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
-        for attempt in range(2):
+        for attempt in range(self.base_analyst.stage_max_attempts):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
                     self.build_agent(profile),
@@ -331,7 +347,10 @@ class OpenAIScientificWeatherInvestigator:
                     findings=findings,
                 )
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1 or budget.remaining == 0:
+            if (
+                attempt + 1 >= self.base_analyst.stage_max_attempts
+                or budget.remaining == 0
+            ):
                 raise budget.annotate(InvestigationOutputValidationError(problems))
         raise AssertionError("unreachable scientific-investigation retry state")
 
@@ -359,12 +378,15 @@ class OpenAIScientificWeatherInvestigator:
             "findings now; do not issue the final threshold recommendation."
         )
         context = InvestigatorRunContext(session=session)
-        # The production Investigator is a single structured model call. Giving
-        # a no-tool agent extra turns cannot add evidence and previously allowed
-        # compatible providers to loop until MaxTurnsExceeded.
-        investigator_max_turns = 1
+        # The investigator has no tools, so this remains a bounded structured
+        # interaction over the already frozen case.  Some compatible Responses
+        # providers use a second SDK turn to finish a structured response; one
+        # turn incorrectly converted that protocol detail into a failed weather
+        # task.  Two turns permits that completion without reopening evidence
+        # collection or allowing an unbounded conversation.
+        investigator_max_turns = min(2, self.max_turns)
         budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
-        for attempt in range(2):
+        for attempt in range(self.base_analyst.stage_max_attempts):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
                     self.build_session_agent(session.profile),
@@ -424,6 +446,9 @@ class OpenAIScientificWeatherInvestigator:
                 previous_state.model_dump(mode="json") if previous_state else None
             )
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1 or budget.remaining == 0:
+            if (
+                attempt + 1 >= self.base_analyst.stage_max_attempts
+                or budget.remaining == 0
+            ):
                 raise budget.annotate(InvestigationOutputValidationError(problems))
         raise AssertionError("unreachable dynamic-investigation retry state")

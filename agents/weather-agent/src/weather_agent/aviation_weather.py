@@ -82,47 +82,59 @@ class AviationWeatherClient:
         *,
         base_url: str = AWC_BASE_URL,
         timeout_seconds: float = 15.0,
-        max_attempts: int = 3,
-        retry_backoff_seconds: float = 0.5,
+        max_attempts: int = 5,
+        retry_backoff_seconds: float = 2.0,
+        max_retry_delay_seconds: float = 30.0,
+        max_in_flight_requests: int = 1,
         clock: Callable[[], datetime] | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         random_source: Callable[[], float] = random.random,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("AWC max_attempts must be positive")
+        if max_retry_delay_seconds < 0:
+            raise ValueError("AWC max retry delay cannot be negative")
+        if max_in_flight_requests < 1:
+            raise ValueError("AWC max in-flight requests must be positive")
         self._http_client = http_client
         self.base_url = base_url
         self.timeout_seconds = timeout_seconds
         self.max_attempts = max_attempts
         self.retry_backoff_seconds = retry_backoff_seconds
+        self.max_retry_delay_seconds = max_retry_delay_seconds
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self._sleep = sleep
         self._random_source = random_source
+        # AWC applies rate limits across endpoints.  The API service shares one
+        # client among concurrent weather tasks, so this gate prevents a METAR,
+        # TAF and historical-analogue burst from immediately re-triggering 429.
+        self._request_semaphore = asyncio.Semaphore(max_in_flight_requests)
 
     async def _get(self, path: str, params: dict[str, str | int]) -> FetchedRecords:
         headers = {"Accept": "application/json", "User-Agent": "weather-agent/0.1"}
         retry_budget = RetryBudget(self.max_attempts - 1)
-        if self._http_client is not None:
-            response = await self._request_with_retry(
-                self._http_client,
-                path,
-                params=params,
-                headers=headers,
-                retry_budget=retry_budget,
-            )
-        else:
-            async with httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=self.timeout_seconds,
-                follow_redirects=True,
-            ) as client:
+        async with self._request_semaphore:
+            if self._http_client is not None:
                 response = await self._request_with_retry(
-                    client,
+                    self._http_client,
                     path,
                     params=params,
                     headers=headers,
                     retry_budget=retry_budget,
                 )
+            else:
+                async with httpx.AsyncClient(
+                    base_url=self.base_url,
+                    timeout=self.timeout_seconds,
+                    follow_redirects=True,
+                ) as client:
+                    response = await self._request_with_retry(
+                        client,
+                        path,
+                        params=params,
+                        headers=headers,
+                        retry_budget=retry_budget,
+                    )
         payload = [] if response.status_code == 204 else response.json()
         if not isinstance(payload, list) or not all(
             isinstance(record, dict) for record in payload
@@ -188,7 +200,7 @@ class AviationWeatherClient:
             delay = ceiling * self._random_source()
         else:
             delay = retry_after
-        await self._sleep(min(10.0, max(0.0, delay)))
+        await self._sleep(min(self.max_retry_delay_seconds, max(0.0, delay)))
         return True
 
     async def fetch_metars(self, station: str, hours: int = 6) -> FetchedRecords:

@@ -217,6 +217,32 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
     assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
 
 
+def test_scientific_investigator_uses_the_full_semantic_correction_budget() -> None:
+    calls = 0
+
+    async def fake_run(agent, *, input, context, max_turns):
+        nonlocal calls
+        calls += 1
+        return SimpleNamespace(
+            final_output=_findings("known" if calls == 3 else "invented")
+        )
+
+    investigator = OpenAIScientificWeatherInvestigator(
+        OpenAIWeatherAnalyst(
+            model="test-model", stage_max_attempts=3, stage_retry_backoff_seconds=0
+        ),
+        run_agent=fake_run,
+    )
+    case_file = asyncio.run(
+        investigator.investigate(
+            _request(), StationProfileRepository().load("ZBAA")
+        )
+    )
+
+    assert calls == 3
+    assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
+
+
 def test_scientific_investigator_retries_unknown_analogue_candidate() -> None:
     calls = 0
     candidate_evidence = EvidenceItem(
@@ -383,7 +409,7 @@ def test_scientific_investigator_reads_python_prefetched_evidence() -> None:
     )
 
     assert case_file.investigation_id == session.trace.investigation_id
-    assert observed_max_turns == [1]
+    assert observed_max_turns == [2]
     assert "dynamic-swr" in case_file.evidence_ids
     assert session.trace.tool_calls[0].tool_name == "satellite"
     recorded = {item.statement: item for item in session.trace.hypotheses}

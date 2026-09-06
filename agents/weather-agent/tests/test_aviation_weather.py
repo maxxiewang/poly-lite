@@ -227,6 +227,42 @@ def test_client_retries_transient_awc_failures(failure: str) -> None:
     assert len(records.records) == 1
 
 
+def test_client_uses_longer_bounded_backoff_for_repeated_429() -> None:
+    calls = 0
+    delays: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls < 5:
+            return httpx.Response(429, request=request)
+        return httpx.Response(
+            200,
+            json=[_metar("2026-08-28T05:30:00Z", "2026-08-28T05:35:00Z", 20)],
+            request=request,
+        )
+
+    async def record_sleep(delay: float) -> None:
+        delays.append(delay)
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="https://aviationweather.test",
+    )
+    client = AviationWeatherClient(
+        http_client,
+        sleep=record_sleep,
+        random_source=lambda: 1.0,
+    )
+
+    records = asyncio.run(client.fetch_metars("ZBAA"))
+    asyncio.run(http_client.aclose())
+
+    assert calls == 5
+    assert delays == [2.0, 4.0, 8.0, 16.0]
+    assert len(records.records) == 1
+
+
 def test_metar_prefers_exact_obs_time_over_rounded_report_time() -> None:
     item = normalize_metar(
         {

@@ -299,6 +299,13 @@ def _auth_dependency(config: WeatherAgentConfig):
 
 
 def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
+    # One client (and therefore one AWC request gate) is shared by every task
+    # handled by this HTTP process.  Task concurrency may still overlap costly
+    # analysis, but supplier traffic must not stampede a public endpoint.
+    from weather_agent.aviation_weather import AviationWeatherClient
+
+    aviation_client = AviationWeatherClient()
+
     async def run(
         submission: WeatherTaskSubmission, task_id: str
     ) -> TaskDecisionReport:
@@ -327,6 +334,7 @@ def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
             threshold_c=submission.threshold_c,
             request_id=submission.request_id,
             task_id=task_id,
+            aviation_client=aviation_client,
         )
         if result.task_report is None:
             raise TypeError("scientific threshold workflow returned no task report")

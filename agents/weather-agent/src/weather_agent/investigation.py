@@ -166,7 +166,9 @@ class EvidenceLedger:
                     f"evidence was not available at as_of: {item.evidence_id}"
                 )
             if item.evidence_id in duplicate_ids:
-                if item != self._items[item.evidence_id]:
+                if not _same_immutable_evidence(
+                    item, self._items[item.evidence_id]
+                ):
                     raise ValueError(f"conflicting ledger evidence: {item.evidence_id}")
             else:
                 additions.append(item)
@@ -187,6 +189,33 @@ class EvidenceLedger:
                 key=lambda item: (item.available_at, item.observed_at),
             ),
         )
+
+
+def _same_immutable_evidence(left: EvidenceItem, right: EvidenceItem) -> bool:
+    """Compare ledger facts while ignoring collection-attempt metadata only.
+
+    A repeated point-radiation payload can be fetched a few seconds later.  It
+    is the same source fact, not permission to overwrite it; its first frozen
+    copy remains authoritative.  Other evidence types retain exact equality.
+    """
+    if left == right:
+        return True
+    if (
+        left.evidence_id != right.evidence_id
+        or left.source_group != "surface_radiation"
+        or right.source_group != "surface_radiation"
+    ):
+        return False
+    volatile_keys = {"retrieved_at", "supplier_retry_count"}
+    left_values = {
+        key: value for key, value in left.values.items() if key not in volatile_keys
+    }
+    right_values = {
+        key: value for key, value in right.values.items() if key not in volatile_keys
+    }
+    return left.model_copy(update={"values": left_values}) == right.model_copy(
+        update={"values": right_values}
+    )
 
 
 @dataclass(frozen=True)
@@ -572,7 +601,6 @@ def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
         {
             "evidence_id": item.evidence_id,
             "source_group": item.source_group,
-            "summary": item.summary,
             "values": _compact_prediction_values(item.source_group, item.values),
         }
         for item in package.items
@@ -621,6 +649,20 @@ def _compact_prediction_values(
     return {key: values.get(key) for key in selected_keys if key in values}
 
 
+def _compact_evidence_summary(summary: str, *, maximum_characters: int = 640) -> str:
+    """Bound duplicated provider prose without hiding deterministic facts.
+
+    Full source records remain frozen in the ledger and the facts needed by the
+    Investigator are sent separately in ``prediction_inputs``.  Bounding this
+    descriptive field prevents one verbose supplier response from consuming the
+    model's structured-output budget for the entire task.
+    """
+    normalized = " ".join(summary.split())
+    if len(normalized) <= maximum_characters:
+        return normalized
+    return normalized[: maximum_characters - 1].rstrip() + "…"
+
+
 def compact_session_status(session: InvestigationSession) -> str:
     snapshot = session.snapshot()
     return json.dumps(
@@ -646,7 +688,7 @@ def compact_session_status(session: InvestigationSession) -> str:
                 {
                     "evidence_id": item.evidence_id,
                     "source_group": item.source_group,
-                    "summary": item.summary,
+                    "summary": _compact_evidence_summary(item.summary),
                 }
                 for item in snapshot.items
             ],

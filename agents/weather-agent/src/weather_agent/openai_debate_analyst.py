@@ -338,7 +338,7 @@ class OpenAIThresholdDebateAnalyst:
         payload = json.loads(base_input)
         allowed_ids = citable_case_file_evidence_ids(case_file)
         budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
-        for attempt in range(2):
+        for attempt in range(self.base_analyst.stage_max_attempts):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
                     agent,
@@ -375,7 +375,10 @@ class OpenAIThresholdDebateAnalyst:
             if not problems:
                 return scenario
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1 or budget.remaining == 0:
+            if (
+                attempt + 1 >= self.base_analyst.stage_max_attempts
+                or budget.remaining == 0
+            ):
                 raise budget.annotate(ValueError("invalid threshold scenario: " + "; ".join(problems)))
         raise AssertionError("unreachable scenario retry state")
 
@@ -390,7 +393,7 @@ class OpenAIThresholdDebateAnalyst:
         question = request.threshold_question
         assert question is not None
         budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
-        for attempt in range(2):
+        for attempt in range(self.base_analyst.stage_max_attempts):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
                     agent,
@@ -442,6 +445,9 @@ class OpenAIThresholdDebateAnalyst:
                 "; ".join(problems)
                 + ". Respect strict operator > and copy evidence ids exactly."
             )
-            if attempt == 1 or budget.remaining == 0:
+            if (
+                attempt + 1 >= self.base_analyst.stage_max_attempts
+                or budget.remaining == 0
+            ):
                 raise budget.annotate(ValueError("invalid manager output: " + "; ".join(problems)))
         raise AssertionError("unreachable manager retry state")

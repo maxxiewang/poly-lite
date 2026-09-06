@@ -39,7 +39,7 @@ class LLMConfig(BaseModel):
     max_output_tokens: int | None = Field(default=None, ge=512, le=65536)
     timeout_seconds: float = Field(default=120.0, gt=0)
     max_retries: int = Field(default=2, ge=0, le=10)
-    stage_max_attempts: int = Field(default=2, ge=1, le=4)
+    stage_max_attempts: int = Field(default=3, ge=1, le=4)
     stage_retry_backoff_seconds: float = Field(default=1.0, ge=0, le=10)
     max_turns: int = Field(default=6, ge=1, le=20)
     tracing_enabled: bool = False

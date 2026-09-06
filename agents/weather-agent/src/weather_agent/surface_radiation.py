@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
+from hashlib import sha256
+import json
 from statistics import mean
 
 from weather_agent.models import EvidenceItem
@@ -52,6 +54,12 @@ def build_surface_radiation_evidence(
         raise ValueError("surface radiation series cannot be empty")
     ordered = sorted(series.samples, key=lambda sample: sample.observed_at)
     latest = ordered[-1]
+    # A provider retry can return a corrected/rebuilt window whose latest
+    # timestamp is unchanged.  Timestamp-only IDs then make the immutable
+    # investigation ledger treat two distinct snapshots as an overwrite.  The
+    # content fingerprint keeps both facts auditable without ever replacing
+    # the first one.
+    content_fingerprint = _series_content_fingerprint(series, ordered)
     recent = ordered[-6:]
     gaps = [
         (right.observed_at - left.observed_at).total_seconds() / 60
@@ -78,7 +86,8 @@ def build_surface_radiation_evidence(
     return EvidenceItem(
         evidence_id=(
             f"surface-radiation:{series.source_id}:{station}:"
-            f"{latest.observed_at.strftime('%Y%m%dT%H%M%SZ')}"
+            f"{latest.observed_at.strftime('%Y%m%dT%H%M%SZ')}:"
+            f"{content_fingerprint}"
         ),
         source=series.source_name,
         source_group="surface_radiation",
@@ -125,6 +134,28 @@ def build_surface_radiation_evidence(
             ],
         },
     )
+
+
+def _series_content_fingerprint(
+    series: SurfaceRadiationSeries,
+    samples: list[SurfaceRadiationSample],
+) -> str:
+    """Stable identity for the scientific payload, excluding fetch provenance."""
+    payload = {
+        "source_id": series.source_id,
+        "evidence_class": series.evidence_class.value,
+        "spatial_method": series.spatial_method.value,
+        "latitude": series.latitude,
+        "longitude": series.longitude,
+        "nominal_resolution_km": series.nominal_resolution_km,
+        "retrieval_method": series.retrieval_method,
+        "samples": [
+            (sample.observed_at.isoformat(), sample.value_w_m2)
+            for sample in samples
+        ],
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return sha256(encoded.encode("utf-8")).hexdigest()[:16]
 
 
 def _trapezoid_energy_kwh_m2(

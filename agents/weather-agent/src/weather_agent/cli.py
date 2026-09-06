@@ -931,8 +931,10 @@ def _dynamic_investigation_registry(
     weather_config,
     scene_analyzer=None,
     radar_scene_analyzer=None,
+    aviation_client: AviationWeatherClient | None = None,
 ) -> InvestigationToolRegistry:
     """Expose the configured non-core live providers as bounded Agent tools."""
+    aviation_client = aviation_client or AviationWeatherClient()
     live = _live_provider(
         database,
         hours,
@@ -955,7 +957,7 @@ def _dynamic_investigation_registry(
                 ),
                 provider=OptionalEvidenceProvider(
                     RecentMetarAnalogEvidenceProvider(
-                        AviationWeatherClient(),
+                        aviation_client,
                         SQLiteRawWeatherStore(database),
                         lookback_days=weather_config.analog_metar_history_days,
                         candidate_limit=weather_config.analog_metar_candidate_limit,
@@ -1040,6 +1042,7 @@ async def _analyze(
     threshold_c: float | None = None,
     request_id: str | None = None,
     task_id: str | None = None,
+    aviation_client: AviationWeatherClient | None = None,
 ):
     profile = StationProfileRepository().load(station)
     if threshold_c is None:
@@ -1067,9 +1070,10 @@ async def _analyze(
     if not isinstance(analyst, OpenAIThresholdDebateAnalyst):
         raise TypeError("scientific profile requires threshold debate analyst")
     raw_store = SQLiteRawWeatherStore(database)
+    aviation_client = aviation_client or AviationWeatherClient()
     service = ScientificThresholdWorkflowService(
         initial_provider=AviationWeatherEvidenceProvider(
-            AviationWeatherClient(), raw_store, metar_hours=hours
+            aviation_client, raw_store, metar_hours=hours
         ),
         registry=_dynamic_investigation_registry(
             database,
@@ -1079,6 +1083,7 @@ async def _analyze(
             weather_config,
             scene_analyzer,
             radar_scene_analyzer,
+            aviation_client=aviation_client,
         ),
         enrichers=_deterministic_enrichers(database),
         investigator=analyst.investigator,
@@ -1095,7 +1100,7 @@ async def _analyze(
         analog_outcome_revealer=(
             SelectedMetarAnalogOutcomeRevealer(
                 raw_store,
-                AviationWeatherClient()
+                aviation_client
                 if weather_config.analog_historical_taf
                 else None,
             )
