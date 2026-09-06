@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { cities } from '@/app/weatherlist/cities'
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask, WeatherAgentModelProfile } from '@/services/weather-agent/weather-agent-client'
+import { explainWeatherAgentFailure, explainWeatherAgentFailureDetail, weatherAgentToolLabel, weatherAgentToolStatusLabel } from '@/services/weather-agent/failure-explainer'
 
 import { WEATHER_AGENT_STATIONS as STATIONS } from '@/services/weather-agent/stations'
 
@@ -284,15 +285,18 @@ export default function WeatherAgentPage() {
 }
 
 function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
+  const diagnosis = explainWeatherAgentFailure(audit)
   return (
     <>
       <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-800">
-        <div className="font-medium">失败阶段：{audit.failed_stage || '未知阶段'}</div>
-        <div className="mt-1 text-xs">错误类型：{audit.error_type}</div>
-        {audit.failure_code && <div className="mt-1 text-xs">失败代码：{audit.failure_code}</div>}
+        <div className="flex flex-wrap items-center gap-2"><div className="font-medium">{diagnosis.categoryLabel}</div><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium">{diagnosis.stageLabel}</span></div>
+        <p className="mt-2 text-sm font-medium leading-5">{diagnosis.headline}</p>
+        <p className="mt-1 text-xs leading-5">{diagnosis.explanation}</p>
+        <div className="mt-2 rounded bg-white/60 px-2 py-1.5 text-xs leading-5"><span className="font-medium">建议检查：</span>{diagnosis.recovery}</div>
+        <div className="mt-3 border-t border-rose-200 pt-2 text-xs text-rose-700">原始阶段：{audit.failed_stage || '未知'} · 原始错误类型：{audit.error_type}{audit.failure_code ? ` · 原始失败代码：${audit.failure_code}` : ''}</div>
         {audit.failure_details.length > 0 && (
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
-            {audit.failure_details.map((detail) => <li key={detail}>{detail}</li>)}
+          <ul className="mt-2 space-y-2 text-xs">
+            {audit.failure_details.map((detail) => <li key={detail} className="rounded bg-white/50 px-2 py-1.5"><div>{explainWeatherAgentFailureDetail(detail) ?? '审计原始诊断如下。'}</div><div className="mt-0.5 break-words font-mono text-[11px] text-rose-700">原始：{detail}</div></li>)}
           </ul>
         )}
         {audit.failure_details.length === 0 && <div className="mt-2 text-xs">此记录未保存详细错误，无法仅凭错误类型确定原因。历史记录不会自动补全。</div>}
@@ -304,9 +308,10 @@ function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
           <div className="mt-2 space-y-2">
             {audit.tool_calls.map((call) => (
               <div key={call.call_id} className="rounded-lg border border-slate-200 p-3">
-                <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{call.tool_name}</span><span className="text-xs text-slate-500">{call.status}</span></div>
-                <div className="mt-1 text-xs text-slate-500">新增证据 {call.added_evidence_ids.length} 条{call.error_type ? ` · ${call.error_type}` : ''}</div>
-                {call.error_details?.map((detail, index) => <div key={index} className="mt-1 break-words text-xs text-rose-700">{detail}</div>)}
+                <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{weatherAgentToolLabel(call.tool_name)}</span><span className="text-xs text-slate-500">{weatherAgentToolStatusLabel(call.status)} · {call.status}</span></div>
+                <div className="mt-0.5 font-mono text-[11px] text-slate-400">{call.tool_name}</div>
+                <div className="mt-1 text-xs text-slate-500">新增证据 {call.added_evidence_ids.length} 条{call.error_type ? ` · 原始错误：${call.error_type}` : ''}</div>
+                {call.error_details?.map((detail, index) => <div key={index} className="mt-1 break-words text-xs text-rose-700">{explainWeatherAgentFailureDetail(detail) ?? detail}<div className="mt-0.5 font-mono text-[11px] text-rose-500">原始：{detail}</div></div>)}
               </div>
             ))}
           </div>
