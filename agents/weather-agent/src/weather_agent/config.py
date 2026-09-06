@@ -75,6 +75,9 @@ class WeatherRuntimeConfig(BaseModel):
     analog_metar_chunk_hours: int = Field(default=72, ge=24, le=120)
     investigation_tool_budget: int = Field(default=6, ge=0, le=12)
     workflow_stage_timeout_seconds: float = Field(default=360.0, gt=0, le=900)
+    nwp_background: bool = False
+    nwp_timeout_seconds: float = Field(default=75, gt=0, le=180)
+    nwp_max_steps: int = Field(default=3, ge=1, le=8)
     himawari: bool = True
     himawari_region: bool = True
     himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)

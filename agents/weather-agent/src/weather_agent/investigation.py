@@ -224,6 +224,7 @@ class RegisteredEvidenceTool:
     description: str
     provider: InvestigationEvidenceProvider
     produces_source_groups: frozenset[str] = frozenset()
+    prefetch: bool = True
 
 
 class InvestigationToolRegistry:
@@ -596,6 +597,10 @@ def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
         "solar_window",
         "satellite_region",
         "satellite_scene",
+        "radar_scene",
+        "surface_radiation",
+        "radiation_cloud",
+        "nwp_background",
     }
     return [
         {
@@ -689,6 +694,8 @@ def compact_session_status(session: InvestigationSession) -> str:
                     "evidence_id": item.evidence_id,
                     "source_group": item.source_group,
                     "summary": _compact_evidence_summary(item.summary),
+                    "observed_at": item.observed_at.isoformat(),
+                    "available_at": item.available_at.isoformat(),
                 }
                 for item in snapshot.items
             ],

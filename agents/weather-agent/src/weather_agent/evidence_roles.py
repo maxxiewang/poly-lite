@@ -20,6 +20,7 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "radar_region": EvidenceRole.REMOTE_SENSING,
     "radar_scene": EvidenceRole.REMOTE_SENSING,
     "forecast_context": EvidenceRole.FORECAST_GUIDANCE,
+    "nwp_background": EvidenceRole.FORECAST_GUIDANCE,
     "data_quality": EvidenceRole.DATA_QUALITY,
 }
 

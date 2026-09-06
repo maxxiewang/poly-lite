@@ -1,5 +1,7 @@
 'use client'
 
+import { ResearchAudit } from '@/components/weather-agent/ResearchAudit'
+
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cities } from '@/app/weatherlist/cities'
@@ -193,7 +195,7 @@ export default function MobileWeatherAgentPage() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <h2 className="font-semibold text-slate-950">决策审计</h2>
-          {!selectedTask ? <p className="mt-3 text-sm text-slate-500">选择一条任务查看详情。</p> : <div className="mt-3 space-y-3 text-sm"><div className="rounded-lg bg-slate-50 p-3"><div className="font-medium text-slate-950">{stationLabel(selectedTask.station)} &gt; {selectedTask.threshold_c}℃</div><div className="mt-1 text-xs text-slate-500">{selectedTask.model_profile === 'tencent_pro' ? 'Pro · 腾讯' : 'Flash · 原直连'} · {selectedTask.status}</div><div className="mt-1 text-xs text-slate-500">开始 {formatTime(selectedTask.started_at)} · 完成 {formatTime(selectedTask.completed_at)}</div></div>{selectedTask.status === 'FAILED' && <div className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{selectedTask.error?.code}: {selectedTask.error?.message}</div>}{(selectedTask.status === 'QUEUED' || selectedTask.status === 'RUNNING') && <div className="rounded-lg bg-blue-50 p-3 text-xs text-blue-700">Agent 正在工作，页面每 5 秒刷新状态。</div>}{auditLoading && <p className="text-sm text-slate-500">正在读取审计…</p>}{audit && <AuditSummary audit={audit} />}{failureAudit && <FailureSummary audit={failureAudit} />}</div>}
+          {!selectedTask ? <p className="mt-3 text-sm text-slate-500">选择一条任务查看详情。</p> : <div className="mt-3 space-y-3 text-sm"><div className="rounded-lg bg-slate-50 p-3"><div className="font-medium text-slate-950">{stationLabel(selectedTask.station)} &gt; {selectedTask.threshold_c}℃</div><div className="mt-1 text-xs text-slate-500">{selectedTask.model_profile === 'tencent_pro' ? 'Pro · 腾讯' : 'Flash · 原直连'} · {selectedTask.status}</div><div className="mt-1 text-xs text-slate-500">开始 {formatTime(selectedTask.started_at)} · 完成 {formatTime(selectedTask.completed_at)}</div></div>{selectedTask.status === 'FAILED' && <div className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{selectedTask.error?.code}: {selectedTask.error?.message}</div>}{(selectedTask.status === 'QUEUED' || selectedTask.status === 'RUNNING') && <div className="rounded-lg bg-blue-50 p-3 text-xs text-blue-700">Agent 正在工作，页面每 5 秒刷新状态。</div>}{auditLoading && <p className="text-sm text-slate-500">正在读取审计…</p>}{audit && <><AuditSummary audit={audit} /><ResearchAudit audit={audit} /></>}{failureAudit && <FailureSummary audit={failureAudit} />}</div>}
         </section>
       </div>
     </div>

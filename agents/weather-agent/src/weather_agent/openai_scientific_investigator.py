@@ -39,9 +39,12 @@ from weather_agent.investigation import (
     compact_session_status,
 )
 from weather_agent.openai_investigator import InvestigatorRunContext
+from weather_agent.research_models import PhysicalDiagnosis
+from weather_agent.research import diagnosis_problems, execute_research, physical_diagnosis_input
 
 
 CASE_FILE_VERSION = "scientific-case-file-v5"
+RESEARCH_CASE_FILE_VERSION = "scientific-case-file-v10"
 
 
 class InvestigationOutputValidationError(ValueError):
@@ -78,13 +81,12 @@ either side. Produce only the requested structured scientific findings. The
 Python application binds
 the station, as_of time, strict-GT task, and complete evidence-id allowlist.
 
-Python has already run every configured collection tool with bounded retries
-before this investigation begins. Treat the supplied evidence and explicit
-collection failures as the complete frozen-time record. You have no tools and
-must not request a collection retry or another evidence inspection. Use the
-complete evidence catalog and compact prediction inputs supplied in the initial
-payload, then produce the case file. A missing source is an auditable limitation,
-not a reason to invent evidence or loop.
+Python has collected the configured evidence and, in production, executed one
+bounded supplement batch requested by a threshold-blind physical diagnosis.
+Read research_audit: it contains the original competing explanations, the exact
+questions, retrieved facts and remaining gaps. Evaluate what each answer changed.
+You have no transport tools and cannot request another collection round. A missing
+source is an auditable limitation, not a reason to invent evidence or loop.
 When a configured source failed or returned only a partial product, still fill
 all four mandatory hypothesis slots, record the gap in missing_evidence, and use
 PARTIAL or UNRESOLVED attribution unless the remaining independent evidence is
@@ -114,6 +116,13 @@ Investigate in this order:
    exists.
 7. Evaluate the remaining heating requirement and solar geometry for the exact
    strict-GT task. Do not call solar-geometry time an empirical heating window.
+   Compare current evolution with forecast_comparison, especially TX valid time
+   versus when the station already reached TX. TX is not a physical ceiling;
+   reaching it early may expose a forecast departure and does not prove a cap.
+   A climatological peak time is a prior, not evidence that today's peak passed.
+   A short unchanged integer report does not establish a plateau mechanism.
+   Increasing maritime moderation requires time-evolving wind/temperature/moisture
+   or spatial evidence; forecast winds and a single wind bearing cannot confirm it.
 8. When recent_station_analog_candidates exists, treat its scores only as a
    Python pre-filter. Using only the pre-cutoff paths supplied, select at most
    two candidate_ids in analog_day_selection or return NO_RELIABLE_ANALOG.
@@ -360,13 +369,16 @@ class OpenAIScientificWeatherInvestigator:
         threshold_question: ThresholdQuestion,
         previous_state: WeatherState | None,
     ) -> InvestigationCaseFile:
-        """Interpret Python-collected evidence and freeze one neutral case file."""
+        """Diagnose first, supplement once, then freeze the shared case file."""
+        diagnosis = await self._diagnose_physics(session)
+        research_audit = await execute_research(diagnosis, session)
         payload = json.loads(compact_session_status(session))
         # The registry remains part of the persisted Python trace, but formal
         # model execution cannot invoke collection after prefetch/retry has
         # frozen the evidence boundary.
         payload["configured_collection_tools"] = payload.pop("available_tools")
         payload["collection_tools_available_to_investigator"] = False
+        payload["research_audit"] = research_audit.model_dump(mode="json")
         _annotate_catalog_roles(payload)
         payload["threshold_question"] = threshold_question.model_dump(mode="json")
         payload["previous_state"] = (
@@ -431,15 +443,17 @@ class OpenAIScientificWeatherInvestigator:
                     station=session.trace.station,
                     as_of=session.trace.as_of,
                     investigation_id=session.trace.investigation_id,
-                    case_file_version=CASE_FILE_VERSION,
+                    case_file_version=RESEARCH_CASE_FILE_VERSION,
                     task=threshold_question,
                     evidence_ids=sorted(known_ids),
                     evidence_catalog=build_evidence_catalog(snapshot.items),
                     findings=findings,
+                    research_audit=research_audit,
                 )
             payload = json.loads(compact_session_status(session))
             payload["configured_collection_tools"] = payload.pop("available_tools")
             payload["collection_tools_available_to_investigator"] = False
+            payload["research_audit"] = research_audit.model_dump(mode="json")
             _annotate_catalog_roles(payload)
             payload["threshold_question"] = threshold_question.model_dump(mode="json")
             payload["previous_state"] = (
@@ -452,3 +466,48 @@ class OpenAIScientificWeatherInvestigator:
             ):
                 raise budget.annotate(InvestigationOutputValidationError(problems))
         raise AssertionError("unreachable dynamic-investigation retry state")
+
+    async def _diagnose_physics(self, session: InvestigationSession) -> PhysicalDiagnosis:
+        payload = physical_diagnosis_input(session)
+        agent = Agent[InvestigatorRunContext](
+            name=f"{session.profile.station} Physical Weather Diagnosis",
+            instructions="""Diagnose the airport's observed atmospheric evolution before
+seeing any numerical forecast, TAF TX, requested threshold or previous verdict.
+Return PhysicalDiagnosis. Describe observed temperature/wind/moisture changes and
+satellite/radiation evidence; distinguish observations from possible mechanisms.
+Include normal variability and data quality among plausible competing explanations.
+Ask up to three DISTINCT questions from query_catalog only when their answers
+could discriminate those explanations. State the expected supporting signature
+and expected counter-signature. BACKGROUND_FIELDS may be unavailable: never infer
+unseen NWP, inversion, advection or subsidence from a station's climate alone.
+Python executes a single bounded supplement batch with registered sources. You
+cannot choose URLs, coordinates, dates, retry counts, new airports or trading data.
+Cite only physical evidence_ids supplied here. Solar noon and declining sunlight
+do not prove that warming has stopped; integer same-temperature reports do not
+by themselves demonstrate a physical cap. Do not give a threshold verdict,
+invent a numeric maximum or probability, or select historical analogue days.
+Keep each text field to one concise sentence. Return only the schema object.""",
+            model=self.model, model_settings=self.base_analyst.model_settings, tools=[],
+            output_type=compatible_agent_output_type(PhysicalDiagnosis, base_url=self.base_analyst.base_url),
+        )
+        budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.model_name)
+        for attempt in range(self.base_analyst.stage_max_attempts):
+            result = await run_with_transient_model_retry(
+                lambda: self.run_agent(agent,
+                    input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+                    context=InvestigatorRunContext(session=session), max_turns=min(2, self.max_turns)),
+                budget=budget, max_attempts=self.base_analyst.stage_max_attempts,
+                backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
+            )
+            diagnosis = result.final_output
+            if not isinstance(diagnosis, PhysicalDiagnosis):
+                raise TypeError("Agents SDK returned unexpected physical diagnosis output")
+            problems = diagnosis_problems(diagnosis, session)
+            if not problems:
+                session.record_action(tool_name="physical_diagnosis",
+                    arguments=diagnosis.model_dump(mode="json"))
+                return diagnosis
+            payload["validation_feedback"] = "; ".join(problems)
+            if attempt + 1 >= self.base_analyst.stage_max_attempts or budget.remaining == 0:
+                raise budget.annotate(InvestigationOutputValidationError(problems))
+        raise AssertionError("unreachable physical-diagnosis retry state")

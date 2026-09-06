@@ -21,6 +21,13 @@
 
 ## 公共协议与接入规范
 
+当前内部分析升级为 `scientific-case-file-v10` / `scientific-threshold-debate-v10`：
+先进行不看阈值和TAF数值的物理初诊，由Python执行一次有界补查，再完成原有科学
+案卷与双侧裁决。任务输入及 `YES/NO/WAIT` 输出不变；审计新增具体气象事实、补查
+记录和阈值论证。可选ECMWF背景场默认关闭，真实来源与新版预测效果尚未验收。
+详情见[V10气象调查改造](docs/research-v10.md)，其中区分当前实现、离线验证和
+尚未完成的校准、持续调度及生产准入能力。
+
 `/weather-agent` 手动分析支持 Flash（原 `[llm]` 通道）与腾讯 Pro（独立 `[tencent_pro]` 配置）两个按钮。请求增加可选 `model_profile: flash | tencent_pro`，省略时沿用原通道；机场、日期、严格阈值、取证和发布协议不变。Pro 使用企业版 `https://tokenhub.tencentmaas.com/plan/v3` 与 `deepseek-v4-pro`；密钥只保存在服务端。模型选择传入整条文本分析链，视觉保持原配置。未配置 Pro 明确拒绝，不回退到其他模型。任务持久化所选通道，同一 request_id 不允许切换通道；旧记录兼容原通道。自动交易调用继续默认原通道，不能通过切换模型绕过自动调查限额。配置示例见 `config/weather-agent.example.toml`。本地仅离线验证，未调用真实付费模型。
 
 ### 失败诊断与重试预算
@@ -31,7 +38,7 @@ DeepSeek 输出校验失败时，SDK 可能主动替换异常并清除 cause。�
 
 当前实现：失败审计的 `failure_details` 保存脱敏后的异常链摘要；结构化输出错误保存分类及可获得的 Pydantic 字段路径/错误类型，不保存原始模型响应和校验输入。模型阶段在重试边界失败时记录模型名及 `model_operation_attempts / limit`；HTTP 错误记录可获得的状态码。工具记录新增可选 `error_details`，直接异常和 OptionalEvidenceProvider 返回的失败证据均可显示具体说明；旧记录缺少该字段时按空列表读取。API 主任务仍返回通用错误，详情通过原鉴权失败审计入口读取，页面显示这些诊断。
 
-调查器、每一侧研究员及 Manager 各自使用一份 `stage_max_attempts` 总预算（默认 3），传输恢复和输出修正共享次数。共享 OpenAIWeatherAnalyst 客户端固定 `max_retries=0`，不再叠加配置中的底层 SDK 重试；其他客户端不由此改变。次数表示模型操作调用次数，不是 token 数或费用统计。重试沿用该阶段冻结输入，不重新采集整轮证据。达到预算后失败，不自动重跑整套任务。若第一次传输恢复已用掉两次额度，后续业务校验失败也不会获得额外修正额度。
+物理初诊、最终调查器、每一侧研究员及 Manager 各自使用一份 `stage_max_attempts` 总预算（默认 3），传输恢复和输出修正共享次数。共享 OpenAIWeatherAnalyst 客户端固定 `max_retries=0`，不再叠加配置中的底层 SDK 重试；其他客户端不由此改变。次数表示模型操作调用次数，不是 token 数或费用统计。重试沿用该阶段冻结输入，不重新采集整轮证据。达到预算后失败，不自动重跑整套任务。若第一次传输恢复已用掉两次额度，后续业务校验失败也不会获得额外修正额度。
 
 尚未完成：历史失败记录无法补回当时丢弃的信息；真实 GOES/模型供应商故障仍需新审计定位。本次没有供应商全局熔断、跨任务模型费用统计或人工断点续跑接口，也未部署线上或进行付费验收。
 
@@ -93,7 +100,7 @@ Python 根据机场策略和运行配置选择工具、必需证据与预算
       ↓
 采集基础观测 / 并行预取配置来源，建立证据账本与确定性特征
       ↓
-Scientific Weather Investigator 汇总当前现象、检验竞争假设并选择同站相似日
+物理初诊 → Python一次有界补查 → Scientific Investigator 检验竞争假设并选择同站相似日
       ↓
 Python只揭示入选相似日的后续轨迹，并生成今日/历史同截点差异
       ↓
@@ -125,11 +132,11 @@ Python 质量检查
 ## 当前已经实现
 
 - 安装并直接使用 `openai-agents==0.22.0`；
-- 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
+- 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式调查分为无采集Tool的物理初诊与最终调查，中间由Python执行一次有界补查，动态调试入口仍可使用有界Tool；
 - ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、FACT、SAEZ、LEMD、SBGR、KDAL启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
-  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V8同时保留
+  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V10同时保留
   正常波动、限温、增温和观测/数据质量四类竞争假设，以及可选的同站近期相似日选择；
-- CaseFile V8允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
+- CaseFile V10允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
   结构化输出而强迫模型编写原因；
 - 正式科学链可从AWC分段抓取最近10个同站当地日，Python在相同当地时刻截断路径并
   召回最多5个候选，Investigator最多选择2个或明确没有可靠相似日；候选阶段不会向
@@ -765,9 +772,8 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、FACT、SAEZ、LEMD、SBGR、KDAL每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v9`版本写入`weather_decision_traces`；揭示相似日结果并
-生成经验最高温走廊的新案卷为`scientific-case-file-v9`（无走廊但含历史TAF比较时为V8，
-无TAF时为V7；没有入选结果时仍可能保留V5）。两侧研究员只能
+`scientific-threshold-debate-v10`版本写入`weather_decision_traces`；新正式案卷均为
+`scientific-case-file-v10`，保留物理初诊、补查及可选相似日结果／走廊；旧V5至V9仍可读取。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 

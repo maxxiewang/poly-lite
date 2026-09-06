@@ -26,6 +26,9 @@ export type WeatherAgentEvidenceReference = {
   source_group: string
   role: string
   summary: string
+  observed_at?: string | null
+  available_at?: string | null
+  facts?: { label: string; value: string }[]
 }
 
 export type WeatherAgentAudit = {
@@ -56,6 +59,40 @@ export type WeatherAgentAudit = {
   investigation_id: string
   duration_seconds: number
   settlement_status: 'PENDING'
+  research_audit?: {
+    protocol_version: string
+    reliability_status: 'NOT_EVALUATED'
+    diagnosis: {
+      observed_evolution: string
+      supporting_evidence_ids: string[]
+      competing_explanations: string[]
+      unresolved_questions: string[]
+      stop_reason: string
+    }
+    answers: {
+      request: { query: string; question: string; hypothesis: string; expected_support: string; expected_counter: string }
+      status: 'AVAILABLE' | 'PARTIAL' | 'UNAVAILABLE'
+      evidence_ids: string[]
+      facts: Record<string, unknown>[]
+      limitations: string[]
+    }[]
+    forecast_comparison: Record<string, unknown>
+    observation_context: Record<string, unknown>
+    limitations: string[]
+  } | null
+  scientific_assessments?: {
+    name: string; status: string; finding: string
+    supporting_evidence_ids: string[]; counter_evidence_ids: string[]; missing_evidence: string[]
+  }[]
+  threshold_reasoning?: {
+    decisive_evidence_ids: string[]
+    observed_process: string
+    remaining_warming_argument: string
+    forecast_role: string
+    forecast_comparison: string
+    strongest_counterargument_response: string
+    unresolved_assumptions: string[]
+  } | null
 }
 
 export type FuseDecisionAction = 'exit' | 'hold'

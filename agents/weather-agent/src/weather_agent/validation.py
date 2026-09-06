@@ -141,6 +141,13 @@ def threshold_publication_failures(
         failures.append("DIRECTIONAL_RECOMMENDATION_MISSING")
     if proposal.threshold_predictability in {None, Predictability.LOW}:
         failures.append("THRESHOLD_PREDICTABILITY_LOW")
+    if proposal.threshold_reasoning is not None:
+        decisive = proposal.threshold_reasoning.decisive_evidence_ids
+        if not set(decisive).issubset(proposal.supporting_evidence_ids):
+            failures.append("DECISIVE_EVIDENCE_NOT_SUPPORTING")
+        if (proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION
+                and not has_formal_signal_grounding(evidence.items, decisive)):
+            failures.append("DECISIVE_LIVE_EVIDENCE_MISSING")
     return failures
 
 

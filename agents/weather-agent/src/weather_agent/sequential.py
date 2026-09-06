@@ -25,6 +25,7 @@ MATERIAL_OBSERVATION_GROUPS = frozenset(
         "satellite_scene",
         "radar_scene",
         "forecast_context",
+        "nwp_background",
     }
 )
 

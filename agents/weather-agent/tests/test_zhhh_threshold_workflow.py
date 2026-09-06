@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from research_fixtures import PhysicalDiagnosis, diagnosis_fixture, reasoning_fixture
 
 from weather_agent import cli
 from weather_agent.config import LLMConfig, VisionConfig, WeatherRuntimeConfig
@@ -176,6 +177,8 @@ def zhhh_harness(monkeypatch, tmp_path):
     async def fake_run(agent, *, input, max_turns, context=None):
         payload = json.loads(input)
         model_calls.append((agent.name, payload))
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(payload))
         assert "ZHHH" in agent.instructions
         assert "降水后地表湿度与蒸发冷却" in agent.instructions
         if context is not None:
@@ -263,6 +266,7 @@ def zhhh_harness(monkeypatch, tmp_path):
 
         return SimpleNamespace(
             final_output=AnalysisProposal(
+                threshold_reasoning=reasoning_fixture("zhhh-current"),
                 path_tendency=PathTendency.BASELINE,
                 heating_phase=HeatingPhase.HEATING,
                 predictability=Predictability.MEDIUM,
@@ -341,12 +345,12 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
         "point",
         "region",
     }
-    assert len(zhhh_harness.model_calls) == 4
-    assert "Scientific Weather Investigator" in zhhh_harness.model_calls[0][0]
+    assert len(zhhh_harness.model_calls) == 5
+    assert "Scientific Weather Investigator" in zhhh_harness.model_calls[1][0]
     assert "Threshold Decision Manager" in zhhh_harness.model_calls[-1][0]
     frozen = [
         payload["investigation_case_file"]
-        for _, payload in zhhh_harness.model_calls[1:]
+        for _, payload in zhhh_harness.model_calls[2:]
     ]
     assert frozen[0] == frozen[1] == frozen[2]
     task = run.decision_trace.investigation_case_file.task

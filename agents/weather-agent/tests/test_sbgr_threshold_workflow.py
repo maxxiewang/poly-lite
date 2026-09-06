@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from research_fixtures import PhysicalDiagnosis, diagnosis_fixture, reasoning_fixture
 
 from weather_agent import cli
 from weather_agent.config import LLMConfig, VisionConfig, WeatherRuntimeConfig
@@ -102,6 +103,8 @@ def goes_harness(request, monkeypatch, tmp_path):
     async def fake_run(agent, *, input, max_turns, context=None):
         payload = json.loads(input)
         calls.append((agent.name, payload))
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(payload))
         assert station in agent.instructions
         assert plan["mechanism"] in agent.instructions
         if context is not None:
@@ -163,6 +166,7 @@ def goes_harness(request, monkeypatch, tmp_path):
             ))
         assert set(payload["threshold_scenarios"]) == {"exceeds", "does_not_exceed"}
         return SimpleNamespace(final_output=AnalysisProposal(
+                threshold_reasoning=reasoning_fixture("current"),
             path_tendency=PathTendency.COLD, heating_phase=HeatingPhase.STALLED,
             predictability=Predictability.MEDIUM,
             supporting_evidence_ids=[eid for eid in ("current", "scene") if eid in case_file["evidence_ids"]],
@@ -202,10 +206,10 @@ def test_goes_station_formal_entry_runs_shared_scientific_chain(goes_harness):
     run = asyncio.run(harness.run())
     assert harness.sources[0] == "aviation"
     assert set(harness.sources) == {"aviation", "goes"}
-    assert len(harness.calls) == 4
-    assert "Scientific Weather Investigator" in harness.calls[0][0]
+    assert len(harness.calls) == 5
+    assert "Scientific Weather Investigator" in harness.calls[1][0]
     assert "Threshold Decision Manager" in harness.calls[-1][0]
-    shared = [payload["investigation_case_file"] for _, payload in harness.calls[1:]]
+    shared = [payload["investigation_case_file"] for _, payload in harness.calls[2:]]
     assert shared[0] == shared[1] == shared[2]
     task = run.decision_trace.investigation_case_file.task
     assert task.required_reported_temperature_c == 30

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import pytest
+from research_fixtures import PhysicalDiagnosis, diagnosis_fixture
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from agents.exceptions import ModelBehaviorError
@@ -47,6 +48,8 @@ def test_transport_and_invalid_evidence_share_one_stage_budget(session_mode):
     calls = []
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         calls.append(input)
         if len(calls) == 1:
             raise ModelBehaviorError('invalid JSON')
@@ -171,6 +174,8 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     seen_payload: dict = {}
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         seen_payload.update(json.loads(input))
         return SimpleNamespace(final_output=_findings("known"))
 
@@ -198,6 +203,8 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
     calls = 0
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         nonlocal calls
         calls += 1
         return SimpleNamespace(
@@ -221,6 +228,8 @@ def test_scientific_investigator_uses_the_full_semantic_correction_budget() -> N
     calls = 0
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         nonlocal calls
         calls += 1
         return SimpleNamespace(
@@ -265,6 +274,8 @@ def test_scientific_investigator_retries_unknown_analogue_candidate() -> None:
     )
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         nonlocal calls
         calls += 1
         selected = (
@@ -303,6 +314,8 @@ def test_scientific_investigator_retries_unknown_analogue_candidate() -> None:
 
 def test_scientific_investigator_normalizes_fixed_hypothesis_slots() -> None:
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         return SimpleNamespace(final_output=_structured_findings("known"))
 
     investigator = OpenAIScientificWeatherInvestigator(
@@ -374,6 +387,8 @@ def test_scientific_investigator_reads_python_prefetched_evidence() -> None:
     assert prefetch["status"] == "SUCCEEDED"
 
     async def fake_run(agent, *, input, context, max_turns):
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(json.loads(input)))
         observed_max_turns.append(max_turns)
         payload = json.loads(input)
         assert payload["collection_tools_available_to_investigator"] is False

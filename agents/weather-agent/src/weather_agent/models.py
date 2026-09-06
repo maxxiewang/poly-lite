@@ -9,6 +9,10 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from weather_agent.research_models import (
+    EvidenceFact, ResearchAssessment, ResearchAudit, ThresholdReasoning,
+)
+
 
 SUPPORTED_STATIONS = frozenset(
     {
@@ -282,6 +286,7 @@ class AnalysisProposal(BaseModel):
     threshold_rationale: Optional[str] = None
     analog_applicability: Optional[AnalogApplicability] = None
     analog_applicability_rationale: Optional[str] = None
+    threshold_reasoning: Optional[ThresholdReasoning] = None
 
 
 class CaseFileAssessment(BaseModel):
@@ -294,6 +299,7 @@ class CaseFileAssessment(BaseModel):
     confidence: Predictability
     supporting_evidence_ids: list[str] = Field(default_factory=list)
     counter_evidence_ids: list[str] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
 
 
 class AnalogDaySelection(BaseModel):
@@ -835,6 +841,7 @@ class InvestigationCaseFile(BaseModel):
     evidence_catalog: list[EvidenceCatalogEntry] = Field(default_factory=list)
     findings: InvestigationFindings
     analog_outcome_context: AnalogOutcomeContext | None = None
+    research_audit: ResearchAudit | None = None
 
     @model_validator(mode="after")
     def validate_case_file(self) -> "InvestigationCaseFile":
@@ -855,6 +862,14 @@ class InvestigationCaseFile(BaseModel):
                     "task identity and case file investigation id must match"
                 )
         available = set(self.evidence_ids)
+        if self.case_file_version == "scientific-case-file-v10" and self.research_audit is None:
+            raise ValueError("V10 case files require the physical diagnosis and research audit")
+        if self.research_audit is not None:
+            research_ids = set(self.research_audit.diagnosis.supporting_evidence_ids)
+            for answer in self.research_audit.answers:
+                research_ids.update(answer.evidence_ids)
+            if research_ids - available:
+                raise ValueError("research audit cites evidence outside the frozen case file")
         is_current_scientific = self.case_file_version.startswith(
             (
                 "scientific-case-file-v2",
@@ -865,6 +880,7 @@ class InvestigationCaseFile(BaseModel):
                 "scientific-case-file-v7",
                 "scientific-case-file-v8",
                 "scientific-case-file-v9",
+                "scientific-case-file-v10",
             )
         )
         if is_current_scientific:
@@ -922,6 +938,7 @@ class InvestigationCaseFile(BaseModel):
                     "scientific-case-file-v7",
                     "scientific-case-file-v8",
                     "scientific-case-file-v9",
+                    "scientific-case-file-v10",
                 )
             ):
                 outcome_ids = {
@@ -1190,6 +1207,9 @@ class TaskEvidenceReference(BaseModel):
     source_group: str = Field(min_length=1)
     role: EvidenceRole
     summary: str = Field(min_length=1)
+    observed_at: Optional[datetime] = None
+    available_at: Optional[datetime] = None
+    facts: list[EvidenceFact] = Field(default_factory=list)
 
 
 class TaskDecisionReport(BaseModel):
@@ -1227,6 +1247,9 @@ class TaskDecisionReport(BaseModel):
     )
     duration_seconds: float = Field(ge=0)
     settlement_status: Literal["PENDING"] = "PENDING"
+    research_audit: ResearchAudit | None = None
+    scientific_assessments: list[ResearchAssessment] = Field(default_factory=list)
+    threshold_reasoning: ThresholdReasoning | None = None
 
     @model_validator(mode="after")
     def validate_release_semantics(self) -> "TaskDecisionReport":

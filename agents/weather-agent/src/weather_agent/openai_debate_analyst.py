@@ -31,7 +31,7 @@ from weather_agent.llm_resilience import ModelAttemptBudget, run_with_transient_
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v9"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v10"
 
 
 def build_scenario_instructions(
@@ -88,6 +88,13 @@ LOW and list those developments under required_future_conditions. Distinguish
 observed facts from future conditions. State the strongest counterargument and
 observable failure conditions fairly. Do not output a final verdict or an exact
 maximum temperature.
+
+When research_audit is present, use the physical diagnosis and inquiry answers
+to test the necessary process for your scenario. Explain which conditions are
+already observed versus still merely forecast. A TAF TX is not a physical cap;
+arriving at TX before its forecast time is not evidence that warming is over.
+Counter the other scenario's strongest actual evidence, not a weaker invented
+scenario. Do not demand an exceptional breakout merely for exceeding TAF by 1 C.
 
 Station profile:
 {profile.model_dump_json(indent=2)}
@@ -167,6 +174,18 @@ Also provide the secondary heating-chain diagnosis fields in AnalysisProposal:
 path_tendency, heating_phase, mechanism, invalidation/watch conditions and
 rationale. HOT does not automatically mean exceeds; COLD does not automatically
 mean does-not-exceed.
+
+For case files with research_audit, threshold_reasoning is mandatory. It must
+identify the decisive live evidence, the observed process, why the remaining
+reported-temperature step is more or less likely, the role/departure of TAF,
+and an explicit response to the strongest counterargument. Include those ids
+in supporting_evidence_ids as well. For NO_RECOMMENDATION it may have no decisive
+ids but must explain the unresolved discrimination. Do not assign a calibrated
+probability to MEDIUM/HIGH or to one/two analogue outcomes. An observed 26 C,
+TAF TX26, solar noon passed and a climatological peak time do not together prove
+that another integer report cannot occur. Forecast maritime winds are not an
+observed strengthening sea breeze. Evaluate the timestamped wind/temperature/
+moisture sequence and satellite answers before asserting that process.
 
 Station profile:
 {profile.model_dump_json(indent=2)}
@@ -433,6 +452,20 @@ class OpenAIThresholdDebateAnalyst:
             )
             if not proposal.threshold_rationale:
                 problems.append("threshold_rationale is required")
+            if case_file.research_audit is not None:
+                reasoning = proposal.threshold_reasoning
+                if reasoning is None:
+                    problems.append("threshold_reasoning is required for the researched case file")
+                else:
+                    decisive = set(reasoning.decisive_evidence_ids)
+                    if decisive - set(proposal.supporting_evidence_ids):
+                        problems.append("decisive_evidence_ids must be included in supporting_evidence_ids")
+                    if decisive - allowed_ids:
+                        problems.append("decisive_evidence_ids must be cited in the case file")
+                    if proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION:
+                        from weather_agent.evidence_roles import has_formal_signal_grounding
+                        if not has_formal_signal_grounding(request.evidence.items, decisive):
+                            problems.append("directional reasoning requires decisive live evidence; TAF/solar/analogs alone are insufficient")
             if (
                 question.already_crossed
                 and proposal.threshold_verdict

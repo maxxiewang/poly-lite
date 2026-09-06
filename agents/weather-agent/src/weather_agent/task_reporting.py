@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from weather_agent.evidence_roles import evidence_role_for_source_group
+from weather_agent.evidence_explanations import explain_evidence
+from weather_agent.research_models import ResearchAssessment
 from weather_agent.models import (
     EvidencePackage,
     TaskDecisionReport,
@@ -58,6 +60,7 @@ def build_task_decision_report(
             else WeatherTaskAnswer.NO
         )
     evidence_by_id = {item.evidence_id: item for item in evidence.items}
+    findings = trace.investigation_case_file.findings
     return TaskDecisionReport(
         request_id=identity.request_id or identity.task_id,
         task_id=identity.task_id,
@@ -94,6 +97,22 @@ def build_task_decision_report(
         duration_seconds=round(
             sum(item.duration_seconds for item in workflow_timings), 3
         ),
+        research_audit=trace.investigation_case_file.research_audit,
+        threshold_reasoning=signal.threshold_reasoning,
+        scientific_assessments=[
+            ResearchAssessment(name=label, status=getattr(findings, field).status.value,
+                finding=getattr(findings, field).finding,
+                supporting_evidence_ids=getattr(findings, field).supporting_evidence_ids,
+                counter_evidence_ids=getattr(findings, field).counter_evidence_ids,
+                missing_evidence=getattr(findings, field).missing_evidence)
+            for field, label in (
+                ("phenomenon", "本站温度演变"), ("regional_consistency", "区域空间演变"),
+                ("surface_energy", "地表能量"), ("cloud_attribution", "云的影响"),
+                ("independent_verification", "独立证据验证"),
+                ("background_modifiers", "气团与背景过程"),
+                ("remaining_heating_assessment", "剩余升温判断"),
+            )
+        ],
     )
 
 
@@ -175,6 +194,9 @@ def _evidence_references(
                 evidence_by_id[evidence_id].source_group
             ),
             summary=evidence_by_id[evidence_id].summary,
+            observed_at=evidence_by_id[evidence_id].observed_at,
+            available_at=evidence_by_id[evidence_id].available_at,
+            facts=explain_evidence(evidence_by_id[evidence_id]),
         )
         for evidence_id in evidence_ids
     ]
@@ -183,8 +205,9 @@ def _evidence_references(
 def _publication_reason(failures: list[str]) -> str:
     if not failures:
         return (
-            "All configured evidence, citation, live-grounding and confidence "
-            "requirements passed; the weather answer is released."
+            "Configured evidence, citation and model-confidence gates passed; "
+            "the weather answer is released. These checks do not establish "
+            "forecast accuracy or statistically calibrated confidence."
         )
     return (
         "The weather analysis completed, but Python withheld a formal YES/NO "

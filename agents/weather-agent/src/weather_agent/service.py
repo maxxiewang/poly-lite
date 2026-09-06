@@ -187,7 +187,8 @@ class ScientificThresholdWorkflowService:
             # configured station source in parallel so the investigator spends
             # model turns comparing mechanisms, not operating HTTP clients.
             prefetch_tools = list(
-                dict.fromkeys([*required_tools, *self.registry.names()])
+                dict.fromkeys([*required_tools, *(name for name in self.registry.names()
+                    if self.registry.get(name).prefetch)])
             )[: self.max_tool_calls]
             if prefetch_tools:
                 prefetch_results = await _run_stage(
@@ -263,12 +264,16 @@ class ScientificThresholdWorkflowService:
                     case_file = case_file.model_copy(
                         update={
                             "case_file_version": (
-                                ANALOG_CORRIDOR_CASE_FILE_VERSION
-                                if outcome_context.temperature_corridor is not None
+                                case_file.case_file_version
+                                if case_file.research_audit is not None
                                 else (
-                                    ANALOG_TAF_CASE_FILE_VERSION
-                                    if outcome_context.taf_comparisons
-                                    else ANALOG_OUTCOME_CASE_FILE_VERSION
+                                    ANALOG_CORRIDOR_CASE_FILE_VERSION
+                                    if outcome_context.temperature_corridor is not None
+                                    else (
+                                        ANALOG_TAF_CASE_FILE_VERSION
+                                        if outcome_context.taf_comparisons
+                                        else ANALOG_OUTCOME_CASE_FILE_VERSION
+                                    )
                                 )
                             ),
                             "analog_outcome_context": outcome_context,

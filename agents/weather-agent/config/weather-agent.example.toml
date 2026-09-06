@@ -53,6 +53,11 @@ analog_metar_candidate_limit = 5
 analog_metar_chunk_hours = 72
 investigation_tool_budget = 6
 workflow_stage_timeout_seconds = 360.0
+# Optional forecast-grid background, fetched only for a diagnostic question.
+# Install with: pip install -e '.[nwp]'. Verify regional usefulness before enabling.
+nwp_background = false
+nwp_timeout_seconds = 75
+nwp_max_steps = 3
 himawari = true
 himawari_region = true
 himawari_region_lookback_minutes = 60

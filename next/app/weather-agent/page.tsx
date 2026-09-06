@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 
 import { cities } from '@/app/weatherlist/cities'
 import { PCLayout } from '@/components/layout/PCLayout'
+import { EvidenceFacts, ResearchAudit } from '@/components/weather-agent/ResearchAudit'
 import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask, WeatherAgentModelProfile } from '@/services/weather-agent/weather-agent-client'
 import { explainWeatherAgentFailure, explainWeatherAgentFailureDetail, weatherAgentToolLabel, weatherAgentToolStatusLabel } from '@/services/weather-agent/failure-explainer'
 
@@ -340,6 +341,7 @@ function AuditDetails({ audit }: { audit: WeatherAgentAudit }) {
         <p className="mt-2 leading-6 text-slate-700">{audit.decision_reason}</p>
         <p className="mt-2 text-xs text-slate-500">发布校验：{audit.publication_reason}</p>
       </div>
+      <ResearchAudit audit={audit} />
       <EvidenceList title="支持证据" items={audit.supporting_evidence} empty="没有被最终判断引用的支持证据" />
       <EvidenceList title="反方证据" items={audit.counter_evidence} empty="没有被最终判断引用的反方证据" />
       <TextList title="继续观察" items={audit.watch_conditions} />
@@ -363,7 +365,7 @@ function EvidenceList({ title, items, empty }: { title: string; items: WeatherAg
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</div>
       {items.length === 0 ? <p className="mt-2 text-slate-400">{empty}</p> : (
         <div className="mt-2 space-y-2">
-          {items.map((item) => <div key={item.evidence_id} className="rounded-lg border border-slate-200 p-3"><div className="text-xs text-slate-500">{item.source_group} · {item.role}</div><p className="mt-1 leading-5 text-slate-700">{item.summary}</p></div>)}
+          {items.map((item) => <div key={item.evidence_id} className="rounded-lg border border-slate-200 p-3"><div className="text-xs text-slate-500">{item.source_group} · {item.role}</div><p className="mt-1 leading-5 text-slate-700">{item.summary}</p><EvidenceFacts item={item} /></div>)}
         </div>
       )}
     </div>

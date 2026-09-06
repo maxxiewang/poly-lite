@@ -48,6 +48,7 @@ from weather_agent.learning import (
     build_evidence_ablation_manifest,
 )
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
+from weather_agent.nwp_background import EcmwfBackgroundProvider
 from weather_agent.metar_analogs import (
     RecentMetarAnalogEvidenceProvider,
     SelectedMetarAnalogOutcomeRevealer,
@@ -945,6 +946,15 @@ def _dynamic_investigation_registry(
         radar_scene_analyzer,
     )
     tools: list[RegisteredEvidenceTool] = []
+    if weather_config.nwp_background:
+        tools.append(RegisteredEvidenceTool(
+            name="ecmwf_background_fields",
+            description="Inspect bounded ECMWF forecast-grid temperature, wind, cloud and accumulated solar energy; forecast context only.",
+            provider=OptionalEvidenceProvider(EcmwfBackgroundProvider(
+                Path(weather_config.artifact_directory) / "ecmwf-background",
+                timeout_seconds=weather_config.nwp_timeout_seconds,
+                max_steps=weather_config.nwp_max_steps), "ECMWF IFS Open Data"),
+            produces_source_groups=frozenset({"nwp_background"}), prefetch=False))
     if weather_config.recent_metar_analogs:
         tools.append(
             RegisteredEvidenceTool(

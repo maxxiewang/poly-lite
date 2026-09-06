@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from research_fixtures import PhysicalDiagnosis, diagnosis_fixture, reasoning_fixture
 
 from weather_agent import cli
 from weather_agent.config import LLMConfig, VisionConfig, WeatherRuntimeConfig
@@ -165,6 +166,8 @@ def meteosat_harness(request, monkeypatch, tmp_path):
     async def fake_run(agent, *, input, max_turns, context=None):
         payload = json.loads(input)
         calls.append((agent.name, payload))
+        if agent.output_type is PhysicalDiagnosis:
+            return SimpleNamespace(final_output=diagnosis_fixture(payload))
         assert station in agent.instructions
         assert "Meteosat" in agent.instructions
         assert plan["mechanism"] in agent.instructions
@@ -260,6 +263,7 @@ def meteosat_harness(request, monkeypatch, tmp_path):
         }
         return SimpleNamespace(
             final_output=AnalysisProposal(
+                threshold_reasoning=reasoning_fixture("current"),
                 path_tendency=PathTendency.HOT,
                 heating_phase=HeatingPhase.HEATING,
                 predictability=Predictability.MEDIUM,
@@ -342,10 +346,10 @@ def test_meteosat_station_formal_entry_runs_shared_scientific_chain(
         "aviation",
         "meteosat",
     }
-    assert len(meteosat_harness.calls) == 4
+    assert len(meteosat_harness.calls) == 5
     shared_case_files = [
         payload["investigation_case_file"]
-        for _, payload in meteosat_harness.calls[1:]
+        for _, payload in meteosat_harness.calls[2:]
     ]
     assert shared_case_files[0] == shared_case_files[1] == shared_case_files[2]
     task = run.decision_trace.investigation_case_file.task
