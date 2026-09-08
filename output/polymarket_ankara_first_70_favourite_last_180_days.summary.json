@@ -1,0 +1,46 @@
+{
+  "study": "Ankara first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 179,
+  "threshold_events": {
+    "n": 112,
+    "flips": 29,
+    "flip_rate": 0.2589
+  },
+  "first_observed_time_bins": {
+    "09:00-11:00": {
+      "n": 7,
+      "flips": 2,
+      "flip_rate": 0.2857
+    },
+    "15:00+": {
+      "n": 39,
+      "flips": 8,
+      "flip_rate": 0.2051
+    },
+    "before 09:00": {
+      "n": 10,
+      "flips": 5,
+      "flip_rate": 0.5
+    },
+    "11:00-13:00": {
+      "n": 13,
+      "flips": 2,
+      "flip_rate": 0.1538
+    },
+    "13:00-15:00": {
+      "n": 43,
+      "flips": 12,
+      "flip_rate": 0.2791
+    }
+  },
+  "excluded_by_status": {
+    "history_window_invalid": 1,
+    "never_observed_at_threshold": 66
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

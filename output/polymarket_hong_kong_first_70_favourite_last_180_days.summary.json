@@ -1,0 +1,46 @@
+{
+  "study": "Hong Kong first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 176,
+  "threshold_events": {
+    "n": 173,
+    "flips": 56,
+    "flip_rate": 0.3237
+  },
+  "first_observed_time_bins": {
+    "before 09:00": {
+      "n": 15,
+      "flips": 5,
+      "flip_rate": 0.3333
+    },
+    "15:00+": {
+      "n": 11,
+      "flips": 2,
+      "flip_rate": 0.1818
+    },
+    "13:00-15:00": {
+      "n": 60,
+      "flips": 16,
+      "flip_rate": 0.2667
+    },
+    "11:00-13:00": {
+      "n": 70,
+      "flips": 25,
+      "flip_rate": 0.3571
+    },
+    "09:00-11:00": {
+      "n": 17,
+      "flips": 8,
+      "flip_rate": 0.4706
+    }
+  },
+  "excluded_by_status": {
+    "history_window_invalid": 1,
+    "never_observed_at_threshold": 2
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

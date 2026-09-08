@@ -1,0 +1,180 @@
+market_date,first_70_local,first_70_utc,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,event_slug,status
+2026-03-12,2026-03-10T21:44:26+05:30,2026-03-10T16:14:26+00:00,35°C or below,76.5,36°C,20.0,56.5,35°C or below,true,highest-temperature-in-lucknow-on-march-12-2026,ok
+2026-03-13,2026-03-11T16:40:33+05:30,2026-03-11T11:10:33+00:00,36°C or below,72.0,37°C,15.5,56.5,36°C or below,true,highest-temperature-in-lucknow-on-march-13-2026,ok
+2026-03-14,2026-03-12T16:00:24+05:30,2026-03-12T10:30:24+00:00,36°C or below,79.5,37°C,13.5,66.0,36°C or below,true,highest-temperature-in-lucknow-on-march-14-2026,ok
+2026-03-15,2026-03-13T16:03:23+05:30,2026-03-13T10:33:23+00:00,35°C or below,71.0,36°C,5.0,66.0,35°C or below,true,highest-temperature-in-lucknow-on-march-15-2026,ok
+2026-03-16,2026-03-16T14:07:24+05:30,2026-03-16T08:37:24+00:00,32°C,71.0,33°C,25.5,45.5,33°C,false,highest-temperature-in-lucknow-on-march-16-2026,ok
+2026-03-17,2026-03-17T13:56:32+05:30,2026-03-17T08:26:32+00:00,34°C,74.0,35°C,27.65,46.35,35°C,false,highest-temperature-in-lucknow-on-march-17-2026,ok
+2026-03-18,2026-03-18T14:58:46+05:30,2026-03-18T09:28:46+00:00,34°C,78.5,35°C,15.0,63.5,34°C,true,highest-temperature-in-lucknow-on-march-18-2026,ok
+2026-03-19,2026-03-16T04:04:26+05:30,2026-03-15T22:34:26+00:00,34°C or below,83.0,35°C,19.0,64.0,35°C,false,highest-temperature-in-lucknow-on-march-19-2026,ok
+2026-03-20,2026-03-16T15:57:28+05:30,2026-03-16T10:27:28+00:00,32°C or below,72.5,33°C,19.5,53.0,32°C or below,true,highest-temperature-in-lucknow-on-march-20-2026,ok
+2026-03-21,2026-03-18T05:39:28+05:30,2026-03-18T00:09:28+00:00,28°C or below,70.0,29°C,19.0,51.0,28°C or below,true,highest-temperature-in-lucknow-on-march-21-2026,ok
+2026-03-22,2026-03-18T21:05:31+05:30,2026-03-18T15:35:31+00:00,30°C or below,72.0,31°C,16.5,55.5,30°C or below,true,highest-temperature-in-lucknow-on-march-22-2026,ok
+2026-03-23,2026-03-22T03:16:33+05:30,2026-03-21T21:46:33+00:00,31°C or below,70.0,32°C,24.5,45.5,31°C or below,true,highest-temperature-in-lucknow-on-march-23-2026,ok
+2026-03-24,2026-03-24T13:43:30+05:30,2026-03-24T08:13:30+00:00,32°C,74.0,33°C,13.5,60.5,32°C,true,highest-temperature-in-lucknow-on-march-24-2026,ok
+2026-03-25,2026-03-22T07:15:27+05:30,2026-03-22T01:45:27+00:00,33°C or below,70.0,34°C,16.5,53.5,33°C or below,true,highest-temperature-in-lucknow-on-march-25-2026,ok
+2026-03-26,2026-03-26T15:00:25+05:30,2026-03-26T09:30:25+00:00,35°C,71.0,36°C,31.0,40.0,36°C,false,highest-temperature-in-lucknow-on-march-26-2026,ok
+2026-03-27,2026-03-27T09:04:34+05:30,2026-03-27T03:34:34+00:00,32°C or below,70.0,33°C,13.5,56.5,32°C or below,true,highest-temperature-in-lucknow-on-march-27-2026,ok
+2026-03-28,2026-03-28T12:42:35+05:30,2026-03-28T07:12:35+00:00,33°C,72.0,32°C or below,19.5,52.5,33°C,true,highest-temperature-in-lucknow-on-march-28-2026,ok
+2026-03-29,2026-03-29T15:01:41+05:30,2026-03-29T09:31:41+00:00,35°C,73.5,34°C or below,45.5,28.0,35°C,true,highest-temperature-in-lucknow-on-march-29-2026,ok
+2026-03-30,,,,,,,,37°C,,highest-temperature-in-lucknow-on-march-30-2026,never_observed_at_threshold
+2026-04-01,2026-04-01T15:06:46+05:30,2026-04-01T09:36:46+00:00,36°C,78.5,37°C,18.5,60.0,36°C,true,highest-temperature-in-lucknow-on-april-1-2026,ok
+2026-04-02,2026-04-02T15:10:40+05:30,2026-04-02T09:40:40+00:00,37°C,70.0,38°C,30.5,39.5,37°C,true,highest-temperature-in-lucknow-on-april-2-2026,ok
+2026-04-03,2026-04-03T15:01:40+05:30,2026-04-03T09:31:40+00:00,35°C,83.0,36°C,20.0,63.0,36°C,false,highest-temperature-in-lucknow-on-april-3-2026,ok
+2026-04-04,,,,,,,,35°C,,highest-temperature-in-lucknow-on-april-4-2026,never_observed_at_threshold
+2026-04-05,2026-04-03T15:22:38+05:30,2026-04-03T09:52:38+00:00,33°C or below,70.0,34°C,26.0,44.0,33°C or below,true,highest-temperature-in-lucknow-on-april-5-2026,ok
+2026-04-06,2026-04-04T16:13:51+05:30,2026-04-04T10:43:51+00:00,33°C or below,73.5,34°C,21.0,52.5,33°C or below,true,highest-temperature-in-lucknow-on-april-6-2026,ok
+2026-04-07,2026-04-07T15:06:41+05:30,2026-04-07T09:36:41+00:00,34°C,74.0,33°C or below,20.0,54.0,34°C,true,highest-temperature-in-lucknow-on-april-7-2026,ok
+2026-04-08,2026-04-05T08:36:40+05:30,2026-04-05T03:06:40+00:00,28°C or below,70.0,29°C,11.0,59.0,28°C or below,true,highest-temperature-in-lucknow-on-april-8-2026,ok
+2026-04-09,2026-04-09T13:50:51+05:30,2026-04-09T08:20:51+00:00,31°C,75.0,32°C,14.6,60.4,30°C,false,highest-temperature-in-lucknow-on-april-9-2026,ok
+2026-04-10,2026-04-10T14:32:03+05:30,2026-04-10T09:02:03+00:00,32°C,95.0,33°C,4.0,91.0,32°C,true,highest-temperature-in-lucknow-on-april-10-2026,ok
+2026-04-11,2026-04-11T14:45:51+05:30,2026-04-11T09:15:51+00:00,35°C,75.5,36°C,24.5,51.0,35°C,true,highest-temperature-in-lucknow-on-april-11-2026,ok
+2026-04-12,,,,,,,,36°C,,highest-temperature-in-lucknow-on-april-12-2026,never_observed_at_threshold
+2026-04-13,2026-04-13T12:43:39+05:30,2026-04-13T07:13:39+00:00,36°C,73.0,37°C,22.0,51.0,36°C,true,highest-temperature-in-lucknow-on-april-13-2026,ok
+2026-04-14,,,,,,,,38°C,,highest-temperature-in-lucknow-on-april-14-2026,never_observed_at_threshold
+2026-04-15,2026-04-15T13:55:48+05:30,2026-04-15T08:25:48+00:00,39°C,78.5,38°C,16.2,62.3,39°C,true,highest-temperature-in-lucknow-on-april-15-2026,ok
+2026-04-16,2026-04-16T10:55:43+05:30,2026-04-16T05:25:43+00:00,40°C,75.5,39°C,15.0,60.5,40°C,true,highest-temperature-in-lucknow-on-april-16-2026,ok
+2026-04-17,2026-04-17T14:32:00+05:30,2026-04-17T09:02:00+00:00,39°C,70.5,40°C,12.0,58.5,39°C,true,highest-temperature-in-lucknow-on-april-17-2026,ok
+2026-04-18,2026-04-18T12:49:43+05:30,2026-04-18T07:19:43+00:00,41°C,72.0,40°C,17.0,55.0,41°C,true,highest-temperature-in-lucknow-on-april-18-2026,ok
+2026-04-19,2026-04-19T13:48:41+05:30,2026-04-19T08:18:41+00:00,42°C,72.0,43°C,16.0,56.0,42°C,true,highest-temperature-in-lucknow-on-april-19-2026,ok
+2026-04-20,2026-04-20T12:43:45+05:30,2026-04-20T07:13:45+00:00,42°C,72.5,41°C,23.5,49.0,42°C,true,highest-temperature-in-lucknow-on-april-20-2026,ok
+2026-04-21,2026-04-21T11:44:41+05:30,2026-04-21T06:14:41+00:00,41°C,72.0,40°C,18.0,54.0,41°C,true,highest-temperature-in-lucknow-on-april-21-2026,ok
+2026-04-22,2026-04-22T10:04:07+05:30,2026-04-22T04:34:07+00:00,41°C,72.5,42°C,23.0,49.5,41°C,true,highest-temperature-in-lucknow-on-april-22-2026,ok
+2026-04-23,2026-04-23T06:56:03+05:30,2026-04-23T01:26:03+00:00,42°C,71.0,41°C,17.5,53.5,42°C,true,highest-temperature-in-lucknow-on-april-23-2026,ok
+2026-04-24,2026-04-24T12:41:03+05:30,2026-04-24T07:11:03+00:00,42°C,70.5,43°C,28.0,42.5,42°C,true,highest-temperature-in-lucknow-on-april-24-2026,ok
+2026-04-25,2026-04-25T10:01:04+05:30,2026-04-25T04:31:04+00:00,43°C,70.5,44°C,17.0,53.5,43°C,true,highest-temperature-in-lucknow-on-april-25-2026,ok
+2026-04-26,2026-04-26T12:05:14+05:30,2026-04-26T06:35:14+00:00,43°C,74.5,42°C,23.0,51.5,43°C,true,highest-temperature-in-lucknow-on-april-26-2026,ok
+2026-04-27,2026-04-27T05:59:03+05:30,2026-04-27T00:29:03+00:00,42°C or below,72.0,43°C,29.5,42.5,42°C or below,true,highest-temperature-in-lucknow-on-april-27-2026,ok
+2026-04-28,2026-04-28T14:18:03+05:30,2026-04-28T08:48:03+00:00,40°C,74.0,39°C or below,20.5,53.5,39°C or below,false,highest-temperature-in-lucknow-on-april-28-2026,ok
+2026-04-29,2026-04-27T19:36:05+05:30,2026-04-27T14:06:05+00:00,37°C or below,70.0,38°C,20.5,49.5,39°C,false,highest-temperature-in-lucknow-on-april-29-2026,ok
+2026-04-30,2026-04-29T04:09:15+05:30,2026-04-28T22:39:15+00:00,35°C or below,73.0,36°C,6.5,66.5,35°C or below,true,highest-temperature-in-lucknow-on-april-30-2026,ok
+2026-05-01,2026-05-01T05:32:05+05:30,2026-05-01T00:02:05+00:00,34°C or below,72.5,35°C,20.5,52.0,34°C or below,true,highest-temperature-in-lucknow-on-may-1-2026,ok
+2026-05-02,2026-04-30T22:46:04+05:30,2026-04-30T17:16:04+00:00,36°C or below,71.5,37°C,20.0,51.5,36°C or below,true,highest-temperature-in-lucknow-on-may-2-2026,ok
+2026-05-03,2026-05-03T12:14:04+05:30,2026-05-03T06:44:04+00:00,34°C or below,83.5,35°C,12.0,71.5,34°C or below,true,highest-temperature-in-lucknow-on-may-3-2026,ok
+2026-05-04,2026-05-02T10:15:18+05:30,2026-05-02T04:45:18+00:00,33°C or below,75.5,34°C,11.5,64.0,33°C or below,true,highest-temperature-in-lucknow-on-may-4-2026,ok
+2026-05-05,2026-05-03T10:10:04+05:30,2026-05-03T04:40:04+00:00,33°C or below,70.0,34°C,16.5,53.5,33°C or below,true,highest-temperature-in-lucknow-on-may-5-2026,ok
+2026-05-06,2026-05-04T23:13:05+05:30,2026-05-04T17:43:05+00:00,34°C or below,70.0,35°C,15.5,54.5,34°C or below,true,highest-temperature-in-lucknow-on-may-6-2026,ok
+2026-05-07,2026-05-05T10:20:05+05:30,2026-05-05T04:50:05+00:00,35°C or below,76.5,36°C,6.0,70.5,35°C or below,true,highest-temperature-in-lucknow-on-may-7-2026,ok
+2026-05-08,2026-05-06T10:37:06+05:30,2026-05-06T05:07:06+00:00,35°C or below,88.0,36°C,21.5,66.5,35°C or below,true,highest-temperature-in-lucknow-on-may-8-2026,ok
+2026-05-09,2026-05-07T10:27:05+05:30,2026-05-07T04:57:05+00:00,35°C or below,71.5,36°C,22.5,49.0,35°C or below,true,highest-temperature-in-lucknow-on-may-9-2026,ok
+2026-05-10,2026-05-08T10:04:15+05:30,2026-05-08T04:34:15+00:00,35°C or below,75.5,36°C,13.0,62.5,35°C or below,true,highest-temperature-in-lucknow-on-may-10-2026,ok
+2026-05-11,2026-05-09T14:29:05+05:30,2026-05-09T08:59:05+00:00,36°C or below,75.0,37°C,19.0,56.0,36°C or below,true,highest-temperature-in-lucknow-on-may-11-2026,ok
+2026-05-12,2026-05-10T10:33:22+05:30,2026-05-10T05:03:22+00:00,38°C or below,78.5,39°C,3.5,75.0,38°C or below,true,highest-temperature-in-lucknow-on-may-12-2026,ok
+2026-05-13,2026-05-11T10:38:08+05:30,2026-05-11T05:08:08+00:00,37°C or below,71.5,38°C,21.0,50.5,37°C or below,true,highest-temperature-in-lucknow-on-may-13-2026,ok
+2026-05-14,2026-05-12T10:10:05+05:30,2026-05-12T04:40:05+00:00,39°C or below,73.5,40°C,10.0,63.5,39°C or below,true,highest-temperature-in-lucknow-on-may-14-2026,ok
+2026-05-15,2026-05-13T10:59:04+05:30,2026-05-13T05:29:04+00:00,41°C or below,77.5,42°C,3.25,74.25,41°C or below,true,highest-temperature-in-lucknow-on-may-15-2026,ok
+2026-05-16,2026-05-14T10:52:06+05:30,2026-05-14T05:22:06+00:00,41°C or below,82.0,42°C,19.5,62.5,41°C or below,true,highest-temperature-in-lucknow-on-may-16-2026,ok
+2026-05-17,2026-05-15T09:51:06+05:30,2026-05-15T04:21:06+00:00,41°C or below,74.5,44°C,18.5,56.0,41°C or below,true,arch-highest-temperature-in-lucknow-on-may-17-2026,ok
+2026-05-18,2026-05-16T09:51:06+05:30,2026-05-16T04:21:06+00:00,42°C or below,73.5,43°C,21.5,52.0,43°C,false,arch-highest-temperature-in-lucknow-on-may-18-2026,ok
+2026-05-19,,,,,,,,42°C or below,,arch-highest-temperature-in-lucknow-on-may-19-2026,history_window_invalid
+2026-05-20,2026-05-18T09:51:05+05:30,2026-05-18T04:21:05+00:00,42°C or below,77.0,43°C,22.0,55.0,43°C,false,highest-temperature-in-lucknow-on-may-20-2026,ok
+2026-05-21,2026-05-19T23:48:04+05:30,2026-05-19T18:18:04+00:00,42°C or below,70.0,44°C,44.5,25.5,43°C,false,highest-temperature-in-lucknow-on-may-21-2026,ok
+2026-05-22,2026-05-22T14:26:07+05:30,2026-05-22T08:56:07+00:00,42°C,71.5,41°C or below,16.5,55.0,42°C,true,highest-temperature-in-lucknow-on-may-22-2026,ok
+2026-05-23,,,,,,,,42°C,,highest-temperature-in-lucknow-on-may-23-2026,never_observed_at_threshold
+2026-05-24,2026-05-24T02:40:04+05:30,2026-05-23T21:10:04+00:00,42°C or below,72.5,43°C,28.0,44.5,42°C or below,true,highest-temperature-in-lucknow-on-may-24-2026,ok
+2026-05-25,2026-05-23T21:58:04+05:30,2026-05-23T16:28:04+00:00,42°C or below,70.0,43°C,19.0,51.0,42°C or below,true,highest-temperature-in-lucknow-on-may-25-2026,ok
+2026-05-26,2026-05-24T10:19:04+05:30,2026-05-24T04:49:04+00:00,42°C or below,76.5,43°C,9.0,67.5,42°C or below,true,highest-temperature-in-lucknow-on-may-26-2026,ok
+2026-05-27,2026-05-27T13:43:04+05:30,2026-05-27T08:13:04+00:00,40°C or below,70.5,41°C,26.0,44.5,40°C or below,true,highest-temperature-in-lucknow-on-may-27-2026,ok
+2026-05-28,2026-05-26T10:02:04+05:30,2026-05-26T04:32:04+00:00,39°C or below,70.5,40°C,21.0,49.5,39°C or below,true,highest-temperature-in-lucknow-on-may-28-2026,ok
+2026-05-29,2026-05-27T09:58:04+05:30,2026-05-27T04:28:04+00:00,38°C or below,81.5,39°C,0.5,81.0,38°C or below,true,highest-temperature-in-lucknow-on-may-29-2026,ok
+2026-05-30,2026-05-28T09:49:04+05:30,2026-05-28T04:19:04+00:00,36°C or below,75.5,37°C,4.0,71.5,36°C or below,true,highest-temperature-in-lucknow-on-may-30-2026,ok
+2026-05-31,2026-05-29T10:20:04+05:30,2026-05-29T04:50:04+00:00,35°C or below,74.0,37°C,13.5,60.5,36°C,false,highest-temperature-in-lucknow-on-may-31-2026,ok
+2026-06-01,2026-06-01T13:34:07+05:30,2026-06-01T08:04:07+00:00,33°C,71.0,34°C,21.5,49.5,33°C,true,highest-temperature-in-lucknow-on-june-1-2026,ok
+2026-06-02,2026-05-31T10:06:17+05:30,2026-05-31T04:36:17+00:00,38°C or below,88.0,39°C,16.0,72.0,38°C or below,true,highest-temperature-in-lucknow-on-june-2-2026,ok
+2026-06-03,2026-06-01T09:52:03+05:30,2026-06-01T04:22:03+00:00,41°C or below,89.0,43°C,2.55,86.45,41°C or below,true,highest-temperature-in-lucknow-on-june-3-2026,ok
+2026-06-04,2026-06-02T10:28:04+05:30,2026-06-02T04:58:04+00:00,39°C or below,73.0,40°C,11.5,61.5,39°C or below,true,highest-temperature-in-lucknow-on-june-4-2026,ok
+2026-06-05,2026-06-03T10:03:03+05:30,2026-06-03T04:33:03+00:00,38°C or below,70.5,39°C,24.5,46.0,38°C or below,true,highest-temperature-in-lucknow-on-june-5-2026,ok
+2026-06-06,2026-06-06T13:37:03+05:30,2026-06-06T08:07:03+00:00,37°C,73.5,38°C,14.0,59.5,37°C,true,highest-temperature-in-lucknow-on-june-6-2026,ok
+2026-06-07,2026-06-07T14:21:03+05:30,2026-06-07T08:51:03+00:00,39°C,73.5,40°C,29.5,44.0,40°C,false,highest-temperature-in-lucknow-on-june-7-2026,ok
+2026-06-08,2026-06-08T14:25:04+05:30,2026-06-08T08:55:04+00:00,40°C,70.5,39°C,17.75,52.75,40°C,true,highest-temperature-in-lucknow-on-june-8-2026,ok
+2026-06-09,2026-06-09T14:29:04+05:30,2026-06-09T08:59:04+00:00,41°C,73.5,42°C,14.0,59.5,41°C,true,highest-temperature-in-lucknow-on-june-9-2026,ok
+2026-06-10,2026-06-10T15:03:18+05:30,2026-06-10T09:33:18+00:00,40°C,76.0,41°C,25.0,51.0,40°C,true,highest-temperature-in-lucknow-on-june-10-2026,ok
+2026-06-11,2026-06-11T14:33:03+05:30,2026-06-11T09:03:03+00:00,36°C,73.5,37°C,31.5,42.0,36°C,true,highest-temperature-in-lucknow-on-june-11-2026,ok
+2026-06-12,2026-06-12T14:01:03+05:30,2026-06-12T08:31:03+00:00,35°C,73.5,36°C,24.0,49.5,35°C,true,highest-temperature-in-lucknow-on-june-12-2026,ok
+2026-06-13,2026-06-13T13:43:19+05:30,2026-06-13T08:13:19+00:00,34°C or below,72.15,35°C,16.0,56.15,34°C or below,true,highest-temperature-in-lucknow-on-june-13-2026,ok
+2026-06-14,2026-06-14T13:39:04+05:30,2026-06-14T08:09:04+00:00,37°C,74.5,38°C,14.5,60.0,37°C,true,highest-temperature-in-lucknow-on-june-14-2026,ok
+2026-06-15,2026-06-15T12:28:04+05:30,2026-06-15T06:58:04+00:00,38°C,72.0,39°C,21.5,50.5,39°C,false,highest-temperature-in-lucknow-on-june-15-2026,ok
+2026-06-16,2026-06-16T14:02:03+05:30,2026-06-16T08:32:03+00:00,40°C,75.4,39°C,47.5,27.9,40°C,true,highest-temperature-in-lucknow-on-june-16-2026,ok
+2026-06-17,2026-06-17T14:08:04+05:30,2026-06-17T08:38:04+00:00,39°C,71.0,38°C,28.0,43.0,39°C,true,highest-temperature-in-lucknow-on-june-17-2026,ok
+2026-06-18,2026-06-18T14:32:04+05:30,2026-06-18T09:02:04+00:00,40°C,78.5,41°C,13.9,64.6,40°C,true,highest-temperature-in-lucknow-on-june-18-2026,ok
+2026-06-19,2026-06-19T14:36:03+05:30,2026-06-19T09:06:03+00:00,40°C,72.5,41°C,26.5,46.0,41°C,false,highest-temperature-in-lucknow-on-june-19-2026,ok
+2026-06-20,2026-06-20T13:38:03+05:30,2026-06-20T08:08:03+00:00,40°C,75.5,41°C,21.5,54.0,41°C,false,highest-temperature-in-lucknow-on-june-20-2026,ok
+2026-06-21,2026-06-21T15:03:15+05:30,2026-06-21T09:33:15+00:00,40°C,85.5,41°C,8.15,77.35,40°C,true,highest-temperature-in-lucknow-on-june-21-2026,ok
+2026-06-22,2026-06-22T12:58:04+05:30,2026-06-22T07:28:04+00:00,40°C,71.5,41°C,24.5,47.0,40°C,true,highest-temperature-in-lucknow-on-june-22-2026,ok
+2026-06-23,2026-06-23T12:19:03+05:30,2026-06-23T06:49:03+00:00,41°C,70.5,40°C,34.5,36.0,40°C,false,highest-temperature-in-lucknow-on-june-23-2026,ok
+2026-06-24,2026-06-24T14:13:03+05:30,2026-06-24T08:43:03+00:00,39°C,73.5,38°C,17.3,56.2,39°C,true,highest-temperature-in-lucknow-on-june-24-2026,ok
+2026-06-25,2026-06-25T13:39:04+05:30,2026-06-25T08:09:04+00:00,40°C,72.5,41°C,20.5,52.0,39°C,false,highest-temperature-in-lucknow-on-june-25-2026,ok
+2026-06-26,2026-06-26T14:01:03+05:30,2026-06-26T08:31:03+00:00,40°C,76.0,41°C,20.0,56.0,41°C,false,highest-temperature-in-lucknow-on-june-26-2026,ok
+2026-06-27,2026-06-27T13:17:05+05:30,2026-06-27T07:47:05+00:00,41°C,70.5,40°C,21.5,49.0,41°C,true,highest-temperature-in-lucknow-on-june-27-2026,ok
+2026-06-28,2026-06-28T15:08:04+05:30,2026-06-28T09:38:04+00:00,38°C,73.25,39°C,15.0,58.25,38°C,true,highest-temperature-in-lucknow-on-june-28-2026,ok
+2026-06-29,2026-06-29T14:31:06+05:30,2026-06-29T09:01:06+00:00,38°C,76.0,39°C,21.5,54.5,39°C,false,highest-temperature-in-lucknow-on-june-29-2026,ok
+2026-06-30,2026-06-30T11:06:08+05:30,2026-06-30T05:36:08+00:00,32°C,73.6,33°C,19.55,54.05,32°C,true,highest-temperature-in-lucknow-on-june-30-2026,ok
+2026-07-01,2026-07-01T11:22:03+05:30,2026-07-01T05:52:03+00:00,34°C or higher,70.5,33°C,21.5,49.0,33°C,false,highest-temperature-in-lucknow-on-july-1-2026,ok
+2026-07-02,2026-07-02T13:33:03+05:30,2026-07-02T08:03:03+00:00,32°C,75.5,33°C,26.0,49.5,34°C,false,highest-temperature-in-lucknow-on-july-2-2026,ok
+2026-07-03,2026-07-03T13:00:10+05:30,2026-07-03T07:30:10+00:00,36°C,86.0,37°C,14.4,71.6,36°C,true,highest-temperature-in-lucknow-on-july-3-2026,ok
+2026-07-04,2026-07-04T13:08:05+05:30,2026-07-04T07:38:05+00:00,36°C,73.0,38°C,13.1,59.9,36°C,true,highest-temperature-in-lucknow-on-july-4-2026,ok
+2026-07-05,2026-07-05T13:31:04+05:30,2026-07-05T08:01:04+00:00,37°C,86.0,38°C,15.2,70.8,38°C,false,highest-temperature-in-lucknow-on-july-5-2026,ok
+2026-07-06,2026-07-06T13:33:05+05:30,2026-07-06T08:03:05+00:00,36°C,77.0,37°C,18.5,58.5,36°C,true,highest-temperature-in-lucknow-on-july-6-2026,ok
+2026-07-07,2026-07-07T11:31:04+05:30,2026-07-07T06:01:04+00:00,34°C,91.0,32°C,0.5,90.5,34°C,true,highest-temperature-in-lucknow-on-july-7-2026,ok
+2026-07-08,2026-07-08T12:36:04+05:30,2026-07-08T07:06:04+00:00,33°C,72.0,34°C,41.7,30.3,33°C,true,highest-temperature-in-lucknow-on-july-8-2026,ok
+2026-07-09,2026-07-09T13:04:03+05:30,2026-07-09T07:34:03+00:00,31°C,80.5,32°C,9.5,71.0,31°C,true,highest-temperature-in-lucknow-on-july-9-2026,ok
+2026-07-10,2026-07-10T15:34:04+05:30,2026-07-10T10:04:04+00:00,31°C,72.5,32°C,20.0,52.5,32°C,false,highest-temperature-in-lucknow-on-july-10-2026,ok
+2026-07-11,2026-07-11T14:31:04+05:30,2026-07-11T09:01:04+00:00,34°C,77.9,35°C,18.35,59.55,34°C,true,highest-temperature-in-lucknow-on-july-11-2026,ok
+2026-07-12,2026-07-11T06:21:04+05:30,2026-07-11T00:51:04+00:00,36°C or higher,70.0,35°C,18.5,51.5,35°C,false,highest-temperature-in-lucknow-on-july-12-2026,ok
+2026-07-13,2026-07-13T15:06:05+05:30,2026-07-13T09:36:05+00:00,36°C,71.5,37°C,27.0,44.5,36°C,true,highest-temperature-in-lucknow-on-july-13-2026,ok
+2026-07-14,2026-07-14T14:02:04+05:30,2026-07-14T08:32:04+00:00,37°C,75.9,38°C,26.0,49.9,37°C,true,highest-temperature-in-lucknow-on-july-14-2026,ok
+2026-07-15,2026-07-15T12:52:06+05:30,2026-07-15T07:22:06+00:00,36°C or higher,71.0,35°C,29.5,41.5,35°C,false,highest-temperature-in-lucknow-on-july-15-2026,ok
+2026-07-16,2026-07-16T15:03:05+05:30,2026-07-16T09:33:05+00:00,32°C,73.65,33°C,13.0,60.65,33°C,false,highest-temperature-in-lucknow-on-july-16-2026,ok
+2026-07-17,2026-07-17T12:06:05+05:30,2026-07-17T06:36:05+00:00,35°C or higher,73.0,34°C,27.5,45.5,35°C or higher,true,highest-temperature-in-lucknow-on-july-17-2026,ok
+2026-07-18,2026-07-18T12:35:03+05:30,2026-07-18T07:05:03+00:00,31°C,73.5,32°C,7.5,66.0,31°C,true,highest-temperature-in-lucknow-on-july-18-2026,ok
+2026-07-19,2026-07-19T15:04:05+05:30,2026-07-19T09:34:05+00:00,29°C,86.5,30°C,12.0,74.5,29°C,true,highest-temperature-in-lucknow-on-july-19-2026,ok
+2026-07-20,2026-07-20T12:58:04+05:30,2026-07-20T07:28:04+00:00,27°C,70.55,28°C,18.5,52.05,27°C,true,highest-temperature-in-lucknow-on-july-20-2026,ok
+2026-07-21,2026-07-21T12:52:04+05:30,2026-07-21T07:22:04+00:00,31°C,73.0,30°C,16.5,56.5,31°C,true,highest-temperature-in-lucknow-on-july-21-2026,ok
+2026-07-22,2026-07-22T14:30:09+05:30,2026-07-22T09:00:09+00:00,33°C,80.5,32°C,51.0,29.5,33°C,true,highest-temperature-in-lucknow-on-july-22-2026,ok
+2026-07-23,2026-07-23T15:34:18+05:30,2026-07-23T10:04:18+00:00,31°C,75.0,32°C,15.0,60.0,31°C,true,highest-temperature-in-lucknow-on-july-23-2026,ok
+2026-07-24,2026-07-24T13:01:09+05:30,2026-07-24T07:31:09+00:00,32°C,71.5,31°C,35.5,36.0,32°C,true,highest-temperature-in-lucknow-on-july-24-2026,ok
+2026-07-25,2026-07-25T12:59:06+05:30,2026-07-25T07:29:06+00:00,34°C,84.0,35°C or higher,12.5,71.5,34°C,true,highest-temperature-in-lucknow-on-july-25-2026,ok
+2026-07-26,2026-07-26T14:36:19+05:30,2026-07-26T09:06:19+00:00,35°C,71.5,36°C,30.0,41.5,36°C,false,highest-temperature-in-lucknow-on-july-26-2026,ok
+2026-07-27,2026-07-27T14:11:05+05:30,2026-07-27T08:41:05+00:00,32°C,70.5,31°C,19.0,51.5,33°C,false,highest-temperature-in-lucknow-on-july-27-2026,ok
+2026-07-28,2026-07-28T13:35:56+05:30,2026-07-28T08:05:56+00:00,34°C,93.0,35°C,28.0,65.0,34°C,true,highest-temperature-in-lucknow-on-july-28-2026,ok
+2026-07-29,2026-07-29T13:33:18+05:30,2026-07-29T08:03:18+00:00,34°C,73.0,35°C,26.0,47.0,34°C,true,highest-temperature-in-lucknow-on-july-29-2026,ok
+2026-07-30,2026-07-30T12:21:06+05:30,2026-07-30T06:51:06+00:00,34°C,78.0,35°C,7.5,70.5,34°C,true,highest-temperature-in-lucknow-on-july-30-2026,ok
+2026-07-31,2026-07-31T13:00:06+05:30,2026-07-31T07:30:06+00:00,32°C,73.5,31°C,23.5,50.0,33°C,false,highest-temperature-in-lucknow-on-july-31-2026,ok
+2026-08-01,2026-08-01T12:16:06+05:30,2026-08-01T06:46:06+00:00,34°C,71.5,33°C,19.5,52.0,34°C,true,highest-temperature-in-lucknow-on-august-1-2026,ok
+2026-08-02,2026-08-02T10:03:10+05:30,2026-08-02T04:33:10+00:00,34°C or higher,73.0,33°C,27.5,45.5,34°C or higher,true,highest-temperature-in-lucknow-on-august-2-2026,ok
+2026-08-03,2026-08-03T13:29:09+05:30,2026-08-03T07:59:09+00:00,32°C,73.0,33°C,16.0,57.0,33°C,false,highest-temperature-in-lucknow-on-august-3-2026,ok
+2026-08-04,2026-08-04T15:05:09+05:30,2026-08-04T09:35:09+00:00,29°C,75.5,30°C,23.5,52.0,29°C,true,highest-temperature-in-lucknow-on-august-4-2026,ok
+2026-08-05,2026-08-05T11:39:09+05:30,2026-08-05T06:09:09+00:00,32°C,72.5,31°C,19.0,53.5,31°C,false,highest-temperature-in-lucknow-on-august-5-2026,ok
+2026-08-06,2026-08-06T14:33:11+05:30,2026-08-06T09:03:11+00:00,29°C,70.5,30°C,28.5,42.0,29°C,true,highest-temperature-in-lucknow-on-august-6-2026,ok
+2026-08-07,2026-08-07T11:17:06+05:30,2026-08-07T05:47:06+00:00,33°C,70.5,32°C,16.5,54.0,32°C,false,highest-temperature-in-lucknow-on-august-7-2026,ok
+2026-08-08,2026-08-08T12:16:07+05:30,2026-08-08T06:46:07+00:00,33°C,71.0,34°C,16.0,55.0,32°C,false,highest-temperature-in-lucknow-on-august-8-2026,ok
+2026-08-09,2026-08-09T13:05:07+05:30,2026-08-09T07:35:07+00:00,33°C,80.0,34°C,10.5,69.5,33°C,true,highest-temperature-in-lucknow-on-august-9-2026,ok
+2026-08-10,2026-08-10T13:59:10+05:30,2026-08-10T08:29:10+00:00,32°C,71.0,33°C,29.0,42.0,32°C,true,highest-temperature-in-lucknow-on-august-10-2026,ok
+2026-08-11,2026-08-11T12:38:12+05:30,2026-08-11T07:08:12+00:00,34°C,70.0,33°C,25.5,44.5,34°C,true,highest-temperature-in-lucknow-on-august-11-2026,ok
+2026-08-12,2026-08-12T13:03:08+05:30,2026-08-12T07:33:08+00:00,35°C,84.5,36°C,12.0,72.5,35°C,true,highest-temperature-in-lucknow-on-august-12-2026,ok
+2026-08-13,2026-08-13T12:07:22+05:30,2026-08-13T06:37:22+00:00,35°C,70.0,36°C,30.5,39.5,35°C,true,highest-temperature-in-lucknow-on-august-13-2026,ok
+2026-08-14,2026-08-14T11:56:07+05:30,2026-08-14T06:26:07+00:00,32°C,71.5,31°C,17.0,54.5,34°C,false,highest-temperature-in-lucknow-on-august-14-2026,ok
+2026-08-15,2026-08-15T12:36:12+05:30,2026-08-15T07:06:12+00:00,34°C,70.5,35°C,27.0,43.5,35°C,false,highest-temperature-in-lucknow-on-august-15-2026,ok
+2026-08-16,2026-08-16T16:00:25+05:30,2026-08-16T10:30:25+00:00,30°C,70.5,31°C,29.5,41.0,31°C,false,highest-temperature-in-lucknow-on-august-16-2026,ok
+2026-08-17,2026-08-17T11:35:13+05:30,2026-08-17T06:05:13+00:00,28°C,72.5,29°C,22.0,50.5,28°C,true,highest-temperature-in-lucknow-on-august-17-2026,ok
+2026-08-18,2026-08-18T14:02:26+05:30,2026-08-18T08:32:26+00:00,30°C,79.0,31°C,16.0,63.0,31°C,false,highest-temperature-in-lucknow-on-august-18-2026,ok
+2026-08-19,2026-08-19T16:25:11+05:30,2026-08-19T10:55:11+00:00,32°C,82.5,33°C,41.0,41.5,32°C,true,highest-temperature-in-lucknow-on-august-19-2026,ok
+2026-08-20,2026-08-20T14:33:10+05:30,2026-08-20T09:03:10+00:00,32°C,81.0,33°C,26.5,54.5,33°C,false,highest-temperature-in-lucknow-on-august-20-2026,ok
+2026-08-21,2026-08-21T14:31:13+05:30,2026-08-21T09:01:13+00:00,35°C,96.0,36°C,4.1,91.9,35°C,true,highest-temperature-in-lucknow-on-august-21-2026,ok
+2026-08-22,2026-08-22T15:37:11+05:30,2026-08-22T10:07:11+00:00,31°C,72.5,32°C,24.0,48.5,31°C,true,highest-temperature-in-lucknow-on-august-22-2026,ok
+2026-08-23,2026-08-23T12:30:15+05:30,2026-08-23T07:00:15+00:00,33°C,71.0,34°C,27.5,43.5,33°C,true,highest-temperature-in-lucknow-on-august-23-2026,ok
+2026-08-24,2026-08-24T14:35:14+05:30,2026-08-24T09:05:14+00:00,33°C,84.0,34°C,12.5,71.5,33°C,true,highest-temperature-in-lucknow-on-august-24-2026,ok
+2026-08-25,2026-08-25T13:50:16+05:30,2026-08-25T08:20:16+00:00,30°C,70.0,31°C,27.5,42.5,30°C,true,highest-temperature-in-lucknow-on-august-25-2026,ok
+2026-08-26,2026-08-26T14:01:14+05:30,2026-08-26T08:31:14+00:00,31°C,90.5,32°C,15.0,75.5,32°C,false,highest-temperature-in-lucknow-on-august-26-2026,ok
+2026-08-27,2026-08-27T14:38:12+05:30,2026-08-27T09:08:12+00:00,32°C,80.0,33°C,36.0,44.0,32°C,true,highest-temperature-in-lucknow-on-august-27-2026,ok
+2026-08-28,2026-08-28T14:22:27+05:30,2026-08-28T08:52:27+00:00,32°C,70.0,33°C,22.0,48.0,32°C,true,highest-temperature-in-lucknow-on-august-28-2026,ok
+2026-08-29,2026-08-29T12:09:12+05:30,2026-08-29T06:39:12+00:00,33°C,93.5,34°C,17.5,76.0,33°C,true,highest-temperature-in-lucknow-on-august-29-2026,ok
+2026-08-30,2026-08-30T15:31:13+05:30,2026-08-30T10:01:13+00:00,32°C,70.5,31°C,36.0,34.5,32°C,true,highest-temperature-in-lucknow-on-august-30-2026,ok
+2026-08-31,2026-08-31T16:12:13+05:30,2026-08-31T10:42:13+00:00,31°C,82.5,32°C,11.5,71.0,31°C,true,highest-temperature-in-lucknow-on-august-31-2026,ok
+2026-09-01,2026-09-01T15:05:20+05:30,2026-09-01T09:35:20+00:00,30°C,81.5,31°C,15.5,66.0,30°C,true,highest-temperature-in-lucknow-on-september-1-2026,ok
+2026-09-02,2026-09-02T12:34:13+05:30,2026-09-02T07:04:13+00:00,30°C,71.0,31°C,16.0,55.0,30°C,true,highest-temperature-in-lucknow-on-september-2-2026,ok
+2026-09-03,2026-09-03T12:32:11+05:30,2026-09-03T07:02:11+00:00,30°C,70.0,31°C,25.5,44.5,30°C,true,highest-temperature-in-lucknow-on-september-3-2026,ok
+2026-09-04,2026-09-04T12:49:14+05:30,2026-09-04T07:19:14+00:00,31°C,79.5,32°C,17.5,62.0,31°C,true,highest-temperature-in-lucknow-on-september-4-2026,ok
+2026-09-05,2026-09-05T12:33:14+05:30,2026-09-05T07:03:14+00:00,32°C,70.0,31°C,25.5,44.5,32°C,true,highest-temperature-in-lucknow-on-september-5-2026,ok
+2026-09-06,2026-09-06T12:01:11+05:30,2026-09-06T06:31:11+00:00,31°C,76.5,30°C,30.0,46.5,31°C,true,highest-temperature-in-lucknow-on-september-6-2026,ok
+2026-09-07,2026-09-07T12:57:14+05:30,2026-09-07T07:27:14+00:00,29°C,70.5,30°C,16.0,54.5,31°C,false,highest-temperature-in-lucknow-on-september-7-2026,ok

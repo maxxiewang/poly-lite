@@ -1,0 +1,49 @@
+{
+  "study": "Jinan fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 32,
+      "threshold_days": 31,
+      "wins": 31,
+      "hit_rate": 1.0,
+      "mean_display_price_cents": 99.4452,
+      "mean_proxy_pnl_cents": 0.5548
+    },
+    "12:00": {
+      "panel_complete_days": 32,
+      "threshold_days": 31,
+      "wins": 31,
+      "hit_rate": 1.0,
+      "mean_display_price_cents": 99.15,
+      "mean_proxy_pnl_cents": 0.85
+    },
+    "13:00": {
+      "panel_complete_days": 32,
+      "threshold_days": 31,
+      "wins": 31,
+      "hit_rate": 1.0,
+      "mean_display_price_cents": 99.1419,
+      "mean_proxy_pnl_cents": 0.8581
+    },
+    "14:00": {
+      "panel_complete_days": 32,
+      "threshold_days": 30,
+      "wins": 30,
+      "hit_rate": 1.0,
+      "mean_display_price_cents": 99.8933,
+      "mean_proxy_pnl_cents": 0.1067
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

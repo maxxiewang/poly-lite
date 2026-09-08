@@ -1,0 +1,147 @@
+market_date,first_70_local,first_70_utc,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,event_slug,status
+2026-04-15,2026-04-15T14:45:04+05:00,2026-04-15T09:45:04+00:00,34°C,82.0,36°C or higher,26.0,56.0,34°C,true,highest-temperature-in-karachi-on-april-15-2026,ok
+2026-04-16,,,,,,,,32°C,,highest-temperature-in-karachi-on-april-16-2026,never_observed_at_threshold
+2026-04-17,,,,,,,,35°C or higher,,highest-temperature-in-karachi-on-april-17-2026,never_observed_at_threshold
+2026-04-18,,,,,,,,33°C,,highest-temperature-in-karachi-on-april-18-2026,never_observed_at_threshold
+2026-04-19,,,,,,,,33°C,,highest-temperature-in-karachi-on-april-19-2026,never_observed_at_threshold
+2026-04-20,,,,,,,,34°C,,highest-temperature-in-karachi-on-april-20-2026,never_observed_at_threshold
+2026-04-21,,,,,,,,33°C,,highest-temperature-in-karachi-on-april-21-2026,never_observed_at_threshold
+2026-04-22,,,,,,,,33°C,,highest-temperature-in-karachi-on-april-22-2026,never_observed_at_threshold
+2026-04-23,,,,,,,,34°C,,highest-temperature-in-karachi-on-april-23-2026,never_observed_at_threshold
+2026-04-24,,,,,,,,34°C,,highest-temperature-in-karachi-on-april-24-2026,never_observed_at_threshold
+2026-04-25,2026-04-25T03:38:06+05:00,2026-04-24T22:38:06+00:00,36°C or higher,71.0,35°C,25.0,46.0,35°C,false,highest-temperature-in-karachi-on-april-25-2026,ok
+2026-04-26,,,,,,,,37°C or higher,,highest-temperature-in-karachi-on-april-26-2026,never_observed_at_threshold
+2026-04-27,,,,,,,,35°C,,highest-temperature-in-karachi-on-april-27-2026,never_observed_at_threshold
+2026-04-28,,,,,,,,34°C,,highest-temperature-in-karachi-on-april-28-2026,never_observed_at_threshold
+2026-04-29,2026-04-28T18:17:04+05:00,2026-04-28T13:17:04+00:00,37°C or higher,72.0,35°C,51.5,20.5,34°C,false,highest-temperature-in-karachi-on-april-29-2026,ok
+2026-04-30,,,,,,,,36°C,,highest-temperature-in-karachi-on-april-30-2026,never_observed_at_threshold
+2026-05-01,2026-04-29T09:35:16+05:00,2026-04-29T04:35:16+00:00,37°C or higher,83.5,36°C,19.0,64.5,37°C or higher,true,highest-temperature-in-karachi-on-may-1-2026,ok
+2026-05-02,,,,,,,,39°C or higher,,highest-temperature-in-karachi-on-may-2-2026,never_observed_at_threshold
+2026-05-03,2026-05-01T09:29:05+05:00,2026-05-01T04:29:05+00:00,37°C or higher,84.5,34°C,16.5,68.0,37°C or higher,true,highest-temperature-in-karachi-on-may-3-2026,ok
+2026-05-04,2026-05-02T17:18:09+05:00,2026-05-02T12:18:09+00:00,41°C or higher,71.5,40°C,19.0,52.5,41°C or higher,true,highest-temperature-in-karachi-on-may-4-2026,ok
+2026-05-05,2026-05-03T09:35:05+05:00,2026-05-03T04:35:05+00:00,38°C or higher,75.5,37°C,18.5,57.0,37°C,false,highest-temperature-in-karachi-on-may-5-2026,ok
+2026-05-06,,,,,,,,37°C or higher,,highest-temperature-in-karachi-on-may-6-2026,never_observed_at_threshold
+2026-05-07,,,,,,,,34°C,,highest-temperature-in-karachi-on-may-7-2026,never_observed_at_threshold
+2026-05-08,,,,,,,,34°C,,highest-temperature-in-karachi-on-may-8-2026,never_observed_at_threshold
+2026-05-09,,,,,,,,34°C,,highest-temperature-in-karachi-on-may-9-2026,never_observed_at_threshold
+2026-05-10,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-10-2026,never_observed_at_threshold
+2026-05-11,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-11-2026,never_observed_at_threshold
+2026-05-12,,,,,,,,37°C,,highest-temperature-in-karachi-on-may-12-2026,never_observed_at_threshold
+2026-05-13,2026-05-12T17:27:05+05:00,2026-05-12T12:27:05+00:00,37°C or higher,74.5,36°C,25.5,49.0,37°C or higher,true,highest-temperature-in-karachi-on-may-13-2026,ok
+2026-05-14,2026-05-12T10:13:05+05:00,2026-05-12T05:13:05+00:00,36°C or higher,76.0,35°C,21.0,55.0,35°C,false,highest-temperature-in-karachi-on-may-14-2026,ok
+2026-05-15,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-15-2026,never_observed_at_threshold
+2026-05-16,,,,,,,,36°C,,highest-temperature-in-karachi-on-may-16-2026,never_observed_at_threshold
+2026-05-17,2026-05-17T11:59:20+05:00,2026-05-17T06:59:20+00:00,37°C or higher,82.0,36°C,32.5,49.5,37°C or higher,true,arch-highest-temperature-in-karachi-on-may-17-2026,ok
+2026-05-18,,,,,,,,35°C,,arch-highest-temperature-in-karachi-on-may-18-2026,history_window_invalid
+2026-05-19,,,,,,,,36°C,,arch-highest-temperature-in-karachi-on-may-19-2026,never_observed_at_threshold
+2026-05-20,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-20-2026,never_observed_at_threshold
+2026-05-21,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-21-2026,never_observed_at_threshold
+2026-05-22,,,,,,,,36°C or higher,,highest-temperature-in-karachi-on-may-22-2026,never_observed_at_threshold
+2026-05-23,,,,,,,,36°C or higher,,highest-temperature-in-karachi-on-may-23-2026,never_observed_at_threshold
+2026-05-24,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-24-2026,never_observed_at_threshold
+2026-05-25,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-25-2026,never_observed_at_threshold
+2026-05-26,2026-05-24T09:39:04+05:00,2026-05-24T04:39:04+00:00,37°C or higher,75.5,36°C,23.5,52.0,36°C,false,highest-temperature-in-karachi-on-may-26-2026,ok
+2026-05-27,,,,,,,,35°C,,highest-temperature-in-karachi-on-may-27-2026,never_observed_at_threshold
+2026-05-28,2026-05-28T12:24:04+05:00,2026-05-28T07:24:04+00:00,36°C,76.5,37°C or higher,19.5,57.0,36°C,true,highest-temperature-in-karachi-on-may-28-2026,ok
+2026-05-29,2026-05-29T11:14:03+05:00,2026-05-29T06:14:03+00:00,37°C or higher,71.0,36°C,44.0,27.0,37°C or higher,true,highest-temperature-in-karachi-on-may-29-2026,ok
+2026-05-30,2026-05-30T13:26:18+05:00,2026-05-30T08:26:18+00:00,36°C,72.5,35°C,19.6,52.9,36°C,true,highest-temperature-in-karachi-on-may-30-2026,ok
+2026-05-31,2026-05-31T12:59:04+05:00,2026-05-31T07:59:04+00:00,35°C,75.0,36°C,21.0,54.0,35°C,true,highest-temperature-in-karachi-on-may-31-2026,ok
+2026-06-01,2026-06-01T13:04:07+05:00,2026-06-01T08:04:07+00:00,35°C,71.5,36°C,23.5,48.0,36°C,false,highest-temperature-in-karachi-on-june-1-2026,ok
+2026-06-02,2026-06-02T13:33:04+05:00,2026-06-02T08:33:04+00:00,36°C,70.5,35°C,40.0,30.5,37°C or higher,false,highest-temperature-in-karachi-on-june-2-2026,ok
+2026-06-03,2026-06-03T12:56:19+05:00,2026-06-03T07:56:19+00:00,36°C,74.0,37°C or higher,24.5,49.5,36°C,true,highest-temperature-in-karachi-on-june-3-2026,ok
+2026-06-04,2026-06-04T14:27:03+05:00,2026-06-04T09:27:03+00:00,35°C,70.5,36°C,26.5,44.0,35°C,true,highest-temperature-in-karachi-on-june-4-2026,ok
+2026-06-05,2026-06-05T12:56:16+05:00,2026-06-05T07:56:16+00:00,36°C,70.0,37°C or higher,31.0,39.0,36°C,true,highest-temperature-in-karachi-on-june-5-2026,ok
+2026-06-06,2026-06-06T11:52:03+05:00,2026-06-06T06:52:03+00:00,36°C,70.0,35°C,22.5,47.5,36°C,true,highest-temperature-in-karachi-on-june-6-2026,ok
+2026-06-07,2026-06-07T13:10:03+05:00,2026-06-07T08:10:03+00:00,36°C,77.5,37°C,26.5,51.0,36°C,true,highest-temperature-in-karachi-on-june-7-2026,ok
+2026-06-08,2026-06-08T14:01:03+05:00,2026-06-08T09:01:03+00:00,36°C,71.5,37°C,28.0,43.5,36°C,true,highest-temperature-in-karachi-on-june-8-2026,ok
+2026-06-09,2026-06-09T14:01:03+05:00,2026-06-09T09:01:03+00:00,36°C,70.5,38°C,26.0,44.5,36°C,true,highest-temperature-in-karachi-on-june-9-2026,ok
+2026-06-10,2026-06-10T13:30:03+05:00,2026-06-10T08:30:03+00:00,37°C,85.5,38°C,31.0,54.5,37°C,true,highest-temperature-in-karachi-on-june-10-2026,ok
+2026-06-11,2026-06-11T14:08:04+05:00,2026-06-11T09:08:04+00:00,40°C,70.0,41°C,25.0,45.0,40°C,true,highest-temperature-in-karachi-on-june-11-2026,ok
+2026-06-12,2026-06-12T13:24:06+05:00,2026-06-12T08:24:06+00:00,37°C,72.5,38°C,18.5,54.0,37°C,true,highest-temperature-in-karachi-on-june-12-2026,ok
+2026-06-13,2026-06-13T13:29:03+05:00,2026-06-13T08:29:03+00:00,36°C,85.5,37°C,18.0,67.5,36°C,true,highest-temperature-in-karachi-on-june-13-2026,ok
+2026-06-14,2026-06-14T12:03:04+05:00,2026-06-14T07:03:04+00:00,35°C,71.5,36°C,17.5,54.0,35°C,true,highest-temperature-in-karachi-on-june-14-2026,ok
+2026-06-15,2026-06-15T12:32:03+05:00,2026-06-15T07:32:03+00:00,35°C,90.0,34°C,50.0,40.0,35°C,true,highest-temperature-in-karachi-on-june-15-2026,ok
+2026-06-16,2026-06-16T14:02:07+05:00,2026-06-16T09:02:07+00:00,34°C,75.0,35°C,27.5,47.5,34°C,true,highest-temperature-in-karachi-on-june-16-2026,ok
+2026-06-17,2026-06-17T12:02:04+05:00,2026-06-17T07:02:04+00:00,35°C,84.5,36°C,7.0,77.5,35°C,true,highest-temperature-in-karachi-on-june-17-2026,ok
+2026-06-18,2026-06-18T14:03:06+05:00,2026-06-18T09:03:06+00:00,34°C,78.5,35°C,30.5,48.0,34°C,true,highest-temperature-in-karachi-on-june-18-2026,ok
+2026-06-19,2026-06-19T12:32:03+05:00,2026-06-19T07:32:03+00:00,35°C,80.5,36°C,22.0,58.5,35°C,true,highest-temperature-in-karachi-on-june-19-2026,ok
+2026-06-20,2026-06-20T13:02:04+05:00,2026-06-20T08:02:04+00:00,34°C,75.5,35°C,34.5,41.0,35°C,false,highest-temperature-in-karachi-on-june-20-2026,ok
+2026-06-21,2026-06-21T13:05:03+05:00,2026-06-21T08:05:03+00:00,34°C,71.0,35°C,28.0,43.0,35°C,false,highest-temperature-in-karachi-on-june-21-2026,ok
+2026-06-22,2026-06-22T13:03:16+05:00,2026-06-22T08:03:16+00:00,35°C,84.0,36°C,13.5,70.5,35°C,true,highest-temperature-in-karachi-on-june-22-2026,ok
+2026-06-23,2026-06-21T14:57:04+05:00,2026-06-21T09:57:04+00:00,35°C,72.5,34°C,16.0,56.5,34°C,false,highest-temperature-in-karachi-on-june-23-2026,ok
+2026-06-24,2026-06-24T13:32:04+05:00,2026-06-24T08:32:04+00:00,34°C,94.0,35°C,5.9,88.1,35°C,false,highest-temperature-in-karachi-on-june-24-2026,ok
+2026-06-25,2026-06-25T14:22:04+05:00,2026-06-25T09:22:04+00:00,33°C,71.0,34°C,27.5,43.5,33°C,true,highest-temperature-in-karachi-on-june-25-2026,ok
+2026-06-26,2026-06-26T07:12:03+05:00,2026-06-26T02:12:03+00:00,35°C,73.0,34°C,22.5,50.5,35°C,true,highest-temperature-in-karachi-on-june-26-2026,ok
+2026-06-27,2026-06-27T07:11:03+05:00,2026-06-27T02:11:03+00:00,35°C,71.5,34°C,17.5,54.0,35°C,true,highest-temperature-in-karachi-on-june-27-2026,ok
+2026-06-28,2026-06-28T12:09:04+05:00,2026-06-28T07:09:04+00:00,34°C,73.0,35°C,24.5,48.5,34°C,true,highest-temperature-in-karachi-on-june-28-2026,ok
+2026-06-29,2026-06-29T12:33:05+05:00,2026-06-29T07:33:05+00:00,34°C,76.0,35°C,25.0,51.0,34°C,true,highest-temperature-in-karachi-on-june-29-2026,ok
+2026-06-30,2026-06-30T03:29:04+05:00,2026-06-29T22:29:04+00:00,34°C,70.5,33°C,17.0,53.5,34°C,true,highest-temperature-in-karachi-on-june-30-2026,ok
+2026-07-01,2026-07-01T13:02:04+05:00,2026-07-01T08:02:04+00:00,33°C,80.0,34°C,19.0,61.0,33°C,true,highest-temperature-in-karachi-on-july-1-2026,ok
+2026-07-02,2026-07-02T11:17:03+05:00,2026-07-02T06:17:03+00:00,34°C,71.5,33°C,16.5,55.0,34°C,true,highest-temperature-in-karachi-on-july-2-2026,ok
+2026-07-03,2026-07-03T11:32:04+05:00,2026-07-03T06:32:04+00:00,35°C,89.0,36°C,2.35,86.65,36°C,false,highest-temperature-in-karachi-on-july-3-2026,ok
+2026-07-04,2026-07-04T13:02:04+05:00,2026-07-04T08:02:04+00:00,34°C,72.5,35°C,32.0,40.5,34°C,true,highest-temperature-in-karachi-on-july-4-2026,ok
+2026-07-05,2026-07-03T11:08:04+05:00,2026-07-03T06:08:04+00:00,35°C,73.0,34°C,29.5,43.5,34°C,false,highest-temperature-in-karachi-on-july-5-2026,ok
+2026-07-06,2026-07-06T14:02:05+05:00,2026-07-06T09:02:05+00:00,36°C,95.5,37°C,4.0,91.5,36°C,true,highest-temperature-in-karachi-on-july-6-2026,ok
+2026-07-07,2026-07-07T14:02:05+05:00,2026-07-07T09:02:05+00:00,35°C,79.5,36°C,35.5,44.0,35°C,true,highest-temperature-in-karachi-on-july-7-2026,ok
+2026-07-08,2026-07-08T14:08:04+05:00,2026-07-08T09:08:04+00:00,34°C,73.0,35°C,31.0,42.0,34°C,true,highest-temperature-in-karachi-on-july-8-2026,ok
+2026-07-09,2026-07-09T13:55:05+05:00,2026-07-09T08:55:05+00:00,34°C,75.0,35°C,24.0,51.0,34°C,true,highest-temperature-in-karachi-on-july-9-2026,ok
+2026-07-10,2026-07-10T14:00:19+05:00,2026-07-10T09:00:19+00:00,33°C,77.0,34°C,29.5,47.5,33°C,true,highest-temperature-in-karachi-on-july-10-2026,ok
+2026-07-11,2026-07-11T13:02:05+05:00,2026-07-11T08:02:05+00:00,34°C,94.5,33°C,63.5,31.0,34°C,true,highest-temperature-in-karachi-on-july-11-2026,ok
+2026-07-12,2026-07-12T14:03:05+05:00,2026-07-12T09:03:05+00:00,33°C,72.5,35°C,6.45,66.05,33°C,true,highest-temperature-in-karachi-on-july-12-2026,ok
+2026-07-13,2026-07-13T13:38:04+05:00,2026-07-13T08:38:04+00:00,33°C,70.0,34°C,30.5,39.5,33°C,true,highest-temperature-in-karachi-on-july-13-2026,ok
+2026-07-14,2026-07-14T13:02:04+05:00,2026-07-14T08:02:04+00:00,33°C,76.5,34°C,19.0,57.5,33°C,true,highest-temperature-in-karachi-on-july-14-2026,ok
+2026-07-15,2026-07-15T12:02:04+05:00,2026-07-15T07:02:04+00:00,33°C,73.0,34°C,20.0,53.0,34°C,false,highest-temperature-in-karachi-on-july-15-2026,ok
+2026-07-16,2026-07-16T13:11:04+05:00,2026-07-16T08:11:04+00:00,33°C,70.0,34°C,29.0,41.0,33°C,true,highest-temperature-in-karachi-on-july-16-2026,ok
+2026-07-17,2026-07-17T12:32:03+05:00,2026-07-17T07:32:03+00:00,34°C,75.5,33°C,48.0,27.5,34°C,true,highest-temperature-in-karachi-on-july-17-2026,ok
+2026-07-18,2026-07-18T14:03:05+05:00,2026-07-18T09:03:05+00:00,33°C,86.0,34°C,12.0,74.0,33°C,true,highest-temperature-in-karachi-on-july-18-2026,ok
+2026-07-19,2026-07-19T12:55:05+05:00,2026-07-19T07:55:05+00:00,32°C,70.0,33°C,29.5,40.5,32°C,true,highest-temperature-in-karachi-on-july-19-2026,ok
+2026-07-20,2026-07-20T12:32:06+05:00,2026-07-20T07:32:06+00:00,33°C,90.0,34°C,14.5,75.5,33°C,true,highest-temperature-in-karachi-on-july-20-2026,ok
+2026-07-21,2026-07-21T13:02:06+05:00,2026-07-21T08:02:06+00:00,33°C,85.5,34°C,2.45,83.05,33°C,true,highest-temperature-in-karachi-on-july-21-2026,ok
+2026-07-22,2026-07-22T10:56:07+05:00,2026-07-22T05:56:07+00:00,34°C,71.0,33°C,17.0,54.0,34°C,true,highest-temperature-in-karachi-on-july-22-2026,ok
+2026-07-23,2026-07-23T12:33:06+05:00,2026-07-23T07:33:06+00:00,35°C,71.0,36°C,31.5,39.5,35°C,true,highest-temperature-in-karachi-on-july-23-2026,ok
+2026-07-24,2026-07-24T06:30:11+05:00,2026-07-24T01:30:11+00:00,35°C,70.0,34°C,15.5,54.5,35°C,true,highest-temperature-in-karachi-on-july-24-2026,ok
+2026-07-25,2026-07-25T12:18:21+05:00,2026-07-25T07:18:21+00:00,33°C,75.0,34°C,18.0,57.0,33°C,true,highest-temperature-in-karachi-on-july-25-2026,ok
+2026-07-26,2026-07-26T13:32:06+05:00,2026-07-26T08:32:06+00:00,35°C,92.5,34°C,64.5,28.0,35°C,true,highest-temperature-in-karachi-on-july-26-2026,ok
+2026-07-27,2026-07-27T12:32:07+05:00,2026-07-27T07:32:07+00:00,34°C,74.0,35°C,27.0,47.0,34°C,true,highest-temperature-in-karachi-on-july-27-2026,ok
+2026-07-28,2026-07-28T14:32:06+05:00,2026-07-28T09:32:06+00:00,33°C,78.5,32°C,26.5,52.0,33°C,true,highest-temperature-in-karachi-on-july-28-2026,ok
+2026-07-29,2026-07-29T13:28:11+05:00,2026-07-29T08:28:11+00:00,34°C,70.5,35°C,19.0,51.5,34°C,true,highest-temperature-in-karachi-on-july-29-2026,ok
+2026-07-30,2026-07-30T13:00:11+05:00,2026-07-30T08:00:11+00:00,35°C,72.0,36°C,18.5,53.5,35°C,true,highest-temperature-in-karachi-on-july-30-2026,ok
+2026-07-31,2026-07-31T14:18:09+05:00,2026-07-31T09:18:09+00:00,35°C,80.0,36°C,33.0,47.0,36°C,false,highest-temperature-in-karachi-on-july-31-2026,ok
+2026-08-01,2026-08-01T10:40:20+05:00,2026-08-01T05:40:20+00:00,35°C,78.5,36°C,15.5,63.0,35°C,true,highest-temperature-in-karachi-on-august-1-2026,ok
+2026-08-02,2026-08-02T16:02:06+05:00,2026-08-02T11:02:06+00:00,30°C,85.9,31°C,3.5,82.4,30°C,true,highest-temperature-in-karachi-on-august-2-2026,ok
+2026-08-03,2026-08-03T11:39:06+05:00,2026-08-03T06:39:06+00:00,33°C,72.0,34°C,15.0,57.0,33°C,true,highest-temperature-in-karachi-on-august-3-2026,ok
+2026-08-04,2026-08-04T12:08:09+05:00,2026-08-04T07:08:09+00:00,33°C,70.5,34°C,15.5,55.0,33°C,true,highest-temperature-in-karachi-on-august-4-2026,ok
+2026-08-05,2026-08-05T14:02:11+05:00,2026-08-05T09:02:11+00:00,32°C,89.5,33°C,15.5,74.0,32°C,true,highest-temperature-in-karachi-on-august-5-2026,ok
+2026-08-06,2026-08-06T12:02:07+05:00,2026-08-06T07:02:07+00:00,33°C,74.0,32°C,23.0,51.0,33°C,true,highest-temperature-in-karachi-on-august-6-2026,ok
+2026-08-07,2026-08-07T11:17:11+05:00,2026-08-07T06:17:11+00:00,33°C,70.0,32°C,22.5,47.5,33°C,true,highest-temperature-in-karachi-on-august-7-2026,ok
+2026-08-08,2026-08-08T12:46:09+05:00,2026-08-08T07:46:09+00:00,33°C,72.0,32°C,26.5,45.5,34°C,false,highest-temperature-in-karachi-on-august-8-2026,ok
+2026-08-09,2026-08-09T14:15:07+05:00,2026-08-09T09:15:07+00:00,33°C,81.0,34°C,36.0,45.0,33°C,true,highest-temperature-in-karachi-on-august-9-2026,ok
+2026-08-10,2026-08-10T13:34:11+05:00,2026-08-10T08:34:11+00:00,32°C,70.5,33°C,29.5,41.0,33°C,false,highest-temperature-in-karachi-on-august-10-2026,ok
+2026-08-11,2026-08-11T14:02:21+05:00,2026-08-11T09:02:21+00:00,32°C,72.5,33°C,33.0,39.5,32°C,true,highest-temperature-in-karachi-on-august-11-2026,ok
+2026-08-12,2026-08-12T13:01:12+05:00,2026-08-12T08:01:12+00:00,33°C,72.0,32°C,17.5,54.5,33°C,true,highest-temperature-in-karachi-on-august-12-2026,ok
+2026-08-13,2026-08-13T11:26:08+05:00,2026-08-13T06:26:08+00:00,33°C,71.5,32°C,26.5,45.0,33°C,true,highest-temperature-in-karachi-on-august-13-2026,ok
+2026-08-14,2026-08-14T08:32:12+05:00,2026-08-14T03:32:12+00:00,32°C,70.0,33°C,18.5,51.5,32°C,true,highest-temperature-in-karachi-on-august-14-2026,ok
+2026-08-15,2026-08-15T08:14:12+05:00,2026-08-15T03:14:12+00:00,32°C,70.0,31°C,21.0,49.0,32°C,true,highest-temperature-in-karachi-on-august-15-2026,ok
+2026-08-16,2026-08-16T12:17:13+05:00,2026-08-16T07:17:13+00:00,32°C,70.5,31°C,21.5,49.0,32°C,true,highest-temperature-in-karachi-on-august-16-2026,ok
+2026-08-17,2026-08-17T11:39:12+05:00,2026-08-17T06:39:12+00:00,32°C,72.0,31°C,21.5,50.5,31°C,false,highest-temperature-in-karachi-on-august-17-2026,ok
+2026-08-18,2026-08-18T00:11:13+05:00,2026-08-17T19:11:13+00:00,32°C,70.5,31°C,19.0,51.5,32°C,true,highest-temperature-in-karachi-on-august-18-2026,ok
+2026-08-19,2026-08-19T00:11:19+05:00,2026-08-18T19:11:19+00:00,32°C,70.0,31°C,16.5,53.5,32°C,true,highest-temperature-in-karachi-on-august-19-2026,ok
+2026-08-20,2026-08-20T12:35:28+05:00,2026-08-20T07:35:28+00:00,32°C,73.0,31°C,21.0,52.0,32°C,true,highest-temperature-in-karachi-on-august-20-2026,ok
+2026-08-21,2026-08-21T12:13:13+05:00,2026-08-21T07:13:13+00:00,32°C,70.5,31°C,18.0,52.5,32°C,true,highest-temperature-in-karachi-on-august-21-2026,ok
+2026-08-22,2026-08-22T14:35:12+05:00,2026-08-22T09:35:12+00:00,30°C,72.0,31°C,21.0,51.0,30°C,true,highest-temperature-in-karachi-on-august-22-2026,ok
+2026-08-23,2026-08-23T15:02:12+05:00,2026-08-23T10:02:12+00:00,30°C,87.0,29°C,40.45,46.55,30°C,true,highest-temperature-in-karachi-on-august-23-2026,ok
+2026-08-24,2026-08-24T11:46:09+05:00,2026-08-24T06:46:09+00:00,33°C,70.0,34°C,18.5,51.5,33°C,true,highest-temperature-in-karachi-on-august-24-2026,ok
+2026-08-25,2026-08-25T13:31:33+05:00,2026-08-25T08:31:33+00:00,33°C,88.5,32°C,39.0,49.5,33°C,true,highest-temperature-in-karachi-on-august-25-2026,ok
+2026-08-26,2026-08-26T14:02:08+05:00,2026-08-26T09:02:08+00:00,33°C,94.0,32°C,45.5,48.5,33°C,true,highest-temperature-in-karachi-on-august-26-2026,ok
+2026-08-27,2026-08-27T10:22:09+05:00,2026-08-27T05:22:09+00:00,32°C,70.5,31°C,16.0,54.5,32°C,true,highest-temperature-in-karachi-on-august-27-2026,ok
+2026-08-28,2026-08-28T15:02:26+05:00,2026-08-28T10:02:26+00:00,31°C,94.5,32°C,4.0,90.5,31°C,true,highest-temperature-in-karachi-on-august-28-2026,ok
+2026-08-29,2026-08-29T15:04:15+05:00,2026-08-29T10:04:15+00:00,30°C,73.0,31°C,42.0,31.0,30°C,true,highest-temperature-in-karachi-on-august-29-2026,ok
+2026-08-30,2026-08-30T14:06:10+05:00,2026-08-30T09:06:10+00:00,30°C,79.0,31°C,45.0,34.0,30°C,true,highest-temperature-in-karachi-on-august-30-2026,ok
+2026-08-31,2026-08-31T15:43:14+05:00,2026-08-31T10:43:14+00:00,30°C,75.0,31°C,14.0,61.0,30°C,true,highest-temperature-in-karachi-on-august-31-2026,ok
+2026-09-01,2026-09-01T10:04:13+05:00,2026-09-01T05:04:13+00:00,31°C,71.5,30°C,23.5,48.0,30°C,false,highest-temperature-in-karachi-on-september-1-2026,ok
+2026-09-02,2026-09-02T12:38:14+05:00,2026-09-02T07:38:14+00:00,32°C,75.5,31°C,46.5,29.0,33°C,false,highest-temperature-in-karachi-on-september-2-2026,ok
+2026-09-03,2026-09-03T12:05:12+05:00,2026-09-03T07:05:12+00:00,31°C,70.5,32°C,22.0,48.5,32°C,false,highest-temperature-in-karachi-on-september-3-2026,ok
+2026-09-04,2026-09-04T13:07:08+05:00,2026-09-04T08:07:08+00:00,30°C,86.5,31°C,32.0,54.5,31°C,false,highest-temperature-in-karachi-on-september-4-2026,ok
+2026-09-05,2026-09-05T13:02:13+05:00,2026-09-05T08:02:13+00:00,33°C,92.5,34°C,1.5,91.0,33°C,true,highest-temperature-in-karachi-on-september-5-2026,ok
+2026-09-06,2026-09-06T13:32:11+05:00,2026-09-06T08:32:11+00:00,31°C,71.5,32°C,31.5,40.0,31°C,true,highest-temperature-in-karachi-on-september-6-2026,ok
+2026-09-07,2026-09-07T13:03:13+05:00,2026-09-07T08:03:13+00:00,32°C,80.0,33°C,19.0,61.0,32°C,true,highest-temperature-in-karachi-on-september-7-2026,ok

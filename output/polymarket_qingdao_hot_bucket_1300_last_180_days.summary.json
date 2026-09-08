@@ -1,0 +1,54 @@
+{
+  "study": "Qingdao morning hottest temperature bucket calibration",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoff_local": "Asia/Shanghai 13:00:00",
+  "requested_days": 180,
+  "events_found": 134,
+  "eligible_events": 111,
+  "excluded_by_status": {
+    "missing_fresh_price": 22,
+    "no_bucket_open_at_cutoff": 1
+  },
+  "hit_rate": 0.6576576576576577,
+  "mean_selected_price": 0.6119774774774775,
+  "calibration_gap_hit_rate_minus_price": 0.04568018018018016,
+  "brier_score": 0.18635229504504505,
+  "price_bins": {
+    "20-30%": {
+      "n": 2,
+      "hit_rate": 0.0
+    },
+    "30-40%": {
+      "n": 6,
+      "hit_rate": 0.5
+    },
+    "40-50%": {
+      "n": 32,
+      "hit_rate": 0.46875
+    },
+    "50-60%": {
+      "n": 20,
+      "hit_rate": 0.5
+    },
+    "60-70%": {
+      "n": 19,
+      "hit_rate": 0.8421052631578947
+    },
+    "70-80%": {
+      "n": 10,
+      "hit_rate": 0.7
+    },
+    "80-90%": {
+      "n": 12,
+      "hit_rate": 1.0
+    },
+    "90-100%": {
+      "n": 10,
+      "hit_rate": 1.0
+    }
+  },
+  "important_limit": "Historical p is a price-series proxy, not a verified historical executable ask or order-book depth."
+}

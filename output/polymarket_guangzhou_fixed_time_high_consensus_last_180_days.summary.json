@@ -1,0 +1,49 @@
+{
+  "study": "Guangzhou fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 122,
+      "threshold_days": 4,
+      "wins": 4,
+      "hit_rate": 1.0,
+      "mean_display_price_cents": 85.35,
+      "mean_proxy_pnl_cents": 14.65
+    },
+    "12:00": {
+      "panel_complete_days": 121,
+      "threshold_days": 10,
+      "wins": 9,
+      "hit_rate": 0.9,
+      "mean_display_price_cents": 83.895,
+      "mean_proxy_pnl_cents": 6.105
+    },
+    "13:00": {
+      "panel_complete_days": 115,
+      "threshold_days": 23,
+      "wins": 21,
+      "hit_rate": 0.913043,
+      "mean_display_price_cents": 86.5283,
+      "mean_proxy_pnl_cents": 4.7761
+    },
+    "14:00": {
+      "panel_complete_days": 111,
+      "threshold_days": 40,
+      "wins": 35,
+      "hit_rate": 0.875,
+      "mean_display_price_cents": 90.7625,
+      "mean_proxy_pnl_cents": -3.2625
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

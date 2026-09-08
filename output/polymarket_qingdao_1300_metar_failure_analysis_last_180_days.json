@@ -1,0 +1,136 @@
+{
+  "study": "Qingdao 13:00 favourite-bucket METAR diagnostic",
+  "market_sample": {
+    "common_complete_days": 108,
+    "metar_covered_days": 108,
+    "excluded_for_stale_or_missing_metar": 0
+  },
+  "cutoff": "13:00 Asia/Shanghai; METAR observation time <= cutoff; latest report must be no more than 90 minutes old",
+  "outcome": {
+    "hits": 73,
+    "misses": 35,
+    "hit_rate": 0.6759
+  },
+  "miss_direction": {
+    "favourite_too_hot": 18,
+    "favourite_too_cool": 17,
+    "different_range_same_anchor": 0
+  },
+  "mean_features": {
+    "latest_temperature_c": {
+      "hit": 29.027,
+      "miss": 29.571
+    },
+    "max_temperature_c_so_far": {
+      "hit": 29.521,
+      "miss": 29.6
+    },
+    "net_warming_c": {
+      "hit": 5.932,
+      "miss": 6.629
+    },
+    "warming_slope_last_3h_c_per_hour": {
+      "hit": 0.47,
+      "miss": 0.734
+    },
+    "dewpoint_depression_c": {
+      "hit": 8.918,
+      "miss": 10.6
+    },
+    "wind_speed_kt": {
+      "hit": 9.986,
+      "miss": 8.943
+    }
+  },
+  "hit_rate_by_observed_condition": {
+    "cloudy_latest": {
+      "false": {
+        "n": 88,
+        "hits": 60,
+        "hit_rate": 0.6818
+      },
+      "true": {
+        "n": 20,
+        "hits": 13,
+        "hit_rate": 0.65
+      }
+    },
+    "precipitation_seen_before_cutoff": {
+      "false": {
+        "n": 81,
+        "hits": 54,
+        "hit_rate": 0.6667
+      },
+      "true": {
+        "n": 27,
+        "hits": 19,
+        "hit_rate": 0.7037
+      }
+    },
+    "low_visibility_latest": {
+      "false": {
+        "n": 108,
+        "hits": 73,
+        "hit_rate": 0.6759
+      }
+    },
+    "e_se_wind_latest": {
+      "true": {
+        "n": 57,
+        "hits": 43,
+        "hit_rate": 0.7544
+      },
+      "false": {
+        "n": 51,
+        "hits": 30,
+        "hit_rate": 0.5882
+      }
+    },
+    "w_nw_wind_latest": {
+      "false": {
+        "n": 96,
+        "hits": 68,
+        "hit_rate": 0.7083
+      },
+      "true": {
+        "n": 12,
+        "hits": 5,
+        "hit_rate": 0.4167
+      }
+    },
+    "humid_latest": {
+      "false": {
+        "n": 104,
+        "hits": 69,
+        "hit_rate": 0.6635
+      },
+      "true": {
+        "n": 4,
+        "hits": 4,
+        "hit_rate": 1.0
+      }
+    },
+    "weak_warming_last_3h": {
+      "false": {
+        "n": 78,
+        "hits": 50,
+        "hit_rate": 0.641
+      },
+      "true": {
+        "n": 30,
+        "hits": 23,
+        "hit_rate": 0.7667
+      }
+    }
+  },
+  "interpretation_guardrails": [
+    "Descriptive association only: this small, seasonally concentrated sample cannot establish that a METAR condition caused a market miss.",
+    "The final daily temperature/settled bucket is used only as the hit-or-miss label, never as a feature.",
+    "IEM is a historical METAR archive. It supplies observation time but not the original public-dissemination timestamp, so observed_at <= cutoff avoids weather-value look-ahead but cannot prove exact market availability at 13:00.",
+    "The analysis uses ZSQD (Qingdao Jiaodong) only; it must match Polymarket's resolution station before using it for a trading decision."
+  ],
+  "outputs": {
+    "cases": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/polymarket_qingdao_1300_metar_cases_last_180_days.csv",
+    "raw_metar_cache": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/polymarket_qingdao_zsqd_metar_2026.csv"
+  }
+}

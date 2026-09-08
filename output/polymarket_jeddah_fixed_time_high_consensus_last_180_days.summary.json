@@ -1,0 +1,49 @@
+{
+  "study": "Jeddah fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 117,
+      "threshold_days": 13,
+      "wins": 10,
+      "hit_rate": 0.769231,
+      "mean_display_price_cents": 82.5115,
+      "mean_proxy_pnl_cents": -5.5885
+    },
+    "12:00": {
+      "panel_complete_days": 109,
+      "threshold_days": 18,
+      "wins": 15,
+      "hit_rate": 0.833333,
+      "mean_display_price_cents": 89.7944,
+      "mean_proxy_pnl_cents": -6.4611
+    },
+    "13:00": {
+      "panel_complete_days": 105,
+      "threshold_days": 31,
+      "wins": 24,
+      "hit_rate": 0.774194,
+      "mean_display_price_cents": 89.6258,
+      "mean_proxy_pnl_cents": -12.2065
+    },
+    "14:00": {
+      "panel_complete_days": 105,
+      "threshold_days": 53,
+      "wins": 42,
+      "hit_rate": 0.792453,
+      "mean_display_price_cents": 88.3717,
+      "mean_proxy_pnl_cents": -9.1264
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

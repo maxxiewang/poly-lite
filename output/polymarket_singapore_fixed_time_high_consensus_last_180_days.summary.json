@@ -1,0 +1,49 @@
+{
+  "study": "Singapore fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 106,
+      "threshold_days": 20,
+      "wins": 16,
+      "hit_rate": 0.8,
+      "mean_display_price_cents": 76.525,
+      "mean_proxy_pnl_cents": 3.475
+    },
+    "12:00": {
+      "panel_complete_days": 106,
+      "threshold_days": 29,
+      "wins": 25,
+      "hit_rate": 0.862069,
+      "mean_display_price_cents": 78.3103,
+      "mean_proxy_pnl_cents": 7.8966
+    },
+    "13:00": {
+      "panel_complete_days": 103,
+      "threshold_days": 51,
+      "wins": 42,
+      "hit_rate": 0.823529,
+      "mean_display_price_cents": 80.2882,
+      "mean_proxy_pnl_cents": 2.0647
+    },
+    "14:00": {
+      "panel_complete_days": 103,
+      "threshold_days": 63,
+      "wins": 58,
+      "hit_rate": 0.920635,
+      "mean_display_price_cents": 87.0817,
+      "mean_proxy_pnl_cents": 4.9817
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

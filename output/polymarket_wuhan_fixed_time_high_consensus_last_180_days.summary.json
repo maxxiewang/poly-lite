@@ -1,0 +1,49 @@
+{
+  "study": "Wuhan fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 140,
+      "threshold_days": 6,
+      "wins": 4,
+      "hit_rate": 0.666667,
+      "mean_display_price_cents": 81.1667,
+      "mean_proxy_pnl_cents": -14.5
+    },
+    "12:00": {
+      "panel_complete_days": 131,
+      "threshold_days": 4,
+      "wins": 3,
+      "hit_rate": 0.75,
+      "mean_display_price_cents": 84.8125,
+      "mean_proxy_pnl_cents": -9.8125
+    },
+    "13:00": {
+      "panel_complete_days": 128,
+      "threshold_days": 10,
+      "wins": 8,
+      "hit_rate": 0.8,
+      "mean_display_price_cents": 86.435,
+      "mean_proxy_pnl_cents": -6.435
+    },
+    "14:00": {
+      "panel_complete_days": 121,
+      "threshold_days": 24,
+      "wins": 20,
+      "hit_rate": 0.833333,
+      "mean_display_price_cents": 82.1917,
+      "mean_proxy_pnl_cents": 1.1417
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

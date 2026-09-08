@@ -1,0 +1,40 @@
+{
+  "study": "Zhengzhou first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 33,
+  "threshold_events": {
+    "n": 32,
+    "flips": 3,
+    "flip_rate": 0.0938
+  },
+  "first_observed_time_bins": {
+    "before 09:00": {
+      "n": 5,
+      "flips": 0,
+      "flip_rate": 0.0
+    },
+    "11:00-13:00": {
+      "n": 6,
+      "flips": 1,
+      "flip_rate": 0.1667
+    },
+    "13:00-15:00": {
+      "n": 9,
+      "flips": 0,
+      "flip_rate": 0.0
+    },
+    "15:00+": {
+      "n": 12,
+      "flips": 2,
+      "flip_rate": 0.1667
+    }
+  },
+  "excluded_by_status": {
+    "no_unique_final_winner": 1
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

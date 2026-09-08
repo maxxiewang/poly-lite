@@ -1,0 +1,163 @@
+market_date,first_70_local,first_70_utc,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,event_slug,status
+2026-03-30,,,,,,,,11°C,,highest-temperature-in-istanbul-on-march-30-2026,never_observed_at_threshold
+2026-03-31,,,,,,,,17°C,,highest-temperature-in-istanbul-on-march-31-2026,never_observed_at_threshold
+2026-04-01,,,,,,,,13°C,,highest-temperature-in-istanbul-on-april-1-2026,never_observed_at_threshold
+2026-04-02,,,,,,,,17°C,,highest-temperature-in-istanbul-on-april-2-2026,never_observed_at_threshold
+2026-04-03,,,,,,,,17°C or higher,,highest-temperature-in-istanbul-on-april-3-2026,never_observed_at_threshold
+2026-04-04,,,,,,,,13°C,,highest-temperature-in-istanbul-on-april-4-2026,never_observed_at_threshold
+2026-04-05,,,,,,,,14°C,,highest-temperature-in-istanbul-on-april-5-2026,never_observed_at_threshold
+2026-04-06,,,,,,,,18°C,,highest-temperature-in-istanbul-on-april-6-2026,never_observed_at_threshold
+2026-04-07,,,,,,,,13°C,,highest-temperature-in-istanbul-on-april-7-2026,never_observed_at_threshold
+2026-04-08,,,,,,,,16°C,,highest-temperature-in-istanbul-on-april-8-2026,never_observed_at_threshold
+2026-04-09,2026-04-09T10:30:53+03:00,2026-04-09T07:30:53+00:00,13°C,70.0,14°C,24.25,45.75,13°C,true,highest-temperature-in-istanbul-on-april-9-2026,ok
+2026-04-10,,,,,,,,9°C,,highest-temperature-in-istanbul-on-april-10-2026,never_observed_at_threshold
+2026-04-11,,,,,,,,12°C,,highest-temperature-in-istanbul-on-april-11-2026,never_observed_at_threshold
+2026-04-12,,,,,,,,12°C,,highest-temperature-in-istanbul-on-april-12-2026,never_observed_at_threshold
+2026-04-13,2026-04-13T07:35:49+03:00,2026-04-13T04:35:49+00:00,13°C,72.0,14°C,31.5,40.5,12°C,false,highest-temperature-in-istanbul-on-april-13-2026,ok
+2026-04-14,,,,,,,,13°C,,highest-temperature-in-istanbul-on-april-14-2026,never_observed_at_threshold
+2026-04-15,,,,,,,,12°C,,highest-temperature-in-istanbul-on-april-15-2026,never_observed_at_threshold
+2026-04-16,,,,,,,,12°C,,highest-temperature-in-istanbul-on-april-16-2026,never_observed_at_threshold
+2026-04-17,,,,,,,,12°C,,highest-temperature-in-istanbul-on-april-17-2026,never_observed_at_threshold
+2026-04-18,,,,,,,,14°C,,highest-temperature-in-istanbul-on-april-18-2026,never_observed_at_threshold
+2026-04-19,,,,,,,,15°C,,highest-temperature-in-istanbul-on-april-19-2026,never_observed_at_threshold
+2026-04-20,,,,,,,,19°C or higher,,highest-temperature-in-istanbul-on-april-20-2026,never_observed_at_threshold
+2026-04-21,,,,,,,,18°C,,highest-temperature-in-istanbul-on-april-21-2026,never_observed_at_threshold
+2026-04-22,,,,,,,,10°C,,highest-temperature-in-istanbul-on-april-22-2026,never_observed_at_threshold
+2026-04-23,,,,,,,,14°C,,highest-temperature-in-istanbul-on-april-23-2026,never_observed_at_threshold
+2026-04-24,,,,,,,,18°C,,highest-temperature-in-istanbul-on-april-24-2026,never_observed_at_threshold
+2026-04-25,,,,,,,,19°C,,highest-temperature-in-istanbul-on-april-25-2026,never_observed_at_threshold
+2026-04-26,2026-04-25T02:27:05+03:00,2026-04-24T23:27:05+00:00,22°C or higher,70.5,21°C,27.0,43.5,22°C or higher,true,highest-temperature-in-istanbul-on-april-26-2026,ok
+2026-04-27,2026-04-27T00:39:04+03:00,2026-04-26T21:39:04+00:00,16°C,71.5,17°C,23.4,48.1,16°C,true,highest-temperature-in-istanbul-on-april-27-2026,ok
+2026-04-28,,,,,,,,13°C,,highest-temperature-in-istanbul-on-april-28-2026,never_observed_at_threshold
+2026-04-29,,,,,,,,14°C,,highest-temperature-in-istanbul-on-april-29-2026,never_observed_at_threshold
+2026-04-30,,,,,,,,14°C,,highest-temperature-in-istanbul-on-april-30-2026,never_observed_at_threshold
+2026-05-01,,,,,,,,11°C,,highest-temperature-in-istanbul-on-may-1-2026,never_observed_at_threshold
+2026-05-02,,,,,,,,12°C,,highest-temperature-in-istanbul-on-may-2-2026,never_observed_at_threshold
+2026-05-03,,,,,,,,12°C,,highest-temperature-in-istanbul-on-may-3-2026,never_observed_at_threshold
+2026-05-04,,,,,,,,14°C,,highest-temperature-in-istanbul-on-may-4-2026,never_observed_at_threshold
+2026-05-05,,,,,,,,15°C,,highest-temperature-in-istanbul-on-may-5-2026,never_observed_at_threshold
+2026-05-06,,,,,,,,17°C,,highest-temperature-in-istanbul-on-may-6-2026,never_observed_at_threshold
+2026-05-07,,,,,,,,22°C,,highest-temperature-in-istanbul-on-may-7-2026,never_observed_at_threshold
+2026-05-08,2026-05-06T09:21:06+03:00,2026-05-06T06:21:06+00:00,24°C or higher,76.0,23°C,22.0,54.0,24°C or higher,true,highest-temperature-in-istanbul-on-may-8-2026,ok
+2026-05-09,,,,,,,,24°C,,highest-temperature-in-istanbul-on-may-9-2026,never_observed_at_threshold
+2026-05-10,,,,,,,,20°C,,highest-temperature-in-istanbul-on-may-10-2026,never_observed_at_threshold
+2026-05-11,,,,,,,,25°C or higher,,highest-temperature-in-istanbul-on-may-11-2026,never_observed_at_threshold
+2026-05-12,,,,,,,,27°C or higher,,highest-temperature-in-istanbul-on-may-12-2026,never_observed_at_threshold
+2026-05-13,,,,,,,,23°C,,highest-temperature-in-istanbul-on-may-13-2026,never_observed_at_threshold
+2026-05-14,,,,,,,,15°C,,highest-temperature-in-istanbul-on-may-14-2026,never_observed_at_threshold
+2026-05-15,,,,,,,,21°C,,highest-temperature-in-istanbul-on-may-15-2026,never_observed_at_threshold
+2026-05-16,2026-05-15T19:37:04+03:00,2026-05-15T16:37:04+00:00,25°C or higher,72.0,24°C,25.5,46.5,25°C or higher,true,highest-temperature-in-istanbul-on-may-16-2026,ok
+2026-05-17,2026-05-17T11:53:10+03:00,2026-05-17T08:53:10+00:00,22°C,80.0,23°C,16.95,63.05,22°C,true,arch-highest-temperature-in-istanbul-on-may-17-2026,ok
+2026-05-18,,,,,,,,22°C,,arch-highest-temperature-in-istanbul-on-may-18-2026,never_observed_at_threshold
+2026-05-19,,,,,,,,21°C,,arch-highest-temperature-in-istanbul-on-may-19-2026,never_observed_at_threshold
+2026-05-20,,,,,,,,19°C,,highest-temperature-in-istanbul-on-may-20-2026,never_observed_at_threshold
+2026-05-21,,,,,,,,20°C,,highest-temperature-in-istanbul-on-may-21-2026,never_observed_at_threshold
+2026-05-22,,,,,,,,18°C,,highest-temperature-in-istanbul-on-may-22-2026,never_observed_at_threshold
+2026-05-23,,,,,,,,18°C,,highest-temperature-in-istanbul-on-may-23-2026,never_observed_at_threshold
+2026-05-24,,,,,,,,20°C,,highest-temperature-in-istanbul-on-may-24-2026,never_observed_at_threshold
+2026-05-25,,,,,,,,23°C,,highest-temperature-in-istanbul-on-may-25-2026,never_observed_at_threshold
+2026-05-26,,,,,,,,23°C,,highest-temperature-in-istanbul-on-may-26-2026,never_observed_at_threshold
+2026-05-27,2026-05-27T13:29:04+03:00,2026-05-27T10:29:04+00:00,24°C,74.5,25°C,27.0,47.5,24°C,true,highest-temperature-in-istanbul-on-may-27-2026,ok
+2026-05-28,2026-05-26T09:12:03+03:00,2026-05-26T06:12:03+00:00,26°C or higher,78.5,25°C,17.5,61.0,26°C or higher,true,highest-temperature-in-istanbul-on-may-28-2026,ok
+2026-05-29,2026-05-29T13:59:05+03:00,2026-05-29T10:59:05+00:00,19°C,71.0,20°C,21.0,50.0,19°C,true,highest-temperature-in-istanbul-on-may-29-2026,ok
+2026-05-30,2026-05-30T15:24:04+03:00,2026-05-30T12:24:04+00:00,24°C,70.5,25°C or higher,22.5,48.0,24°C,true,highest-temperature-in-istanbul-on-may-30-2026,ok
+2026-05-31,2026-05-31T05:36:04+03:00,2026-05-31T02:36:04+00:00,26°C or higher,71.5,25°C,24.5,47.0,26°C or higher,true,highest-temperature-in-istanbul-on-may-31-2026,ok
+2026-06-01,2026-06-01T12:28:04+03:00,2026-06-01T09:28:04+00:00,26°C,75.0,27°C,23.5,51.5,26°C,true,highest-temperature-in-istanbul-on-june-1-2026,ok
+2026-06-02,2026-05-31T07:30:04+03:00,2026-05-31T04:30:04+00:00,29°C or higher,70.0,28°C,24.5,45.5,29°C or higher,true,highest-temperature-in-istanbul-on-june-2-2026,ok
+2026-06-03,2026-06-01T07:54:04+03:00,2026-06-01T04:54:04+00:00,28°C or higher,71.0,27°C,21.5,49.5,28°C or higher,true,highest-temperature-in-istanbul-on-june-3-2026,ok
+2026-06-04,2026-06-04T10:57:03+03:00,2026-06-04T07:57:03+00:00,31°C or higher,70.5,30°C,25.0,45.5,31°C or higher,true,highest-temperature-in-istanbul-on-june-4-2026,ok
+2026-06-05,2026-06-05T14:16:04+03:00,2026-06-05T11:16:04+00:00,23°C,74.05,22°C,16.9,57.15,22°C,false,highest-temperature-in-istanbul-on-june-5-2026,ok
+2026-06-06,2026-06-06T15:58:07+03:00,2026-06-06T12:58:07+00:00,22°C,71.5,23°C,20.5,51.0,22°C,true,highest-temperature-in-istanbul-on-june-6-2026,ok
+2026-06-07,2026-06-07T12:52:03+03:00,2026-06-07T09:52:03+00:00,24°C,73.0,25°C,19.5,53.5,24°C,true,highest-temperature-in-istanbul-on-june-7-2026,ok
+2026-06-08,2026-06-08T14:25:03+03:00,2026-06-08T11:25:03+00:00,24°C,76.5,25°C,22.0,54.5,24°C,true,highest-temperature-in-istanbul-on-june-8-2026,ok
+2026-06-09,2026-06-09T13:59:04+03:00,2026-06-09T10:59:04+00:00,23°C,72.5,24°C,27.0,45.5,23°C,true,highest-temperature-in-istanbul-on-june-9-2026,ok
+2026-06-10,2026-06-10T14:23:03+03:00,2026-06-10T11:23:03+00:00,24°C,90.5,23°C,35.5,55.0,24°C,true,highest-temperature-in-istanbul-on-june-10-2026,ok
+2026-06-11,2026-06-11T12:35:03+03:00,2026-06-11T09:35:03+00:00,24°C,74.5,25°C,27.0,47.5,24°C,true,highest-temperature-in-istanbul-on-june-11-2026,ok
+2026-06-12,2026-06-12T12:23:04+03:00,2026-06-12T09:23:04+00:00,24°C,71.5,25°C,25.0,46.5,24°C,true,highest-temperature-in-istanbul-on-june-12-2026,ok
+2026-06-13,2026-06-13T04:26:17+03:00,2026-06-13T01:26:17+00:00,20°C,70.0,21°C,20.5,49.5,20°C,true,highest-temperature-in-istanbul-on-june-13-2026,ok
+2026-06-14,2026-06-14T13:37:05+03:00,2026-06-14T10:37:05+00:00,25°C,72.5,26°C,25.0,47.5,26°C,false,highest-temperature-in-istanbul-on-june-14-2026,ok
+2026-06-15,2026-06-15T11:38:03+03:00,2026-06-15T08:38:03+00:00,29°C,70.0,30°C,24.0,46.0,30°C,false,highest-temperature-in-istanbul-on-june-15-2026,ok
+2026-06-16,2026-06-16T10:56:03+03:00,2026-06-16T07:56:03+00:00,23°C,72.75,24°C,37.5,35.25,24°C,false,highest-temperature-in-istanbul-on-june-16-2026,ok
+2026-06-17,2026-06-17T13:12:05+03:00,2026-06-17T10:12:05+00:00,24°C,72.0,23°C,31.5,40.5,23°C,false,highest-temperature-in-istanbul-on-june-17-2026,ok
+2026-06-18,2026-06-18T10:44:05+03:00,2026-06-18T07:44:05+00:00,23°C,71.0,24°C,26.5,44.5,23°C,true,highest-temperature-in-istanbul-on-june-18-2026,ok
+2026-06-19,2026-06-19T12:22:03+03:00,2026-06-19T09:22:03+00:00,24°C,85.5,25°C,13.0,72.5,24°C,true,highest-temperature-in-istanbul-on-june-19-2026,ok
+2026-06-20,2026-06-20T14:56:04+03:00,2026-06-20T11:56:04+00:00,24°C,73.0,25°C,25.0,48.0,24°C,true,highest-temperature-in-istanbul-on-june-20-2026,ok
+2026-06-21,2026-06-21T12:26:03+03:00,2026-06-21T09:26:03+00:00,26°C,74.5,27°C,18.0,56.5,26°C,true,highest-temperature-in-istanbul-on-june-21-2026,ok
+2026-06-22,2026-06-22T12:51:19+03:00,2026-06-22T09:51:19+00:00,26°C,77.0,27°C,17.5,59.5,26°C,true,highest-temperature-in-istanbul-on-june-22-2026,ok
+2026-06-23,2026-06-23T08:11:18+03:00,2026-06-23T05:11:18+00:00,26°C,71.5,25°C,16.0,55.5,26°C,true,highest-temperature-in-istanbul-on-june-23-2026,ok
+2026-06-24,2026-06-24T13:22:04+03:00,2026-06-24T10:22:04+00:00,26°C,77.5,27°C,19.0,58.5,26°C,true,highest-temperature-in-istanbul-on-june-24-2026,ok
+2026-06-25,2026-06-25T06:15:04+03:00,2026-06-25T03:15:04+00:00,27°C,74.5,26°C,10.0,64.5,27°C,true,highest-temperature-in-istanbul-on-june-25-2026,ok
+2026-06-26,2026-06-26T15:26:04+03:00,2026-06-26T12:26:04+00:00,27°C,70.0,28°C,21.5,48.5,28°C,false,highest-temperature-in-istanbul-on-june-26-2026,ok
+2026-06-27,2026-06-27T04:51:05+03:00,2026-06-27T01:51:05+00:00,28°C,73.0,27°C,13.0,60.0,28°C,true,highest-temperature-in-istanbul-on-june-27-2026,ok
+2026-06-28,2026-06-28T13:52:18+03:00,2026-06-28T10:52:18+00:00,27°C,89.0,28°C,8.0,81.0,27°C,true,highest-temperature-in-istanbul-on-june-28-2026,ok
+2026-06-29,2026-06-29T13:40:08+03:00,2026-06-29T10:40:08+00:00,29°C,71.5,30°C,32.5,39.0,29°C,true,highest-temperature-in-istanbul-on-june-29-2026,ok
+2026-06-30,2026-06-30T13:51:05+03:00,2026-06-30T10:51:05+00:00,27°C,72.5,28°C,20.5,52.0,27°C,true,highest-temperature-in-istanbul-on-june-30-2026,ok
+2026-07-01,2026-07-01T12:53:04+03:00,2026-07-01T09:53:04+00:00,28°C,70.0,29°C,26.0,44.0,28°C,true,highest-temperature-in-istanbul-on-july-1-2026,ok
+2026-07-02,2026-07-02T07:43:03+03:00,2026-07-02T04:43:03+00:00,28°C,70.0,29°C,23.5,46.5,28°C,true,highest-temperature-in-istanbul-on-july-2-2026,ok
+2026-07-03,2026-07-03T06:13:05+03:00,2026-07-03T03:13:05+00:00,28°C,70.5,29°C,22.5,48.0,29°C,false,highest-temperature-in-istanbul-on-july-3-2026,ok
+2026-07-04,2026-07-04T00:21:18+03:00,2026-07-03T21:21:18+00:00,26°C,92.0,27°C,4.5,87.5,26°C,true,highest-temperature-in-istanbul-on-july-4-2026,ok
+2026-07-05,2026-07-05T08:38:05+03:00,2026-07-05T05:38:05+00:00,27°C,71.5,26°C,20.5,51.0,27°C,true,highest-temperature-in-istanbul-on-july-5-2026,ok
+2026-07-06,2026-07-06T14:34:04+03:00,2026-07-06T11:34:04+00:00,26°C,70.0,27°C,21.0,49.0,27°C,false,highest-temperature-in-istanbul-on-july-6-2026,ok
+2026-07-07,2026-07-07T12:49:04+03:00,2026-07-07T09:49:04+00:00,27°C,70.5,28°C,21.5,49.0,27°C,true,highest-temperature-in-istanbul-on-july-7-2026,ok
+2026-07-08,2026-07-08T11:46:04+03:00,2026-07-08T08:46:04+00:00,29°C,71.0,30°C,19.0,52.0,30°C,false,highest-temperature-in-istanbul-on-july-8-2026,ok
+2026-07-09,2026-07-09T08:29:04+03:00,2026-07-09T05:29:04+00:00,24°C,71.5,25°C,22.5,49.0,24°C,true,highest-temperature-in-istanbul-on-july-9-2026,ok
+2026-07-10,2026-07-10T13:55:39+03:00,2026-07-10T10:55:39+00:00,26°C,70.0,25°C,14.5,55.5,26°C,true,highest-temperature-in-istanbul-on-july-10-2026,ok
+2026-07-11,2026-07-11T12:24:04+03:00,2026-07-11T09:24:04+00:00,28°C,72.0,29°C,12.0,60.0,28°C,true,highest-temperature-in-istanbul-on-july-11-2026,ok
+2026-07-12,2026-07-12T02:33:04+03:00,2026-07-11T23:33:04+00:00,27°C,71.0,28°C,20.5,50.5,27°C,true,highest-temperature-in-istanbul-on-july-12-2026,ok
+2026-07-13,2026-07-13T13:53:07+03:00,2026-07-13T10:53:07+00:00,26°C,71.0,27°C,20.5,50.5,27°C,false,highest-temperature-in-istanbul-on-july-13-2026,ok
+2026-07-14,2026-07-14T08:23:07+03:00,2026-07-14T05:23:07+00:00,25°C,72.5,26°C,22.0,50.5,25°C,true,highest-temperature-in-istanbul-on-july-14-2026,ok
+2026-07-15,2026-07-15T14:56:20+03:00,2026-07-15T11:56:20+00:00,27°C,80.0,28°C,17.5,62.5,27°C,true,highest-temperature-in-istanbul-on-july-15-2026,ok
+2026-07-16,2026-07-16T11:55:05+03:00,2026-07-16T08:55:05+00:00,28°C,70.0,29°C,14.0,56.0,28°C,true,highest-temperature-in-istanbul-on-july-16-2026,ok
+2026-07-17,2026-07-17T11:02:06+03:00,2026-07-17T08:02:06+00:00,29°C,72.0,28°C,17.5,54.5,28°C,false,highest-temperature-in-istanbul-on-july-17-2026,ok
+2026-07-18,2026-07-18T09:44:04+03:00,2026-07-18T06:44:04+00:00,28°C,71.5,29°C,24.0,47.5,28°C,true,highest-temperature-in-istanbul-on-july-18-2026,ok
+2026-07-19,2026-07-19T02:25:03+03:00,2026-07-18T23:25:03+00:00,28°C,70.5,27°C,17.5,53.0,28°C,true,highest-temperature-in-istanbul-on-july-19-2026,ok
+2026-07-20,2026-07-20T12:15:04+03:00,2026-07-20T09:15:04+00:00,28°C,70.0,29°C,33.0,37.0,28°C,true,highest-temperature-in-istanbul-on-july-20-2026,ok
+2026-07-21,2026-07-21T10:34:06+03:00,2026-07-21T07:34:06+00:00,29°C,70.0,28°C,23.5,46.5,28°C,false,highest-temperature-in-istanbul-on-july-21-2026,ok
+2026-07-22,2026-07-22T14:53:06+03:00,2026-07-22T11:53:06+00:00,31°C,86.95,33°C,8.8,78.15,34°C or higher,false,highest-temperature-in-istanbul-on-july-22-2026,ok
+2026-07-23,2026-07-23T13:57:05+03:00,2026-07-23T10:57:05+00:00,24°C,74.5,25°C,18.0,56.5,24°C,true,highest-temperature-in-istanbul-on-july-23-2026,ok
+2026-07-24,2026-07-24T09:53:06+03:00,2026-07-24T06:53:06+00:00,25°C,70.0,26°C,23.0,47.0,25°C,true,highest-temperature-in-istanbul-on-july-24-2026,ok
+2026-07-25,2026-07-25T10:51:09+03:00,2026-07-25T07:51:09+00:00,23°C,71.5,24°C,24.0,47.5,23°C,true,highest-temperature-in-istanbul-on-july-25-2026,ok
+2026-07-26,2026-07-26T13:51:18+03:00,2026-07-26T10:51:18+00:00,28°C,74.5,29°C,5.5,69.0,28°C,true,highest-temperature-in-istanbul-on-july-26-2026,ok
+2026-07-27,2026-07-27T15:44:05+03:00,2026-07-27T12:44:05+00:00,31°C,73.5,32°C,22.0,51.5,32°C,false,highest-temperature-in-istanbul-on-july-27-2026,ok
+2026-07-28,2026-07-28T08:38:06+03:00,2026-07-28T05:38:06+00:00,29°C,70.5,30°C,16.0,54.5,29°C,true,highest-temperature-in-istanbul-on-july-28-2026,ok
+2026-07-29,2026-07-29T07:53:09+03:00,2026-07-29T04:53:09+00:00,27°C,72.0,28°C,25.0,47.0,27°C,true,highest-temperature-in-istanbul-on-july-29-2026,ok
+2026-07-30,2026-07-30T10:22:05+03:00,2026-07-30T07:22:05+00:00,26°C,71.5,27°C,21.5,50.0,26°C,true,highest-temperature-in-istanbul-on-july-30-2026,ok
+2026-07-31,2026-07-31T06:50:08+03:00,2026-07-31T03:50:08+00:00,26°C,71.0,27°C,19.0,52.0,26°C,true,highest-temperature-in-istanbul-on-july-31-2026,ok
+2026-08-01,2026-08-01T03:24:10+03:00,2026-08-01T00:24:10+00:00,27°C,70.0,26°C,25.5,44.5,27°C,true,highest-temperature-in-istanbul-on-august-1-2026,ok
+2026-08-02,2026-08-02T13:09:07+03:00,2026-08-02T10:09:07+00:00,27°C,70.0,28°C,29.5,40.5,27°C,true,highest-temperature-in-istanbul-on-august-2-2026,ok
+2026-08-03,2026-08-03T10:01:08+03:00,2026-08-03T07:01:08+00:00,28°C,70.0,27°C,27.5,42.5,28°C,true,highest-temperature-in-istanbul-on-august-3-2026,ok
+2026-08-04,2026-08-04T11:26:11+03:00,2026-08-04T08:26:11+00:00,30°C,71.5,29°C,24.5,47.0,31°C,false,highest-temperature-in-istanbul-on-august-4-2026,ok
+2026-08-05,2026-08-05T11:06:08+03:00,2026-08-05T08:06:08+00:00,29°C,71.5,30°C,14.5,57.0,28°C,false,highest-temperature-in-istanbul-on-august-5-2026,ok
+2026-08-06,2026-08-06T08:48:10+03:00,2026-08-06T05:48:10+00:00,28°C,70.0,27°C,16.0,54.0,28°C,true,highest-temperature-in-istanbul-on-august-6-2026,ok
+2026-08-07,2026-08-07T13:01:09+03:00,2026-08-07T10:01:09+00:00,28°C,72.0,29°C,28.0,44.0,28°C,true,highest-temperature-in-istanbul-on-august-7-2026,ok
+2026-08-08,2026-08-08T09:09:10+03:00,2026-08-08T06:09:10+00:00,29°C,72.0,28°C,14.0,58.0,29°C,true,highest-temperature-in-istanbul-on-august-8-2026,ok
+2026-08-09,2026-08-09T02:37:10+03:00,2026-08-08T23:37:10+00:00,27°C,71.0,28°C,18.5,52.5,27°C,true,highest-temperature-in-istanbul-on-august-9-2026,ok
+2026-08-10,2026-08-10T07:59:10+03:00,2026-08-10T04:59:10+00:00,28°C,70.0,27°C,28.0,42.0,28°C,true,highest-temperature-in-istanbul-on-august-10-2026,ok
+2026-08-11,2026-08-11T08:00:22+03:00,2026-08-11T05:00:22+00:00,27°C,71.5,28°C,25.5,46.0,27°C,true,highest-temperature-in-istanbul-on-august-11-2026,ok
+2026-08-12,2026-08-12T04:11:10+03:00,2026-08-12T01:11:10+00:00,28°C,70.0,29°C,18.5,51.5,28°C,true,highest-temperature-in-istanbul-on-august-12-2026,ok
+2026-08-13,2026-08-13T08:01:11+03:00,2026-08-13T05:01:11+00:00,28°C,70.0,27°C,28.5,41.5,27°C,false,highest-temperature-in-istanbul-on-august-13-2026,ok
+2026-08-14,2026-08-14T10:52:11+03:00,2026-08-14T07:52:11+00:00,26°C,76.0,25°C,28.0,48.0,27°C,false,highest-temperature-in-istanbul-on-august-14-2026,ok
+2026-08-15,2026-08-15T03:18:12+03:00,2026-08-15T00:18:12+00:00,26°C,72.0,27°C,18.5,53.5,27°C,false,highest-temperature-in-istanbul-on-august-15-2026,ok
+2026-08-16,2026-08-16T02:32:11+03:00,2026-08-15T23:32:11+00:00,26°C,70.0,27°C,22.0,48.0,26°C,true,highest-temperature-in-istanbul-on-august-16-2026,ok
+2026-08-17,2026-08-17T13:27:13+03:00,2026-08-17T10:27:13+00:00,26°C,70.5,27°C,13.0,57.5,25°C,false,highest-temperature-in-istanbul-on-august-17-2026,ok
+2026-08-18,2026-08-18T13:38:11+03:00,2026-08-18T10:38:11+00:00,29°C,70.0,30°C,20.5,49.5,32°C,false,highest-temperature-in-istanbul-on-august-18-2026,ok
+2026-08-19,2026-08-19T13:58:13+03:00,2026-08-19T10:58:13+00:00,27°C,76.0,28°C,24.5,51.5,27°C,true,highest-temperature-in-istanbul-on-august-19-2026,ok
+2026-08-20,2026-08-20T15:57:13+03:00,2026-08-20T12:57:13+00:00,27°C,73.5,28°C,26.0,47.5,27°C,true,highest-temperature-in-istanbul-on-august-20-2026,ok
+2026-08-21,2026-08-21T04:11:13+03:00,2026-08-21T01:11:13+00:00,27°C,70.5,26°C,17.0,53.5,26°C,false,highest-temperature-in-istanbul-on-august-21-2026,ok
+2026-08-22,2026-08-22T13:52:10+03:00,2026-08-22T10:52:10+00:00,27°C,78.5,28°C,17.0,61.5,27°C,true,highest-temperature-in-istanbul-on-august-22-2026,ok
+2026-08-23,2026-08-23T13:52:11+03:00,2026-08-23T10:52:11+00:00,28°C,72.5,29°C,22.0,50.5,28°C,true,highest-temperature-in-istanbul-on-august-23-2026,ok
+2026-08-24,2026-08-24T03:38:12+03:00,2026-08-24T00:38:12+00:00,28°C,70.0,27°C,17.0,53.0,28°C,true,highest-temperature-in-istanbul-on-august-24-2026,ok
+2026-08-25,2026-08-25T10:55:15+03:00,2026-08-25T07:55:15+00:00,28°C,72.0,29°C,20.0,52.0,28°C,true,highest-temperature-in-istanbul-on-august-25-2026,ok
+2026-08-26,2026-08-26T13:22:11+03:00,2026-08-26T10:22:11+00:00,28°C,95.5,29°C,2.0,93.5,28°C,true,highest-temperature-in-istanbul-on-august-26-2026,ok
+2026-08-27,2026-08-27T07:46:13+03:00,2026-08-27T04:46:13+00:00,27°C,70.0,28°C,21.5,48.5,27°C,true,highest-temperature-in-istanbul-on-august-27-2026,ok
+2026-08-28,2026-08-28T03:01:12+03:00,2026-08-28T00:01:12+00:00,24°C,71.0,25°C,23.5,47.5,24°C,true,highest-temperature-in-istanbul-on-august-28-2026,ok
+2026-08-29,2026-08-29T12:40:19+03:00,2026-08-29T09:40:19+00:00,23°C,74.0,24°C,14.5,59.5,24°C,false,highest-temperature-in-istanbul-on-august-29-2026,ok
+2026-08-30,2026-08-30T12:03:11+03:00,2026-08-30T09:03:11+00:00,26°C,70.0,27°C,26.0,44.0,26°C,true,highest-temperature-in-istanbul-on-august-30-2026,ok
+2026-08-31,2026-08-31T13:56:14+03:00,2026-08-31T10:56:14+00:00,26°C,70.0,27°C,23.0,47.0,26°C,true,highest-temperature-in-istanbul-on-august-31-2026,ok
+2026-09-01,2026-08-31T22:57:08+03:00,2026-08-31T19:57:08+00:00,27°C,71.0,22°C or below,49.8,21.2,26°C,false,highest-temperature-in-istanbul-on-september-1-2026,ok
+2026-09-02,2026-09-02T13:37:09+03:00,2026-09-02T10:37:09+00:00,26°C,94.5,27°C,8.5,86.0,26°C,true,highest-temperature-in-istanbul-on-september-2-2026,ok
+2026-09-03,2026-09-03T02:32:17+03:00,2026-09-02T23:32:17+00:00,26°C,72.5,25°C,14.5,58.0,25°C,false,highest-temperature-in-istanbul-on-september-3-2026,ok
+2026-09-04,2026-09-04T05:02:13+03:00,2026-09-04T02:02:13+00:00,26°C,70.0,27°C,21.0,49.0,26°C,true,highest-temperature-in-istanbul-on-september-4-2026,ok
+2026-09-05,2026-09-05T03:16:12+03:00,2026-09-05T00:16:12+00:00,27°C,71.5,26°C,15.0,56.5,26°C,false,highest-temperature-in-istanbul-on-september-5-2026,ok
+2026-09-06,2026-09-06T11:29:15+03:00,2026-09-06T08:29:15+00:00,29°C,72.0,30°C,23.0,49.0,29°C,true,highest-temperature-in-istanbul-on-september-6-2026,ok
+2026-09-07,2026-09-06T23:04:13+03:00,2026-09-06T20:04:13+00:00,25°C,71.5,26°C,22.0,49.5,26°C,false,highest-temperature-in-istanbul-on-september-7-2026,ok

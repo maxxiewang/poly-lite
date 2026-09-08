@@ -1,0 +1,49 @@
+{
+  "study": "Istanbul fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 113,
+      "threshold_days": 33,
+      "wins": 27,
+      "hit_rate": 0.818182,
+      "mean_display_price_cents": 78.3,
+      "mean_proxy_pnl_cents": 3.5182
+    },
+    "12:00": {
+      "panel_complete_days": 108,
+      "threshold_days": 37,
+      "wins": 29,
+      "hit_rate": 0.783784,
+      "mean_display_price_cents": 81.0027,
+      "mean_proxy_pnl_cents": -2.6243
+    },
+    "13:00": {
+      "panel_complete_days": 106,
+      "threshold_days": 50,
+      "wins": 43,
+      "hit_rate": 0.86,
+      "mean_display_price_cents": 83.497,
+      "mean_proxy_pnl_cents": 2.503
+    },
+    "14:00": {
+      "panel_complete_days": 105,
+      "threshold_days": 70,
+      "wins": 65,
+      "hit_rate": 0.928571,
+      "mean_display_price_cents": 85.6721,
+      "mean_proxy_pnl_cents": 7.185
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

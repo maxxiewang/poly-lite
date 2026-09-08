@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import re
+import socket
 import sys
 import threading
 import time
@@ -103,7 +104,7 @@ class ApiClient:
                 self.retries += 1
                 print(f"HTTP {exc.code}; retrying in {wait_seconds:.1f}s", file=sys.stderr)
                 self.sleeper(wait_seconds)
-            except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except (URLError, TimeoutError, socket.timeout, json.JSONDecodeError) as exc:
                 if attempt + 1 == self.attempts:
                     raise RuntimeError(f"Request failed after {self.attempts} attempts: {url}: {exc}") from exc
                 wait_seconds = min(30.0, 2.0**attempt)
@@ -134,7 +135,13 @@ def yes_data(market: dict[str, Any]) -> tuple[str, float]:
 def parse_time(value: Any) -> int | None:
     if not value:
         return None
-    return int(datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp())
+    raw = str(value).replace("Z", "+00:00")
+    # Gamma has historical records with five-digit fractional seconds, whereas
+    # datetime.fromisoformat requires a normalized microsecond component.
+    match = re.match(r"^(.*\.)(\d+)([+-]\d{2}:\d{2})$", raw)
+    if match:
+        raw = f"{match.group(1)}{match.group(2)[:6].ljust(6, '0')}{match.group(3)}"
+    return int(datetime.fromisoformat(raw).timestamp())
 
 
 def load_start_dates(path: Path) -> dict[str, date]:

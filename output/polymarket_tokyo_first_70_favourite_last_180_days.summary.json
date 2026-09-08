@@ -1,0 +1,46 @@
+{
+  "study": "Tokyo first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 179,
+  "threshold_events": {
+    "n": 117,
+    "flips": 23,
+    "flip_rate": 0.1966
+  },
+  "first_observed_time_bins": {
+    "before 09:00": {
+      "n": 14,
+      "flips": 2,
+      "flip_rate": 0.1429
+    },
+    "15:00+": {
+      "n": 5,
+      "flips": 1,
+      "flip_rate": 0.2
+    },
+    "13:00-15:00": {
+      "n": 44,
+      "flips": 7,
+      "flip_rate": 0.1591
+    },
+    "09:00-11:00": {
+      "n": 9,
+      "flips": 1,
+      "flip_rate": 0.1111
+    },
+    "11:00-13:00": {
+      "n": 45,
+      "flips": 12,
+      "flip_rate": 0.2667
+    }
+  },
+  "excluded_by_status": {
+    "history_window_invalid": 1,
+    "never_observed_at_threshold": 61
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

@@ -1,0 +1,46 @@
+{
+  "study": "Jeddah first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 152,
+  "threshold_events": {
+    "n": 111,
+    "flips": 32,
+    "flip_rate": 0.2883
+  },
+  "first_observed_time_bins": {
+    "before 09:00": {
+      "n": 14,
+      "flips": 5,
+      "flip_rate": 0.3571
+    },
+    "11:00-13:00": {
+      "n": 29,
+      "flips": 8,
+      "flip_rate": 0.2759
+    },
+    "13:00-15:00": {
+      "n": 41,
+      "flips": 13,
+      "flip_rate": 0.3171
+    },
+    "15:00+": {
+      "n": 19,
+      "flips": 3,
+      "flip_rate": 0.1579
+    },
+    "09:00-11:00": {
+      "n": 8,
+      "flips": 3,
+      "flip_rate": 0.375
+    }
+  },
+  "excluded_by_status": {
+    "history_window_invalid": 1,
+    "never_observed_at_threshold": 40
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

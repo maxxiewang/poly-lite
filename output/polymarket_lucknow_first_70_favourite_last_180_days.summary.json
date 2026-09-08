@@ -1,0 +1,46 @@
+{
+  "study": "Lucknow first-observed high-consensus favourite reversal rate",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "threshold_cents": 70.0,
+  "events_found": 179,
+  "threshold_events": {
+    "n": 173,
+    "flips": 41,
+    "flip_rate": 0.237
+  },
+  "first_observed_time_bins": {
+    "15:00+": {
+      "n": 34,
+      "flips": 7,
+      "flip_rate": 0.2059
+    },
+    "13:00-15:00": {
+      "n": 61,
+      "flips": 19,
+      "flip_rate": 0.3115
+    },
+    "before 09:00": {
+      "n": 11,
+      "flips": 2,
+      "flip_rate": 0.1818
+    },
+    "09:00-11:00": {
+      "n": 28,
+      "flips": 3,
+      "flip_rate": 0.1071
+    },
+    "11:00-13:00": {
+      "n": 39,
+      "flips": 10,
+      "flip_rate": 0.2564
+    }
+  },
+  "excluded_by_status": {
+    "history_window_invalid": 1,
+    "never_observed_at_threshold": 5
+  },
+  "important_limit": "A crossing is the first minute-level historical price point where a fully fresh panel shows the favourite at threshold. Historical p is a display-price proxy, not a verified executable ask, trade time, or order-book depth."
+}

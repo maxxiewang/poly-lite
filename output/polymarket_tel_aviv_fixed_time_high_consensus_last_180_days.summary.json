@@ -1,0 +1,49 @@
+{
+  "study": "Tel Aviv fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 132,
+      "threshold_days": 40,
+      "wins": 32,
+      "hit_rate": 0.8,
+      "mean_display_price_cents": 77.2375,
+      "mean_proxy_pnl_cents": 2.7625
+    },
+    "12:00": {
+      "panel_complete_days": 116,
+      "threshold_days": 60,
+      "wins": 49,
+      "hit_rate": 0.816667,
+      "mean_display_price_cents": 80.2,
+      "mean_proxy_pnl_cents": 1.4667
+    },
+    "13:00": {
+      "panel_complete_days": 108,
+      "threshold_days": 66,
+      "wins": 58,
+      "hit_rate": 0.878788,
+      "mean_display_price_cents": 84.4697,
+      "mean_proxy_pnl_cents": 3.4091
+    },
+    "14:00": {
+      "panel_complete_days": 107,
+      "threshold_days": 88,
+      "wins": 83,
+      "hit_rate": 0.943182,
+      "mean_display_price_cents": 89.8994,
+      "mean_proxy_pnl_cents": 4.4188
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}

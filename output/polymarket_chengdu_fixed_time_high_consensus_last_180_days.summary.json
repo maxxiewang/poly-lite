@@ -1,0 +1,49 @@
+{
+  "study": "Chengdu fixed-time >= 70c favourite display-price proxy",
+  "market_date_range": {
+    "start": "2026-03-12",
+    "end": "2026-09-07"
+  },
+  "cutoffs_local": [
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00"
+  ],
+  "threshold_cents": 70.0,
+  "results": {
+    "11:00": {
+      "panel_complete_days": 137,
+      "threshold_days": 9,
+      "wins": 8,
+      "hit_rate": 0.888889,
+      "mean_display_price_cents": 85.4611,
+      "mean_proxy_pnl_cents": 3.4278
+    },
+    "12:00": {
+      "panel_complete_days": 133,
+      "threshold_days": 11,
+      "wins": 10,
+      "hit_rate": 0.909091,
+      "mean_display_price_cents": 85.4409,
+      "mean_proxy_pnl_cents": 5.4682
+    },
+    "13:00": {
+      "panel_complete_days": 124,
+      "threshold_days": 14,
+      "wins": 13,
+      "hit_rate": 0.928571,
+      "mean_display_price_cents": 87.3821,
+      "mean_proxy_pnl_cents": 5.475
+    },
+    "14:00": {
+      "panel_complete_days": 115,
+      "threshold_days": 17,
+      "wins": 15,
+      "hit_rate": 0.882353,
+      "mean_display_price_cents": 90.4559,
+      "mean_proxy_pnl_cents": -2.2206
+    }
+  },
+  "important_limit": "mean_proxy_pnl assumes the historical display price was a fully executable buy price. It is not a trading PnL because historic asks, spreads, depth, and fees are unavailable."
+}
