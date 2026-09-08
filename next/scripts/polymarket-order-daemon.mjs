@@ -134,12 +134,17 @@ async function placeOrder(payload) {
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('amount must be positive')
   const maxSpend = Number(payload.maxSpend ?? payload.amount)
   if (!Number.isFinite(maxSpend) || maxSpend < amount) throw new Error('maxSpend must be greater than or equal to amount')
+  const maxPrice = Number(payload.maxPrice)
+  if (payload.maxPrice != null && (!Number.isFinite(maxPrice) || maxPrice <= 0 || maxPrice >= 1)) {
+    throw new Error('maxPrice must be between 0 and 1')
+  }
   const orderType = payload.orderType === 'FOK' ? OrderType.FOK : OrderType.FAK
   const response = requireAcceptedOrder(await client.placeMarketOrder({
     tokenId: payload.tokenId,
     side: OrderSide.BUY,
     amount,
     maxSpend,
+    ...(payload.maxPrice == null ? {} : { maxPrice }),
     orderType,
   }))
   return enrichMatchedOrder(client, response)

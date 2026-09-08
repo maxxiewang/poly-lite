@@ -252,9 +252,30 @@ pm2 delete weather-model-inference 2>/dev/null || true
 pm2 delete model-agreement-trader 2>/dev/null || true
 pm2 delete amsc-strategy-signals 2>/dev/null || true
 pm2 delete amsc-runways 2>/dev/null || true
+pm2 delete crypto-hourly-threshold-live 2>/dev/null || true
 # 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
+
+# The crypto worker has no HTTP endpoint by design. Verify PM2 accepted it as
+# an online process here; a database/configuration crash must fail deployment
+# instead of silently leaving automated execution absent.
+CRYPTO_WORKER_STATUS="$(pm2 jlist | node -e '
+let body="";
+process.stdin.on("data", chunk => { body += chunk; });
+process.stdin.on("end", () => {
+  const apps = JSON.parse(body);
+  const app = apps.find(item => item.name === "crypto-hourly-threshold-live");
+  process.stdout.write(app?.pm2_env?.status ?? "missing");
+});
+')"
+if [ "$CRYPTO_WORKER_STATUS" != "online" ]; then
+  echo "❌ BTC/ETH 1h交易Worker未处于online状态: $CRYPTO_WORKER_STATUS"
+  pm2 describe crypto-hourly-threshold-live || true
+  pm2 logs crypto-hourly-threshold-live --lines 100 --nostream || true
+  exit 1
+fi
+echo "✅ BTC/ETH 1h交易Worker已启动"
 
 # The HTTP health check is deliberately local and free: it verifies only that
 # PM2 successfully started the configured Agent process. It never calls a paid

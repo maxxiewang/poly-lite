@@ -1,0 +1,67 @@
+import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
+import { CryptoHourlyThresholdService, type CryptoHourlySessionStatus } from '@/services/crypto-hourly/crypto-hourly-threshold-service'
+
+function numberEnv(name: string, fallback: number) {
+  const parsed = Number(process.env[name]?.trim())
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function requireLiveOptIn() {
+  if (process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() !== 'true') {
+    throw new Error('Set CRYPTO_HOURLY_REAL_ORDER_ENABLED=true to run the live worker')
+  }
+}
+
+function createStatusLogger() {
+  const lastByCondition = new Map<string, string>()
+  return (status: CryptoHourlySessionStatus) => {
+    const signature = JSON.stringify({
+      engineStatus: status.engineStatus,
+      snapshot: status.snapshot,
+      lastEntry: status.lastEntry,
+      lastError: status.lastError,
+    })
+    if (lastByCondition.get(status.conditionId) === signature) return
+    lastByCondition.set(status.conditionId, signature)
+    console.log(JSON.stringify({
+      source: 'crypto-hourly-threshold-live',
+      recordedAt: new Date().toISOString(),
+      ...status,
+    }))
+  }
+}
+
+const worker = new CryptoHourlyThresholdService({
+  prewarmMinute: numberEnv('CRYPTO_HOURLY_PREWARM_MINUTE', 45),
+  snapshotMinute: numberEnv('CRYPTO_HOURLY_SNAPSHOT_MINUTE', 48),
+  targetPrice: numberEnv('CRYPTO_HOURLY_TARGET_PRICE', 0.6),
+  // At the 60c default this is exactly the user-approved 5-share minimum.
+  orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 3),
+  maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 3.15),
+  realOrdersEnabled: true,
+}, {
+  onStatus: createStatusLogger(),
+})
+
+async function main() {
+  requireLiveOptIn()
+  // Validate the durable idempotency ledger before opening any market feed.
+  cryptoHourlyThresholdRepository.ensureTable()
+  await worker.start()
+  console.log('[CRYPTO-HOURLY] live worker started; FAK max price is controlled by CRYPTO_HOURLY_TARGET_PRICE')
+}
+
+function shutdown(signal: string) {
+  worker.stop()
+  console.log(`[CRYPTO-HOURLY] live worker stopped (${signal})`)
+  process.exit(0)
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+
+void main().catch((error) => {
+  console.error('[CRYPTO-HOURLY] live worker failed to start', error)
+  worker.stop()
+  process.exit(1)
+})

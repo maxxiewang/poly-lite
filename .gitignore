@@ -15,6 +15,12 @@ node_modules/
 /output/*_temperature_momentum_*.csv
 /output/polymarket_temperature_*.csv
 
+# BTC/ETH historical market feeds and per-signal grid rows are locally
+# reproducible research artifacts. Keep compact summaries/reports under
+# output/crypto, but never stage these multi-million-row CSVs.
+/output/crypto/raw/polymarket_crypto_hourly_price_points_*.csv
+/output/crypto/grid/**/polymarket_crypto_hourly_threshold_grid_last_*.csv
+
 # 数据库文件
 *.db
 *.db-shm

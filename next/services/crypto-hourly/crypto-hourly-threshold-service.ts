@@ -1,0 +1,491 @@
+import WebSocket from 'ws'
+
+import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
+import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
+import {
+  CryptoHourlyThresholdEngine,
+  type CryptoHourlyAsset,
+  type CryptoHourlyMarket,
+  type CryptoHourlyOutcome,
+  type ThresholdEntry,
+  type ThresholdEngineStatus,
+} from './threshold-engine'
+
+const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
+const CLOB_BOOK_API = 'https://clob.polymarket.com/book'
+const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
+
+const HOURLY_SERIES_IDS: Record<CryptoHourlyAsset, string> = {
+  BTC: '10114',
+  ETH: '10117',
+}
+
+type GammaMarket = {
+  id?: string | number
+  conditionId?: string
+  endDate?: string
+  active?: boolean
+  closed?: boolean
+  acceptingOrders?: boolean
+  outcomes?: string | unknown[]
+  clobTokenIds?: string | unknown[]
+  orderMinSize?: number | string
+}
+
+type GammaEvent = {
+  slug?: string
+  endDate?: string
+  active?: boolean
+  closed?: boolean
+  markets?: GammaMarket[]
+}
+
+type BookLevel = { price?: number | string }
+
+export type CryptoHourlyThresholdServiceConfig = {
+  assets: CryptoHourlyAsset[]
+  prewarmMinute: number
+  snapshotMinute: number
+  targetPrice: number
+  orderAmountUsd: number
+  maxSpendUsd: number
+  /** Explicit opt-in. It is false unless CRYPTO_HOURLY_REAL_ORDER_ENABLED=true. */
+  realOrdersEnabled: boolean
+  pulseIntervalMs: number
+}
+
+export type CryptoHourlySessionStatus = {
+  asset: CryptoHourlyAsset
+  eventSlug: string
+  conditionId: string
+  windowStartAt: string
+  windowEndAt: string
+  engineStatus: ThresholdEngineStatus
+  snapshot: CryptoHourlyThresholdEngine['currentSnapshot']
+  upAsk: number | null
+  downAsk: number | null
+  lastEntry: ThresholdEntry | null
+  lastError: string | null
+}
+
+type ServiceDependencies = {
+  fetchImpl?: typeof fetch
+  now?: () => number
+  submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  /** Fail closed before a real order. Return false when this location may not trade. */
+  isTradingAllowed?: () => Promise<boolean>
+  onStatus?: (status: CryptoHourlySessionStatus) => void
+}
+
+type RuntimeSession = {
+  engine: CryptoHourlyThresholdEngine
+  lastError: string | null
+  lastEntry: ThresholdEntry | null
+}
+
+function truthy(value: unknown) {
+  return value === true || String(value).toLowerCase() === 'true'
+}
+
+function numberValue(value: unknown): number | null {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function parseJsonArray(value: string | unknown[] | undefined): unknown[] | null {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string') return null
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function parseEndMs(value: unknown) {
+  if (typeof value !== 'string') return null
+  const timestamp = Date.parse(value)
+  return Number.isFinite(timestamp) ? timestamp : null
+}
+
+function minuteOfHour(nowMs: number) {
+  return Math.floor((nowMs % (60 * 60_000)) / 60_000)
+}
+
+function currentWindowStart(nowMs: number) {
+  return nowMs - (nowMs % (60 * 60_000))
+}
+
+function extractBestAsk(levels: unknown) {
+  if (!Array.isArray(levels)) return null
+  const asks = levels
+    .map((level) => numberValue((level as BookLevel | null)?.price))
+    .filter((price): price is number => price != null && price > 0 && price < 1)
+  return asks.length ? Math.min(...asks) : null
+}
+
+function extractOrderId(response: unknown) {
+  if (!response || typeof response !== 'object') return null
+  const record = response as Record<string, unknown>
+  const id = record.orderId ?? record.orderID ?? record.order_id ?? record.id
+  return typeof id === 'string' && id ? id : null
+}
+
+function parseOutcomeTokens(market: GammaMarket) {
+  const outcomes = parseJsonArray(market.outcomes)?.map((item) => String(item).toUpperCase())
+  const tokens = parseJsonArray(market.clobTokenIds)?.map((item) => String(item))
+  if (!outcomes || !tokens || outcomes.length !== 2 || tokens.length !== 2) return null
+  const upIndex = outcomes.indexOf('UP')
+  const downIndex = outcomes.indexOf('DOWN')
+  if (upIndex < 0 || downIndex < 0 || !tokens[upIndex] || !tokens[downIndex]) return null
+  return { upTokenId: tokens[upIndex]!, downTokenId: tokens[downIndex]! }
+}
+
+/** Exported for small, fixture-based validation without touching Gamma. */
+export function selectCryptoHourlyMarket(
+  asset: CryptoHourlyAsset,
+  payload: unknown,
+  expectedWindowStartMs: number,
+): CryptoHourlyMarket | null {
+  if (!Array.isArray(payload)) return null
+  const expectedEndMs = expectedWindowStartMs + 60 * 60_000
+  for (const candidate of payload) {
+    if (!candidate || typeof candidate !== 'object') continue
+    const event = candidate as GammaEvent
+    if (event.closed === true || event.active === false || !event.slug) continue
+    const eventEndMs = parseEndMs(event.endDate)
+    const markets = Array.isArray(event.markets) ? event.markets : []
+    for (const market of markets) {
+      if (!market || market.closed === true || market.active === false || !truthy(market.acceptingOrders)) continue
+      const marketEndMs = parseEndMs(market.endDate) ?? eventEndMs
+      if (marketEndMs !== expectedEndMs || !market.conditionId) continue
+      const tokens = parseOutcomeTokens(market)
+      if (!tokens) continue
+      const minOrderSize = numberValue(market.orderMinSize)
+      return {
+        asset,
+        eventSlug: event.slug,
+        conditionId: market.conditionId,
+        windowStartMs: expectedWindowStartMs,
+        windowEndMs: expectedEndMs,
+        minOrderSize: minOrderSize != null && minOrderSize > 0 ? minOrderSize : null,
+        ...tokens,
+      }
+    }
+  }
+  return null
+}
+
+function defaultConfig(): CryptoHourlyThresholdServiceConfig {
+  return {
+    assets: ['BTC', 'ETH'],
+    prewarmMinute: 45,
+    snapshotMinute: 48,
+    targetPrice: 0.6,
+    orderAmountUsd: 3,
+    maxSpendUsd: 3.15,
+    realOrdersEnabled: process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() === 'true',
+    pulseIntervalMs: 1_000,
+  }
+}
+
+/**
+ * Production shell around the deterministic threshold engine.
+ *
+ * `start()` does not place orders by default: CRYPTO_HOURLY_REAL_ORDER_ENABLED
+ * must be explicitly true.  Before the 48-minute snapshot it only discovers
+ * the current BTC/ETH one-hour markets and keeps their CLOB books warm.
+ */
+export class CryptoHourlyThresholdService {
+  private readonly config: CryptoHourlyThresholdServiceConfig
+  private readonly fetchImpl: typeof fetch
+  private readonly now: () => number
+  private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  private readonly isTradingAllowed: () => Promise<boolean>
+  private readonly onStatus: (status: CryptoHourlySessionStatus) => void
+  private sessions = new Map<CryptoHourlyAsset, RuntimeSession>()
+  private activeWindowStartMs: number | null = null
+  private pulseTimer: NodeJS.Timeout | null = null
+  private preparing = false
+  private socket: WebSocket | null = null
+  private reconnectTimer: NodeJS.Timeout | null = null
+  private stopped = true
+
+  constructor(
+    config: Partial<CryptoHourlyThresholdServiceConfig> = {},
+    dependencies: ServiceDependencies = {},
+  ) {
+    this.config = { ...defaultConfig(), ...config }
+    this.fetchImpl = dependencies.fetchImpl ?? fetch
+    this.now = dependencies.now ?? Date.now
+    this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
+    this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
+    this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
+    if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= 60) throw new Error('prewarmMinute must be between 1 and 59')
+    if (this.config.prewarmMinute > this.config.snapshotMinute) throw new Error('prewarmMinute cannot be after snapshotMinute')
+    if (this.config.orderAmountUsd <= 0 || this.config.maxSpendUsd < this.config.orderAmountUsd) {
+      throw new Error('invalid order amount/max spend')
+    }
+  }
+
+  async start() {
+    if (!this.stopped) return
+    this.stopped = false
+    await this.pulse()
+    this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
+  }
+
+  stop() {
+    this.stopped = true
+    if (this.pulseTimer) clearInterval(this.pulseTimer)
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    this.pulseTimer = null
+    this.reconnectTimer = null
+    this.socket?.close()
+    this.socket = null
+  }
+
+  getStatuses() {
+    return Array.from(this.sessions.values()).map((session) => this.statusFor(session))
+  }
+
+  async pulse() {
+    if (this.stopped) return
+    const nowMs = this.now()
+    const windowStartMs = currentWindowStart(nowMs)
+    if (this.activeWindowStartMs !== windowStartMs) {
+      this.sessions.clear()
+      this.activeWindowStartMs = windowStartMs
+      this.socket?.close()
+      this.socket = null
+    }
+
+    if (minuteOfHour(nowMs) >= this.config.prewarmMinute && !this.preparing && this.sessions.size !== this.config.assets.length) {
+      await this.prepareCurrentWindow(windowStartMs)
+    }
+
+    for (const session of Array.from(this.sessions.values())) this.advance(session, nowMs)
+  }
+
+  private async prepareCurrentWindow(windowStartMs: number) {
+    this.preparing = true
+    try {
+      const discovered = await Promise.all(this.config.assets.map((asset) => this.discoverMarket(asset, windowStartMs)))
+      for (const market of discovered) {
+        if (!market || this.sessions.has(market.asset)) continue
+        this.sessions.set(market.asset, {
+          engine: new CryptoHourlyThresholdEngine(market, {
+            snapshotMinute: this.config.snapshotMinute,
+            targetPrice: this.config.targetPrice,
+          }),
+          lastEntry: null,
+          lastError: null,
+        })
+      }
+      await Promise.all(Array.from(this.sessions.values()).flatMap((session) => this.hydrateBooks(session)))
+      this.connectMarketFeed()
+    } catch (error) {
+      console.error('[CRYPTO-HOURLY] market preparation failed', error)
+    } finally {
+      this.preparing = false
+    }
+  }
+
+  private async discoverMarket(asset: CryptoHourlyAsset, windowStartMs: number) {
+    const params = new URLSearchParams({
+      series_id: HOURLY_SERIES_IDS[asset],
+      closed: 'false',
+      limit: '100',
+      order: 'endDate',
+      ascending: 'true',
+    })
+    const response = await this.fetchImpl(`${GAMMA_EVENTS_API}?${params}`)
+    if (!response.ok) throw new Error(`${asset} Gamma discovery returned HTTP ${response.status}`)
+    const payload: unknown = await response.json()
+    return selectCryptoHourlyMarket(asset, payload, windowStartMs)
+  }
+
+  private async hydrateBooks(session: RuntimeSession) {
+    const market = session.engine.market
+    await Promise.all([
+      this.hydrateBook(session, 'UP', market.upTokenId),
+      this.hydrateBook(session, 'DOWN', market.downTokenId),
+    ])
+  }
+
+  private async hydrateBook(session: RuntimeSession, outcome: CryptoHourlyOutcome, tokenId: string) {
+    const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
+    if (!response.ok) throw new Error(`${session.engine.market.asset} ${outcome} book returned HTTP ${response.status}`)
+    const payload: unknown = await response.json()
+    const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
+    session.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
+  }
+
+  private connectMarketFeed() {
+    const assetIds = Array.from(this.sessions.values()).flatMap((session) => [
+      session.engine.market.upTokenId,
+      session.engine.market.downTokenId,
+    ])
+    if (!assetIds.length || this.stopped) return
+    this.socket?.close()
+    const socket = new WebSocket(CLOB_MARKET_WS)
+    this.socket = socket
+    socket.on('open', () => {
+      if (this.socket !== socket || this.stopped) return
+      socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market' }))
+    })
+    socket.on('message', (data) => this.handleWsMessage(data.toString()))
+    socket.on('error', (error) => console.error('[CRYPTO-HOURLY] CLOB websocket error', error))
+    socket.on('close', () => {
+      if (this.socket !== socket || this.stopped) return
+      this.reconnectTimer = setTimeout(() => this.connectMarketFeed(), 5_000)
+    })
+  }
+
+  private handleWsMessage(raw: string) {
+    let payload: unknown
+    try {
+      payload = JSON.parse(raw)
+    } catch {
+      return
+    }
+    const messages = Array.isArray(payload) ? payload : [payload]
+    for (const message of messages) this.handleWsRecord(message)
+  }
+
+  private handleWsRecord(message: unknown) {
+    if (!message || typeof message !== 'object') return
+    const record = message as Record<string, unknown>
+    const type = String(record.event_type ?? record.type ?? '')
+    if (type === 'book' || Array.isArray(record.asks)) {
+      this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks))
+      return
+    }
+    if (type === 'best_bid_ask') {
+      this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask))
+      return
+    }
+    if (type !== 'price_change') return
+    const changes = Array.isArray(record.price_changes) ? record.price_changes : Array.isArray(record.changes) ? record.changes : []
+    for (const change of changes) {
+      if (!change || typeof change !== 'object') continue
+      const item = change as Record<string, unknown>
+      const ask = numberValue(item.best_ask)
+      if (ask != null) this.updateTokenAsk(String(item.asset_id ?? item.assetId ?? ''), ask)
+    }
+  }
+
+  private updateTokenAsk(tokenId: string, ask: number | null) {
+    if (!tokenId) return
+    const nowMs = this.now()
+    for (const session of Array.from(this.sessions.values())) {
+      const market = session.engine.market
+      if (tokenId === market.upTokenId) session.engine.updateAsk('UP', ask, nowMs)
+      else if (tokenId === market.downTokenId) session.engine.updateAsk('DOWN', ask, nowMs)
+      else continue
+      this.advance(session, nowMs)
+      return
+    }
+  }
+
+  private advance(session: RuntimeSession, nowMs: number) {
+    const entry = session.engine.advance(nowMs)
+    if (entry) {
+      session.lastEntry = entry
+      void this.handleEntry(session, entry)
+    }
+    this.publish(session)
+  }
+
+  private async handleEntry(session: RuntimeSession, entry: ThresholdEntry) {
+    let claimed = false
+    let acceptedResponse: unknown = undefined
+    try {
+      const minimumSize = session.engine.market.minOrderSize
+      const requestedSharesAtCap = this.config.orderAmountUsd / entry.targetPrice
+      if (minimumSize != null && requestedSharesAtCap + 1e-9 < minimumSize) {
+        throw new Error(`configured $${this.config.orderAmountUsd.toFixed(2)} is below this market's ${minimumSize} share minimum at ${(entry.targetPrice * 100).toFixed(0)}c`)
+      }
+      if (!this.config.realOrdersEnabled) {
+        session.engine.completeEntry('paper_entry')
+        return
+      }
+      const market = session.engine.market
+      const claim = cryptoHourlyThresholdRepository.claim({
+        conditionId: market.conditionId,
+        asset: market.asset,
+        eventSlug: market.eventSlug,
+        tokenId: entry.tokenId,
+        outcome: entry.outcome,
+        windowStartAt: new Date(market.windowStartMs).toISOString(),
+        windowEndAt: new Date(market.windowEndMs).toISOString(),
+        snapshot: session.engine.currentSnapshot,
+        entry,
+        requestedNotionalUsd: this.config.orderAmountUsd,
+        maxSpendUsd: this.config.maxSpendUsd,
+        maxPrice: entry.targetPrice,
+      })
+      if (!claim.claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
+      claimed = true
+      if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
+      acceptedResponse = await this.submitOrder({
+        tokenId: entry.tokenId,
+        amount: this.config.orderAmountUsd,
+        maxSpend: this.config.maxSpendUsd,
+        maxPrice: entry.targetPrice,
+      })
+      const saved = cryptoHourlyThresholdRepository.markSubmitted(market.conditionId, acceptedResponse, extractOrderId(acceptedResponse))
+      if (!saved) {
+        // The order response is authoritative: do not mark it rejected or
+        // allow a duplicate after a database finalisation failure.
+        session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
+      }
+      session.engine.completeEntry('order_submitted')
+    } catch (error) {
+      session.lastError = error instanceof Error ? error.message : String(error)
+      if (claimed && acceptedResponse === undefined) {
+        try {
+          cryptoHourlyThresholdRepository.markRejected(session.engine.market.conditionId, session.lastError)
+        } catch (auditError) {
+          session.lastError = `${session.lastError}; audit rejection write failed: ${String(auditError)}`
+        }
+      }
+      // Once the exchange has accepted a response, fail closed: a temporary
+      // audit error must never turn into another attempt for this condition.
+      session.engine.completeEntry(acceptedResponse === undefined ? 'order_rejected' : 'order_submitted')
+    } finally {
+      this.publish(session)
+    }
+  }
+
+  private async fetchTradingAllowed() {
+    const response = await this.fetchImpl('https://polymarket.com/api/geoblock')
+    if (!response.ok) throw new Error(`geoblock check returned HTTP ${response.status}`)
+    const payload: unknown = await response.json()
+    if (!payload || typeof payload !== 'object') return false
+    const record = payload as Record<string, unknown>
+    return record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true
+  }
+
+  private statusFor(session: RuntimeSession): CryptoHourlySessionStatus {
+    const market = session.engine.market
+    return {
+      asset: market.asset,
+      eventSlug: market.eventSlug,
+      conditionId: market.conditionId,
+      windowStartAt: new Date(market.windowStartMs).toISOString(),
+      windowEndAt: new Date(market.windowEndMs).toISOString(),
+      engineStatus: session.engine.currentStatus,
+      snapshot: session.engine.currentSnapshot,
+      upAsk: session.engine.getQuote('UP').ask,
+      downAsk: session.engine.getQuote('DOWN').ask,
+      lastEntry: session.lastEntry ? { ...session.lastEntry } : null,
+      lastError: session.lastError,
+    }
+  }
+
+  private publish(session: RuntimeSession) {
+    this.onStatus(this.statusFor(session))
+  }
+}
