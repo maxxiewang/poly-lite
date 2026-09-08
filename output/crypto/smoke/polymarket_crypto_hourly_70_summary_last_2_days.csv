@@ -1,0 +1,7 @@
+asset,rule,signal_elapsed_minutes,eligible_signals,wins,hit_rate,mean_historical_price_cents,mean_estimated_taker_fee_cents,mean_gross_proxy_pnl_cents,mean_net_proxy_pnl_cents
+BTC,first_reach_70,first,47,40,0.851064,73.0319,1.3741,12.0745,10.7004
+BTC,fixed_minute_70,15,15,13,0.866667,76.4333,1.2503,10.2333,8.9831
+BTC,fixed_minute_70,30,32,28,0.875,81.9219,1.0039,5.5781,4.5743
+BTC,fixed_minute_70,45,38,35,0.921053,91.0934,0.5201,1.0118,0.4917
+BTC,post_45_minute_first_70,45,9,9,1.0,77.2222,1.208,22.7778,21.5698
+BTC,post_50_minute_first_70,50,11,10,0.909091,78.0136,1.1764,12.8955,11.719

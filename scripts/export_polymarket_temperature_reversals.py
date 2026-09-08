@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from http.client import IncompleteRead, RemoteDisconnected
 import json
 import re
 import socket
@@ -104,7 +105,7 @@ class ApiClient:
                 self.retries += 1
                 print(f"HTTP {exc.code}; retrying in {wait_seconds:.1f}s", file=sys.stderr)
                 self.sleeper(wait_seconds)
-            except (URLError, TimeoutError, socket.timeout, json.JSONDecodeError) as exc:
+            except (URLError, TimeoutError, socket.timeout, IncompleteRead, RemoteDisconnected, json.JSONDecodeError) as exc:
                 if attempt + 1 == self.attempts:
                     raise RuntimeError(f"Request failed after {self.attempts} attempts: {url}: {exc}") from exc
                 wait_seconds = min(30.0, 2.0**attempt)

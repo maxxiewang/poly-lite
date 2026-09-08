@@ -1,0 +1,22 @@
+{
+  "study": "BTC/ETH hourly >=70c favourite rules",
+  "window": {
+    "start_utc": "2026-09-07T08:20:37+00:00",
+    "end_utc": "2026-09-08T08:20:37+00:00",
+    "requested_days": 1
+  },
+  "assets": [
+    "BTC"
+  ],
+  "events_discovered": {
+    "BTC": 23
+  },
+  "threshold_cents": 70.0,
+  "critical_minutes_after_hour_start": [
+    15,
+    30,
+    45
+  ],
+  "historical_price_limit": "Historical p is a price-series proxy, not a historical executable ask.",
+  "fee_model": "For fee-enabled crypto markets: 0.07 * p * (1-p) USDC per share; this is an estimate using p, not historical ask."
+}
