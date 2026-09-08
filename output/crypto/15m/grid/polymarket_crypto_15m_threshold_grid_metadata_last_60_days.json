@@ -1,0 +1,60 @@
+{
+  "study": "BTC/ETH 15-minute first-to-threshold offline grid",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "takeover_minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "threshold_cents": [
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90
+  ],
+  "entry_gate": "Ignore prices before T. At T, skip if either outcome is >= H; otherwise arm both outcomes.",
+  "assumed_entry": "First outcome observed at or above H after T is filled at exactly H via FAK.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "max_staleness_seconds": 90,
+  "events_loaded": 11517,
+  "histories_loaded": 22998,
+  "grid_rows_evaluated": 1785135,
+  "signal_rows_written": 396528
+}

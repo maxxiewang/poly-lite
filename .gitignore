@@ -20,6 +20,8 @@ node_modules/
 # output/crypto, but never stage these multi-million-row CSVs.
 /output/crypto/raw/polymarket_crypto_hourly_price_points_*.csv
 /output/crypto/grid/**/polymarket_crypto_hourly_threshold_grid_last_*.csv
+/output/crypto/15m/raw/
+/output/crypto/15m/grid/*_signals_last_*.csv
 
 # 数据库文件
 *.db
