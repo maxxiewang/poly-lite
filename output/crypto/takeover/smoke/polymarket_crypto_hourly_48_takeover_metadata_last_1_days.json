@@ -1,0 +1,21 @@
+{
+  "study": "BTC/ETH hourly 48-minute immediate takeover",
+  "input_window": {
+    "start_utc": "2026-09-07T11:31:36+00:00",
+    "end_utc": "2026-09-08T11:31:36+00:00"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "monitor_minute": 48,
+  "immediate_entry_band_cents": [
+    60.0,
+    70.0
+  ],
+  "below_floor_rule": "Below the floor at monitor time, buy the first later favourite to reach the floor at the fixed floor price.",
+  "above_cap_rule": "Strictly above the cap at monitor time is skipped; an exact cap quote is an immediate entry.",
+  "max_staleness_minutes": 2,
+  "events_loaded": 23,
+  "histories_loaded": 46,
+  "rows_written": 23
+}

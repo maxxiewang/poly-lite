@@ -1,0 +1,4 @@
+asset,total_markets,immediate_band_signals,below_floor_at_monitor,triggered_from_below_floor,above_cap_at_monitor,missing_fresh_price,never_reached_floor,eligible_signals,signal_rate,wins,hit_rate,mean_assumed_entry_price_cents,mean_signal_elapsed_minutes,mean_net_pnl_cents
+BTC,2157,238,219,207,1699,1,12,445,0.206305,311,0.698876,62.959,48.7125,5.3045
+ETH,2157,236,199,189,1721,1,10,425,0.197033,298,0.701176,62.7804,48.6944,5.7095
+ALL,4314,474,418,396,3420,2,22,870,0.201669,609,0.7,62.8717,48.7037,5.5024
