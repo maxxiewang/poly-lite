@@ -1,0 +1,23 @@
+{
+  "study": "BTC/ETH hourly first-to-threshold offline grid",
+  "input_window": {
+    "start_utc": "2026-09-07T11:31:36+00:00",
+    "end_utc": "2026-09-08T11:31:36+00:00"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "monitor_minutes": [
+    50
+  ],
+  "threshold_cents": [
+    70.0
+  ],
+  "assumed_entry": "Fill at the configured threshold price when the first observed fresh quote reaches or exceeds it.",
+  "entry_gate": "At the monitoring minute, the current favourite must be strictly below the configured threshold.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at configured entry p when fees are enabled.",
+  "max_staleness_minutes": 2,
+  "events_loaded": 23,
+  "histories_loaded": 46,
+  "rows_written": 23
+}

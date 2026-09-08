@@ -1,8 +1,8 @@
 {
   "study": "BTC/ETH hourly >=70c favourite rules",
   "window": {
-    "start_utc": "2026-06-10T09:03:12+00:00",
-    "end_utc": "2026-09-08T09:03:12+00:00",
+    "start_utc": "2026-06-10T10:49:19+00:00",
+    "end_utc": "2026-09-08T10:49:19+00:00",
     "requested_days": 90
   },
   "assets": [
@@ -10,8 +10,8 @@
     "ETH"
   ],
   "events_discovered": {
-    "BTC": 2156,
-    "ETH": 2156
+    "BTC": 2157,
+    "ETH": 2157
   },
   "threshold_cents": 70.0,
   "critical_minutes_after_hour_start": [

@@ -1,0 +1,2 @@
+asset,monitor_start_minute,threshold_cents,total_markets,eligible_signals,signal_rate,wins,hit_rate,mean_signal_elapsed_minutes,mean_observed_trigger_price_cents,assumed_entry_price_cents,mean_estimated_taker_fee_cents,mean_gross_pnl_cents,mean_net_pnl_cents
+BTC,50,70.0,23,6,0.26087,5,0.833333,51.6028,81.525,70.0,1.47,13.3333,11.8633
