@@ -1,7 +1,4 @@
 asset,event_slug,event_title,window_start_utc,window_end_utc,rule,signal_elapsed_minutes,signal_time_utc,selected_outcome,historical_price_cents,winning_outcome,won,fees_enabled,estimated_taker_fee_cents,gross_proxy_pnl_cents,net_proxy_pnl_cents,status
-BTC,bitcoin-up-or-down-june-10-2026-5am-et,"Bitcoin Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,15,,,,,,,,,,not_at_threshold
-BTC,bitcoin-up-or-down-june-10-2026-5am-et,"Bitcoin Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,30,,,,,,,,,,not_at_threshold
-BTC,bitcoin-up-or-down-june-10-2026-5am-et,"Bitcoin Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,45,,,,,,,,,,not_at_threshold
 BTC,bitcoin-up-or-down-june-10-2026-6am-et,"Bitcoin Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,15,,,,,,,,,,not_at_threshold
 BTC,bitcoin-up-or-down-june-10-2026-6am-et,"Bitcoin Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,30,,,,,,,,,,not_at_threshold
 BTC,bitcoin-up-or-down-june-10-2026-6am-et,"Bitcoin Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,45,,,,,,,,,,not_at_threshold
@@ -6470,9 +6467,6 @@ BTC,bitcoin-up-or-down-september-8-2026-2am-et,"Bitcoin Up or Down - September 8
 BTC,bitcoin-up-or-down-september-8-2026-3am-et,"Bitcoin Up or Down - September 8, 3AM ET",2026-09-08T07:00:00+00:00,2026-09-08T08:00:00+00:00,fixed_minute_70,15,,,,,,,,,,not_at_threshold
 BTC,bitcoin-up-or-down-september-8-2026-3am-et,"Bitcoin Up or Down - September 8, 3AM ET",2026-09-08T07:00:00+00:00,2026-09-08T08:00:00+00:00,fixed_minute_70,30,2026-09-08T07:30:00+00:00,Up,88.5,Up,true,true,0.7124,11.5,10.7876,signal
 BTC,bitcoin-up-or-down-september-8-2026-3am-et,"Bitcoin Up or Down - September 8, 3AM ET",2026-09-08T07:00:00+00:00,2026-09-08T08:00:00+00:00,fixed_minute_70,45,2026-09-08T07:45:00+00:00,Up,90.4,Up,true,true,0.6075,9.6,8.9925,signal
-ETH,ethereum-up-or-down-june-10-2026-5am-et,"Ethereum Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,15,2026-06-10T09:15:00+00:00,Down,74.5,Up,false,true,1.3298,-74.5,-75.8298,signal
-ETH,ethereum-up-or-down-june-10-2026-5am-et,"Ethereum Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,30,,,,,,,,,,not_at_threshold
-ETH,ethereum-up-or-down-june-10-2026-5am-et,"Ethereum Up or Down - June 10, 5AM ET",2026-06-10T09:00:00+00:00,2026-06-10T10:00:00+00:00,fixed_minute_70,45,,,,,,,,,,not_at_threshold
 ETH,ethereum-up-or-down-june-10-2026-6am-et,"Ethereum Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,15,,,,,,,,,,not_at_threshold
 ETH,ethereum-up-or-down-june-10-2026-6am-et,"Ethereum Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,30,,,,,,,,,,not_at_threshold
 ETH,ethereum-up-or-down-june-10-2026-6am-et,"Ethereum Up or Down - June 10, 6AM ET",2026-06-10T10:00:00+00:00,2026-06-10T11:00:00+00:00,fixed_minute_70,45,2026-06-10T10:45:00+00:00,Up,74.5,Up,true,true,1.3298,25.5,24.1702,signal
