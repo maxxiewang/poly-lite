@@ -39,6 +39,10 @@ module.exports = {
         WEATHER_AGENT_MODE: 'shadow',
       },
     },
+    /*
+     * Temporarily disabled before the next production rollout.  The generic
+     * weather-task scheduler and its database task definitions are retained
+     * for review, but PM2 must not start it.
     {
       name: 'scheduler',
       script: 'npm',
@@ -56,6 +60,11 @@ module.exports = {
         BARK_KEY: '2KKDD5jVnDaF4vMQefDu8W',
       },
     },
+    */
+    /*
+     * Temporarily disabled before the next production rollout.  Keep these
+     * definitions here (rather than deleting them) so their production
+     * configuration can be reviewed and deliberately re-enabled together.
     {
       name: 'weather-com-forecast',
       script: 'npm',
@@ -71,6 +80,7 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
+    */
     {
       name: 'weather-model-inference',
       script: 'npm',
@@ -95,6 +105,9 @@ module.exports = {
         WEATHER_MODEL_COLLECT_TAF: 'true',
       },
     },
+    /*
+     * Temporarily disabled before the next production rollout.  This worker
+     * can submit/manage strategy orders when its environment enables it.
     {
       name: 'model-agreement-trader',
       script: 'npm',
@@ -110,6 +123,11 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
+    */
+    /*
+     * Temporarily disabled before the next production rollout.  Its former
+     * PM2 configuration explicitly enabled real exits, so do not restore it
+     * without an intentional production review.
     {
       name: 'weather-position-fuse',
       script: 'npm',
@@ -143,6 +161,7 @@ module.exports = {
         MODEL_FUSE_REVERSE_YES_POLL_INTERVAL_MS: '2000',
       },
     },
+    */
     {
       // BTC/ETH 1h threshold strategy. The process itself only submits after
       // its 48-minute snapshot; it is still kept resident from minute 45 so

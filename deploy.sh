@@ -238,6 +238,8 @@ fi
 echo "♻️ 重启 PM2..."
 # 停止所有相关进程
 pm2 delete next-app 2>/dev/null || true
+# Temporarily disabled and omitted from ecosystem.config.js.  Keep this active
+# deletion so deployment stops a residual scheduler on the production host.
 pm2 delete scheduler 2>/dev/null || true
 pm2 delete weather-shadow 2>/dev/null || true
 pm2 delete weather-agent 2>/dev/null || true
@@ -247,9 +249,16 @@ pm2 delete hko-temperature 2>/dev/null || true
 pm2 delete copy-trade 2>/dev/null || true
 pm2 delete report-window-capture 2>/dev/null || true
 pm2 delete tomorrow-outlook 2>/dev/null || true
-pm2 delete weather-com-forecast 2>/dev/null || true
+# Temporarily disabled: stop this worker manually before deployment if it is
+# still present on the production host.  It is also omitted from ecosystem.config.js.
+# pm2 delete weather-com-forecast 2>/dev/null || true
 pm2 delete weather-model-inference 2>/dev/null || true
-pm2 delete model-agreement-trader 2>/dev/null || true
+# Temporarily disabled: stop this worker manually before deployment if it is
+# still present on the production host.  It is also omitted from ecosystem.config.js.
+# pm2 delete model-agreement-trader 2>/dev/null || true
+# Temporarily disabled: this process was not previously deleted by deploy.sh;
+# stop it manually before deployment.  It is omitted from ecosystem.config.js.
+# pm2 delete weather-position-fuse 2>/dev/null || true
 pm2 delete amsc-strategy-signals 2>/dev/null || true
 pm2 delete amsc-runways 2>/dev/null || true
 pm2 delete crypto-hourly-threshold-live 2>/dev/null || true
