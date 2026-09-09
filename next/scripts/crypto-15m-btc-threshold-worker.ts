@@ -7,7 +7,6 @@ function numberEnv(name: string, fallback: number) {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'BTC',
-  seriesId: '10192',
   strategyKey: 'crypto_15m_btc_65c_v1',
   prewarmMinute: numberEnv('CRYPTO_15M_BTC_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_BTC_TARGET_PRICE', .65),

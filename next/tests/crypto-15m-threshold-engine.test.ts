@@ -59,6 +59,12 @@ test('ETH discovery accepts only the exact live 15-minute window', () => {
       clobTokenIds: '["up-token","down-token"]', orderMinSize: '5' }],
   }], START)
   assert.deepEqual(selected, market())
+  const btcSelected = selectCryptoFifteenMinuteMarket('BTC', [{
+    slug: 'bitcoin-up-or-down-example', active: true, markets: [{ conditionId: '0xbtc', acceptingOrders: true,
+      endDate: new Date(START + 15 * MINUTE).toISOString(), outcomes: '["Up","Down"]', clobTokenIds: '["btc-up","btc-down"]' }],
+  }], START)
+  assert.equal(btcSelected?.asset, 'BTC')
+  assert.equal(btcSelected?.upTokenId, 'btc-up')
   assert.equal(selectCryptoFifteenMinuteMarket('ETH', [{
     slug: 'wrong-window', active: true, markets: [{ conditionId: '0xwrong', acceptingOrders: true,
       endDate: new Date(START + 30 * MINUTE).toISOString(), outcomes: '["Up","Down"]', clobTokenIds: '["up","down"]' }],

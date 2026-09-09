@@ -23,7 +23,6 @@ type BookLevel = { price?: number | string }
 
 export type CryptoFifteenMinuteThresholdServiceConfig = {
   asset: CryptoFifteenMinuteAsset
-  seriesId: string
   strategyKey: string
   prewarmMinute: number
   takeoverMinutes: number[]
@@ -38,6 +37,7 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
 
 export type CryptoFifteenMinuteSessionStatus = {
   asset: CryptoFifteenMinuteAsset
+  strategyKey: string
   eventSlug: string
   conditionId: string
   windowStartAt: string
@@ -87,7 +87,7 @@ function parseOutcomeTokens(market: GammaMarket) {
   return up >= 0 && down >= 0 && tokens[up] && tokens[down] ? { upTokenId: tokens[up]!, downTokenId: tokens[down]! } : null
 }
 
-/** Select exactly the live ETH 15-minute market whose window matches the clock. */
+/** Select exactly the live 15-minute market for the requested asset and clock window. */
 export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset, payload: unknown, expectedWindowStartMs: number): CryptoFifteenMinuteMarket | null {
   if (!Array.isArray(payload)) return null
   const expectedEndMs = expectedWindowStartMs + WINDOW_MS
@@ -109,7 +109,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', seriesId: FIFTEEN_MINUTE_SERIES_IDS.ETH, strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
@@ -130,6 +130,7 @@ export class CryptoFifteenMinuteThresholdService {
   private socket: WebSocket | null = null
   private reconnectTimer: NodeJS.Timeout | null = null
   private preparing = false
+  private pulsing = false
   private stopped = true
 
   constructor(config: Partial<CryptoFifteenMinuteThresholdServiceConfig> = {}, dependencies: ServiceDependencies = {}) {
@@ -141,6 +142,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (this.config.orderShares <= 0 || this.config.maxSpendUsd < this.orderAmountUsd()) throw new Error('invalid shares/max spend')
+    if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
   }
 
   async start() { if (!this.stopped) return; this.stopped = false; await this.pulse(); this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs) }
@@ -148,13 +150,16 @@ export class CryptoFifteenMinuteThresholdService {
   getStatuses() { return this.session ? [this.statusFor(this.session)] : [] }
 
   async pulse() {
-    if (this.stopped) return
-    const nowMs = this.now(); const windowStartMs = currentWindowStart(nowMs)
-    if (this.activeWindowStartMs !== windowStartMs) { this.activeWindowStartMs = windowStartMs; this.session = null; this.socket?.close(); this.socket = null }
-    if (minuteOfWindow(nowMs) >= this.config.prewarmMinute && !this.session && !this.preparing) await this.prepareCurrentWindow(windowStartMs)
-    if (!this.session) return
-    await this.refreshCheckpointBooks(this.session, this.now())
-    this.advance(this.session, this.now())
+    if (this.stopped || this.pulsing) return
+    this.pulsing = true
+    try {
+      const nowMs = this.now(); const windowStartMs = currentWindowStart(nowMs)
+      if (this.activeWindowStartMs !== windowStartMs) { this.activeWindowStartMs = windowStartMs; this.session = null; this.socket?.close(); this.socket = null }
+      if (minuteOfWindow(nowMs) >= this.config.prewarmMinute && !this.session && !this.preparing) await this.prepareCurrentWindow(windowStartMs)
+      if (!this.session) return
+      await this.refreshCheckpointBooks(this.session, this.now())
+      this.advance(this.session, this.now())
+    } finally { this.pulsing = false }
   }
 
   private async prepareCurrentWindow(windowStartMs: number) {
@@ -167,11 +172,11 @@ export class CryptoFifteenMinuteThresholdService {
       await this.hydrateBooks(session)
       this.connectMarketFeed()
       this.publish(session)
-    } catch (error) { console.error('[CRYPTO-15M-ETH] preparation failed', error) } finally { this.preparing = false }
+    } catch (error) { console.error(`[CRYPTO-15M-${this.config.asset}] preparation failed`, error) } finally { this.preparing = false }
   }
 
   private async discoverMarket(windowStartMs: number) {
-    const params = new URLSearchParams({ series_id: this.config.seriesId, closed: 'false', limit: '100', order: 'endDate', ascending: 'true' })
+    const params = new URLSearchParams({ series_id: FIFTEEN_MINUTE_SERIES_IDS[this.config.asset], closed: 'false', limit: '100', order: 'endDate', ascending: 'true' })
     const response = await this.fetchImpl(`${GAMMA_EVENTS_API}?${params}`)
     if (!response.ok) throw new Error(`${this.config.asset} Gamma discovery returned HTTP ${response.status}`)
     return selectCryptoFifteenMinuteMarket(this.config.asset, await response.json(), windowStartMs)
@@ -204,7 +209,7 @@ export class CryptoFifteenMinuteThresholdService {
       const record = message as Record<string, unknown>; const type = String(record.event_type ?? record.type ?? '')
       if (type === 'book' || Array.isArray(record.asks)) this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks))
       else if (type === 'best_bid_ask') this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask))
-      else if (type === 'price_change') for (const change of (Array.isArray(record.price_changes) ? record.price_changes : [])) {
+      else if (type === 'price_change') for (const change of (Array.isArray(record.price_changes) ? record.price_changes : Array.isArray(record.changes) ? record.changes : [])) {
         if (change && typeof change === 'object') { const item = change as Record<string, unknown>; const ask = numberValue(item.best_ask); if (ask != null) this.updateTokenAsk(String(item.asset_id ?? item.assetId ?? ''), ask) }
       }
     }
@@ -228,7 +233,9 @@ export class CryptoFifteenMinuteThresholdService {
       claimed = true
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
       accepted = await this.submitOrder({ tokenId: entry.tokenId, amount: this.orderAmountUsd(), maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice })
-      cryptoFifteenMinuteThresholdRepository.markSubmitted(market.conditionId, accepted, extractOrderId(accepted))
+      if (!cryptoFifteenMinuteThresholdRepository.markSubmitted(market.conditionId, accepted, extractOrderId(accepted))) {
+        session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
+      }
       session.engine.completeEntry('order_submitted')
     } catch (error) {
       session.lastError = error instanceof Error ? error.message : String(error)
@@ -238,6 +245,6 @@ export class CryptoFifteenMinuteThresholdService {
   }
   private orderAmountUsd() { return this.config.orderShares * this.config.targetPrice }
   private async fetchTradingAllowed() { const response = await this.fetchImpl('https://polymarket.com/api/geoblock'); if (!response.ok) throw new Error(`geoblock check returned HTTP ${response.status}`); const payload: unknown = await response.json(); const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null; return !!record && record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true }
-  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: market.asset, eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
+  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: market.asset, strategyKey: this.config.strategyKey, eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }
 }
