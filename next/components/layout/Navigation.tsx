@@ -8,6 +8,7 @@ export function Navigation() {
   const pathname = usePathname()
 
   const links = [
+    { href: '/crypto-strategies', label: 'Crypto策略' },
     { href: '/focus-weather', label: '重点天气' },
     { href: '/weather-agent', label: '天气Agent' },
     { href: '/model-agreement', label: '模型交易' },
@@ -21,7 +22,7 @@ export function Navigation() {
     links
       .map((link) => link.href)
       .sort((left, right) => right.length - left.length)
-      .find((href) => pathname === href || pathname.startsWith(`${href}/`)) ?? (pathname === '/' ? '/focus-weather' : null)
+      .find((href) => pathname === href || pathname.startsWith(`${href}/`)) ?? (pathname === '/' ? '/crypto-strategies' : null)
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 shadow-sm">

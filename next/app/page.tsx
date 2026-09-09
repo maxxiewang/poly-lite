@@ -1,1 +1,1 @@
-export { default } from './focus-weather/page'
+export { default } from './crypto-strategies/page'

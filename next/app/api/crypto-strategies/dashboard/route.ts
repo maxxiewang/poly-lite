@@ -1,0 +1,147 @@
+import Database from 'better-sqlite3'
+import { stat } from 'fs/promises'
+import path from 'path'
+import { NextResponse } from 'next/server'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+type StrategyDefinition = {
+  id: 'hourly' | 'eth_15m' | 'btc_15m'
+  name: string
+  asset: 'BTC + ETH' | 'ETH' | 'BTC'
+  rule: string
+  table: 'crypto_hourly_threshold_orders' | 'crypto_15m_threshold_orders'
+  strategyKey?: string
+  logFile: string
+}
+
+type AuditRow = {
+  strategyId: StrategyDefinition['id']
+  strategyName: string
+  asset: string
+  conditionId: string
+  eventSlug: string
+  outcome: string
+  status: 'claimed' | 'submitted' | 'rejected'
+  requestedShares: number | null
+  requestedNotionalUsd: number
+  maxPrice: number
+  exchangeOrderId: string | null
+  error: string | null
+  claimedAt: string
+  submittedAt: string | null
+  updatedAt: string
+}
+
+const STRATEGIES: StrategyDefinition[] = [
+  {
+    id: 'hourly', name: 'Hourly threshold', asset: 'BTC + ETH', rule: '1h / 48m / 60¢',
+    table: 'crypto_hourly_threshold_orders', logFile: 'crypto-hourly-threshold-live.log',
+  },
+  {
+    id: 'eth_15m', name: 'ETH 15m fallback', asset: 'ETH', rule: '10–14m / 75¢ / 5 shares',
+    table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_eth_75c_v1', logFile: 'crypto-15m-eth-threshold-live.log',
+  },
+  {
+    id: 'btc_15m', name: 'BTC 15m fallback', asset: 'BTC', rule: '10–14m / 65¢ / 5 shares',
+    table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_btc_65c_v1', logFile: 'crypto-15m-btc-threshold-live.log',
+  },
+]
+
+const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), '..', 'poly_data.db')
+const LOG_DIR = process.env.LOG_DIR || '/var/log/poly-lite'
+
+function tableExists(database: Database.Database, table: string) {
+  return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table))
+}
+
+function hasColumn(database: Database.Database, table: string, column: string) {
+  return (database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>)
+    .some((item) => item.name === column)
+}
+
+function queryStrategy(database: Database.Database, strategy: StrategyDefinition) {
+  if (!tableExists(database, strategy.table)) {
+    return { summary: { total: 0, claimed: 0, submitted: 0, rejected: 0 }, orders: [] as AuditRow[] }
+  }
+  const hasStrategyKey = hasColumn(database, strategy.table, 'strategy_key')
+  // Do not guess an old ETH-only table's strategy identity. Until its normal
+  // worker migration runs, showing it as unavailable is safer than mixing it
+  // into BTC or ETH figures on this read-only page.
+  if (strategy.strategyKey && !hasStrategyKey) {
+    return { summary: { total: 0, claimed: 0, submitted: 0, rejected: 0 }, orders: [] as AuditRow[] }
+  }
+  const where = strategy.strategyKey ? 'WHERE strategy_key = ?' : ''
+  const parameters = strategy.strategyKey ? [strategy.strategyKey] : []
+  const summary = database.prepare(`SELECT
+    COUNT(*) AS total,
+    COALESCE(SUM(status = 'claimed'), 0) AS claimed,
+    COALESCE(SUM(status = 'submitted'), 0) AS submitted,
+    COALESCE(SUM(status = 'rejected'), 0) AS rejected
+    FROM ${strategy.table} ${where}`).get(...parameters) as {
+      total: number; claimed: number; submitted: number; rejected: number
+    }
+  const shares = strategy.table === 'crypto_15m_threshold_orders' ? 'requested_shares' : 'NULL'
+  const rows = database.prepare(`SELECT
+    asset, condition_id, event_slug, outcome, status, ${shares} AS requested_shares,
+    requested_notional_usd, max_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
+    FROM ${strategy.table} ${where}
+    ORDER BY claimed_at DESC LIMIT 20`).all(...parameters) as Array<{
+      asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']
+      requested_shares: number | null; requested_notional_usd: number; max_price: number
+      exchange_order_id: string | null; error: string | null; claimed_at: string; submitted_at: string | null; updated_at: string
+    }>
+  return {
+    summary,
+    orders: rows.map((row) => ({
+      strategyId: strategy.id, strategyName: strategy.name, asset: row.asset,
+      conditionId: row.condition_id, eventSlug: row.event_slug, outcome: row.outcome, status: row.status,
+      requestedShares: row.requested_shares, requestedNotionalUsd: row.requested_notional_usd,
+      maxPrice: row.max_price, exchangeOrderId: row.exchange_order_id, error: row.error,
+      claimedAt: row.claimed_at, submittedAt: row.submitted_at, updatedAt: row.updated_at,
+    })),
+  }
+}
+
+async function logActivity(filename: string) {
+  try {
+    const details = await stat(path.join(LOG_DIR, filename))
+    const ageSeconds = Math.max(0, Math.floor((Date.now() - details.mtimeMs) / 1000))
+    return { available: true, lastModifiedAt: details.mtime.toISOString(), ageSeconds }
+  } catch {
+    return { available: false, lastModifiedAt: null, ageSeconds: null }
+  }
+}
+
+export async function GET() {
+  try {
+    // This endpoint opens a separate fileMustExist + readonly SQLite handle.
+    // It intentionally has no repository calls or DDL, so dashboard refreshes
+    // cannot mutate the order ledger or participate in an order transaction.
+    const database = new Database(DB_PATH, { readonly: true, fileMustExist: true, timeout: 1_000 })
+    try {
+      const results = STRATEGIES.map((strategy) => ({ strategy, ...queryStrategy(database, strategy) }))
+      const activities = await Promise.all(STRATEGIES.map((strategy) => logActivity(strategy.logFile)))
+      return NextResponse.json({
+        success: true,
+        updatedAt: new Date().toISOString(),
+        readOnly: true,
+        strategies: results.map(({ strategy, summary }, index) => ({
+          ...strategy, summary, log: activities[index],
+        })),
+        orders: results.flatMap(({ orders }) => orders)
+          .sort((left, right) => Date.parse(right.claimedAt) - Date.parse(left.claimedAt))
+          .slice(0, 30),
+      })
+    } finally {
+      database.close()
+    }
+  } catch (error) {
+    console.error('[CRYPTO-STRATEGIES][DASHBOARD] read-only query failed', error)
+    return NextResponse.json({
+      success: false,
+      error: error instanceof Error ? error.message : '无法读取 Crypto 策略审计数据',
+    }, { status: 503 })
+  }
+}
