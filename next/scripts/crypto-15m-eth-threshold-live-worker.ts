@@ -5,6 +5,10 @@ function numberEnv(name: string, fallback: number) {
   const value = Number(process.env[name]?.trim())
   return Number.isFinite(value) ? value : fallback
 }
+function booleanEnv(name: string, fallback: boolean) {
+  const value = process.env[name]?.trim().toLowerCase()
+  return value == null || value === '' ? fallback : value === 'true'
+}
 
 function requireLiveOptIn() {
   if (process.env.CRYPTO_15M_ETH_REAL_ORDER_ENABLED?.trim().toLowerCase() !== 'true') {
@@ -30,6 +34,9 @@ const worker = new CryptoFifteenMinuteThresholdService({
   orderShares: numberEnv('CRYPTO_15M_ETH_ORDER_SHARES', 5),
   maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 3.85),
   realOrdersEnabled: true,
+  retryOnRejectedEnabled: booleanEnv('CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED', false),
+  retryMinPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MIN_PRICE', .50),
+  retryMaxPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MAX_PRICE', .80),
 }, { onStatus: createStatusLogger() })
 
 async function main() {

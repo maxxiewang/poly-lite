@@ -217,6 +217,9 @@ module.exports = {
         CRYPTO_15M_ETH_PREWARM_MINUTE: '9',
         CRYPTO_15M_ETH_TARGET_PRICE: '0.75',
         CRYPTO_15M_ETH_ORDER_SHARES: '5',
+        CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED: 'true',
+        CRYPTO_15M_ETH_RETRY_MIN_PRICE: '0.50',
+        CRYPTO_15M_ETH_RETRY_MAX_PRICE: '0.80',
         // $3.75 for five shares at 75c plus a conservative fee allowance;
         // the independent FAK maxPrice remains exactly 75c.
         CRYPTO_15M_ETH_MAX_SPEND_USD: '3.85',
@@ -243,6 +246,9 @@ module.exports = {
         CRYPTO_15M_BTC_PREWARM_MINUTE: '9',
         CRYPTO_15M_BTC_TARGET_PRICE: '0.65',
         CRYPTO_15M_BTC_ORDER_SHARES: '5',
+        CRYPTO_15M_BTC_RETRY_ON_REJECTED_ENABLED: 'true',
+        CRYPTO_15M_BTC_RETRY_MIN_PRICE: '0.50',
+        CRYPTO_15M_BTC_RETRY_MAX_PRICE: '0.80',
         // $3.25 for five shares at 65c, plus a fee allowance. The FAK
         // independently refuses any price above 65c.
         CRYPTO_15M_BTC_MAX_SPEND_USD: '3.40',

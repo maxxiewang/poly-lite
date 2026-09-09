@@ -30,6 +30,10 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   orderShares: number
   maxSpendUsd: number
   realOrdersEnabled: boolean
+  /** One bounded retry after a definite CLOB rejection, never after uncertainty. */
+  retryOnRejectedEnabled: boolean
+  retryMinPrice: number
+  retryMaxPrice: number
   pulseIntervalMs: number
   maxSnapshotDelayMs: number
   maxSnapshotQuoteAgeMs: number
@@ -79,6 +83,21 @@ function extractOrderId(response: unknown) {
   const value = (response as Record<string, unknown>).orderId ?? (response as Record<string, unknown>).orderID ?? (response as Record<string, unknown>).order_id
   return typeof value === 'string' && value ? value : null
 }
+function errorMessage(error: unknown) { return error instanceof Error ? error.message : String(error) }
+
+/**
+ * A 4xx response from the exchange is a definitive rejection: unlike a
+ * timeout or transport error, it is safe to attempt a new order. This relies
+ * on HTTP outcome semantics, not a brittle SDK error-message string.
+ */
+export function isDefinitiveCLOBRejection(error: unknown) {
+  const status = Number((error as { status?: unknown } | null)?.status)
+  return Number.isInteger(status) && status >= 400 && status < 500
+}
+
+export function isRetryAskInRange(ask: number | null, minPrice: number, maxPrice: number) {
+  return ask != null && Number.isFinite(ask) && ask >= minPrice && ask <= maxPrice
+}
 function parseOutcomeTokens(market: GammaMarket) {
   const outcomes = parseJsonArray(market.outcomes)?.map((value) => String(value).toUpperCase())
   const tokens = parseJsonArray(market.clobTokenIds)?.map((value) => String(value))
@@ -109,7 +128,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
@@ -143,6 +162,8 @@ export class CryptoFifteenMinuteThresholdService {
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (this.config.orderShares <= 0 || this.config.maxSpendUsd < this.orderAmountUsd()) throw new Error('invalid shares/max spend')
     if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
+    if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
+      || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) throw new Error('invalid retry price range')
   }
 
   async start() { if (!this.stopped) return; this.stopped = false; await this.pulse(); this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs) }
@@ -232,7 +253,30 @@ export class CryptoFifteenMinuteThresholdService {
       if (!cryptoFifteenMinuteThresholdRepository.claim({ asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: this.config.orderShares, requestedNotionalUsd: this.orderAmountUsd(), maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
       claimed = true
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
-      accepted = await this.submitOrder({ tokenId: entry.tokenId, amount: this.orderAmountUsd(), maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice })
+      const orderInput = { tokenId: entry.tokenId, amount: this.orderAmountUsd(), maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
+      try {
+        accepted = await this.submitOrder(orderInput)
+      } catch (firstAttemptError) {
+        if (!this.config.retryOnRejectedEnabled || !isDefinitiveCLOBRejection(firstAttemptError) || this.now() >= market.windowEndMs) throw firstAttemptError
+        let retryAsk: number | null
+        try {
+          retryAsk = await this.fetchBestAsk(entry.tokenId)
+        } catch (retryQuoteError) {
+          throw new Error(`initial CLOB rejection; retry price unavailable: ${errorMessage(retryQuoteError)}`)
+        }
+        if (!isRetryAskInRange(retryAsk, this.config.retryMinPrice, this.config.retryMaxPrice)) {
+          throw new Error(`initial CLOB rejection; retry skipped because fresh best ask ${retryAsk == null ? 'unavailable' : (retryAsk * 100).toFixed(2) + 'c'} is outside ${(this.config.retryMinPrice * 100).toFixed(0)}-${(this.config.retryMaxPrice * 100).toFixed(0)}c`)
+        }
+        const confirmedRetryAsk = retryAsk as number
+        session.lastError = `initial CLOB rejection; retrying once at fresh best ask ${(confirmedRetryAsk * 100).toFixed(2)}c`
+        this.publish(session)
+        try {
+          accepted = await this.submitOrder(orderInput)
+          session.lastError = null
+        } catch (retryError) {
+          throw new Error(`initial CLOB rejection; immediate retry failed: ${errorMessage(retryError)}`)
+        }
+      }
       if (!cryptoFifteenMinuteThresholdRepository.markSubmitted(market.conditionId, accepted, extractOrderId(accepted))) {
         session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
       }
@@ -244,6 +288,13 @@ export class CryptoFifteenMinuteThresholdService {
     } finally { this.publish(session) }
   }
   private orderAmountUsd() { return this.config.orderShares * this.config.targetPrice }
+  private async fetchBestAsk(tokenId: string) {
+    const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
+    if (!response.ok) throw new Error(`retry CLOB book returned HTTP ${response.status}`)
+    const payload: unknown = await response.json()
+    const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
+    return extractBestAsk(asks)
+  }
   private async fetchTradingAllowed() { const response = await this.fetchImpl('https://polymarket.com/api/geoblock'); if (!response.ok) throw new Error(`geoblock check returned HTTP ${response.status}`); const payload: unknown = await response.json(); const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null; return !!record && record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true }
   private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: market.asset, strategyKey: this.config.strategyKey, eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }
