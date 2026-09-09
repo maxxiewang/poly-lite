@@ -79,7 +79,7 @@ def main() -> int:
     parser.add_argument("--takeover-minutes", default="10,11,12,13,14")
     parser.add_argument("--btc-threshold-cents", type=int, default=65)
     parser.add_argument("--eth-threshold-cents", type=int, default=75)
-    parser.add_argument("--max-staleness-seconds", type=int, default=90)
+    parser.add_argument("--max-staleness-seconds", type=int, default=60)
     parser.add_argument("--request-delay", type=float, default=0.08)
     parser.add_argument("--output-dir", type=Path, default=Path("output/crypto/15m/robustness"))
     parser.add_argument("--dry-run", action="store_true")
@@ -137,6 +137,7 @@ def main() -> int:
         },
         "assets": {"BTC": args.btc_threshold_cents, "ETH": args.eth_threshold_cents},
         "takeover_minutes": args.takeover_minutes,
+        "max_staleness_seconds": args.max_staleness_seconds,
         "policy": "At each minute, a market is passed on only when its fresh favourite is already >= that asset's H. The first minute below H owns it through settlement.",
         "fixed_h_limit": "A qualifying quote at/above H is modeled as a fill at H; no order-book fill or slippage reconstruction.",
         "summaries": summaries,

@@ -13,6 +13,7 @@
     "ETH": 75
   },
   "takeover_minutes": "10,11,12,13,14",
+  "max_staleness_seconds": 60,
   "policy": "At each minute, a market is passed on only when its fresh favourite is already >= that asset's H. The first minute below H owns it through settlement.",
   "fixed_h_limit": "A qualifying quote at/above H is modeled as a fill at H; no order-book fill or slippage reconstruction.",
   "summaries": {

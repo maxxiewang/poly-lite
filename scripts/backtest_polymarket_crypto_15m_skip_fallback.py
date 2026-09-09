@@ -31,6 +31,18 @@ SUMMARY_FIELDS = [
     "mean_net_pnl_cents", "total_net_pnl_usd", "net_pnl_usd_per_day",
 ]
 
+# One row per market, including skipped, unfilled, and data-insufficient
+# markets.  The signals CSV intentionally contains only filled entries; this
+# companion ledger makes the one-market/one-decision invariant auditable.
+DECISION_FIELDS = [
+    "asset", "event_slug", "event_title", "window_start_utc", "window_end_utc",
+    "status", "takeover_minute", "threshold_cents", "fallback_minute", "fallback_threshold_cents",
+    "skipped_minutes", "skipped_thresholds",
+    "selected_outcome", "signal_time_utc", "signal_elapsed_minutes", "observed_trigger_price_cents",
+    "assumed_entry_price_cents", "winning_outcome", "won", "fees_enabled",
+    "estimated_taker_fee_cents", "gross_pnl_cents", "net_pnl_cents",
+]
+
 
 def parse_minutes(value: str) -> list[int]:
     return fixed.parse_int_grid(value, name="--takeover-minutes", lower=1, upper=14)
@@ -138,13 +150,14 @@ def metric_row(
 
 def output_paths(
     output_dir: Path, days: int, thresholds: list[int], minutes: list[int], assets: list[str],
-) -> tuple[Path, Path, Path]:
+) -> tuple[Path, Path, Path, Path]:
     label = (
         f"assets{'-'.join(assets).lower()}_h{'-'.join(map(str, thresholds))}"
         f"_m{'-'.join(map(str, minutes))}_last_{days}_days"
     )
     return (
         output_dir / f"polymarket_crypto_15m_skip_fallback_signals_{label}.csv",
+        output_dir / f"polymarket_crypto_15m_skip_fallback_decisions_{label}.csv",
         output_dir / f"polymarket_crypto_15m_skip_fallback_summary_{label}.csv",
         output_dir / f"polymarket_crypto_15m_skip_fallback_metadata_{label}.json",
     )
@@ -161,7 +174,10 @@ def main() -> int:
     threshold_group.add_argument("--threshold-cents", type=int, help="Use one H at every takeover minute")
     threshold_group.add_argument("--threshold-path", type=parse_threshold_path,
                                  help="Comma-separated H values aligned with --takeover-minutes")
-    parser.add_argument("--max-staleness-seconds", type=int, default=90)
+    parser.add_argument(
+        "--max-staleness-seconds", type=int, default=60,
+        help="maximum age of a minute-level quote at a takeover gate or trigger (default: 60)",
+    )
     args = parser.parse_args()
     thresholds = args.threshold_path or [args.threshold_cents] * len(args.takeover_minutes)
     if args.days < 1 or len(thresholds) != len(args.takeover_minutes) or args.max_staleness_seconds < 0:
@@ -175,11 +191,23 @@ def main() -> int:
     assets = set(args.assets)
     events = [event for event in fixed.read_rows(events_path) if event.get("asset") in assets]
     histories = fixed.load_histories(prices_path, assets)
-    terminal_rows = [
-        replay_skip_fallback(event, histories, args.takeover_minutes, thresholds, args.max_staleness_seconds)
-        | {"asset": event.get("asset", ""), "event_slug": event.get("event_slug", "")}
-        for event in events
-    ]
+    terminal_rows: list[dict[str, Any]] = []
+    for event in events:
+        replay = replay_skip_fallback(
+            event, histories, args.takeover_minutes, thresholds, args.max_staleness_seconds,
+        )
+        # Preserve the event identity even for terminal paths which never
+        # construct a trade row, such as "all checkpoints skipped".
+        terminal_rows.append({
+            "asset": event.get("asset", ""),
+            "event_slug": event.get("event_slug", ""),
+            "event_title": event.get("event_title", ""),
+            "window_start_utc": event.get("window_start_utc", ""),
+            "window_end_utc": event.get("window_end_utc", ""),
+            "winning_outcome": event.get("winning_outcome", ""),
+            "fees_enabled": event.get("fees_enabled", ""),
+            **replay,
+        })
 
     signal_rows = [row for row in terminal_rows if row.get("status") == "signal"]
     signal_fields = [*fixed.SIGNAL_FIELDS, "fallback_minute", "fallback_threshold_cents", "skipped_minutes", "skipped_thresholds"]
@@ -197,10 +225,11 @@ def main() -> int:
                 minutes=args.takeover_minutes, rows=branch_rows, days=args.days, takeover_minute=minute,
             ))
 
-    signals_path, summary_path, output_metadata_path = output_paths(
+    signals_path, decisions_path, summary_path, output_metadata_path = output_paths(
         args.output_dir, args.days, thresholds, args.takeover_minutes, args.assets
     )
     fixed.write_csv(signals_path, signal_fields, signal_rows)
+    fixed.write_csv(decisions_path, DECISION_FIELDS, terminal_rows)
     fixed.write_csv(summary_path, SUMMARY_FIELDS, summaries)
     output_metadata_path.parent.mkdir(parents=True, exist_ok=True)
     status_counts = Counter(str(row.get("status")) for row in terminal_rows)
@@ -209,14 +238,16 @@ def main() -> int:
         "input_window": source_metadata.get("window"), "assets": args.assets,
         "takeover_minutes": args.takeover_minutes, "threshold_cents": thresholds,
         "policy": "At each takeover minute, skip only if the fresh favourite is >= that minute's H. The first minute below its H owns the market through settlement; later minutes are fallbacks only for earlier skips.",
-        "assumed_entry": "First outcome observed at or above H after the owning minute is filled at exactly H.",
+        "checkpoint_rule": "At T, use the latest Up and Down minute quote observed no later than T and no older than max_staleness_seconds; the favourite is max(Up, Down). Favourite < H owns the market, while favourite >= H skips to the next checkpoint.",
+        "assumed_entry": "Only after the owning T, the first fresh outcome quote observed at or above H is filled at exactly H. A market can produce at most one signal.",
         "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
         "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
         "max_staleness_seconds": args.max_staleness_seconds,
         "events_loaded": len(events), "histories_loaded": len(histories), "status_counts": status_counts,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
-        "signals_output": str(signals_path.resolve()), "summary_output": str(summary_path.resolve()),
+        "signals_output": str(signals_path.resolve()), "decisions_output": str(decisions_path.resolve()),
+        "summary_output": str(summary_path.resolve()),
         "metadata_output": str(output_metadata_path.resolve()), "events_loaded": len(events),
         "signal_rows": len(signal_rows), "status_counts": status_counts,
     }, ensure_ascii=False, indent=2))
