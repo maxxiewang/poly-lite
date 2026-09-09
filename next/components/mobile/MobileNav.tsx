@@ -2,13 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bot, ListChecks, ShieldAlert, Thermometer } from 'lucide-react'
+import { LineChart, Thermometer } from 'lucide-react'
 
 const navItems = [
+  { href: '/m/crypto-strategies', label: 'Crypto策略', icon: LineChart },
   { href: '/m/focus-weather', label: '重点天气', icon: Thermometer },
-  { href: '/m/model-agreement', label: '模型交易', icon: ListChecks },
-  { href: '/m/model-fuse', label: '模型熔断', icon: ShieldAlert },
-  { href: '/m/weather-agent', label: '天气Agent', icon: Bot },
 ]
 
 export function MobileNav() {
