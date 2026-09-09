@@ -12,16 +12,110 @@ fi
 # deploy.sh 位于仓库根目录，因此不依赖调用命令时所在的目录。
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/next"
+LOG_DIR="/var/log/poly-lite"
+
+# This is the complete production process set. Keep it explicit so adding an
+# entry to ecosystem.config.js cannot silently deploy an unrelated worker.
+ACTIVE_PM2_APPS=(
+  "next-app"
+  "crypto-hourly-threshold-live"
+  "crypto-15m-eth-threshold-live"
+  "crypto-15m-btc-threshold-live"
+)
+
+# Retired services are removed on every deployment so an old PM2 dump cannot
+# revive a weather, A-share, or experimental worker after a reboot.
+RETIRED_PM2_APPS=(
+  "scheduler"
+  "weather-shadow"
+  "weather-agent"
+  "metar-trader"
+  "hko-temperature"
+  "copy-trade"
+  "report-window-capture"
+  "tomorrow-outlook"
+  "weather-model-inference"
+  "amsc-strategy-signals"
+  "amsc-runways"
+)
+
+# These are the legacy local Python services installed by the former weather
+# deployment. Missing units are expected on hosts that never ran them.
+RETIRED_PYTHON_UNITS=(
+  "poly-lite-weather-model-api.service"
+  "poly-lite-weather-agent.service"
+)
+
+stop_pm2_apps() {
+  local app
+  for app in "$@"; do
+    pm2 delete "$app" 2>/dev/null || true
+  done
+}
+
+retire_legacy_python_services() {
+  local unit
+  local pids
+
+  echo "🧹 停用已退役的 Python 天气服务..."
+  for unit in "${RETIRED_PYTHON_UNITS[@]}"; do
+    if sudo systemctl list-unit-files --type=service --no-legend "$unit" 2>/dev/null | grep -q "^$unit"; then
+      sudo systemctl disable --now "$unit"
+      echo "已停用 systemd 服务: $unit"
+    fi
+  done
+
+  # Also handle an orphaned process from an earlier manual launch. The match
+  # is intentionally restricted to the removed repo directories; do not kill
+  # arbitrary Python processes on the host.
+  pids="$(pgrep -u "$DEPLOY_USER" -f "$REPO_DIR/(agents/weather-agent|ml)/.*python" || true)"
+  if [ -n "$pids" ]; then
+    echo "终止遗留 Python 进程: $pids"
+    kill -TERM $pids
+  fi
+
+  # A process that remains after its known unit was disabled is being managed
+  # elsewhere. Fail rather than silently leaving a retired service running.
+  sleep 1
+  pids="$(pgrep -u "$DEPLOY_USER" -f "$REPO_DIR/(agents/weather-agent|ml)/.*python" || true)"
+  if [ -n "$pids" ]; then
+    echo "❌ 仍有遗留 Python 进程在运行；请检查其父进程或 systemd 配置："
+    ps -fp $pids || true
+    exit 1
+  fi
+}
+
+verify_pm2_apps() {
+  local status
+  status="$(pm2 jlist | node -e '
+let body = "";
+process.stdin.on("data", chunk => { body += chunk; });
+process.stdin.on("end", () => {
+  const apps = JSON.parse(body);
+  const required = ["next-app", "crypto-hourly-threshold-live", "crypto-15m-eth-threshold-live", "crypto-15m-btc-threshold-live"];
+  const offline = required.filter(name => apps.find(app => app.name === name)?.pm2_env?.status !== "online");
+  process.stdout.write(offline.join(","));
+});
+')"
+
+  if [ -n "$status" ]; then
+    echo "❌ 以下当前服务未处于 online 状态: $status"
+    for app in "${ACTIVE_PM2_APPS[@]}"; do
+      pm2 describe "$app" || true
+    done
+    exit 1
+  fi
+}
 
 echo "🚀 开始部署..."
 
 # 初始化日志目录
 echo "📁 初始化日志目录..."
-if [ ! -d "/var/log/poly-lite" ]; then
-  echo "创建日志目录: /var/log/poly-lite"
-  sudo mkdir -p /var/log/poly-lite
-  sudo chown -R "$DEPLOY_USER:$DEPLOY_USER" /var/log/poly-lite
-  sudo chmod -R 755 /var/log/poly-lite
+if [ ! -d "$LOG_DIR" ]; then
+  echo "创建日志目录: $LOG_DIR"
+  sudo mkdir -p "$LOG_DIR"
+  sudo chown -R "$DEPLOY_USER:$DEPLOY_USER" "$LOG_DIR"
+  sudo chmod -R 755 "$LOG_DIR"
 fi
 
 # 拉取最新代码。只接受 main 的快进更新，不覆盖服务器本地修改。
@@ -67,48 +161,22 @@ export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE
 echo "🧠 NODE_OPTIONS=$NODE_OPTIONS"
 npm run build
 
-# 重启服务
-echo "♻️ 重启 PM2..."
-# 停止所有相关进程
-pm2 delete next-app 2>/dev/null || true
-# Temporarily disabled and omitted from ecosystem.config.js.  Keep this active
-# deletion so deployment stops a residual scheduler on the production host.
-pm2 delete scheduler 2>/dev/null || true
-pm2 delete weather-shadow 2>/dev/null || true
-pm2 delete weather-agent 2>/dev/null || true
-# 已下线 Worker：仅清理可能残留的旧 PM2 进程，ecosystem.config.js 不会重新启动它们。
-pm2 delete metar-trader 2>/dev/null || true
-pm2 delete hko-temperature 2>/dev/null || true
-pm2 delete copy-trade 2>/dev/null || true
-pm2 delete report-window-capture 2>/dev/null || true
-pm2 delete tomorrow-outlook 2>/dev/null || true
-pm2 delete weather-model-inference 2>/dev/null || true
-pm2 delete amsc-strategy-signals 2>/dev/null || true
-pm2 delete amsc-runways 2>/dev/null || true
-pm2 delete crypto-hourly-threshold-live 2>/dev/null || true
-# 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
-# 设置 TZ 让 PM2 日志时间戳使用东八区
-TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
+# Reconcile PM2 to the explicit current service set.
+echo "♻️ 更新 PM2 服务..."
+stop_pm2_apps "${RETIRED_PM2_APPS[@]}"
 
-# The crypto worker has no HTTP endpoint by design. Verify PM2 accepted it as an
-# online process here; a database/configuration crash must fail deployment
-# instead of silently leaving automated execution absent.
-CRYPTO_WORKER_STATUS="$(pm2 jlist | node -e '
-let body="";
-process.stdin.on("data", chunk => { body += chunk; });
-process.stdin.on("end", () => {
-  const apps = JSON.parse(body);
-  const app = apps.find(item => item.name === "crypto-hourly-threshold-live");
-  process.stdout.write(app?.pm2_env?.status ?? "missing");
-});
-')"
-if [ "$CRYPTO_WORKER_STATUS" != "online" ]; then
-  echo "❌ BTC/ETH 1h交易Worker未处于online状态: $CRYPTO_WORKER_STATUS"
-  pm2 describe crypto-hourly-threshold-live || true
-  pm2 logs crypto-hourly-threshold-live --lines 100 --nostream || true
-  exit 1
-fi
-echo "✅ BTC/ETH 1h交易Worker已启动"
+# Stop legacy Python services only after a successful build and after their
+# possible PM2 wrappers are gone. This keeps a failed build from taking down
+# the host and prevents PM2 from immediately respawning a terminated process.
+retire_legacy_python_services
+
+stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
+
+# 设置 TZ 让 PM2 日志时间戳使用东八区。--only is a deployment guard:
+# only the services declared above may be started by this script.
+TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE_PM2_APPS[*]}")" --update-env
+verify_pm2_apps
+echo "✅ 当前 Next.js 与 Crypto 服务均已启动"
 
 pm2 save
 
