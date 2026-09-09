@@ -10,6 +10,9 @@ function logger(status: CryptoFifteenMinuteSessionStatus) {
 }
 
 const worker = new CryptoFifteenMinuteThresholdService({
+  asset: 'ETH',
+  seriesId: '10191',
+  strategyKey: 'crypto_15m_eth_75c_v1',
   prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
   orderShares: numberEnv('CRYPTO_15M_ETH_ORDER_SHARES', 5),

@@ -222,6 +222,32 @@ module.exports = {
         CRYPTO_15M_ETH_MAX_SPEND_USD: '3.85',
       },
     },
+    {
+      // BTC uses the same audited 15m threshold engine but runs separately
+      // from ETH, preserving independent restart and operational controls.
+      name: 'crypto-15m-btc-threshold-live',
+      script: 'npm',
+      args: 'run crypto-15m-btc:live',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/crypto-15m-btc-threshold-live.log',
+      error_file: '/var/log/poly-lite/crypto-15m-btc-threshold-live-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      autorestart: true,
+      restart_delay: 3000,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+        CRYPTO_15M_BTC_REAL_ORDER_ENABLED: 'true',
+        CRYPTO_15M_BTC_PREWARM_MINUTE: '9',
+        CRYPTO_15M_BTC_TARGET_PRICE: '0.65',
+        CRYPTO_15M_BTC_ORDER_SHARES: '5',
+        // $3.25 for five shares at 65c, plus a fee allowance. The FAK
+        // independently refuses any price above 65c.
+        CRYPTO_15M_BTC_MAX_SPEND_USD: '3.40',
+      },
+    },
     // AMSC archive/signal workers are intentionally retired. deploy.sh deletes
     // any older PM2 instances before loading this file, so they stay stopped.
   ],

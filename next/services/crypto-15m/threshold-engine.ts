@@ -7,10 +7,11 @@
  * most one entry.
  */
 
+export type CryptoFifteenMinuteAsset = 'BTC' | 'ETH'
 export type CryptoFifteenMinuteOutcome = 'UP' | 'DOWN'
 
 export type CryptoFifteenMinuteMarket = {
-  asset: 'ETH'
+  asset: CryptoFifteenMinuteAsset
   eventSlug: string
   conditionId: string
   windowStartMs: number
@@ -49,7 +50,7 @@ export type FifteenMinuteSnapshot = {
 }
 
 export type FifteenMinuteThresholdEntry = {
-  asset: 'ETH'
+  asset: CryptoFifteenMinuteAsset
   eventSlug: string
   conditionId: string
   outcome: CryptoFifteenMinuteOutcome
@@ -142,7 +143,7 @@ export class CryptoFifteenMinuteThresholdEngine {
     if (!candidate || candidate.quote.ask == null || candidate.quote.updatedAtMs == null || this.armedTakeoverMinute == null) return null
 
     this.entry = {
-      asset: 'ETH', eventSlug: this.market.eventSlug, conditionId: this.market.conditionId,
+      asset: this.market.asset, eventSlug: this.market.eventSlug, conditionId: this.market.conditionId,
       outcome: candidate.outcome,
       tokenId: candidate.outcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
       targetPrice: this.config.targetPrice, observedAsk: candidate.quote.ask,

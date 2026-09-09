@@ -4,6 +4,7 @@ import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/
 import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
 import {
   CryptoFifteenMinuteThresholdEngine,
+  type CryptoFifteenMinuteAsset,
   type CryptoFifteenMinuteMarket,
   type CryptoFifteenMinuteOutcome,
   type FifteenMinuteThresholdEntry,
@@ -13,7 +14,7 @@ import {
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_BOOK_API = 'https://clob.polymarket.com/book'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
-const ETH_FIFTEEN_MINUTE_SERIES_ID = '10191'
+const FIFTEEN_MINUTE_SERIES_IDS: Record<CryptoFifteenMinuteAsset, string> = { BTC: '10192', ETH: '10191' }
 const WINDOW_MS = 15 * 60_000
 
 type GammaMarket = { conditionId?: string; endDate?: string; active?: boolean; closed?: boolean; acceptingOrders?: boolean; outcomes?: string | unknown[]; clobTokenIds?: string | unknown[]; orderMinSize?: number | string }
@@ -21,6 +22,9 @@ type GammaEvent = { slug?: string; endDate?: string; active?: boolean; closed?: 
 type BookLevel = { price?: number | string }
 
 export type CryptoFifteenMinuteThresholdServiceConfig = {
+  asset: CryptoFifteenMinuteAsset
+  seriesId: string
+  strategyKey: string
   prewarmMinute: number
   takeoverMinutes: number[]
   targetPrice: number
@@ -33,7 +37,7 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
 }
 
 export type CryptoFifteenMinuteSessionStatus = {
-  asset: 'ETH'
+  asset: CryptoFifteenMinuteAsset
   eventSlug: string
   conditionId: string
   windowStartAt: string
@@ -84,7 +88,7 @@ function parseOutcomeTokens(market: GammaMarket) {
 }
 
 /** Select exactly the live ETH 15-minute market whose window matches the clock. */
-export function selectCryptoFifteenMinuteEthMarket(payload: unknown, expectedWindowStartMs: number): CryptoFifteenMinuteMarket | null {
+export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset, payload: unknown, expectedWindowStartMs: number): CryptoFifteenMinuteMarket | null {
   if (!Array.isArray(payload)) return null
   const expectedEndMs = expectedWindowStartMs + WINDOW_MS
   for (const candidate of payload) {
@@ -98,18 +102,18 @@ export function selectCryptoFifteenMinuteEthMarket(payload: unknown, expectedWin
       const tokens = parseOutcomeTokens(market)
       if (!tokens) continue
       const min = numberValue(market.orderMinSize)
-      return { asset: 'ETH', eventSlug: event.slug, conditionId: market.conditionId, windowStartMs: expectedWindowStartMs, windowEndMs: expectedEndMs, minOrderSize: min != null && min > 0 ? min : null, ...tokens }
+      return { asset, eventSlug: event.slug, conditionId: market.conditionId, windowStartMs: expectedWindowStartMs, windowEndMs: expectedEndMs, minOrderSize: min != null && min > 0 ? min : null, ...tokens }
     }
   }
   return null
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', seriesId: FIFTEEN_MINUTE_SERIES_IDS.ETH, strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
- * ETH-only production shell.  The state machine owns fallback semantics;
+ * Per-asset production shell. The state machine owns fallback semantics;
  * this layer only discovers the market, maintains executable best asks, and
  * submits one capped FAK when an entry is claimed.
  */
@@ -134,7 +138,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
-    this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-15M-ETH]', status))
+    this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (this.config.orderShares <= 0 || this.config.maxSpendUsd < this.orderAmountUsd()) throw new Error('invalid shares/max spend')
   }
@@ -167,15 +171,15 @@ export class CryptoFifteenMinuteThresholdService {
   }
 
   private async discoverMarket(windowStartMs: number) {
-    const params = new URLSearchParams({ series_id: ETH_FIFTEEN_MINUTE_SERIES_ID, closed: 'false', limit: '100', order: 'endDate', ascending: 'true' })
+    const params = new URLSearchParams({ series_id: this.config.seriesId, closed: 'false', limit: '100', order: 'endDate', ascending: 'true' })
     const response = await this.fetchImpl(`${GAMMA_EVENTS_API}?${params}`)
-    if (!response.ok) throw new Error(`ETH Gamma discovery returned HTTP ${response.status}`)
-    return selectCryptoFifteenMinuteEthMarket(await response.json(), windowStartMs)
+    if (!response.ok) throw new Error(`${this.config.asset} Gamma discovery returned HTTP ${response.status}`)
+    return selectCryptoFifteenMinuteMarket(this.config.asset, await response.json(), windowStartMs)
   }
   private async hydrateBooks(session: RuntimeSession) { await Promise.all([this.hydrateBook(session, 'UP', session.engine.market.upTokenId), this.hydrateBook(session, 'DOWN', session.engine.market.downTokenId)]) }
   private async hydrateBook(session: RuntimeSession, outcome: CryptoFifteenMinuteOutcome, tokenId: string) {
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
-    if (!response.ok) throw new Error(`ETH ${outcome} book returned HTTP ${response.status}`)
+    if (!response.ok) throw new Error(`${this.config.asset} ${outcome} book returned HTTP ${response.status}`)
     const payload: unknown = await response.json(); const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
     session.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
   }
@@ -190,7 +194,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.socket?.close(); const socket = new WebSocket(CLOB_MARKET_WS); this.socket = socket
     socket.on('open', () => { if (this.socket === socket && !this.stopped) socket.send(JSON.stringify({ assets_ids: ids, type: 'market' })) })
     socket.on('message', (data) => this.handleWsMessage(data.toString()))
-    socket.on('error', (error) => console.error('[CRYPTO-15M-ETH] CLOB websocket error', error))
+    socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB websocket error`, error))
     socket.on('close', () => { if (this.socket === socket && !this.stopped) this.reconnectTimer = setTimeout(() => this.connectMarketFeed(), 5_000) })
   }
   private handleWsMessage(raw: string) {
@@ -220,7 +224,7 @@ export class CryptoFifteenMinuteThresholdService {
       if (session.engine.market.minOrderSize != null && this.config.orderShares + 1e-9 < session.engine.market.minOrderSize) throw new Error(`configured ${this.config.orderShares} shares is below market minimum ${session.engine.market.minOrderSize}`)
       if (!this.config.realOrdersEnabled) { session.engine.completeEntry('paper_entry'); return }
       const market = session.engine.market
-      if (!cryptoFifteenMinuteThresholdRepository.claim({ conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: this.config.orderShares, requestedNotionalUsd: this.orderAmountUsd(), maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
+      if (!cryptoFifteenMinuteThresholdRepository.claim({ asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: this.config.orderShares, requestedNotionalUsd: this.orderAmountUsd(), maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
       claimed = true
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
       accepted = await this.submitOrder({ tokenId: entry.tokenId, amount: this.orderAmountUsd(), maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice })
@@ -234,6 +238,6 @@ export class CryptoFifteenMinuteThresholdService {
   }
   private orderAmountUsd() { return this.config.orderShares * this.config.targetPrice }
   private async fetchTradingAllowed() { const response = await this.fetchImpl('https://polymarket.com/api/geoblock'); if (!response.ok) throw new Error(`geoblock check returned HTTP ${response.status}`); const payload: unknown = await response.json(); const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null; return !!record && record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true }
-  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: 'ETH', eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
+  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: market.asset, eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }
 }

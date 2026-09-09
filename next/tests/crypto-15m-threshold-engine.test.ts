@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
-import { selectCryptoFifteenMinuteEthMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
+import { selectCryptoFifteenMinuteMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
 
 const START = Date.UTC(2026, 8, 8, 14, 0, 0)
 const MINUTE = 60_000
@@ -52,15 +52,28 @@ test('a late or stale takeover quote fails closed', () => {
 })
 
 test('ETH discovery accepts only the exact live 15-minute window', () => {
-  const selected = selectCryptoFifteenMinuteEthMarket([{
+  const selected = selectCryptoFifteenMinuteMarket('ETH', [{
     slug: 'ethereum-up-or-down-example', active: true, closed: false,
     markets: [{ conditionId: '0xexample', active: true, closed: false, acceptingOrders: true,
       endDate: new Date(START + 15 * MINUTE).toISOString(), outcomes: '["Up","Down"]',
       clobTokenIds: '["up-token","down-token"]', orderMinSize: '5' }],
   }], START)
   assert.deepEqual(selected, market())
-  assert.equal(selectCryptoFifteenMinuteEthMarket([{
+  assert.equal(selectCryptoFifteenMinuteMarket('ETH', [{
     slug: 'wrong-window', active: true, markets: [{ conditionId: '0xwrong', acceptingOrders: true,
       endDate: new Date(START + 30 * MINUTE).toISOString(), outcomes: '["Up","Down"]', clobTokenIds: '["up","down"]' }],
   }], START), null)
+})
+
+test('the shared engine preserves BTC identity and the 65c cap', () => {
+  const subject = new CryptoFifteenMinuteThresholdEngine({ ...market(), asset: 'BTC' }, {
+    takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .6, START + 10 * MINUTE)
+  subject.updateAsk('DOWN', .4, START + 10 * MINUTE)
+  subject.advance(START + 10 * MINUTE)
+  subject.updateAsk('UP', .65, START + 10 * MINUTE + 100)
+  const entry = subject.advance(START + 10 * MINUTE + 100)
+  assert.equal(entry?.asset, 'BTC')
+  assert.equal(entry?.targetPrice, .65)
 })

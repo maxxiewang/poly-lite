@@ -1,0 +1,43 @@
+import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
+import { CryptoFifteenMinuteThresholdService, type CryptoFifteenMinuteSessionStatus } from '@/services/crypto-15m/crypto-15m-threshold-service'
+
+function numberEnv(name: string, fallback: number) {
+  const value = Number(process.env[name]?.trim())
+  return Number.isFinite(value) ? value : fallback
+}
+function requireLiveOptIn() {
+  if (process.env.CRYPTO_15M_BTC_REAL_ORDER_ENABLED?.trim().toLowerCase() !== 'true') {
+    throw new Error('Set CRYPTO_15M_BTC_REAL_ORDER_ENABLED=true to run the live worker')
+  }
+}
+function createStatusLogger() {
+  const lastByCondition = new Map<string, string>()
+  return (status: CryptoFifteenMinuteSessionStatus) => {
+    const signature = JSON.stringify({ engineStatus: status.engineStatus, snapshots: status.snapshots, lastEntry: status.lastEntry, lastError: status.lastError })
+    if (lastByCondition.get(status.conditionId) === signature) return
+    lastByCondition.set(status.conditionId, signature)
+    console.log(JSON.stringify({ source: 'crypto-15m-btc-threshold-live', recordedAt: new Date().toISOString(), ...status }))
+  }
+}
+
+const worker = new CryptoFifteenMinuteThresholdService({
+  asset: 'BTC',
+  seriesId: '10192',
+  strategyKey: 'crypto_15m_btc_65c_v1',
+  prewarmMinute: numberEnv('CRYPTO_15M_BTC_PREWARM_MINUTE', 9),
+  targetPrice: numberEnv('CRYPTO_15M_BTC_TARGET_PRICE', .65),
+  orderShares: numberEnv('CRYPTO_15M_BTC_ORDER_SHARES', 5),
+  maxSpendUsd: numberEnv('CRYPTO_15M_BTC_MAX_SPEND_USD', 3.40),
+  realOrdersEnabled: true,
+}, { onStatus: createStatusLogger() })
+
+async function main() {
+  requireLiveOptIn()
+  cryptoFifteenMinuteThresholdRepository.ensureTable()
+  await worker.start()
+  console.log('[CRYPTO-15M-BTC] live worker started; each FAK is capped by CRYPTO_15M_BTC_TARGET_PRICE')
+}
+function shutdown(signal: string) { worker.stop(); console.log(`[CRYPTO-15M-BTC] live worker stopped (${signal})`); process.exit(0) }
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+void main().catch((error) => { console.error('[CRYPTO-15M-BTC] live worker failed to start', error); worker.stop(); process.exit(1) })

@@ -23,6 +23,8 @@
     "crypto-hourly:live": "tsx --env-file=.env.production scripts/crypto-hourly-threshold-live-worker.ts",
     "crypto-15m-eth:dry-run": "tsx --env-file=.env.production scripts/crypto-15m-eth-threshold-worker.ts",
     "crypto-15m-eth:live": "tsx --env-file=.env.production scripts/crypto-15m-eth-threshold-live-worker.ts",
+    "crypto-15m-btc:dry-run": "tsx --env-file=.env.production scripts/crypto-15m-btc-threshold-worker.ts",
+    "crypto-15m-btc:live": "tsx --env-file=.env.production scripts/crypto-15m-btc-threshold-live-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
     "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",
