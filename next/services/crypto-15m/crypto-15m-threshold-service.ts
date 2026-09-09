@@ -86,13 +86,15 @@ function extractOrderId(response: unknown) {
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : String(error) }
 
 /**
- * A 4xx response from the exchange is a definitive rejection: unlike a
- * timeout or transport error, it is safe to attempt a new order. This relies
- * on HTTP outcome semantics, not a brittle SDK error-message string.
+ * Retry only the exchange's explicit zero-match FAK rejection. HTTP 4xx
+ * alone includes authentication, rate limits and ambiguous request timeouts.
  */
 export function isDefinitiveCLOBRejection(error: unknown) {
-  const status = Number((error as { status?: unknown } | null)?.status)
-  return Number.isInteger(status) && status >= 400 && status < 500
+  const details = error as { status?: unknown; name?: unknown; message?: unknown } | null
+  const status = Number(details?.status)
+  return (status === 400 || (details?.status == null && details?.name === 'RequestRejectedError'))
+    && typeof details?.message === 'string'
+    && /no orders found to match with FAK order/i.test(details.message)
 }
 
 export function isRetryAskInRange(ask: number | null, minPrice: number, maxPrice: number) {
@@ -268,13 +270,18 @@ export class CryptoFifteenMinuteThresholdService {
           throw new Error(`initial CLOB rejection; retry skipped because fresh best ask ${retryAsk == null ? 'unavailable' : (retryAsk * 100).toFixed(2) + 'c'} is outside ${(this.config.retryMinPrice * 100).toFixed(0)}-${(this.config.retryMaxPrice * 100).toFixed(0)}c`)
         }
         const confirmedRetryAsk = retryAsk as number
+        if (this.now() >= market.windowEndMs) throw new Error('initial CLOB rejection; retry skipped because market window ended')
+        const retryInput = { ...orderInput, maxPrice: confirmedRetryAsk }
+        if (!cryptoFifteenMinuteThresholdRepository.recordRetry(market.conditionId, confirmedRetryAsk)) {
+          throw new Error('initial CLOB rejection; retry audit update failed')
+        }
         session.lastError = `initial CLOB rejection; retrying once at fresh best ask ${(confirmedRetryAsk * 100).toFixed(2)}c`
         this.publish(session)
         try {
-          accepted = await this.submitOrder(orderInput)
+          accepted = await this.submitOrder(retryInput)
           session.lastError = null
         } catch (retryError) {
-          throw new Error(`initial CLOB rejection; immediate retry failed: ${errorMessage(retryError)}`)
+          throw new Error(`initial CLOB rejection at maxPrice=${orderInput.maxPrice}; immediate retry failed at maxPrice=${retryInput.maxPrice}: ${errorMessage(retryError)}`)
         }
       }
       if (!cryptoFifteenMinuteThresholdRepository.markSubmitted(market.conditionId, accepted, extractOrderId(accepted))) {

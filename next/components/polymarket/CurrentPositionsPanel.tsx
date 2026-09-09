@@ -21,6 +21,14 @@ type CurrentPosition = {
   manualIntervention: boolean
 }
 
+type ManualIntervention = {
+  conditionId: string
+  assetId: string
+  eventSlug: string
+  title: string
+  updatedAt: string
+}
+
 type PositionsPayload = {
   success: boolean
   updatedAt?: string
@@ -35,14 +43,6 @@ type PositionsPayload = {
   error?: string
 }
 
-type ManualIntervention = {
-  conditionId: string
-  assetId: string
-  eventSlug: string
-  title: string
-  updatedAt: string
-}
-
 type ManualInterventionTarget = {
   conditionId: string
   assetId: string
@@ -52,21 +52,45 @@ type ManualInterventionTarget = {
 }
 
 function usd(value: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat('zh-CN', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 2,
+  }).format(value)
 }
 
 function price(value: number) {
-  return `${(value * 100).toFixed(1)}¢`
+  return (value * 100).toFixed(1) + '¢'
 }
 
 function shares(value: number) {
-  return value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)
 }
 
 function positionHref(position: CurrentPosition) {
-  if (position.eventSlug) return `https://polymarket.com/event/${position.eventSlug}`
-  if (position.slug) return `https://polymarket.com/market/${position.slug}`
+  if (position.eventSlug) return 'https://polymarket.com/event/' + position.eventSlug
+  if (position.slug) return 'https://polymarket.com/market/' + position.slug
   return 'https://polymarket.com/portfolio'
+}
+
+function manualTarget(position: CurrentPosition): ManualInterventionTarget {
+  return {
+    conditionId: position.conditionId,
+    assetId: position.asset,
+    eventSlug: position.eventSlug,
+    title: position.title,
+    manualIntervention: position.manualIntervention,
+  }
+}
+
+function Pnl({ value, percent }: { value: number; percent?: number }) {
+  const positive = value >= 0
+  return (
+    <span className={'font-mono tabular-nums ' + (positive ? 'text-teal-700' : 'text-rose-700')}>
+      {positive ? '+' : ''}{usd(value)}
+      {typeof percent === 'number' ? <span className="ml-1 text-[11px]">({positive ? '+' : ''}{percent.toFixed(1)}%)</span> : null}
+    </span>
+  )
 }
 
 export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }) {
@@ -76,12 +100,12 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState<Set<string>>(() => new Set())
 
-  const load = useCallback(async (background = false) => {
-    if (background) setRefreshing(true)
+  const load = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true)
     else setLoading(true)
     try {
       const response = await fetch('/api/polymarket/positions', { cache: 'no-store' })
-      const next = await response.json() as PositionsPayload
+      const next = (await response.json()) as PositionsPayload
       if (!response.ok || !next.success) throw new Error(next.error || '无法加载当前持仓')
       setPayload(next)
       setError(null)
@@ -97,42 +121,42 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
     void load()
   }, [load])
 
-  const toggleManualIntervention = useCallback(async (target: ManualInterventionTarget) => {
-    if (switching.has(target.conditionId)) return
-    setSwitching((current) => new Set(current).add(target.conditionId))
+  const toggleManualIntervention = useCallback(async (position: ManualInterventionTarget) => {
+    if (switching.has(position.conditionId)) return
+    setSwitching((current) => new Set(current).add(position.conditionId))
     try {
       const response = await fetch('/api/polymarket/positions', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          conditionId: target.conditionId,
-          assetId: target.assetId,
-          eventSlug: target.eventSlug,
-          title: target.title,
-          enabled: !target.manualIntervention,
+          conditionId: position.conditionId,
+          assetId: position.assetId,
+          eventSlug: position.eventSlug,
+          title: position.title,
+          enabled: !position.manualIntervention,
         }),
       })
-      const result = await response.json() as { success: boolean; enabled?: boolean; error?: string }
+      const result = (await response.json()) as { success: boolean; enabled?: boolean; error?: string }
       if (!response.ok || !result.success || typeof result.enabled !== 'boolean') {
         throw new Error(result.error || '人工接管状态更新失败')
       }
       setPayload((current) => current ? {
         ...current,
-        positions: current.positions?.map((item) => item.conditionId === target.conditionId
+        positions: current.positions?.map((item) => item.conditionId === position.conditionId
           ? { ...item, manualIntervention: result.enabled! }
           : item),
         manualInterventions: result.enabled
           ? [
               {
-                conditionId: target.conditionId,
-                assetId: target.assetId,
-                eventSlug: target.eventSlug,
-                title: target.title,
+                conditionId: position.conditionId,
+                assetId: position.assetId,
+                eventSlug: position.eventSlug,
+                title: position.title,
                 updatedAt: new Date().toISOString(),
               },
-              ...(current.manualInterventions ?? []).filter((item) => item.conditionId !== target.conditionId),
+              ...(current.manualInterventions ?? []).filter((item) => item.conditionId !== position.conditionId),
             ]
-          : (current.manualInterventions ?? []).filter((item) => item.conditionId !== target.conditionId),
+          : (current.manualInterventions ?? []).filter((item) => item.conditionId !== position.conditionId),
       } : current)
       setError(null)
     } catch (cause) {
@@ -140,7 +164,7 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
     } finally {
       setSwitching((current) => {
         const next = new Set(current)
-        next.delete(target.conditionId)
+        next.delete(position.conditionId)
         return next
       })
     }
@@ -151,156 +175,173 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
     !positions.some((position) => position.conditionId === control.conditionId)
   ))
   const summary = payload?.summary
-  const pnl = summary?.cashPnl ?? 0
-  const pnlTone = pnl > 0 ? 'text-emerald-700' : pnl < 0 ? 'text-rose-700' : 'text-slate-700'
 
   return (
-    <section className={`overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${compact ? '' : 'mb-4'}`}>
-      <div className={`flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 ${compact ? 'px-3 py-2.5' : 'px-4 py-3'}`}>
+    <section className={'border border-slate-300 bg-white ' + (compact ? '' : 'mt-5')} aria-label="当前持仓">
+      <div className={'flex items-start justify-between gap-3 border-b border-slate-200 px-3 py-2.5 ' + (compact ? 'flex-col' : 'sm:flex-row sm:items-center')}>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-            <Briefcase className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-950">当前持仓</h2>
-              {summary ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">{summary.positionCount}</span> : null}
-            </div>
-            <p className="mt-0.5 text-[10px] text-slate-400">Polymarket 未结算持仓</p>
+          <Briefcase className="size-4 shrink-0 text-teal-700" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-slate-900">当前持仓</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">Polymarket 未结算仓位 · 仅手动刷新</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-3">
-          {summary ? (
-            <div className="flex items-center gap-3 text-right tabular-nums">
-              {!compact ? <Metric label="投入" value={usd(summary.initialValue)} /> : null}
-              <Metric label="当前价值" value={usd(summary.currentValue)} />
-              <Metric label="浮动盈亏" value={usd(pnl)} valueClassName={pnlTone} />
-            </div>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => void load(true)}
-            disabled={loading || refreshing}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:opacity-50"
-            title="刷新当前持仓"
-            aria-label="刷新当前持仓"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading || refreshing ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void load(true)}
+          disabled={loading || refreshing}
+          className="inline-flex shrink-0 items-center gap-1.5 border border-slate-300 px-2 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-700 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw className={'size-3 ' + (loading || refreshing ? 'animate-spin' : '')} aria-hidden="true" />
+          刷新
+        </button>
       </div>
 
-      {error ? (
-        <div className="border-b border-rose-100 bg-rose-50 px-4 py-2 text-xs text-rose-700">
-          持仓更新失败：{error}{payload ? '；暂时显示上次数据。' : ''}
+      {summary ? (
+        <div className={'grid border-b border-slate-200 ' + (compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4')}>
+          <Metric label="仓位" value={summary.positionCount + ' 笔'} />
+          <Metric label="初始成本" value={usd(summary.initialValue)} />
+          <Metric label="当前估值" value={usd(summary.currentValue)} />
+          <Metric label="未实现盈亏" value={(summary.cashPnl >= 0 ? '+' : '') + usd(summary.cashPnl)} pnl={summary.cashPnl} />
         </div>
       ) : null}
 
+      {error ? <div className="border-b border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">持仓更新失败：{error}{payload ? '；暂时显示上次数据。' : ''}</div> : null}
+
       {loading && !payload ? (
-        <div className="flex h-28 items-center justify-center text-xs text-slate-400">
-          <RefreshCw className="mr-2 h-4 w-4 animate-spin" />正在读取当前持仓…
-        </div>
+        <div className="px-3 py-8 text-center text-xs text-slate-500">正在读取当前持仓…</div>
       ) : error && !payload ? (
-        <div className="flex h-24 items-center justify-center px-4 text-center text-xs text-slate-400">
-          暂时无法读取持仓，请点击刷新重试
-        </div>
-      ) : positions.length ? (
-        <div className={`grid grid-cols-1 gap-2 ${compact ? 'p-3' : 'p-4 sm:grid-cols-2 xl:grid-cols-3'}`}>
-          {positions.map((position) => <PositionCard
-            key={position.asset}
-            position={position}
-            switching={switching.has(position.conditionId)}
-            onToggleManualIntervention={() => toggleManualIntervention({
-              conditionId: position.conditionId,
-              assetId: position.asset,
-              eventSlug: position.eventSlug,
-              title: position.title,
-              manualIntervention: position.manualIntervention,
-            })}
-          />)}
+        <div className="px-3 py-8 text-center text-xs text-slate-500">暂时无法读取持仓，请点击刷新重试</div>
+      ) : positions.length === 0 ? (
+        <div className="px-3 py-8 text-center text-xs text-slate-500">暂无未结算持仓</div>
+      ) : compact ? (
+        <div className="divide-y divide-slate-200">
+          {positions.map((position) => (
+            <CompactPositionRow
+              key={position.asset}
+              position={position}
+              updating={switching.has(position.conditionId)}
+              onToggle={toggleManualIntervention}
+            />
+          ))}
         </div>
       ) : (
-        <div className="flex h-24 items-center justify-center px-4 text-center text-xs text-slate-400">
-          当前没有大于 0.01 shares 的未结算持仓
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-left text-xs">
+            <thead className="bg-slate-50 text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
+              <tr>
+                <th className="px-3 py-2 font-medium">市场 / 方向</th>
+                <th className="px-3 py-2 text-right font-medium">份额</th>
+                <th className="px-3 py-2 text-right font-medium">成本均价</th>
+                <th className="px-3 py-2 text-right font-medium">当前价格</th>
+                <th className="px-3 py-2 text-right font-medium">当前估值</th>
+                <th className="px-3 py-2 text-right font-medium">未实现盈亏</th>
+                <th className="px-3 py-2 text-right font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {positions.map((position) => (
+                <DesktopPositionRow
+                  key={position.asset}
+                  position={position}
+                  updating={switching.has(position.conditionId)}
+                  onToggle={toggleManualIntervention}
+                />
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
-      {detachedInterventions.length ? <div className="border-t border-amber-200 bg-amber-50/50 px-3 py-2.5">
-        <div className="mb-2 text-[10px] font-semibold text-amber-800">已人工托管、当前无持仓</div>
-        <div className="flex flex-col gap-1.5">
-          {detachedInterventions.map((control) => <div key={control.conditionId} className="flex items-center justify-between gap-2 rounded-md border border-amber-200 bg-white px-2.5 py-2">
-            <a href={control.eventSlug ? `https://polymarket.com/event/${control.eventSlug}` : 'https://polymarket.com/portfolio'} target="_blank" rel="noreferrer" className="min-w-0 truncate text-[11px] font-medium text-slate-700 hover:text-teal-700 hover:underline">{control.title || control.eventSlug || control.conditionId}</a>
-            <button type="button" disabled={switching.has(control.conditionId)} onClick={() => void toggleManualIntervention({
-              conditionId: control.conditionId,
-              assetId: control.assetId,
-              eventSlug: control.eventSlug,
-              title: control.title,
-              manualIntervention: true,
-            })} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-amber-300 bg-amber-100 px-2 text-[10px] font-semibold text-amber-800 hover:bg-amber-200 disabled:opacity-50"><Play className="h-3 w-3" />{switching.has(control.conditionId) ? '切换中' : '解除托管'}</button>
-          </div>)}
+      {detachedInterventions.length > 0 ? (
+        <div className="border-t border-amber-200 bg-amber-50/50">
+          <div className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.08em] text-amber-800">人工接管、当前无持仓</div>
+          <div className="divide-y divide-amber-100">
+            {detachedInterventions.map((item) => (
+              <div key={item.assetId} className="flex items-center justify-between gap-3 px-3 py-2 text-[11px]">
+                <span className="truncate text-slate-700">{item.title}</span>
+                <ManualControl
+                  target={{ ...item, manualIntervention: true }}
+                  updating={switching.has(item.conditionId)}
+                  onToggle={toggleManualIntervention}
+                />
+              </div>
+            ))}
+          </div>
         </div>
-      </div> : null}
+      ) : null}
     </section>
   )
 }
 
-function Metric({ label, value, valueClassName = 'text-slate-900' }: { label: string; value: string; valueClassName?: string }) {
-  return <div><div className="text-[9px] text-slate-400">{label}</div><div className={`mt-0.5 text-xs font-semibold ${valueClassName}`}>{value}</div></div>
-}
-
-function PositionMetric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 text-[10px] text-slate-400"><div>{label}</div><div className="mt-1 truncate font-semibold tabular-nums text-slate-700" title={value}>{value}</div></div>
-}
-
-function PositionCard({ position, switching, onToggleManualIntervention }: {
-  position: CurrentPosition
-  switching: boolean
-  onToggleManualIntervention: () => void
-}) {
-  const outcome = position.outcome.trim().toUpperCase() || '--'
-  const pnlClassName = position.cashPnl > 0 ? 'text-emerald-700' : position.cashPnl < 0 ? 'text-rose-700' : 'text-slate-600'
-
+function Metric({ label, value, pnl }: { label: string; value: string; pnl?: number }) {
+  const pnlClass = typeof pnl === 'number' ? (pnl >= 0 ? 'text-teal-700' : 'text-rose-700') : 'text-slate-900'
   return (
-    <article
-      title={position.title}
-      className={`rounded-lg border p-2.5 transition ${position.manualIntervention ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50/40 hover:border-teal-300 hover:bg-white hover:shadow-sm'}`}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <a
-          href={positionHref(position)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`${position.title}，持仓方向 ${outcome}`}
-          className="group flex min-w-0 flex-1 items-start gap-1.5"
-        >
-          <span className="min-w-0 break-words text-xs font-semibold leading-[17px] text-slate-900">{position.title}</span>
-          <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-teal-600" />
-        </a>
-        <button
-          type="button"
-          onClick={onToggleManualIntervention}
-          disabled={switching}
-          title={position.manualIntervention ? '解除后恢复程序自动买入与熔断卖出' : '托管后批量程序不再自动买入或熔断卖出'}
-          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[10px] font-semibold transition disabled:opacity-50 ${position.manualIntervention ? 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700'}`}
-        >
-          {position.manualIntervention ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-          {switching ? '切换中' : position.manualIntervention ? '解除托管' : '人工托管'}
-        </button>
+    <div className="border-r border-slate-200 px-3 py-2 even:border-r-0 last:border-r-0 sm:even:border-r sm:last:border-r-0">
+      <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</div>
+      <div className={'mt-0.5 font-mono text-xs tabular-nums ' + pnlClass}>{value}</div>
+    </div>
+  )
+}
+
+function PositionTitle({ position }: { position: CurrentPosition }) {
+  const href = positionHref(position)
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-700">{position.outcome}</span>
+        {position.manualIntervention ? <span className="text-[10px] text-amber-700">人工接管</span> : null}
       </div>
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 font-medium text-slate-800 hover:text-teal-800">
+          <span className="truncate">{position.title}</span><ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+        </a>
+      ) : <div className="mt-0.5 truncate font-medium text-slate-800">{position.title}</div>}
+    </div>
+  )
+}
 
-      {position.manualIntervention ? <div className="mt-1.5 text-[10px] font-medium text-amber-700">批量买入与熔断卖出已停用</div> : null}
+function ManualControl({ target, updating, onToggle }: { target: ManualInterventionTarget; updating: boolean; onToggle: (position: ManualInterventionTarget) => Promise<void> }) {
+  const isManual = target.manualIntervention
+  return (
+    <button
+      type="button"
+      onClick={() => void onToggle(target)}
+      disabled={updating}
+      className={'inline-flex items-center gap-1 border px-2 py-1 text-[11px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ' + (isManual ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-slate-300 text-slate-700 hover:border-teal-700 hover:text-teal-800')}
+    >
+      {isManual ? <Play className="size-3" aria-hidden="true" /> : <Pause className="size-3" aria-hidden="true" />}
+      {isManual ? '恢复自动' : '人工接管'}
+    </button>
+  )
+}
 
-      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200/80 pt-2 sm:grid-cols-4">
-        <PositionMetric label="份额" value={shares(position.size)} />
-        <PositionMetric label="成本 → 现价" value={`${price(position.avgPrice)} → ${price(position.curPrice)}`} />
-        <PositionMetric label="当前价值" value={usd(position.currentValue)} />
-        <div className="min-w-0 text-[10px] text-slate-400">
-          <div>浮动盈亏</div>
-          <div className={`mt-1 truncate font-bold tabular-nums ${pnlClassName}`}>
-            {position.cashPnl > 0 ? '+' : ''}{usd(position.cashPnl)} · {position.percentPnl > 0 ? '+' : ''}{position.percentPnl.toFixed(1)}%
-          </div>
-        </div>
+function DesktopPositionRow({ position, updating, onToggle }: { position: CurrentPosition; updating: boolean; onToggle: (position: ManualInterventionTarget) => Promise<void> }) {
+  return (
+    <tr className="align-middle hover:bg-slate-50/70">
+      <td className="max-w-[340px] px-3 py-2"><PositionTitle position={position} /></td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700">{shares(position.size)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700">{price(position.avgPrice)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700">{price(position.curPrice)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700">{usd(position.currentValue)}</td>
+      <td className="px-3 py-2 text-right"><Pnl value={position.cashPnl} percent={position.percentPnl} /></td>
+      <td className="px-3 py-2 text-right"><ManualControl target={manualTarget(position)} updating={updating} onToggle={onToggle} /></td>
+    </tr>
+  )
+}
+
+function CompactPositionRow({ position, updating, onToggle }: { position: CurrentPosition; updating: boolean; onToggle: (position: ManualInterventionTarget) => Promise<void> }) {
+  return (
+    <article className="px-3 py-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <PositionTitle position={position} />
+        <ManualControl target={manualTarget(position)} updating={updating} onToggle={onToggle} />
+      </div>
+      <div className="mt-2 grid grid-cols-4 gap-2 font-mono text-[10px] tabular-nums text-slate-600">
+        <span><b className="block font-sans font-medium text-slate-500">份额</b>{shares(position.size)}</span>
+        <span><b className="block font-sans font-medium text-slate-500">均价</b>{price(position.avgPrice)}</span>
+        <span><b className="block font-sans font-medium text-slate-500">现价</b>{price(position.curPrice)}</span>
+        <span><b className="block font-sans font-medium text-slate-500">盈亏</b><Pnl value={position.cashPnl} percent={position.percentPnl} /></span>
       </div>
     </article>
   )

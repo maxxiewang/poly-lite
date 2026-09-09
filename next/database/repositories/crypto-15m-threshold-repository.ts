@@ -95,6 +95,15 @@ class CryptoFifteenMinuteThresholdRepository {
       WHERE condition_id=? AND status='claimed'`).run(exchangeOrderId, json(response), now, now, conditionId).changes === 1
   }
 
+  recordRetry(conditionId: string, maxPrice: number) {
+    this.ensureTable()
+    // entry_json retains the original signal threshold; max_price reflects
+    // the actual latest attempted execution cap, including rejected retries.
+    return getDatabase().prepare(`UPDATE crypto_15m_threshold_orders
+      SET max_price=?, updated_at=? WHERE condition_id=? AND status='claimed'`)
+      .run(maxPrice, new Date().toISOString(), conditionId).changes === 1
+  }
+
   markRejected(conditionId: string, error: string) {
     this.ensureTable()
     return getDatabase().prepare(`UPDATE crypto_15m_threshold_orders

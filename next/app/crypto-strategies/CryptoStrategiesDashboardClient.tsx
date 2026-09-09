@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, Circle, Database, RefreshCw, ShieldCheck, X } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronDown, ChevronRight, Circle, Database, ExternalLink, RefreshCw, ShieldCheck, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
+import { CurrentPositionsPanel } from '@/components/polymarket/CurrentPositionsPanel'
 
 type Strategy = {
   id: 'hourly' | 'eth_15m' | 'btc_15m'
@@ -74,6 +75,57 @@ function errorSummary(error: string | null) {
 
 function statusLabel(status: Order['status']) {
   return status === 'claimed' ? '待处理' : status === 'submitted' ? '已提交' : '已拒绝'
+}
+
+function polymarketEventHref(eventSlug: string) {
+  return 'https://polymarket.com/event/' + eventSlug
+}
+
+function marketLabel(eventSlug: string) {
+  const match = /^(btc|eth)-updown-(\d+)m-(\d{10})$/i.exec(eventSlug)
+  if (!match) return eventSlug
+  return match[1].toUpperCase() + ' ' + match[2] + 'min'
+}
+
+function marketWindowStart(eventSlug: string) {
+  const match = /-(\d{10})$/.exec(eventSlug)
+  if (!match) return null
+  const timestamp = Number(match[1])
+  if (!Number.isSafeInteger(timestamp)) return null
+  return new Date(timestamp * 1_000).toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+function MarketLink({ order }: { order: Order }) {
+  const windowStart = marketWindowStart(order.eventSlug)
+  return (
+    <div className="flex min-w-[230px] items-center justify-between gap-4">
+      <div className="min-w-0">
+        <a href={polymarketEventHref(order.eventSlug)} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="inline-flex max-w-full items-center gap-1 text-[15px] font-semibold leading-5 text-slate-900 hover:text-teal-800" title={'在 Polymarket 打开 ' + order.eventSlug}>
+          <span className="truncate">{marketLabel(order.eventSlug)}</span><ExternalLink size={13} className="shrink-0" aria-hidden="true" />
+        </a>
+        {windowStart ? <div className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">北京时间 {windowStart}</div> : null}
+      </div>
+      <DirectionSignal outcome={order.outcome} />
+    </div>
+  )
+}
+
+function DirectionSignal({ outcome }: { outcome: string }) {
+  const up = outcome.toUpperCase() === 'UP'
+  const down = outcome.toUpperCase() === 'DOWN'
+  const tone = up ? 'text-emerald-700' : down ? 'text-rose-700' : 'text-slate-600'
+  return <span className={'inline-flex shrink-0 items-center gap-1 font-mono text-sm font-bold tracking-[0.08em] ' + tone}>{up ? <ArrowUpRight size={18} strokeWidth={2.6} aria-hidden="true" /> : down ? <ArrowDownRight size={18} strokeWidth={2.6} aria-hidden="true" /> : null}{outcome}</span>
+}
+
+function auditStrategyLabel(strategyId: Strategy['id']) {
+  return strategyId === 'hourly' ? strategyLabels.hourly : '15 分钟回退策略'
 }
 
 function DrawerSection({ title, children, muted = false }: { title: string; children: React.ReactNode; muted?: boolean }) {
@@ -152,10 +204,12 @@ export function CryptoStrategiesDashboardClient() {
       <div className="mx-auto max-w-[1600px] px-5 py-6 lg:px-8">
         <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-300 pb-5">
           <div className="flex items-baseline gap-4"><h1 className="text-lg font-semibold tracking-[-0.025em] text-slate-950">Crypto 策略运行台</h1><span className="hidden text-xs text-slate-500 lg:inline">订单审计 · 运行活动</span></div>
-          <div className="flex items-center gap-4 text-xs"><span className="inline-flex items-center gap-1.5 font-medium text-slate-500"><ShieldCheck size={13} className="text-teal-700" />只读</span><span className="hidden font-mono tabular-nums text-slate-400 xl:inline">同步 {dashboard ? formatTime(dashboard.updatedAt) : '—'}</span><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition-colors hover:border-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />刷新</button></div>
+          <div className="flex items-center gap-4 text-xs"><span className="inline-flex items-center gap-1.5 font-medium text-slate-500"><ShieldCheck size={13} className="text-teal-700" />订单审计只读</span><span className="hidden font-mono tabular-nums text-slate-400 xl:inline">同步 {dashboard ? formatTime(dashboard.updatedAt) : '—'}</span><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition-colors hover:border-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />刷新</button></div>
         </header>
 
         {error ? <div className="mt-4 flex items-center gap-2 border-l-2 border-rose-600 bg-rose-50 px-3 py-2.5 text-sm text-rose-900" title={error}><AlertTriangle size={16} />审计数据不可用：{errorSummary(error)}</div> : null}
+
+        <CurrentPositionsPanel />
 
         <section className="mt-5 border border-slate-300 bg-white" aria-labelledby="strategy-status-title">
           <button type="button" onClick={() => setStrategyStatusOpen((open) => !open)} aria-expanded={strategyStatusOpen} aria-controls="strategy-status-table" className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-slate-50"><span className="flex items-center gap-3"><span id="strategy-status-title" className="text-xs font-semibold tracking-[0.14em] text-slate-700">策略状态</span><span className="text-[11px] text-slate-400">策略汇总与日志活跃度</span></span><span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-slate-400">{dashboard?.strategies.length ?? 3} 个策略<ChevronDown size={14} className={`text-slate-500 transition-transform ${strategyStatusOpen ? 'rotate-180' : ''}`} /></span></button>
@@ -168,7 +222,7 @@ export function CryptoStrategiesDashboardClient() {
         <section className="mt-5 border border-slate-300 bg-white" aria-labelledby="audit-title">
           <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><Database size={15} className="text-teal-700" /><div><h2 id="audit-title" className="text-xs font-semibold tracking-[0.14em] text-slate-700">最近订单审计</h2><p className="mt-0.5 text-[11px] text-slate-500">按认领时间排序；点击订单行可查看完整运行记录。</p></div></div><span className="hidden whitespace-nowrap font-mono text-[10px] tracking-[0.12em] text-slate-400 md:inline">最近 30 条执行记录</span></div>
           <div className="overflow-x-auto"><table className="min-w-[1180px] w-full text-left text-[12px]"><thead className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-semibold tracking-[0.13em] text-slate-500"><tr><th className="whitespace-nowrap px-4 py-2.5">认领时间</th><th className="px-3 py-2.5">策略</th><th className="px-3 py-2.5">市场 / 方向</th><th className="whitespace-nowrap px-3 py-2.5">订单参数</th><th className="px-3 py-2.5">状态</th><th className="px-3 py-2.5">诊断信息</th><th className="w-10 px-2 py-2.5"><span className="sr-only">查看详情</span></th></tr></thead><tbody className="divide-y divide-slate-200">
-            {(dashboard?.orders ?? []).map((order) => <tr key={`${order.strategyId}-${order.conditionId}`} onClick={() => setSelectedOrder(order)} className="group cursor-pointer text-slate-700 transition-colors hover:bg-teal-50/35"><td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-500">{formatTime(order.claimedAt)}</td><td className="whitespace-nowrap px-3 py-2.5"><div className="font-medium text-slate-800">{strategyLabels[order.strategyId]}</div><div className="mt-0.5 font-mono text-[10px] text-slate-400">{order.asset}</div></td><td className="max-w-[310px] px-3 py-2.5"><div className="truncate font-medium text-slate-800" title={order.eventSlug}>{order.eventSlug}</div><div className="mt-0.5 font-mono text-[10px] tracking-[0.08em] text-teal-700">{order.outcome}</div></td><td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-700">{order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} 份`} <span className="text-slate-400">· 上限 {(order.maxPrice * 100).toFixed(0)}¢</span></td><td className="whitespace-nowrap px-3 py-2.5"><span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${statusTone[order.status]}`}><Circle size={6} fill="currentColor" />{statusLabel(order.status)}</span></td><td className="max-w-[260px] px-3 py-2.5"><div className={order.error ? 'truncate text-rose-700' : 'truncate text-slate-500'} title={order.error || order.exchangeOrderId || undefined}>{errorSummary(order.error) || (order.exchangeOrderId ? `订单已确认 ${order.exchangeOrderId}` : '—')}</div></td><td className="px-2 py-2.5 text-right"><ChevronRight size={15} className="ml-auto text-slate-300 transition-colors group-hover:text-teal-700" /></td></tr>)}
+            {(dashboard?.orders ?? []).map((order) => <tr key={`${order.strategyId}-${order.conditionId}`} onClick={() => setSelectedOrder(order)} className="group cursor-pointer text-slate-700 transition-colors hover:bg-teal-50/35"><td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-500">{formatTime(order.claimedAt)}</td><td className="whitespace-nowrap px-3 py-2.5"><div className="font-medium text-slate-800">{auditStrategyLabel(order.strategyId)}</div></td><td className="max-w-[310px] px-3 py-2.5"><MarketLink order={order} /></td><td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-700">{order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} 份`} <span className="text-slate-400">· 上限 {(order.maxPrice * 100).toFixed(0)}¢</span></td><td className="whitespace-nowrap px-3 py-2.5"><span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${statusTone[order.status]}`}><Circle size={6} fill="currentColor" />{statusLabel(order.status)}</span></td><td className="max-w-[260px] px-3 py-2.5"><div className={order.error ? 'truncate text-rose-700' : 'truncate text-slate-500'} title={order.error || order.exchangeOrderId || undefined}>{errorSummary(order.error) || (order.exchangeOrderId ? `订单已确认 ${order.exchangeOrderId}` : '—')}</div></td><td className="px-2 py-2.5 text-right"><ChevronRight size={15} className="ml-auto text-slate-300 transition-colors group-hover:text-teal-700" /></td></tr>)}
             {!loading && (dashboard?.orders.length ?? 0) === 0 ? <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">暂无可显示的订单审计记录。</td></tr> : null}
           </tbody></table></div>
         </section>

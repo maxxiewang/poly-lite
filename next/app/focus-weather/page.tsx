@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
-import { CurrentPositionsPanel } from '@/components/polymarket/CurrentPositionsPanel'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
@@ -2490,8 +2489,6 @@ export default function FocusWeatherPage() {
               </button>
             </div>
           </div>
-
-          <CurrentPositionsPanel />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {orderedStates.map((state) => (
