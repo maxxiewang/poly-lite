@@ -1,0 +1,46 @@
+{
+  "input_paths": {
+    "events": "output/crypto/15m/raw/polymarket_crypto_15m_events_last_60_days.csv",
+    "prices": "output/crypto/15m/raw/polymarket_crypto_15m_price_points_last_60_days.csv",
+    "metadata": "output/crypto/15m/raw/polymarket_crypto_15m_download_metadata_last_60_days.json"
+  },
+  "window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "train_days": 30,
+  "split_utc": "2026-08-09T15:39:17+00:00",
+  "split_boundary_markets_excluded_from_train_and_test": 2,
+  "thresholds": [
+    60,
+    65,
+    70,
+    75,
+    80,
+    90
+  ],
+  "minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "policies_evaluated": 7776,
+  "gate": "At each exact minute use latest observations at or before it, age <= max_staleness_seconds. Both prices must be below this minute threshold.",
+  "minute_skipped": "Retry at next minute. Previous-minute eligibility and threshold are replaced.",
+  "entry": "First qualifying observation strictly after minute gate and strictly before next gate or market end; one entry per event.",
+  "cost": "Assume filled at active threshold; no slippage. Gross and original 0.07*p*(1-p) fee-adjusted metrics both reported.",
+  "size": "One share per signal; no reinvestment, capital cap, or execution model.",
+  "selection": "Maximize training daily total PNL for ALL assets, freeze entire path, replay on test without re-optimization. Fee-adjusted net is primary; gross is separately selected.",
+  "validation_limit": "Retrospective chronological holdout on already-inspected history, not fresh prospective evidence; minute-resolution feed.",
+  "max_staleness_seconds": 90,
+  "chosen": {
+    "train_selected_dynamic_net": "75/75/70/70/70",
+    "train_selected_dynamic_gross": "75/75/70/70/70",
+    "train_selected_nondecreasing": "70/70/70/70/70",
+    "train_selected_nonincreasing": "75/75/70/70/70",
+    "train_selected_constant_regate": "70/70/70/70/70",
+    "constant_75_regate": "75/75/75/75/75"
+  }
+}

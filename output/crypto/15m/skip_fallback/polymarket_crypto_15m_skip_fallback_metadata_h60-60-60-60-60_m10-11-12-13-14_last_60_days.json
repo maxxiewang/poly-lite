@@ -1,0 +1,37 @@
+{
+  "study": "15-minute fixed-H skip-only fallback replay",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "takeover_minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "threshold_cents": [
+    60,
+    60,
+    60,
+    60,
+    60
+  ],
+  "policy": "At each takeover minute, skip only if the fresh favourite is >= that minute's H. The first minute below its H owns the market through settlement; later minutes are fallbacks only for earlier skips.",
+  "assumed_entry": "First outcome observed at or above H after the owning minute is filled at exactly H.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "max_staleness_seconds": 90,
+  "events_loaded": 5759,
+  "histories_loaded": 11500,
+  "status_counts": {
+    "skip_at_or_above_threshold_all_minutes": 4113,
+    "signal": 1536,
+    "missing_fresh_price": 19,
+    "never_reached_threshold": 91
+  }
+}
