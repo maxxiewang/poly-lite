@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, AlertTriangle, CheckCircle2, Clock3, Database, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Circle, Database, RefreshCw, ShieldCheck, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -35,10 +35,10 @@ type Order = {
 
 type Dashboard = { success: boolean; updatedAt: string; readOnly: boolean; strategies: Strategy[]; orders: Order[]; error?: string }
 
-const statusStyle = {
-  submitted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  claimed: 'bg-amber-50 text-amber-700 border-amber-200',
-  rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+const statusTone = {
+  submitted: 'text-emerald-700',
+  claimed: 'text-amber-700',
+  rejected: 'text-rose-700',
 }
 
 function formatTime(value: string | null) {
@@ -47,22 +47,80 @@ function formatTime(value: string | null) {
 }
 
 function formatAge(seconds: number | null) {
-  if (seconds == null) return '日志不可用'
-  if (seconds < 60) return `${seconds}s 前`
-  if (seconds < 3_600) return `${Math.floor(seconds / 60)}m 前`
-  return `${Math.floor(seconds / 3_600)}h 前`
+  if (seconds == null) return 'UNAVAILABLE'
+  if (seconds < 60) return `${seconds}s ago`
+  if (seconds < 3_600) return `${Math.floor(seconds / 60)}m ago`
+  return `${Math.floor(seconds / 3_600)}h ago`
 }
 
 function activityTone(log: Strategy['log']) {
-  if (!log.available) return 'text-slate-500 bg-slate-100'
-  if ((log.ageSeconds ?? Infinity) <= 180) return 'text-emerald-700 bg-emerald-50'
-  return 'text-amber-700 bg-amber-50'
+  if (!log.available) return 'text-slate-400'
+  if ((log.ageSeconds ?? Infinity) <= 180) return 'text-teal-700'
+  return 'text-amber-700'
+}
+
+function errorSummary(error: string | null) {
+  if (!error) return null
+  const firstLine = error.split(/\r?\n/).find((line) => line.trim())?.trim() || error
+  const concise = firstLine.replace(/^(?:Error|TypeError|Error \[\w+\]):\s*/i, '').replace(/\s+at\s+.+$/, '')
+  return concise.length > 76 ? `${concise.slice(0, 73)}…` : concise
+}
+
+function statusLabel(status: Order['status']) {
+  return status === 'claimed' ? 'pending' : status
+}
+
+function DrawerSection({ title, children, muted = false }: { title: string; children: React.ReactNode; muted?: boolean }) {
+  return <section className="border-b border-slate-200 py-5"><h3 className={`mb-3 text-[10px] font-semibold uppercase tracking-[0.15em] ${muted ? 'text-slate-400' : 'text-slate-500'}`}>{title}</h3>{children}</section>
+}
+
+function DetailItem({ label, value, mono = false, span = false, status }: { label: string; value: string; mono?: boolean; span?: boolean; status?: Order['status'] }) {
+  return <div className={`min-w-0 py-3 ${span ? 'col-span-2' : ''}`}><div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-400">{label}</div>{status ? <div className={`flex items-center gap-1.5 text-sm font-medium ${statusTone[status]}`}><Circle size={7} fill="currentColor" />{value}</div> : <div className={`truncate text-slate-800 ${mono ? 'font-mono text-[12px] tabular-nums' : 'text-sm'}`} title={value}>{value}</div>}</div>
+}
+
+function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
+  const rawDetails = {
+    strategy_id: order.strategyId,
+    condition_id: order.conditionId,
+    event_slug: order.eventSlug,
+    exchange_order_id: order.exchangeOrderId,
+    claimed_at: order.claimedAt,
+    submitted_at: order.submittedAt,
+    updated_at: order.updatedAt,
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] flex justify-end bg-slate-950/20" role="dialog" aria-modal="true" aria-label="订单审计详情" onMouseDown={onClose}>
+      <aside className="flex h-full w-full max-w-[560px] flex-col border-l border-slate-300 bg-[#fcfcfb] shadow-[-12px_0_32px_rgba(15,23,42,0.10)]" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="min-w-0"><div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">order inspection</div><div className="mt-1 truncate font-mono text-sm font-semibold text-slate-950">{order.conditionId}</div></div>
+          <button type="button" onClick={onClose} className="inline-flex h-8 w-8 items-center justify-center border border-slate-300 text-slate-600 hover:border-slate-500 hover:text-slate-950" aria-label="关闭订单详情"><X size={17} /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="grid grid-cols-2 border-y border-slate-200 text-sm"><DetailItem label="Strategy" value={order.strategyName} /><DetailItem label="Asset" value={order.asset} mono /><DetailItem label="Market" value={order.eventSlug} span /><DetailItem label="Direction" value={order.outcome} mono /><DetailItem label="Status" value={statusLabel(order.status)} status={order.status} /></div>
+          <DrawerSection title="Order parameters"><div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm"><DetailItem label={order.requestedShares == null ? 'Requested notional' : 'Requested size'} value={order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} shares`} mono /><DetailItem label="Maximum price" value={`${(order.maxPrice * 100).toFixed(0)}¢`} mono /><DetailItem label="Claimed" value={formatTime(order.claimedAt)} mono /><DetailItem label="Submitted" value={formatTime(order.submittedAt)} mono /></div></DrawerSection>
+          <DrawerSection title="Human-readable result"><p className={order.error ? 'text-sm leading-6 text-rose-800' : 'text-sm leading-6 text-slate-700'}>{errorSummary(order.error) || (order.exchangeOrderId ? 'Exchange order accepted.' : 'No exchange response recorded.')}</p></DrawerSection>
+          <DrawerSection title="Full error trace" muted={!order.error}>{order.error ? <pre className="max-h-64 overflow-auto border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-5 text-slate-700 whitespace-pre-wrap break-words">{order.error}</pre> : <p className="text-xs text-slate-400">No error payload was recorded for this order.</p>}</DrawerSection>
+          <DrawerSection title="Raw technical details"><pre className="overflow-auto border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-5 text-slate-700">{JSON.stringify(rawDetails, null, 2)}</pre></DrawerSection>
+        </div>
+      </aside>
+    </div>
+  )
 }
 
 export function CryptoStrategiesDashboardClient() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -86,53 +144,32 @@ export function CryptoStrategiesDashboardClient() {
 
   return (
     <PCLayout>
-      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-teal-700"><Activity size={21} /><span className="text-sm font-semibold">Crypto 策略监控</span></div>
-            <h1 className="text-2xl font-semibold text-slate-950">只读实盘运行面板</h1>
-            <p className="mt-2 text-sm text-slate-600">仅读取审计表和 PM2 日志活动；此页面不启动 Worker、不修改订单，也不会调用下单接口。</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700"><ShieldCheck size={14} />只读</span>
-            <button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50">
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />刷新
-            </button>
-          </div>
-        </div>
+      <div className="mx-auto max-w-[1600px] px-5 py-6 lg:px-8">
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-300 pb-5">
+          <div className="flex items-baseline gap-4"><h1 className="text-lg font-semibold tracking-[-0.025em] text-slate-950">Crypto strategy operations</h1><span className="hidden text-xs text-slate-500 lg:inline">Order ledger · worker activity</span></div>
+          <div className="flex items-center gap-4 text-xs"><span className="inline-flex items-center gap-1.5 font-medium text-slate-500"><ShieldCheck size={13} className="text-teal-700" />READ-ONLY</span><span className="hidden font-mono tabular-nums text-slate-400 xl:inline">SYNC {dashboard ? formatTime(dashboard.updatedAt) : '—'}</span><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition-colors hover:border-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />REFRESH</button></div>
+        </header>
 
-        {error && <div className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertTriangle size={18} />{error}</div>}
+        {error ? <div className="mt-4 flex items-center gap-2 border-l-2 border-rose-600 bg-rose-50 px-3 py-2.5 text-sm text-rose-900" title={error}><AlertTriangle size={16} />Audit feed unavailable: {errorSummary(error)}</div> : null}
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          {(dashboard?.strategies ?? []).map((strategy) => (
-            <section key={strategy.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div><p className="text-sm font-semibold text-slate-950">{strategy.name}</p><p className="mt-1 text-xs text-slate-500">{strategy.asset} · {strategy.rule}</p></div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${activityTone(strategy.log)}`}>{formatAge(strategy.log.ageSeconds)}</span>
-              </div>
-              <div className="mt-5 grid grid-cols-4 gap-2 border-y border-slate-100 py-4 text-center">
-                <div><p className="text-lg font-semibold text-slate-950">{strategy.summary.total}</p><p className="text-[11px] text-slate-500">总尝试</p></div>
-                <div><p className="text-lg font-semibold text-emerald-700">{strategy.summary.submitted}</p><p className="text-[11px] text-slate-500">已提交</p></div>
-                <div><p className="text-lg font-semibold text-amber-700">{strategy.summary.claimed}</p><p className="text-[11px] text-slate-500">待核对</p></div>
-                <div><p className="text-lg font-semibold text-rose-700">{strategy.summary.rejected}</p><p className="text-[11px] text-slate-500">已拒绝</p></div>
-              </div>
-              <div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Clock3 size={14} />日志更新时间：{formatTime(strategy.log.lastModifiedAt)}</div>
-            </section>
-          ))}
-          {loading && !dashboard && <div className="col-span-full rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">正在读取只读审计数据…</div>}
-        </div>
-
-        <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><h2 className="font-semibold text-slate-950">最近订单审计</h2><p className="mt-1 text-xs text-slate-500">按 claim 时间倒序；`claimed` 表示需要人工确认的未最终化记录。</p></div><Database size={18} className="text-slate-400" /></div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-5 py-3 font-medium">时间</th><th className="px-5 py-3 font-medium">策略</th><th className="px-5 py-3 font-medium">事件 / 方向</th><th className="px-5 py-3 font-medium">请求</th><th className="px-5 py-3 font-medium">状态</th><th className="px-5 py-3 font-medium">审计信息</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{(dashboard?.orders ?? []).map((order) => <tr key={`${order.strategyId}-${order.conditionId}`}><td className="whitespace-nowrap px-5 py-3 text-xs text-slate-600">{formatTime(order.claimedAt)}</td><td className="whitespace-nowrap px-5 py-3 text-slate-800">{order.strategyName}<div className="mt-0.5 text-xs text-slate-500">{order.asset}</div></td><td className="max-w-[260px] px-5 py-3"><div className="truncate text-slate-800" title={order.eventSlug}>{order.eventSlug}</div><div className="mt-0.5 text-xs text-slate-500">{order.outcome}</div></td><td className="whitespace-nowrap px-5 py-3 text-slate-700">{order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} shares`}<div className="mt-0.5 text-xs text-slate-500">上限 {(order.maxPrice * 100).toFixed(0)}¢</div></td><td className="px-5 py-3"><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium ${statusStyle[order.status]}`}>{order.status === 'submitted' ? <CheckCircle2 size={12} /> : order.status === 'rejected' ? <XCircle size={12} /> : <Clock3 size={12} />}{order.status}</span></td><td className="max-w-[250px] px-5 py-3 text-xs text-slate-600">{order.exchangeOrderId ? <div className="truncate" title={order.exchangeOrderId}>订单：{order.exchangeOrderId}</div> : null}{order.error ? <div className="mt-1 break-words text-rose-700">{order.error}</div> : !order.exchangeOrderId ? '—' : null}</td></tr>)}
-                {!loading && (dashboard?.orders.length ?? 0) === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">尚无可显示的订单审计记录。</td></tr>}</tbody>
-            </table>
-          </div>
+        <section className="mt-5 border border-slate-300 bg-white" aria-labelledby="strategy-status-title">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5"><div className="flex items-center gap-3"><h2 id="strategy-status-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-700">Strategy status</h2><span className="text-[11px] text-slate-400">Ledger totals · live log freshness</span></div><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">3 workers</span></div>
+          <div className="overflow-x-auto"><table className="min-w-[900px] w-full text-left"><thead className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-4 py-2.5">Strategy</th><th className="px-3 py-2.5 text-right">Tried</th><th className="px-3 py-2.5 text-right">Submitted</th><th className="px-3 py-2.5 text-right">Pending</th><th className="px-3 py-2.5 text-right">Rejected</th><th className="px-4 py-2.5">Last activity</th><th className="px-4 py-2.5">Rule</th></tr></thead><tbody className="divide-y divide-slate-200 text-sm">
+            {(dashboard?.strategies ?? []).map((strategy) => <tr key={strategy.id} className="hover:bg-slate-50/80"><td className="px-4 py-3"><div className="font-medium text-slate-900">{strategy.name}</div><div className="mt-0.5 font-mono text-[11px] text-slate-400">{strategy.asset}</div></td><td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">{strategy.summary.total}</td><td className="px-3 py-3 text-right font-mono tabular-nums text-emerald-700">{strategy.summary.submitted}</td><td className="px-3 py-3 text-right font-mono tabular-nums text-amber-700">{strategy.summary.claimed}</td><td className="px-3 py-3 text-right font-mono tabular-nums text-rose-700">{strategy.summary.rejected}</td><td className={`whitespace-nowrap px-4 py-3 font-mono text-[11px] tabular-nums ${activityTone(strategy.log)}`} title={formatTime(strategy.log.lastModifiedAt)}><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />{formatAge(strategy.log.ageSeconds)}</td><td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-slate-500">{strategy.rule}</td></tr>)}
+            {loading && !dashboard ? <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">Reading audit ledger…</td></tr> : null}
+          </tbody></table></div>
         </section>
-        {dashboard && <p className="mt-4 text-right text-xs text-slate-400">最后读取：{formatTime(dashboard.updatedAt)} · 每 10 秒自动刷新</p>}
+
+        <section className="mt-5 border border-slate-300 bg-white" aria-labelledby="audit-title">
+          <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><Database size={15} className="text-teal-700" /><div><h2 id="audit-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-700">Recent order audit</h2><p className="mt-0.5 text-[11px] text-slate-500">Sorted by claim time. Select a row for the complete operational record.</p></div></div><span className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400 md:inline">Latest 30 executions</span></div>
+          <div className="overflow-x-auto"><table className="min-w-[1180px] w-full text-left text-[12px]"><thead className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-500"><tr><th className="whitespace-nowrap px-4 py-2.5">Claimed</th><th className="px-3 py-2.5">Strategy</th><th className="px-3 py-2.5">Market / direction</th><th className="whitespace-nowrap px-3 py-2.5">Order parameters</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Diagnostic</th><th className="w-10 px-2 py-2.5"><span className="sr-only">Inspect</span></th></tr></thead><tbody className="divide-y divide-slate-200">
+            {(dashboard?.orders ?? []).map((order) => <tr key={`${order.strategyId}-${order.conditionId}`} onClick={() => setSelectedOrder(order)} className="group cursor-pointer text-slate-700 transition-colors hover:bg-teal-50/35"><td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-500">{formatTime(order.claimedAt)}</td><td className="whitespace-nowrap px-3 py-2.5"><div className="font-medium text-slate-800">{order.strategyName}</div><div className="mt-0.5 font-mono text-[10px] text-slate-400">{order.asset}</div></td><td className="max-w-[310px] px-3 py-2.5"><div className="truncate font-medium text-slate-800" title={order.eventSlug}>{order.eventSlug}</div><div className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-teal-700">{order.outcome}</div></td><td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-slate-700">{order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} shares`} <span className="text-slate-400">· MAX {(order.maxPrice * 100).toFixed(0)}¢</span></td><td className="whitespace-nowrap px-3 py-2.5"><span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase ${statusTone[order.status]}`}><Circle size={6} fill="currentColor" />{statusLabel(order.status)}</span></td><td className="max-w-[260px] px-3 py-2.5"><div className={order.error ? 'truncate text-rose-700' : 'truncate text-slate-500'} title={order.error || order.exchangeOrderId || undefined}>{errorSummary(order.error) || (order.exchangeOrderId ? `ACK ${order.exchangeOrderId}` : '—')}</div></td><td className="px-2 py-2.5 text-right"><ChevronRight size={15} className="ml-auto text-slate-300 transition-colors group-hover:text-teal-700" /></td></tr>)}
+            {!loading && (dashboard?.orders.length ?? 0) === 0 ? <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">No audit records available.</td></tr> : null}
+          </tbody></table></div>
+        </section>
+        <footer className="flex justify-end py-3 font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400">Automatic refresh interval · 10 seconds</footer>
       </div>
+      {selectedOrder ? <OrderDrawer order={selectedOrder} onClose={() => setSelectedOrder(null)} /> : null}
     </PCLayout>
   )
 }
