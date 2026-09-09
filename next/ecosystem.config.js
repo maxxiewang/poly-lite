@@ -193,6 +193,35 @@ module.exports = {
         CRYPTO_HOURLY_MAX_SPEND_USD: '3.15',
       },
     },
+    {
+      // ETH 15m skip-only fallback strategy. It has its own process and
+      // durable condition-id ledger, so hourly restarts cannot duplicate or
+      // interrupt its 10m->14m checkpoint chain.
+      name: 'crypto-15m-eth-threshold-live',
+      script: 'npm',
+      args: 'run crypto-15m-eth:live',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/crypto-15m-eth-threshold-live.log',
+      error_file: '/var/log/poly-lite/crypto-15m-eth-threshold-live-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      autorestart: true,
+      restart_delay: 3000,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+        // Explicit user-authorized real-order switch. The live launcher also
+        // independently refuses to run without this exact value.
+        CRYPTO_15M_ETH_REAL_ORDER_ENABLED: 'true',
+        CRYPTO_15M_ETH_PREWARM_MINUTE: '9',
+        CRYPTO_15M_ETH_TARGET_PRICE: '0.75',
+        CRYPTO_15M_ETH_ORDER_SHARES: '5',
+        // $3.75 for five shares at 75c plus a conservative fee allowance;
+        // the independent FAK maxPrice remains exactly 75c.
+        CRYPTO_15M_ETH_MAX_SPEND_USD: '3.85',
+      },
+    },
     // AMSC archive/signal workers are intentionally retired. deploy.sh deletes
     // any older PM2 instances before loading this file, so they stay stopped.
   ],
