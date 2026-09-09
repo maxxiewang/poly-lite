@@ -1,1 +1,0 @@
-train_alpha158_lgbm.py --horizon 5 --limit-symbols 30 --num-boost-round 50 --early-stopping-rounds 10 --output artifacts/alpha158_lgbm/smoke_h5_purged
