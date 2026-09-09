@@ -136,8 +136,13 @@ def metric_row(
     }
 
 
-def output_paths(output_dir: Path, days: int, thresholds: list[int], minutes: list[int]) -> tuple[Path, Path, Path]:
-    label = f"h{'-'.join(map(str, thresholds))}_m{'-'.join(map(str, minutes))}_last_{days}_days"
+def output_paths(
+    output_dir: Path, days: int, thresholds: list[int], minutes: list[int], assets: list[str],
+) -> tuple[Path, Path, Path]:
+    label = (
+        f"assets{'-'.join(assets).lower()}_h{'-'.join(map(str, thresholds))}"
+        f"_m{'-'.join(map(str, minutes))}_last_{days}_days"
+    )
     return (
         output_dir / f"polymarket_crypto_15m_skip_fallback_signals_{label}.csv",
         output_dir / f"polymarket_crypto_15m_skip_fallback_summary_{label}.csv",
@@ -193,7 +198,7 @@ def main() -> int:
             ))
 
     signals_path, summary_path, output_metadata_path = output_paths(
-        args.output_dir, args.days, thresholds, args.takeover_minutes
+        args.output_dir, args.days, thresholds, args.takeover_minutes, args.assets
     )
     fixed.write_csv(signals_path, signal_fields, signal_rows)
     fixed.write_csv(summary_path, SUMMARY_FIELDS, summaries)
