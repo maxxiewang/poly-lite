@@ -106,7 +106,7 @@ function DirectionSignal({ outcome }: { outcome: string }) {
 }
 
 function auditStrategyLabel(strategyId: Strategy['id']) {
-  return strategyId === 'hourly' ? strategyLabels.hourly : '15 分钟回退策略'
+  return strategyLabels[strategyId]
 }
 
 function errorSummary(error: string | null) {
