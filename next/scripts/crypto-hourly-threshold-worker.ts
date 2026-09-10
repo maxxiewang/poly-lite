@@ -10,12 +10,12 @@ function numberEnv(name: string, fallback: number) {
  * elsewhere cannot turn this command into a live trader; the live release will
  * be a separate, reviewed wiring step.
  */
-const workers = CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => new CryptoHourlyThresholdService({
-  ...leg,
+const worker = new CryptoHourlyThresholdService({
+  strategyLegs: CRYPTO_HOURLY_STRATEGY_LEGS,
   orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: false,
-}, { onStatus: createStatusLogger() }))
+}, { onStatus: createStatusLogger() })
 
 function createStatusLogger() {
   const lastByCondition = new Map<string, string>()
@@ -40,12 +40,12 @@ function createStatusLogger() {
 }
 
 async function main() {
-  await Promise.all(workers.map((worker) => worker.start()))
-  console.log('[CRYPTO-HOURLY] additive dry-run worker started; real orders are hard-disabled')
+  await worker.start()
+  console.log('[CRYPTO-HOURLY] unified additive dry-run worker started; real orders are hard-disabled')
 }
 
 function shutdown(signal: string) {
-  workers.forEach((worker) => worker.stop())
+  worker.stop()
   console.log(`[CRYPTO-HOURLY] dry-run worker stopped (${signal})`)
   process.exit(0)
 }
@@ -55,6 +55,6 @@ process.on('SIGTERM', () => shutdown('SIGTERM'))
 
 void main().catch((error) => {
   console.error('[CRYPTO-HOURLY] dry-run worker failed to start', error)
-  workers.forEach((worker) => worker.stop())
+  worker.stop()
   process.exit(1)
 })

@@ -5,7 +5,6 @@ import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/p
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
-  CryptoFifteenMinuteThresholdEngine,
   type CryptoFifteenMinuteAsset,
   type CryptoFifteenMinuteMarket,
   type CryptoFifteenMinuteOutcome,
@@ -29,9 +28,8 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   asset: CryptoFifteenMinuteAsset
   strategyKey: string
   prewarmMinute: number
+  /** Fully independent checkpoint monitors; normally [10, 11, 12, 13, 14]. */
   takeoverMinutes: number[]
-  /** Independent late checkpoints, in addition to the base skip-only fallback. */
-  additiveTakeoverMinutes: number[]
   targetPrice: number
   /** Total all-in USD budget for one BUY FAK, including fees. */
   orderAmountUsd: number
@@ -144,11 +142,11 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v2_additive', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], additiveTakeoverMinutes: [11, 12, 13, 14], targetPrice: .75, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v2_additive', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
- * Per-asset production shell. The state machine owns fallback semantics;
+ * Per-asset production shell. The state machine owns checkpoint semantics;
  * this layer only discovers the market, maintains executable best asks, and
  * submits capped FAKs for distinct threshold entries.  The durable ledger
  * owns crossing-level idempotency, while UP and DOWN remain independent
@@ -321,9 +319,8 @@ export class CryptoFifteenMinuteThresholdService {
       requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice,
     }
   }
-  private completeEntry(session: RuntimeSession | { engine: CryptoFifteenMinuteAdditiveThresholdEngine | CryptoFifteenMinuteThresholdEngine }, entry: FifteenMinuteAdditiveEntry | FifteenMinuteThresholdEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
-    if (session.engine instanceof CryptoFifteenMinuteAdditiveThresholdEngine) session.engine.completeEntry(entry as FifteenMinuteAdditiveEntry, status)
-    else session.engine.completeEntry(status)
+  private completeEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
+    session.engine.completeEntry(entry, status)
   }
   private async handleEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry) {
     let claimed = false; let accepted: unknown = undefined

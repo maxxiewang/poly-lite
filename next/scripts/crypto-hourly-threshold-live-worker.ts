@@ -32,23 +32,23 @@ function createStatusLogger() {
   }
 }
 
-const workers = CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => new CryptoHourlyThresholdService({
-  ...leg,
+const worker = new CryptoHourlyThresholdService({
+  strategyLegs: CRYPTO_HOURLY_STRATEGY_LEGS,
   orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: true,
-}, { onStatus: createStatusLogger() }))
+}, { onStatus: createStatusLogger() })
 
 async function main() {
   requireLiveOptIn()
   // Validate the durable idempotency ledger before opening any market feed.
   cryptoHourlyThresholdRepository.ensureTable()
-  await Promise.all(workers.map((worker) => worker.start()))
-  console.log('[CRYPTO-HOURLY] additive live worker started; each configured leg submits a $1.10 FAK at its own 80c cap')
+  await worker.start()
+  console.log('[CRYPTO-HOURLY] unified additive live worker started; BTC 50+53m and ETH 47+53m legs share market data')
 }
 
 function shutdown(signal: string) {
-  workers.forEach((worker) => worker.stop())
+  worker.stop()
   console.log(`[CRYPTO-HOURLY] live worker stopped (${signal})`)
   process.exit(0)
 }
@@ -58,6 +58,6 @@ process.on('SIGTERM', () => shutdown('SIGTERM'))
 
 void main().catch((error) => {
   console.error('[CRYPTO-HOURLY] live worker failed to start', error)
-  workers.forEach((worker) => worker.stop())
+  worker.stop()
   process.exit(1)
 })

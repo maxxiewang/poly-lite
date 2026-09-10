@@ -52,7 +52,7 @@ const STRATEGIES: StrategyDefinition[] = [
     sources: [{ table: 'crypto_hourly_threshold_order_attempts' }], logFile: 'crypto-hourly-threshold-live.log',
   },
   {
-    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–14m fallback + 11–14m additive / 75¢ / same direction only',
+    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–14m independent checkpoints / 75¢ / UP & DOWN independent',
     // v1 remains visible while the live worker is being rolled to v2. This
     // prevents the dashboard from silently showing only Hourly records.
     sources: [
@@ -61,7 +61,7 @@ const STRATEGIES: StrategyDefinition[] = [
     ], logFile: 'crypto-15m-eth-threshold-live.log',
   },
   {
-    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–14m fallback + 11–14m additive / 65¢ / same direction only',
+    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–14m independent checkpoints / 65¢ / UP & DOWN independent',
     sources: [
       { table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_btc_65c_v2_additive' },
       { table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_btc_65c_v1' },

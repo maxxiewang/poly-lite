@@ -24,7 +24,7 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
   for (const scenario of ['success', 'retry-rejected', 'out-of-range', 'expired', 'timeout', 'disabled', 'audit-failed', 'quote-failed']) {
     await t.test(scenario, async t => {
       const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'test', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
-      const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
+      const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinute: 10, targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
       engine.updateAsk('UP', .60, 600_000)
       engine.updateAsk('DOWN', .40, 600_000)
       engine.advance(600_000)
@@ -70,7 +70,7 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
 
 test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum rejection', async t => {
   const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'small-budget', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
-  const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
+  const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinute: 10, targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
   engine.updateAsk('UP', .60, 600_000)
   engine.updateAsk('DOWN', .40, 600_000)
   engine.advance(600_000)
@@ -95,7 +95,7 @@ test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum
 test('an additive event submits a later opposite-direction threshold signal', async t => {
   const market = { asset: 'ETH' as const, eventSlug: 'test', conditionId: 'direction-lock', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
-    takeoverMinutes: [10, 11, 12, 13, 14], additiveTakeoverMinutes: [11, 12, 13, 14],
+    takeoverMinutes: [10, 11, 12, 13, 14],
     targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   })
   const session = { engine, lastError: null, lastEntry: null, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }

@@ -15,8 +15,8 @@ module.exports = {
       },
     },
     {
-      // BTC/ETH 1h additive threshold strategy. One process supervises four
-      // independent legs: BTC 50m+53m / 80c and ETH 47m+53m / 80c.
+      // BTC/ETH 1h additive threshold strategy. One unified service shares
+      // market data across BTC 50m+53m and ETH 47m+53m / 80c legs.
       name: 'crypto-hourly-threshold-live',
       script: 'npm',
       args: 'run crypto-hourly:live',
@@ -42,9 +42,9 @@ module.exports = {
       },
     },
     {
-      // ETH 15m skip-only fallback strategy. It has its own process and
-      // durable condition-id ledger, so hourly restarts cannot duplicate or
-      // interrupt its 10m->14m checkpoint chain.
+      // ETH 15m independent 10--14m checkpoint strategy. It has its own
+      // process and durable crossing ledger, so hourly restarts cannot
+      // duplicate its individual checkpoint signals.
       name: 'crypto-15m-eth-threshold-live',
       script: 'npm',
       args: 'run crypto-15m-eth:live',

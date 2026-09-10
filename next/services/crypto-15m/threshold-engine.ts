@@ -1,10 +1,7 @@
 /**
- * Deterministic state machine for one ETH 15-minute threshold market.
- *
- * The ordered checkpoints implement the skip-only fallback policy used in
- * the backtest: a checkpoint with favourite >= H is skipped; the first one
- * with favourite < H owns the market until settlement.  A market can emit at
- * most one entry.
+ * Deterministic state machine for one 15-minute checkpoint monitor.
+ * A monitor snapshots at one configured minute, arms only when both outcomes
+ * are below H, then emits its first subsequent upward crossing of H.
  */
 
 export type CryptoFifteenMinuteAsset = 'BTC' | 'ETH'
@@ -20,17 +17,21 @@ export type CryptoFifteenMinuteMarket = {
   downTokenId: string
 }
 
-export type FifteenMinuteThresholdConfig = {
-  takeoverMinutes: readonly number[]
+export type FifteenMinuteCheckpointConfig = {
+  takeoverMinute: number
   targetPrice: number
   maxSnapshotDelayMs: number
   maxSnapshotQuoteAgeMs: number
 }
 
+export type FifteenMinuteThresholdConfig = Omit<FifteenMinuteCheckpointConfig, 'takeoverMinute'> & {
+  takeoverMinutes: readonly number[]
+}
+
 export type FifteenMinuteThresholdStatus =
   | 'waiting_takeover'
   | 'armed'
-  | 'all_takeovers_skipped'
+  | 'checkpoint_skipped'
   | 'snapshot_data_missing'
   | 'entry_claimed'
   | 'paper_entry'
@@ -67,7 +68,7 @@ function validAsk(value: number | null): value is number {
   return value != null && Number.isFinite(value) && value > 0 && value < 1
 }
 
-function assertConfig(config: FifteenMinuteThresholdConfig) {
+function assertCheckpointConfig(config: FifteenMinuteCheckpointConfig) {
   if (!Number.isFinite(config.targetPrice) || config.targetPrice <= 0 || config.targetPrice >= 1) {
     throw new Error('targetPrice must be between 0 and 1')
   }
@@ -75,11 +76,18 @@ function assertConfig(config: FifteenMinuteThresholdConfig) {
     || !Number.isFinite(config.maxSnapshotQuoteAgeMs) || config.maxSnapshotQuoteAgeMs < 0) {
     throw new Error('snapshot timing limits must be non-negative')
   }
+  if (!Number.isInteger(config.takeoverMinute) || config.takeoverMinute < 1 || config.takeoverMinute >= 15) {
+    throw new Error('takeoverMinute must be an integer between 1 and 14')
+  }
+}
+
+function assertConfig(config: FifteenMinuteThresholdConfig) {
   const minutes = [...config.takeoverMinutes]
   if (!minutes.length || minutes.some((minute) => !Number.isInteger(minute) || minute < 1 || minute >= 15)
     || minutes.some((minute, index) => index > 0 && minute <= minutes[index - 1]!)) {
     throw new Error('takeoverMinutes must be strictly increasing integers between 1 and 14')
   }
+  assertCheckpointConfig({ ...config, takeoverMinute: minutes[0]! })
 }
 
 export class CryptoFifteenMinuteThresholdEngine {
@@ -88,13 +96,12 @@ export class CryptoFifteenMinuteThresholdEngine {
     DOWN: { ask: null, previousAsk: null, updatedAtMs: null },
   }
   private status: FifteenMinuteThresholdStatus = 'waiting_takeover'
-  private nextTakeoverIndex = 0
   private armedTakeoverMinute: number | null = null
   private snapshots: FifteenMinuteSnapshot[] = []
   private entry: FifteenMinuteThresholdEntry | null = null
 
-  constructor(readonly market: CryptoFifteenMinuteMarket, readonly config: FifteenMinuteThresholdConfig) {
-    assertConfig(config)
+  constructor(readonly market: CryptoFifteenMinuteMarket, readonly config: FifteenMinuteCheckpointConfig) {
+    assertCheckpointConfig(config)
     if (market.windowEndMs - market.windowStartMs !== 15 * 60_000) throw new Error('market window must be 15 minutes')
   }
 
@@ -104,8 +111,7 @@ export class CryptoFifteenMinuteThresholdEngine {
   get currentTakeoverMinute() { return this.armedTakeoverMinute }
   get nextTakeoverAtMs() {
     if (this.status !== 'waiting_takeover') return null
-    const minute = this.config.takeoverMinutes[this.nextTakeoverIndex]
-    return minute == null ? null : this.market.windowStartMs + minute * 60_000
+    return this.market.windowStartMs + this.config.takeoverMinute * 60_000
   }
   getQuote(outcome: CryptoFifteenMinuteOutcome) {
     const quote = this.quotes[outcome]
@@ -159,11 +165,7 @@ export class CryptoFifteenMinuteThresholdEngine {
   }
 
   private advanceCheckpoint(nowMs: number): FifteenMinuteThresholdEntry | null {
-    const checkpointAtMs = this.nextTakeoverAtMs
-    if (checkpointAtMs == null) {
-      this.status = 'all_takeovers_skipped'
-      return null
-    }
+    const checkpointAtMs = this.market.windowStartMs + this.config.takeoverMinute * 60_000
     if (nowMs < checkpointAtMs) return null
     if (nowMs > checkpointAtMs + this.config.maxSnapshotDelayMs) {
       this.status = 'snapshot_data_missing'
@@ -176,7 +178,7 @@ export class CryptoFifteenMinuteThresholdEngine {
       || down.updatedAtMs < checkpointAtMs - this.config.maxSnapshotQuoteAgeMs) return null
 
     const favouriteAsk = Math.max(up.ask, down.ask)
-    const takeoverMinute = this.config.takeoverMinutes[this.nextTakeoverIndex]!
+    const takeoverMinute = this.config.takeoverMinute
     const decision = favouriteAsk < this.config.targetPrice ? 'armed' : 'skipped'
     this.snapshots.push({ takeoverMinute, checkpointAtMs, observedAtMs: nowMs, favouriteAsk, upAsk: up.ask, downAsk: down.ask, decision })
     if (decision === 'armed') {
@@ -184,8 +186,7 @@ export class CryptoFifteenMinuteThresholdEngine {
       this.status = 'armed'
       return null
     }
-    this.nextTakeoverIndex += 1
-    if (this.nextTakeoverIndex >= this.config.takeoverMinutes.length) this.status = 'all_takeovers_skipped'
+    this.status = 'checkpoint_skipped'
     return null
   }
 
@@ -195,7 +196,7 @@ export class CryptoFifteenMinuteThresholdEngine {
   }
 
   private isTerminal() {
-    return this.status === 'all_takeovers_skipped' || this.status === 'snapshot_data_missing'
+    return this.status === 'checkpoint_skipped' || this.status === 'snapshot_data_missing'
       || this.status === 'paper_entry' || this.status === 'order_submitted'
       || this.status === 'order_rejected' || this.status === 'duplicate_suppressed'
       || this.status === 'expired'
@@ -203,19 +204,18 @@ export class CryptoFifteenMinuteThresholdEngine {
 }
 
 /**
- * The original engine owns the ordinary skip-only 10--14 minute fallback.
- * This coordinator adds independent 11--14 minute monitors without changing
- * that base policy.  A monitor may re-enter after a later checkpoint arms,
- * but two monitors observing the exact same crossing are collapsed here.
- * UP and DOWN crossings stay independent: the strategy can follow a genuine
- * reversal instead of silently suppressing the opposite outcome.
+ * Five independent checkpoint monitors (10--14m).  Each checkpoint gets the
+ * same arm-and-cross rule; there is deliberately no serial fallback monitor.
+ * A later checkpoint may re-enter after an earlier one, while two monitors
+ * observing the exact same crossing are collapsed here. UP and DOWN crossings
+ * remain independent so a genuine reversal is not silently suppressed.
  */
 export type FifteenMinuteAdditiveEntry = FifteenMinuteThresholdEntry & {
-  monitorKey: 'fallback' | `additive_${number}m`
+  monitorKey: `checkpoint_${number}m`
 }
 
 export type FifteenMinuteAdditiveSnapshot = FifteenMinuteSnapshot & {
-  monitorKey: 'fallback' | `additive_${number}m`
+  monitorKey: `checkpoint_${number}m`
 }
 
 type AdditiveMonitor = {
@@ -228,21 +228,13 @@ export class CryptoFifteenMinuteAdditiveThresholdEngine {
 
   constructor(
     readonly market: CryptoFifteenMinuteMarket,
-    readonly config: FifteenMinuteThresholdConfig & { additiveTakeoverMinutes?: readonly number[] },
+    readonly config: FifteenMinuteThresholdConfig,
   ) {
     assertConfig(config)
-    const additiveMinutes = config.additiveTakeoverMinutes ?? []
-    if (additiveMinutes.some((minute) => !Number.isInteger(minute) || minute < 1 || minute >= 15)
-      || new Set(additiveMinutes).size !== additiveMinutes.length) {
-      throw new Error('additiveTakeoverMinutes must contain unique integers between 1 and 14')
-    }
-    this.monitors = [
-      { key: 'fallback', engine: new CryptoFifteenMinuteThresholdEngine(market, config) },
-      ...additiveMinutes.map((minute) => ({
-        key: `additive_${minute}m` as const,
-        engine: new CryptoFifteenMinuteThresholdEngine(market, { ...config, takeoverMinutes: [minute] }),
-      })),
-    ]
+    this.monitors = config.takeoverMinutes.map((minute) => ({
+        key: `checkpoint_${minute}m` as const,
+        engine: new CryptoFifteenMinuteThresholdEngine(market, { ...config, takeoverMinute: minute }),
+      }))
   }
 
   get currentStatus(): FifteenMinuteThresholdStatus {
@@ -293,7 +285,7 @@ export class CryptoFifteenMinuteAdditiveThresholdEngine {
 
   private monitorFor(entry: FifteenMinuteAdditiveEntry) {
     const monitor = this.monitors.find(({ key }) => key === entry.monitorKey)
-    if (!monitor) throw new Error(`unknown additive monitor ${entry.monitorKey}`)
+    if (!monitor) throw new Error(`unknown checkpoint monitor ${entry.monitorKey}`)
     return monitor.engine
   }
 }

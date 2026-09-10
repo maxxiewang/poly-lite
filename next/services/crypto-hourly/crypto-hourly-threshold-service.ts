@@ -54,6 +54,11 @@ export type CryptoHourlyThresholdServiceConfig = {
   /** Explicit opt-in. It is false unless CRYPTO_HOURLY_REAL_ORDER_ENABLED=true. */
   realOrdersEnabled: boolean
   pulseIntervalMs: number
+  /**
+   * Optional independent legs sharing one market feed per asset. When absent,
+   * the legacy scalar fields above describe one leg per configured asset.
+   */
+  strategyLegs?: readonly CryptoHourlyStrategyLeg[]
 }
 
 export type CryptoHourlySessionStatus = {
@@ -81,10 +86,15 @@ type ServiceDependencies = {
   onStatus?: (status: CryptoHourlySessionStatus) => void
 }
 
-type RuntimeSession = {
+type RuntimeLegSession = {
+  leg: CryptoHourlyStrategyLeg
   engine: CryptoHourlyThresholdEngine
   lastError: string | null
   lastEntry: ThresholdEntry | null
+}
+type RuntimeSession = {
+  market: CryptoHourlyMarket
+  legs: Map<string, RuntimeLegSession>
 }
 
 function truthy(value: unknown) {
@@ -219,6 +229,7 @@ export const CRYPTO_HOURLY_STRATEGY_LEGS: readonly CryptoHourlyStrategyLeg[] = [
  */
 export class CryptoHourlyThresholdService {
   private readonly config: CryptoHourlyThresholdServiceConfig
+  private readonly strategyLegs: readonly CryptoHourlyStrategyLeg[]
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
@@ -239,6 +250,10 @@ export class CryptoHourlyThresholdService {
     dependencies: ServiceDependencies = {},
   ) {
     this.config = { ...defaultConfig(), ...config }
+    this.strategyLegs = this.config.strategyLegs ?? this.config.assets.map((asset) => ({
+      assets: [asset], strategyKey: this.config.strategyKey, prewarmMinute: this.config.prewarmMinute,
+      snapshotMinute: this.config.snapshotMinute, targetPrice: this.config.targetPrice,
+    }))
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
@@ -246,8 +261,12 @@ export class CryptoHourlyThresholdService {
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
-    if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= 60) throw new Error('prewarmMinute must be between 1 and 59')
-    if (this.config.prewarmMinute > this.config.snapshotMinute) throw new Error('prewarmMinute cannot be after snapshotMinute')
+    if (!this.strategyLegs.length) throw new Error('at least one hourly strategy leg is required')
+    for (const leg of this.strategyLegs) {
+      if (leg.assets.length !== 1) throw new Error('each hourly strategy leg must target exactly one asset')
+      if (leg.prewarmMinute < 1 || leg.prewarmMinute >= 60) throw new Error('prewarmMinute must be between 1 and 59')
+      if (leg.prewarmMinute > leg.snapshotMinute) throw new Error('prewarmMinute cannot be after snapshotMinute')
+    }
     if (this.config.orderAmountUsd <= 0 || this.config.maxSpendUsd < this.config.orderAmountUsd) {
       throw new Error('invalid order amount/max spend')
     }
@@ -272,7 +291,7 @@ export class CryptoHourlyThresholdService {
   }
 
   getStatuses() {
-    return Array.from(this.sessions.values()).map((session) => this.statusFor(session))
+    return Array.from(this.sessions.values()).flatMap((session) => Array.from(session.legs.values()).map((leg) => this.statusFor(session, leg)))
   }
 
   async pulse() {
@@ -287,7 +306,7 @@ export class CryptoHourlyThresholdService {
       this.socket = null
     }
 
-    if (minuteOfHour(nowMs) >= this.config.prewarmMinute && !this.preparing && this.sessions.size !== this.config.assets.length) {
+    if (minuteOfHour(nowMs) >= this.earliestPrewarmMinute() && !this.preparing && this.sessions.size !== this.assets().length) {
       await this.prepareCurrentWindow(windowStartMs)
     }
 
@@ -297,26 +316,27 @@ export class CryptoHourlyThresholdService {
   private async prepareCurrentWindow(windowStartMs: number) {
     this.preparing = true
     try {
-      const discovered = await Promise.all(this.config.assets.map((asset) => this.discoverMarket(asset, windowStartMs)))
+      const discovered = await Promise.all(this.assets().map((asset) => this.discoverMarket(asset, windowStartMs)))
       for (const market of discovered) {
         if (!market || this.sessions.has(market.asset)) continue
-        this.sessions.set(market.asset, {
-          engine: new CryptoHourlyThresholdEngine(market, {
-            snapshotMinute: this.config.snapshotMinute,
-            targetPrice: this.config.targetPrice,
-          }),
+        const legs = new Map(this.legsFor(market.asset).map((leg) => [leg.strategyKey, {
+          leg,
+          engine: new CryptoHourlyThresholdEngine(market, { snapshotMinute: leg.snapshotMinute, targetPrice: leg.targetPrice }),
           lastEntry: null,
           lastError: null,
-        })
+        }]))
+        this.sessions.set(market.asset, { market, legs })
       }
-      await Promise.all(Array.from(this.sessions.values()).flatMap((session) => this.hydrateBooks(session)))
+      await Promise.all(Array.from(this.sessions.values()).map((session) => this.hydrateBooks(session)))
       if (this.config.realOrdersEnabled) {
         for (const session of Array.from(this.sessions.values())) {
-          const conditionId = session.engine.market.conditionId
+          const conditionId = session.market.conditionId
           void this.warmExecution({ conditionId }).catch((error) => {
-            if (this.sessions.get(session.engine.market.asset) !== session) return
-            session.lastError = `v2 execution warm-up failed: ${error instanceof Error ? error.message : String(error)}`
-            this.publish(session)
+            if (this.sessions.get(session.market.asset) !== session) return
+            for (const legSession of Array.from(session.legs.values())) {
+              legSession.lastError = `v2 execution warm-up failed: ${error instanceof Error ? error.message : String(error)}`
+              this.publish(session, legSession)
+            }
           })
         }
       }
@@ -343,7 +363,7 @@ export class CryptoHourlyThresholdService {
   }
 
   private async hydrateBooks(session: RuntimeSession) {
-    const market = session.engine.market
+    const market = session.market
     await Promise.all([
       this.hydrateBook(session, 'UP', market.upTokenId),
       this.hydrateBook(session, 'DOWN', market.downTokenId),
@@ -352,16 +372,16 @@ export class CryptoHourlyThresholdService {
 
   private async hydrateBook(session: RuntimeSession, outcome: CryptoHourlyOutcome, tokenId: string) {
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
-    if (!response.ok) throw new Error(`${session.engine.market.asset} ${outcome} book returned HTTP ${response.status}`)
+    if (!response.ok) throw new Error(`${session.market.asset} ${outcome} book returned HTTP ${response.status}`)
     const payload: unknown = await response.json()
     const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
-    session.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
+    for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
   }
 
   private connectMarketFeed() {
     const assetIds = Array.from(this.sessions.values()).flatMap((session) => [
-      session.engine.market.upTokenId,
-      session.engine.market.downTokenId,
+      session.market.upTokenId,
+      session.market.downTokenId,
     ])
     if (!assetIds.length || this.stopped) return
     this.socket?.close()
@@ -416,37 +436,39 @@ export class CryptoHourlyThresholdService {
     if (!tokenId) return
     const nowMs = this.now()
     for (const session of Array.from(this.sessions.values())) {
-      const market = session.engine.market
-      if (tokenId === market.upTokenId) session.engine.updateAsk('UP', ask, nowMs)
-      else if (tokenId === market.downTokenId) session.engine.updateAsk('DOWN', ask, nowMs)
-      else continue
+      const market = session.market
+      const outcome = tokenId === market.upTokenId ? 'UP' : tokenId === market.downTokenId ? 'DOWN' : null
+      if (!outcome) continue
+      for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, ask, nowMs)
       this.advance(session, nowMs)
       return
     }
   }
 
   private advance(session: RuntimeSession, nowMs: number) {
-    const entry = session.engine.advance(nowMs)
-    if (entry) {
-      session.lastEntry = entry
-      void this.handleEntry(session, entry)
+    for (const legSession of Array.from(session.legs.values())) {
+      const entry = legSession.engine.advance(nowMs)
+      if (entry) {
+        legSession.lastEntry = entry
+        void this.handleEntry(session, legSession, entry)
+      }
+      this.publish(session, legSession)
     }
-    this.publish(session)
   }
 
-  private async handleEntry(session: RuntimeSession, entry: ThresholdEntry) {
+  private async handleEntry(session: RuntimeSession, legSession: RuntimeLegSession, entry: ThresholdEntry) {
     let claimed = false
     let acceptedResponse: unknown = undefined
     try {
       if (!this.config.realOrdersEnabled) {
-        session.engine.completeEntry('paper_entry')
+        legSession.engine.completeEntry('paper_entry')
         return
       }
-      const market = session.engine.market
-      const attemptKey = `${market.conditionId}:${this.config.strategyKey}`
+      const market = session.market
+      const attemptKey = `${market.conditionId}:${legSession.leg.strategyKey}`
       const claim = cryptoHourlyThresholdRepository.claimAttempt({
         attemptKey,
-        strategyKey: this.config.strategyKey,
+        strategyKey: legSession.leg.strategyKey,
         conditionId: market.conditionId,
         asset: market.asset,
         eventSlug: market.eventSlug,
@@ -454,7 +476,7 @@ export class CryptoHourlyThresholdService {
         outcome: entry.outcome,
         windowStartAt: new Date(market.windowStartMs).toISOString(),
         windowEndAt: new Date(market.windowEndMs).toISOString(),
-        snapshot: session.engine.currentSnapshot,
+        snapshot: legSession.engine.currentSnapshot,
         entry,
         requestedNotionalUsd: this.config.orderAmountUsd,
         maxSpendUsd: this.config.maxSpendUsd,
@@ -474,23 +496,23 @@ export class CryptoHourlyThresholdService {
       if (!saved) {
         // The order response is authoritative: do not mark it rejected or
         // allow a duplicate after a database finalisation failure.
-        session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
+        legSession.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
       }
-      session.engine.completeEntry('order_submitted')
+      legSession.engine.completeEntry('order_submitted')
     } catch (error) {
-      session.lastError = error instanceof Error ? error.message : String(error)
+      legSession.lastError = error instanceof Error ? error.message : String(error)
       if (claimed && acceptedResponse === undefined) {
         try {
-          cryptoHourlyThresholdRepository.markAttemptRejected(`${session.engine.market.conditionId}:${this.config.strategyKey}`, session.lastError)
+          cryptoHourlyThresholdRepository.markAttemptRejected(`${session.market.conditionId}:${legSession.leg.strategyKey}`, legSession.lastError)
         } catch (auditError) {
-          session.lastError = `${session.lastError}; audit rejection write failed: ${String(auditError)}`
+          legSession.lastError = `${legSession.lastError}; audit rejection write failed: ${String(auditError)}`
         }
       }
       // Once the exchange has accepted a response, fail closed: a temporary
       // audit error must never turn into another attempt for this condition.
-      session.engine.completeEntry(acceptedResponse === undefined ? 'order_rejected' : 'order_submitted')
+      legSession.engine.completeEntry(acceptedResponse === undefined ? 'order_rejected' : 'order_submitted')
     } finally {
-      this.publish(session)
+      this.publish(session, legSession)
     }
   }
 
@@ -503,25 +525,37 @@ export class CryptoHourlyThresholdService {
     return record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true
   }
 
-  private statusFor(session: RuntimeSession): CryptoHourlySessionStatus {
-    const market = session.engine.market
+  private statusFor(session: RuntimeSession, legSession: RuntimeLegSession): CryptoHourlySessionStatus {
+    const market = session.market
     return {
       asset: market.asset,
-      strategyKey: this.config.strategyKey,
+      strategyKey: legSession.leg.strategyKey,
       eventSlug: market.eventSlug,
       conditionId: market.conditionId,
       windowStartAt: new Date(market.windowStartMs).toISOString(),
       windowEndAt: new Date(market.windowEndMs).toISOString(),
-      engineStatus: session.engine.currentStatus,
-      snapshot: session.engine.currentSnapshot,
-      upAsk: session.engine.getQuote('UP').ask,
-      downAsk: session.engine.getQuote('DOWN').ask,
-      lastEntry: session.lastEntry ? { ...session.lastEntry } : null,
-      lastError: session.lastError,
+      engineStatus: legSession.engine.currentStatus,
+      snapshot: legSession.engine.currentSnapshot,
+      upAsk: legSession.engine.getQuote('UP').ask,
+      downAsk: legSession.engine.getQuote('DOWN').ask,
+      lastEntry: legSession.lastEntry ? { ...legSession.lastEntry } : null,
+      lastError: legSession.lastError,
     }
   }
 
-  private publish(session: RuntimeSession) {
-    this.onStatus(this.statusFor(session))
+  private publish(session: RuntimeSession, legSession: RuntimeLegSession) {
+    this.onStatus(this.statusFor(session, legSession))
+  }
+
+  private assets() {
+    return Array.from(new Set(this.strategyLegs.flatMap((leg) => leg.assets)))
+  }
+
+  private legsFor(asset: CryptoHourlyAsset) {
+    return this.strategyLegs.filter((leg) => leg.assets.includes(asset))
+  }
+
+  private earliestPrewarmMinute() {
+    return Math.min(...this.strategyLegs.map((leg) => leg.prewarmMinute))
   }
 }

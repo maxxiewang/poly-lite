@@ -12,10 +12,10 @@ const market = (): CryptoFifteenMinuteMarket => ({
   upTokenId: 'up-token', downTokenId: 'down-token',
 })
 const engine = () => new CryptoFifteenMinuteThresholdEngine(market(), {
-  takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  takeoverMinute: 10, targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
 })
 
-test('a below-75c 10m checkpoint owns the market and blocks later fallback checkpoints', () => {
+test('an armed 10m checkpoint emits its first subsequent threshold crossing', () => {
   const subject = engine()
   subject.updateAsk('UP', .7, START + 10 * MINUTE)
   subject.updateAsk('DOWN', .3, START + 10 * MINUTE)
@@ -29,11 +29,10 @@ test('a below-75c 10m checkpoint owns the market and blocks later fallback check
   assert.equal(subject.advance(START + 12 * MINUTE), null)
 })
 
-test('11m can own only after the 10m checkpoint was skipped', () => {
-  const subject = engine()
-  subject.updateAsk('UP', .76, START + 10 * MINUTE)
-  subject.updateAsk('DOWN', .24, START + 10 * MINUTE)
-  subject.advance(START + 10 * MINUTE)
+test('an 11m checkpoint is an independent monitor', () => {
+  const subject = new CryptoFifteenMinuteThresholdEngine(market(), {
+    takeoverMinute: 11, targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
   subject.updateAsk('UP', .7, START + 11 * MINUTE)
   subject.updateAsk('DOWN', .3, START + 11 * MINUTE)
   subject.advance(START + 11 * MINUTE)
@@ -73,7 +72,7 @@ test('ETH discovery accepts only the exact live 15-minute window', () => {
 
 test('the shared engine preserves BTC identity and the 65c cap', () => {
   const subject = new CryptoFifteenMinuteThresholdEngine({ ...market(), asset: 'BTC' }, {
-    takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+    takeoverMinute: 10, targetPrice: .65, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   })
   subject.updateAsk('UP', .6, START + 10 * MINUTE)
   subject.updateAsk('DOWN', .4, START + 10 * MINUTE)
@@ -84,16 +83,16 @@ test('the shared engine preserves BTC identity and the 65c cap', () => {
   assert.equal(entry?.targetPrice, .65)
 })
 
-test('additive 11--14m monitors permit later same-direction entries but collapse an identical crossing', () => {
+test('independent 10--14m monitors permit later same-direction entries but collapse an identical crossing', () => {
   const subject = new CryptoFifteenMinuteAdditiveThresholdEngine(market(), {
-    takeoverMinutes: [10, 11, 12, 13, 14], additiveTakeoverMinutes: [11, 12, 13, 14],
+    takeoverMinutes: [10, 11, 12, 13, 14],
     targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   })
   subject.updateAsk('UP', .70, START + 10 * MINUTE)
   subject.updateAsk('DOWN', .30, START + 10 * MINUTE)
   assert.deepEqual(subject.advance(START + 10 * MINUTE), [])
-  // At 11m the base 10m monitor is still armed and the independent 11m
-  // monitor arms too. Their single shared 75c crossing must yield one signal.
+  // At 11m the independent 10m and 11m monitors are armed. Their single
+  // shared 75c crossing must yield one signal.
   subject.updateAsk('UP', .70, START + 11 * MINUTE)
   subject.updateAsk('DOWN', .30, START + 11 * MINUTE)
   assert.deepEqual(subject.advance(START + 11 * MINUTE), [])
@@ -104,13 +103,13 @@ test('additive 11--14m monitors permit later same-direction entries but collapse
   subject.completeEntry(first[0]!, 'order_submitted')
 
   // A later 12m checkpoint that is independently below H can trigger a
-  // distinct same-direction add even though the base monitor has completed.
+  // distinct same-direction add even though earlier monitors completed.
   subject.updateAsk('UP', .70, START + 12 * MINUTE)
   subject.updateAsk('DOWN', .30, START + 12 * MINUTE)
   assert.deepEqual(subject.advance(START + 12 * MINUTE), [])
   subject.updateAsk('UP', .75, START + 12 * MINUTE + 100)
   const second = subject.advance(START + 12 * MINUTE + 100)
   assert.equal(second.length, 1)
-  assert.equal(second[0]?.monitorKey, 'additive_12m')
+  assert.equal(second[0]?.monitorKey, 'checkpoint_12m')
   assert.equal(second[0]?.outcome, 'UP')
 })
