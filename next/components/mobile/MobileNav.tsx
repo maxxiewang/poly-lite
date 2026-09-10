@@ -4,8 +4,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BarChart3, LineChart } from 'lucide-react'
 
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
-
 const navItems = [
   { href: '/m/crypto-strategies', label: 'Crypto策略', icon: LineChart },
   { href: '/m/crypto-strategies/stats', label: 'Crypto统计', icon: BarChart3 },
@@ -38,9 +36,6 @@ export function MobileNav() {
             </Link>
           )
         })}
-        <div className="flex h-full flex-1 items-center justify-center">
-          <ThemeToggle />
-        </div>
       </div>
     </nav>
   )

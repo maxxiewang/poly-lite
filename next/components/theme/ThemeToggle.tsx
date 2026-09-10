@@ -25,7 +25,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? '切换到浅色模式' : '切换到深色模式'}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
+      className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground active:bg-slate-100 dark:active:bg-slate-800"
     >
       {dark ? <Sun size={16} /> : <Moon size={16} />}
     </button>

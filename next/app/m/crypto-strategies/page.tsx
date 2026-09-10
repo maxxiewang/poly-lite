@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronDown, ChevronRight, Circle, Database, ExternalLink, RefreshCw, ShieldCheck, X } from 'lucide-react'
 
 import { CurrentPositionsPanel } from '@/components/polymarket/CurrentPositionsPanel'
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 type Strategy = {
   id: 'hourly' | 'eth_15m' | 'btc_15m'
@@ -215,7 +216,7 @@ export default function MobileCryptoStrategiesPage() {
 
   return (
     <div className="min-h-full bg-background px-3 pb-5 pt-4">
-      <header className="flex items-center justify-between border-b border-border pb-3"><div><h1 className="text-base font-semibold tracking-[-0.025em] text-foreground">Crypto 策略运行台</h1><p className="mt-0.5 text-[11px] text-muted-foreground">订单审计 · 运行活动</p></div><div className="flex items-center gap-3"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />审计只读</span><button type="button" onClick={() => void load()} disabled={loading} aria-label="刷新策略状态" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button></div></header>
+      <header className="flex items-center justify-between border-b border-border pb-3"><div><h1 className="text-base font-semibold tracking-[-0.025em] text-foreground">Crypto 策略运行台</h1><p className="mt-0.5 text-[11px] text-muted-foreground">订单审计 · 运行活动</p></div><div className="flex items-center gap-3"><span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />审计只读</span><ThemeToggle /><button type="button" onClick={() => void load()} disabled={loading} aria-label="刷新策略状态" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button></div></header>
       {error ? <div className="mt-3 flex gap-2 border-l-2 border-rose-600 dark:border-rose-500 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-2 text-xs leading-5 text-rose-900 dark:text-rose-300" title={error}><AlertTriangle size={15} className="mt-0.5 shrink-0" />审计数据不可用：{errorSummary(error)}</div> : null}
 
       <div className="mt-3"><CurrentPositionsPanel compact /></div>

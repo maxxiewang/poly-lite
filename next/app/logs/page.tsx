@@ -129,25 +129,25 @@ export default function LogsPage() {
 
   return (
     <PCLayout>
-      <div className="h-[calc(100vh-64px)] flex flex-col bg-gray-50 mt-16">
+      <div className="h-[calc(100vh-64px)] flex flex-col bg-surface-muted mt-16">
         {error && (
-          <div className="p-4 bg-red-50 border-b border-red-200 flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-            <span className="text-red-700 text-sm">{error}</span>
+          <div className="p-4 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0" />
+            <span className="text-red-700 dark:text-red-400 text-sm">{error}</span>
           </div>
         )}
 
         <div className="flex-1 flex overflow-hidden">
-          <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
-            <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+          <div className="w-64 bg-surface border-r border-border-muted flex flex-col">
+            <div className="px-4 py-3 border-b border-border-muted flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-primary-600" />
-                <h2 className="text-xs font-medium text-gray-900">日志文件 ({files.length})</h2>
+                <FileText className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                <h2 className="text-xs font-medium text-foreground">日志文件 ({files.length})</h2>
               </div>
               <button
                 onClick={fetchFiles}
                 disabled={loading}
-                className="p-1 text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                className="p-1 text-muted-foreground hover:bg-surface-muted dark:hover:bg-slate-800 rounded transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               </button>
@@ -155,7 +155,7 @@ export default function LogsPage() {
 
             <div className="flex-1 overflow-y-auto p-2 custom-scrollbar no-overscroll">
               {files.length === 0 ? (
-                <div className="text-center py-8 text-gray-400 text-xs">{loading ? '加载中...' : '暂无日志文件'}</div>
+                <div className="text-center py-8 text-subtle-foreground text-xs">{loading ? '加载中...' : '暂无日志文件'}</div>
               ) : (
                 <div className="space-y-1">
                   {files.map((file) => (
@@ -167,14 +167,14 @@ export default function LogsPage() {
                       }}
                       className={`w-full px-3 py-2 rounded-lg border text-left transition-all ${
                         selectedFile === file.name
-                          ? 'border-primary-500 bg-primary-50 text-primary-900'
-                          : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                          ? 'border-primary-500 dark:border-primary-400 bg-primary-50 dark:bg-primary-900/40 text-primary-900 dark:text-primary-300'
+                          : 'border-border-muted bg-surface text-muted-foreground hover:border-border'
                       }`}
                     >
                       <div className="flex items-center gap-2">
                         <FileText
                           className={`w-3.5 h-3.5 flex-shrink-0 ${
-                            selectedFile === file.name ? 'text-primary-600' : 'text-gray-400'
+                            selectedFile === file.name ? 'text-primary-600 dark:text-primary-400' : 'text-subtle-foreground'
                           }`}
                         />
                         <div className="text-xs font-medium truncate">{file.name}</div>
@@ -192,7 +192,7 @@ export default function LogsPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1">
-                      <label className="text-xs text-gray-400">行数:</label>
+                      <label className="text-xs text-subtle-foreground">行数:</label>
                       <select
                         value={lines}
                         onChange={(e) => {
@@ -213,16 +213,16 @@ export default function LogsPage() {
                       <button
                         onClick={() => setOffset(Math.max(0, offset - lines))}
                         disabled={offset === 0}
-                        className="p-1 hover:bg-gray-700 rounded disabled:opacity-40 disabled:cursor-not-allowed text-gray-400 hover:text-gray-200"
+                        className="p-1 hover:bg-gray-700 rounded disabled:opacity-40 disabled:cursor-not-allowed text-subtle-foreground hover:text-gray-200"
                         title="上一页"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-xs text-gray-400 min-w-[60px] text-center">{offset}</span>
+                      <span className="text-xs text-subtle-foreground min-w-[60px] text-center">{offset}</span>
                       <button
                         onClick={() => setOffset(offset + lines)}
                         disabled={!logContent || offset + lines >= logContent.totalLines}
-                        className="p-1 hover:bg-gray-700 rounded disabled:opacity-40 disabled:cursor-not-allowed text-gray-400 hover:text-gray-200"
+                        className="p-1 hover:bg-gray-700 rounded disabled:opacity-40 disabled:cursor-not-allowed text-subtle-foreground hover:text-gray-200"
                         title="下一页"
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -231,7 +231,7 @@ export default function LogsPage() {
 
                     <button
                       onClick={() => setOffset(0)}
-                      className="text-xs text-gray-400 hover:text-gray-200 px-2 py-1 hover:bg-gray-700 rounded transition-colors"
+                      className="text-xs text-subtle-foreground hover:text-gray-200 px-2 py-1 hover:bg-gray-700 rounded transition-colors"
                       title="返回到最新的日志内容"
                     >
                       返回最新
@@ -251,7 +251,7 @@ export default function LogsPage() {
               <div className="flex-1 overflow-auto custom-scrollbar no-overscroll">
                 {loading ? (
                   <div className="min-h-full flex items-center justify-center">
-                    <RefreshCw className="w-6 h-6 text-gray-400 animate-spin" />
+                    <RefreshCw className="w-6 h-6 text-subtle-foreground animate-spin" />
                   </div>
                 ) : logContent ? (
                   <pre
@@ -259,15 +259,15 @@ export default function LogsPage() {
                     dangerouslySetInnerHTML={{ __html: highlightLogLevels(logContent.content || '日志文件为空') }}
                   />
                 ) : (
-                  <div className="min-h-full flex items-center justify-center text-gray-400 text-sm">加载日志内容</div>
+                  <div className="min-h-full flex items-center justify-center text-subtle-foreground text-sm">加载日志内容</div>
                 )}
               </div>
             </div>
           ) : (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center">
-                <FileText className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                <p className="text-sm text-gray-500">选择日志文件查看内容</p>
+                <FileText className="w-12 h-12 mx-auto text-subtle-foreground mb-3" />
+                <p className="text-sm text-muted-foreground">选择日志文件查看内容</p>
               </div>
             </div>
           )}

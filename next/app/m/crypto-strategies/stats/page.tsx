@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Circle, ExternalLink, Info, RefreshCw, ShieldCheck } from 'lucide-react'
 
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
+
 type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
 
 type Execution = {
@@ -221,6 +223,7 @@ export default function MobileCryptoStrategiesStatsPage() {
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />只读</span>
+          <ThemeToggle />
           <button type="button" onClick={() => void load()} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
         </div>
       </header>
