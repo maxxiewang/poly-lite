@@ -8,6 +8,7 @@ export function Navigation() {
   const pathname = usePathname()
   const links = [
     { href: '/crypto-strategies', label: 'Crypto策略' },
+    { href: '/crypto-strategies/stats', label: 'Crypto统计' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
   ]

@@ -1,0 +1,272 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Circle, ExternalLink, Info, RefreshCw, ShieldCheck } from 'lucide-react'
+
+type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
+
+type Execution = {
+  total: number
+  submitted: number
+  claimed: number
+  rejected: number
+  uncertain: number
+}
+
+type Performance = {
+  settled: number
+  wins: number
+  losses: number
+  winRate: number | null
+  totalProfitUsd: number
+  avgProfitUsd: number | null
+  profitPerDayUsd: number | null
+  unresolved: number
+}
+
+type Leg = {
+  strategyKey: string
+  strategyId: StrategyId | null
+  name: string
+  asset: string
+  rule: string
+  execution: Execution
+  performance: Performance
+}
+
+type Trade = {
+  strategyKey: string
+  strategyId: StrategyId | null
+  asset: string
+  conditionId: string
+  eventSlug: string
+  outcome: 'UP' | 'DOWN'
+  requestedShares: number | null
+  requestedNotionalUsd: number
+  entryPrice: number
+  retryPrice: number | null
+  submittedAt: string | null
+  claimedAt: string | null
+  shares: number
+  settlement: {
+    resolved: boolean
+    winningOutcome: 'UP' | 'DOWN' | null
+    won: boolean | null
+    profitUsd: number | null
+  }
+}
+
+type StatsPayload = {
+  success: boolean
+  updatedAt?: string
+  summary?: { execution: Execution; performance: Performance }
+  legs?: Leg[]
+  trades?: Trade[]
+  error?: string
+}
+
+function formatTime(value: string | null) {
+  if (!value) return '—'
+  return new Date(value).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+function usd(value: number) {
+  const sign = value < 0 ? '-' : value > 0 ? '+' : ''
+  return sign + new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Math.abs(value))
+}
+
+function price(value: number) {
+  return (value * 100).toFixed(0) + '¢'
+}
+
+function percent(value: number | null) {
+  if (value == null) return '—'
+  return (value * 100).toFixed(1) + '%'
+}
+
+function profitTone(value: number) {
+  if (value > 0) return 'text-teal-700'
+  if (value < 0) return 'text-rose-700'
+  return 'text-slate-500'
+}
+
+function polymarketEventHref(eventSlug: string) {
+  return 'https://polymarket.com/event/' + eventSlug
+}
+
+function marketLabel(eventSlug: string) {
+  const match = /^(btc|eth)-updown-(\d+)m-(\d{10})$/i.exec(eventSlug)
+  if (!match) return eventSlug
+  return match[1].toUpperCase() + ' ' + match[2] + 'min'
+}
+
+function marketWindowStart(eventSlug: string) {
+  const match = /-(\d{10})$/.exec(eventSlug)
+  if (!match) return null
+  const timestamp = Number(match[1])
+  if (!Number.isSafeInteger(timestamp)) return null
+  return new Date(timestamp * 1_000).toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+function DirectionSignal({ outcome }: { outcome: string }) {
+  const up = outcome.toUpperCase() === 'UP'
+  const down = outcome.toUpperCase() === 'DOWN'
+  const tone = up ? 'text-emerald-700' : down ? 'text-rose-700' : 'text-slate-600'
+  return <span className={'inline-flex shrink-0 items-center ' + tone}>{up ? <ArrowUpRight size={16} strokeWidth={2.6} aria-hidden="true" /> : down ? <ArrowDownRight size={16} strokeWidth={2.6} aria-hidden="true" /> : outcome}</span>
+}
+
+function SettlementBadge({ trade }: { trade: Trade }) {
+  if (trade.settlement.won === true) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700"><Circle size={6} fill="currentColor" />胜</span>
+  if (trade.settlement.won === false) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700"><Circle size={6} fill="currentColor" />负</span>
+  return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-amber-700"><Circle size={6} fill="currentColor" />待结算</span>
+}
+
+function StatCard({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="border border-slate-300 bg-white px-3 py-2.5">
+      <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</div>
+      <div className={'mt-0.5 font-mono text-base tabular-nums ' + (tone ?? 'text-slate-900')}>{value}</div>
+    </div>
+  )
+}
+
+function LegCard({ leg }: { leg: Leg }) {
+  return (
+    <div className="px-3 py-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-slate-900">{leg.name}</div>
+          <div className="mt-0.5 truncate font-mono text-[10px] text-slate-400">{leg.asset} · {leg.rule || leg.strategyKey}</div>
+        </div>
+        <div className={'whitespace-nowrap font-mono text-sm tabular-nums ' + profitTone(leg.performance.totalProfitUsd)}>{usd(leg.performance.totalProfitUsd)}</div>
+      </div>
+      <div className="mt-3 grid grid-cols-4 divide-x divide-slate-200 border-y border-slate-200 py-2 text-center">
+        <div><div className="font-mono text-sm tabular-nums text-slate-700">{leg.execution.submitted}</div><div className="mt-0.5 text-[9px] text-slate-400">提交</div></div>
+        <div><div className="font-mono text-sm tabular-nums text-slate-700">{leg.performance.settled}</div><div className="mt-0.5 text-[9px] text-slate-400">结算</div></div>
+        <div><div className="font-mono text-sm tabular-nums text-slate-700">{percent(leg.performance.winRate)}</div><div className="mt-0.5 text-[9px] text-slate-400">胜率</div></div>
+        <div><div className="font-mono text-sm tabular-nums text-slate-700">{leg.performance.wins}<span className="text-slate-300">/</span>{leg.performance.losses}</div><div className="mt-0.5 text-[9px] text-slate-400">胜/负</div></div>
+      </div>
+    </div>
+  )
+}
+
+function TradeCard({ trade, legName }: { trade: Trade; legName: string }) {
+  const windowStart = marketWindowStart(trade.eventSlug)
+  const profit = trade.settlement.profitUsd
+  return (
+    <article className="px-3 py-3">
+      <div className="flex items-start justify-between gap-3">
+        <a href={polymarketEventHref(trade.eventSlug)} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-slate-900 active:text-teal-800" title={'在 Polymarket 打开 ' + trade.eventSlug}>
+          <span className="truncate">{marketLabel(trade.eventSlug)}</span>
+          <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
+        </a>
+        <DirectionSignal outcome={trade.outcome} />
+      </div>
+      <div className="mt-1 truncate text-[11px] text-slate-500">{legName} · {formatTime(trade.submittedAt ?? trade.claimedAt)}{windowStart ? <span className="font-mono tabular-nums text-slate-400"> · 北京时间 {windowStart}</span> : null}</div>
+      <div className="mt-2 grid grid-cols-[1.1fr_1fr_auto] items-center gap-2 font-mono text-[10px] tabular-nums text-slate-500">
+        <span>{trade.requestedShares == null ? '$' + trade.requestedNotionalUsd.toFixed(2) : trade.requestedShares + ' 份'}</span>
+        <span>入场 {price(trade.entryPrice)}{trade.retryPrice != null ? ` → ${price(trade.retryPrice)}` : ''}</span>
+        <span className="flex items-center gap-2"><span className="flex items-center gap-1">{trade.settlement.winningOutcome ? <DirectionSignal outcome={trade.settlement.winningOutcome} /> : <span className="text-[10px] text-slate-400">待结算</span>}</span><SettlementBadge trade={trade} /></span>
+      </div>
+      <div className="mt-2 flex items-center justify-between">
+        <span className="text-[10px] text-slate-400">利润估算</span>
+        <span className={'font-mono text-sm tabular-nums ' + (profit == null ? 'text-slate-400' : profitTone(profit))}>{profit == null ? '—' : usd(profit)}</span>
+      </div>
+    </article>
+  )
+}
+
+export default function MobileCryptoStrategiesStatsPage() {
+  const [payload, setPayload] = useState<StatsPayload | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [legsOpen, setLegsOpen] = useState(true)
+
+  const load = useCallback(async () => {
+    try {
+      setError(null)
+      const response = await fetch('/api/crypto-strategies/stats', { cache: 'no-store' })
+      const body = (await response.json()) as StatsPayload
+      if (!response.ok || !body.success) throw new Error(body.error || '无法读取 Crypto 策略统计')
+      setPayload(body)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : '无法读取 Crypto 策略统计')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const summary = payload?.summary
+  const legs = payload?.legs ?? []
+  const trades = payload?.trades ?? []
+  const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
+
+  return (
+    <div className="min-h-full bg-[#f6f7f6] px-3 pb-5 pt-4">
+      <header className="flex items-center justify-between border-b border-slate-300 pb-3">
+        <div>
+          <h1 className="text-base font-semibold tracking-[-0.025em] text-slate-950">Crypto 统计分析</h1>
+          <p className="mt-0.5 text-[11px] text-slate-500">策略胜率 · 利润估算</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"><ShieldCheck size={12} className="text-teal-700" />只读</span>
+          <button type="button" onClick={() => void load()} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-slate-300 bg-white text-slate-700 active:bg-slate-100 disabled:text-slate-400"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
+        </div>
+      </header>
+
+      {error ? <div className="mt-3 flex gap-2 border-l-2 border-rose-600 bg-rose-50 px-2.5 py-2 text-xs leading-5 text-rose-900" title={error}><AlertTriangle size={15} className="mt-0.5 shrink-0" />统计不可用：{error}</div> : null}
+
+      {summary ? (
+        <section className="mt-3 grid grid-cols-2 gap-2" aria-label="统计概览">
+          <StatCard label="总利润（估算）" value={usd(summary.performance.totalProfitUsd)} tone={profitTone(summary.performance.totalProfitUsd)} />
+          <StatCard label="总胜率" value={percent(summary.performance.winRate)} />
+          <StatCard label="已结算" value={`${summary.performance.settled} 笔`} />
+          <StatCard label="已提交" value={`${summary.execution.submitted} 笔`} />
+        </section>
+      ) : null}
+
+      <section className="mt-3 flex items-start gap-2 border-l-2 border-teal-600 bg-teal-50/60 px-2.5 py-2 text-[11px] leading-5 text-teal-900" aria-label="统计口径说明">
+        <Info size={14} className="mt-0.5 shrink-0" />
+        <p>利润为按阈值价成交的估算，未对账实际成交价与手续费；胜负来自盘口结算（<span className="font-mono">outcomePrices ≥ 0.99</span> 者为胜）。</p>
+      </section>
+
+      <section className="mt-3 border border-slate-300 bg-white" aria-labelledby="mobile-legs-title">
+        <button type="button" onClick={() => setLegsOpen((open) => !open)} aria-expanded={legsOpen} aria-controls="mobile-legs-list" className="flex w-full items-center justify-between px-3 py-2.5 text-left active:bg-slate-50">
+          <span className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700" /><span id="mobile-legs-title" className="text-xs font-semibold tracking-[0.12em] text-slate-700">策略统计</span><span className="text-[10px] text-slate-400">按策略腿分组</span></span>
+          <span className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">{legs.length} 条策略<ChevronDown size={14} className={`text-slate-500 transition-transform ${legsOpen ? 'rotate-180' : ''}`} /></span>
+        </button>
+        {legsOpen ? (
+          <div id="mobile-legs-list" className="divide-y divide-slate-200 border-t border-slate-200">
+            {legs.map((leg) => <LegCard key={leg.strategyKey} leg={leg} />)}
+            {!loading && legs.length === 0 ? <div className="px-3 py-10 text-center text-sm text-slate-500">暂无已提交订单的统计记录。</div> : null}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="mt-3 border border-slate-300 bg-white" aria-labelledby="mobile-trades-title">
+        <div className="flex items-center justify-between border-b border-slate-200 px-3 py-3">
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-slate-700">成交明细</h2><p className="mt-0.5 text-[10px] text-slate-500">已提交订单 · 结算方向与胜负来自盘口结算</p></div></div>
+          <span className="font-mono text-[10px] text-slate-400">最近 {trades.length} 笔</span>
+        </div>
+        <div className="divide-y divide-slate-200">
+          {trades.map((trade) => <TradeCard key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`} trade={trade} legName={legName(trade.strategyKey)} />)}
+          {!loading && trades.length === 0 ? <div className="px-3 py-10 text-center text-sm text-slate-500">暂无已提交订单。</div> : null}
+          {loading && !payload ? <div className="px-3 py-10 text-center text-sm text-slate-500">正在读取统计数据…</div> : null}
+        </div>
+      </section>
+
+      {payload ? <p className="mt-3 text-center font-mono text-[10px] text-slate-400">最后读取：{formatTime(payload.updatedAt ?? null)} · 仅手动刷新</p> : null}
+    </div>
+  )
+}
