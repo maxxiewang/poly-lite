@@ -27,7 +27,8 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   prewarmMinute: number
   takeoverMinutes: number[]
   targetPrice: number
-  orderShares: number
+  /** Total all-in USD budget for one BUY FAK, including fees. */
+  orderAmountUsd: number
   maxSpendUsd: number
   realOrdersEnabled: boolean
   /** One bounded retry after a definite CLOB rejection, never after uncertainty. */
@@ -130,7 +131,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderShares: 5, maxSpendUsd: 3.85, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v1', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
@@ -162,7 +163,8 @@ export class CryptoFifteenMinuteThresholdService {
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
-    if (this.config.orderShares <= 0 || this.config.maxSpendUsd < this.orderAmountUsd()) throw new Error('invalid shares/max spend')
+    if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
+      || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
     if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
     if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
       || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) throw new Error('invalid retry price range')
@@ -249,13 +251,16 @@ export class CryptoFifteenMinuteThresholdService {
   private async handleEntry(session: RuntimeSession, entry: FifteenMinuteThresholdEntry) {
     let claimed = false; let accepted: unknown = undefined
     try {
-      if (session.engine.market.minOrderSize != null && this.config.orderShares + 1e-9 < session.engine.market.minOrderSize) throw new Error(`configured ${this.config.orderShares} shares is below market minimum ${session.engine.market.minOrderSize}`)
       if (!this.config.realOrdersEnabled) { session.engine.completeEntry('paper_entry'); return }
       const market = session.engine.market
-      if (!cryptoFifteenMinuteThresholdRepository.claim({ asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: this.config.orderShares, requestedNotionalUsd: this.orderAmountUsd(), maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
+      const estimatedSharesAtTargetPrice = this.config.orderAmountUsd / entry.targetPrice
+      if (!cryptoFifteenMinuteThresholdRepository.claim({ asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: estimatedSharesAtTargetPrice, requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
       claimed = true
+      if (market.minOrderSize != null && estimatedSharesAtTargetPrice + 1e-9 < market.minOrderSize) {
+        throw new Error(`configured $${this.config.orderAmountUsd.toFixed(2)} buy is approximately ${estimatedSharesAtTargetPrice.toFixed(2)} shares at ${(entry.targetPrice * 100).toFixed(0)}c, below market minimum ${market.minOrderSize} shares`)
+      }
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
-      const orderInput = { tokenId: entry.tokenId, amount: this.orderAmountUsd(), maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
+      const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
       try {
         accepted = await this.submitOrder(orderInput)
       } catch (firstAttemptError) {
@@ -294,7 +299,6 @@ export class CryptoFifteenMinuteThresholdService {
       session.engine.completeEntry(accepted === undefined ? 'order_rejected' : 'order_submitted')
     } finally { this.publish(session) }
   }
-  private orderAmountUsd() { return this.config.orderShares * this.config.targetPrice }
   private async fetchBestAsk(tokenId: string) {
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
     if (!response.ok) throw new Error(`retry CLOB book returned HTTP ${response.status}`)

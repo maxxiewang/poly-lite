@@ -40,7 +40,7 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
       t.mock.method(repository, 'recordRetry', (_id: string, cap: number) => { caps.push(cap); return scenario !== 'audit-failed' })
       t.mock.method(repository, 'markSubmitted', (_id: string, response: unknown) => { submitted.push(response); return true })
       t.mock.method(repository, 'markRejected', () => true)
-      const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, maxSpendUsd: 3.35, realOrdersEnabled: true, retryOnRejectedEnabled: scenario !== 'disabled' }, {
+      const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, orderAmountUsd: 3.25, maxSpendUsd: 3.35, realOrdersEnabled: true, retryOnRejectedEnabled: scenario !== 'disabled' }, {
         now: () => now, onStatus: () => {}, isTradingAllowed: async () => true,
         fetchImpl: async () => {
           if (scenario === 'quote-failed') throw new Error('book unavailable')
@@ -65,4 +65,30 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
       if (scenario === 'retry-rejected') assert.match(String(session.lastError), /maxPrice=0.66/)
     })
   }
+})
+
+test('fixed $1.10 budget is audited and skipped when it cannot meet the market minimum', async t => {
+  const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'too-small', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000, minOrderSize: 5 }
+  const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
+  engine.updateAsk('UP', .60, 600_000)
+  engine.updateAsk('DOWN', .40, 600_000)
+  engine.advance(600_000)
+  engine.updateAsk('UP', .65, 700_000)
+  const entry = engine.advance(700_000)
+  assert.ok(entry)
+  const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: null }
+  const claims: unknown[] = []
+  const rejections: string[] = []
+  let submitted = false
+  t.mock.method(repository, 'claim', (input: unknown) => { claims.push(input); return { claimed: true } })
+  t.mock.method(repository, 'markRejected', (_id: string, error: string) => { rejections.push(error); return true })
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true }, {
+    now: () => 700_000, onStatus: () => {}, isTradingAllowed: async () => true,
+    submitOrder: async () => { submitted = true; return { orderId: 'unexpected' } },
+  })
+  await (service as unknown as { handleEntry: (session: unknown, entry: FifteenMinuteThresholdEntry) => Promise<void> }).handleEntry(session, entry)
+  assert.equal(submitted, false)
+  assert.equal(claims.length, 1)
+  assert.match(String(session.lastError), /\$1\.10 buy is approximately 1\.69 shares.*minimum 5 shares/)
+  assert.equal(rejections.length, 1)
 })

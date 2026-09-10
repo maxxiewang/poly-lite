@@ -14,8 +14,8 @@ const worker = new CryptoFifteenMinuteThresholdService({
   strategyKey: 'crypto_15m_eth_75c_v1',
   prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
-  orderShares: numberEnv('CRYPTO_15M_ETH_ORDER_SHARES', 5),
-  maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 3.85),
+  orderAmountUsd: numberEnv('CRYPTO_15M_ETH_ORDER_AMOUNT_USD', 1.10),
+  maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: false,
 }, { onStatus: logger })
 
