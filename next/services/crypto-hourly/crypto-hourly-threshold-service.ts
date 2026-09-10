@@ -43,6 +43,8 @@ type BookLevel = { price?: number | string }
 
 export type CryptoHourlyThresholdServiceConfig = {
   assets: CryptoHourlyAsset[]
+  /** Stable leg identity; one condition may be claimed once per strategy key. */
+  strategyKey: string
   prewarmMinute: number
   snapshotMinute: number
   targetPrice: number
@@ -55,6 +57,7 @@ export type CryptoHourlyThresholdServiceConfig = {
 
 export type CryptoHourlySessionStatus = {
   asset: CryptoHourlyAsset
+  strategyKey: string
   eventSlug: string
   conditionId: string
   windowStartAt: string
@@ -176,10 +179,13 @@ export function selectCryptoHourlyMarket(
 
 function defaultConfig(): CryptoHourlyThresholdServiceConfig {
   return {
-    assets: ['BTC', 'ETH'],
+    // A safe single-leg default for callers outside the production worker.
+    // The actual worker always constructs the complete matrix below.
+    assets: ['BTC'],
+    strategyKey: 'btc_50m_80c',
     prewarmMinute: 45,
-    snapshotMinute: 48,
-    targetPrice: 0.6,
+    snapshotMinute: 50,
+    targetPrice: 0.8,
     orderAmountUsd: 1.10,
     maxSpendUsd: 1.10,
     realOrdersEnabled: process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() === 'true',
@@ -187,12 +193,27 @@ function defaultConfig(): CryptoHourlyThresholdServiceConfig {
   }
 }
 
+export type CryptoHourlyStrategyLeg = Pick<CryptoHourlyThresholdServiceConfig,
+  'assets' | 'strategyKey' | 'prewarmMinute' | 'snapshotMinute' | 'targetPrice'>
+
+/**
+ * Independent hourly legs selected from the paired 60-day studies.  They are
+ * intentionally not direction-locked and do not collapse same-tick signals:
+ * each configured leg owns one order attempt per condition.
+ */
+export const CRYPTO_HOURLY_STRATEGY_LEGS: readonly CryptoHourlyStrategyLeg[] = [
+  { assets: ['BTC'], strategyKey: 'btc_50m_80c', prewarmMinute: 45, snapshotMinute: 50, targetPrice: .80 },
+  { assets: ['BTC'], strategyKey: 'btc_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+  { assets: ['ETH'], strategyKey: 'eth_47m_80c', prewarmMinute: 45, snapshotMinute: 47, targetPrice: .80 },
+  { assets: ['ETH'], strategyKey: 'eth_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+]
+
 /**
  * Production shell around the deterministic threshold engine.
  *
  * `start()` does not place orders by default: CRYPTO_HOURLY_REAL_ORDER_ENABLED
- * must be explicitly true.  Before the 48-minute snapshot it only discovers
- * the current BTC/ETH one-hour markets and keeps their CLOB books warm.
+ * must be explicitly true. Before its configured snapshot it only discovers
+ * the current one-hour market and keeps its CLOB book warm.
  */
 export class CryptoHourlyThresholdService {
   private readonly config: CryptoHourlyThresholdServiceConfig
@@ -404,7 +425,10 @@ export class CryptoHourlyThresholdService {
         return
       }
       const market = session.engine.market
-      const claim = cryptoHourlyThresholdRepository.claim({
+      const attemptKey = `${market.conditionId}:${this.config.strategyKey}`
+      const claim = cryptoHourlyThresholdRepository.claimAttempt({
+        attemptKey,
+        strategyKey: this.config.strategyKey,
         conditionId: market.conditionId,
         asset: market.asset,
         eventSlug: market.eventSlug,
@@ -418,7 +442,7 @@ export class CryptoHourlyThresholdService {
         maxSpendUsd: this.config.maxSpendUsd,
         maxPrice: entry.targetPrice,
       })
-      if (!claim.claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
+      if (!claim.claimed) throw new Error(`duplicate hourly leg claim blocked: ${attemptKey}`)
       claimed = true
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
       acceptedResponse = await this.submitOrder({
@@ -427,7 +451,7 @@ export class CryptoHourlyThresholdService {
         maxSpend: this.config.maxSpendUsd,
         maxPrice: entry.targetPrice,
       })
-      const saved = cryptoHourlyThresholdRepository.markSubmitted(market.conditionId, acceptedResponse, extractOrderId(acceptedResponse))
+      const saved = cryptoHourlyThresholdRepository.markAttemptSubmitted(attemptKey, acceptedResponse, extractOrderId(acceptedResponse))
       if (!saved) {
         // The order response is authoritative: do not mark it rejected or
         // allow a duplicate after a database finalisation failure.
@@ -438,7 +462,7 @@ export class CryptoHourlyThresholdService {
       session.lastError = error instanceof Error ? error.message : String(error)
       if (claimed && acceptedResponse === undefined) {
         try {
-          cryptoHourlyThresholdRepository.markRejected(session.engine.market.conditionId, session.lastError)
+          cryptoHourlyThresholdRepository.markAttemptRejected(`${session.engine.market.conditionId}:${this.config.strategyKey}`, session.lastError)
         } catch (auditError) {
           session.lastError = `${session.lastError}; audit rejection write failed: ${String(auditError)}`
         }
@@ -464,6 +488,7 @@ export class CryptoHourlyThresholdService {
     const market = session.engine.market
     return {
       asset: market.asset,
+      strategyKey: this.config.strategyKey,
       eventSlug: market.eventSlug,
       conditionId: market.conditionId,
       windowStartAt: new Date(market.windowStartMs).toISOString(),

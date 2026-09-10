@@ -1,5 +1,5 @@
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
-import { CryptoHourlyThresholdService, type CryptoHourlySessionStatus } from '@/services/crypto-hourly/crypto-hourly-threshold-service'
+import { CRYPTO_HOURLY_STRATEGY_LEGS, CryptoHourlyThresholdService, type CryptoHourlySessionStatus } from '@/services/crypto-hourly/crypto-hourly-threshold-service'
 
 function numberEnv(name: string, fallback: number) {
   const parsed = Number(process.env[name]?.trim())
@@ -21,8 +21,9 @@ function createStatusLogger() {
       lastEntry: status.lastEntry,
       lastError: status.lastError,
     })
-    if (lastByCondition.get(status.conditionId) === signature) return
-    lastByCondition.set(status.conditionId, signature)
+    const statusKey = `${status.conditionId}:${status.strategyKey}`
+    if (lastByCondition.get(statusKey) === signature) return
+    lastByCondition.set(statusKey, signature)
     console.log(JSON.stringify({
       source: 'crypto-hourly-threshold-live',
       recordedAt: new Date().toISOString(),
@@ -31,27 +32,23 @@ function createStatusLogger() {
   }
 }
 
-const worker = new CryptoHourlyThresholdService({
-  prewarmMinute: numberEnv('CRYPTO_HOURLY_PREWARM_MINUTE', 45),
-  snapshotMinute: numberEnv('CRYPTO_HOURLY_SNAPSHOT_MINUTE', 48),
-  targetPrice: numberEnv('CRYPTO_HOURLY_TARGET_PRICE', 0.6),
+const workers = CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => new CryptoHourlyThresholdService({
+  ...leg,
   orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: true,
-}, {
-  onStatus: createStatusLogger(),
-})
+}, { onStatus: createStatusLogger() }))
 
 async function main() {
   requireLiveOptIn()
   // Validate the durable idempotency ledger before opening any market feed.
   cryptoHourlyThresholdRepository.ensureTable()
-  await worker.start()
-  console.log('[CRYPTO-HOURLY] live worker started; FAK max price is controlled by CRYPTO_HOURLY_TARGET_PRICE')
+  await Promise.all(workers.map((worker) => worker.start()))
+  console.log('[CRYPTO-HOURLY] additive live worker started; each configured leg submits a $1.10 FAK at its own 80c cap')
 }
 
 function shutdown(signal: string) {
-  worker.stop()
+  workers.forEach((worker) => worker.stop())
   console.log(`[CRYPTO-HOURLY] live worker stopped (${signal})`)
   process.exit(0)
 }
@@ -61,6 +58,6 @@ process.on('SIGTERM', () => shutdown('SIGTERM'))
 
 void main().catch((error) => {
   console.error('[CRYPTO-HOURLY] live worker failed to start', error)
-  worker.stop()
+  workers.forEach((worker) => worker.stop())
   process.exit(1)
 })

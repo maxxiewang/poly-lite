@@ -15,9 +15,8 @@ module.exports = {
       },
     },
     {
-      // BTC/ETH 1h threshold strategy. The process itself only submits after
-      // its 48-minute snapshot; it is still kept resident from minute 45 so
-      // Gamma discovery and the CLOB market websocket are already warm.
+      // BTC/ETH 1h additive threshold strategy. One process supervises four
+      // independent legs: BTC 50m+53m / 80c and ETH 47m+53m / 80c.
       name: 'crypto-hourly-threshold-live',
       script: 'npm',
       args: 'run crypto-hourly:live',
@@ -36,11 +35,8 @@ module.exports = {
         // is named "live". It prevents a direct `npm run crypto-hourly:live`
         // invocation from being able to trade by accident.
         CRYPTO_HOURLY_REAL_ORDER_ENABLED: 'true',
-        CRYPTO_HOURLY_PREWARM_MINUTE: '45',
-        CRYPTO_HOURLY_SNAPSHOT_MINUTE: '48',
-        CRYPTO_HOURLY_TARGET_PRICE: '0.60',
-        // Fixed notional budget. The order's independent maxPrice remains
-        // 60c in the CLOB request.
+        // Each independent additive leg has a fixed $1.10 FAK budget and
+        // its own 80c cap in the signed CLOB order.
         CRYPTO_HOURLY_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_HOURLY_MAX_SPEND_USD: '1.10',
       },

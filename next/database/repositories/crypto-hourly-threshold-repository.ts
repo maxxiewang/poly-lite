@@ -39,6 +39,12 @@ export type ClaimCryptoHourlyThresholdOrderInput = {
   maxPrice: number
 }
 
+export type ClaimCryptoHourlyThresholdAttemptInput = Omit<ClaimCryptoHourlyThresholdOrderInput, 'conditionId'> & {
+  attemptKey: string
+  conditionId: string
+  strategyKey: string
+}
+
 let initialized = false
 
 function json(value: unknown) {
@@ -74,6 +80,37 @@ class CryptoHourlyThresholdRepository {
         ON crypto_hourly_threshold_orders(window_start_at, asset);
       CREATE INDEX IF NOT EXISTS idx_crypto_hourly_threshold_orders_status
         ON crypto_hourly_threshold_orders(status, updated_at);
+
+      -- v2 preserves the v1 one-entry ledger for historical audit while
+      -- allowing independently configured hourly legs in one market.
+      CREATE TABLE IF NOT EXISTS crypto_hourly_threshold_order_attempts (
+        attempt_key TEXT PRIMARY KEY,
+        strategy_key TEXT NOT NULL,
+        condition_id TEXT NOT NULL,
+        asset TEXT NOT NULL CHECK (asset IN ('BTC','ETH')),
+        event_slug TEXT NOT NULL,
+        token_id TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('UP','DOWN')),
+        window_start_at TEXT NOT NULL,
+        window_end_at TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        entry_json TEXT NOT NULL,
+        requested_notional_usd REAL NOT NULL,
+        max_spend_usd REAL NOT NULL,
+        max_price REAL NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('claimed','submitted','rejected')),
+        exchange_order_id TEXT UNIQUE,
+        response_json TEXT,
+        error TEXT,
+        claimed_at TEXT NOT NULL,
+        submitted_at TEXT,
+        updated_at TEXT NOT NULL,
+        UNIQUE(condition_id, strategy_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_crypto_hourly_threshold_attempts_window
+        ON crypto_hourly_threshold_order_attempts(window_start_at, asset, strategy_key);
+      CREATE INDEX IF NOT EXISTS idx_crypto_hourly_threshold_attempts_status
+        ON crypto_hourly_threshold_order_attempts(status, updated_at);
     `)
     initialized = true
   }
@@ -120,6 +157,47 @@ class CryptoHourlyThresholdRepository {
     this.ensureTable()
     return getDatabase().prepare('SELECT * FROM crypto_hourly_threshold_orders WHERE condition_id=?')
       .get(conditionId) as CryptoHourlyThresholdOrderRow | undefined
+  }
+
+  /** Durable idempotency for one configured additive leg, not the whole market. */
+  claimAttempt(input: ClaimCryptoHourlyThresholdAttemptInput) {
+    this.ensureTable()
+    const now = new Date().toISOString()
+    const result = getDatabase().prepare(`INSERT INTO crypto_hourly_threshold_order_attempts (
+      attempt_key, strategy_key, condition_id, asset, event_slug, token_id, outcome,
+      window_start_at, window_end_at, snapshot_json, entry_json,
+      requested_notional_usd, max_spend_usd, max_price, status, claimed_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
+    ON CONFLICT(condition_id, strategy_key) DO NOTHING`)
+      .run(
+        input.attemptKey, input.strategyKey, input.conditionId, input.asset, input.eventSlug, input.tokenId, input.outcome,
+        input.windowStartAt, input.windowEndAt, json(input.snapshot), json(input.entry),
+        input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, now, now,
+      )
+    return { claimed: result.changes === 1, row: this.getAttempt(input.attemptKey) }
+  }
+
+  markAttemptSubmitted(attemptKey: string, response: unknown, exchangeOrderId: string | null) {
+    this.ensureTable()
+    const now = new Date().toISOString()
+    return getDatabase().prepare(`UPDATE crypto_hourly_threshold_order_attempts
+      SET status='submitted', exchange_order_id=?, response_json=?, error=NULL, submitted_at=?, updated_at=?
+      WHERE attempt_key=? AND status='claimed'`)
+      .run(exchangeOrderId, json(response), now, now, attemptKey).changes === 1
+  }
+
+  markAttemptRejected(attemptKey: string, error: string, response?: unknown) {
+    this.ensureTable()
+    return getDatabase().prepare(`UPDATE crypto_hourly_threshold_order_attempts
+      SET status='rejected', error=?, response_json=COALESCE(?, response_json), updated_at=?
+      WHERE attempt_key=? AND status='claimed'`)
+      .run(error, response === undefined ? null : json(response), new Date().toISOString(), attemptKey).changes === 1
+  }
+
+  getAttempt(attemptKey: string) {
+    this.ensureTable()
+    return getDatabase().prepare('SELECT * FROM crypto_hourly_threshold_order_attempts WHERE attempt_key=?')
+      .get(attemptKey)
   }
 }
 

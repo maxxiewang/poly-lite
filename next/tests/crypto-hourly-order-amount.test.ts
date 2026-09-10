@@ -18,9 +18,14 @@ test('Hourly forwards a $1.10 FAK without a local minimum-share rejection', asyn
   assert.ok(entry)
   const session = { engine, lastError: null, lastEntry: entry }
   const submitted: unknown[] = []
-  t.mock.method(repository, 'claim', () => ({ claimed: true }))
-  t.mock.method(repository, 'markSubmitted', () => true)
-  const service = new CryptoHourlyThresholdService({ realOrdersEnabled: true, orderAmountUsd: 1.10, maxSpendUsd: 1.10 }, {
+  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  const service = new CryptoHourlyThresholdService({
+    strategyKey: 'test_48m_60c',
+    realOrdersEnabled: true,
+    orderAmountUsd: 1.10,
+    maxSpendUsd: 1.10,
+  }, {
     now: () => 2_880_100, onStatus: () => {}, isTradingAllowed: async () => true,
     submitOrder: async (input) => { submitted.push(input); return { orderId: 'submitted' } },
   })

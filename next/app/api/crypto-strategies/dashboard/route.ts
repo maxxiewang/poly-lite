@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-type AuditTable = 'crypto_hourly_threshold_orders' | 'crypto_15m_threshold_orders' | 'crypto_15m_threshold_order_attempts'
+type AuditTable = 'crypto_hourly_threshold_orders' | 'crypto_hourly_threshold_order_attempts' | 'crypto_15m_threshold_orders' | 'crypto_15m_threshold_order_attempts'
 
 type AuditSource = {
   table: AuditTable
@@ -45,8 +45,10 @@ type AuditRow = {
 
 const STRATEGIES: StrategyDefinition[] = [
   {
-    id: 'hourly', name: 'Hourly threshold', asset: 'BTC + ETH', rule: '1h / 48m / 60¢',
-    sources: [{ table: 'crypto_hourly_threshold_orders' }], logFile: 'crypto-hourly-threshold-live.log',
+    id: 'hourly', name: 'Hourly additive threshold', asset: 'BTC + ETH', rule: 'BTC 50+53m / ETH 47+53m / 80¢',
+    // v1 is preserved in SQLite for forensic audit, but it must not be
+    // presented as results from the replacement additive strategy.
+    sources: [{ table: 'crypto_hourly_threshold_order_attempts' }], logFile: 'crypto-hourly-threshold-live.log',
   },
   {
     id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–14m fallback + 11–14m additive / 75¢ / same direction only',
@@ -102,8 +104,9 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
   const shares = source.table === 'crypto_15m_threshold_orders' || source.table === 'crypto_15m_threshold_order_attempts' ? 'requested_shares' : 'NULL'
   const attemptTable = hasColumn(database, source.table, 'attempt_key')
   const auditKey = attemptTable ? 'attempt_key' : 'condition_id'
-  const monitorKey = attemptTable ? 'monitor_key' : 'NULL'
-  const checkpointMinute = attemptTable ? 'checkpoint_minute' : 'NULL'
+  const monitorKey = hasColumn(database, source.table, 'monitor_key') ? 'monitor_key'
+    : hasColumn(database, source.table, 'strategy_key') ? 'strategy_key' : 'NULL'
+  const checkpointMinute = hasColumn(database, source.table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
   const rows = database.prepare(`SELECT
     ${auditKey} AS audit_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
     requested_notional_usd, max_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
