@@ -24,7 +24,7 @@ import backtest_polymarket_crypto_15m_threshold_grid as fixed
 SUMMARY_FIELDS = [
     "scope", "asset", "threshold_cents", "base_minutes", "additive_minutes",
     "total_markets", "trade_count", "trades_per_day", "wins", "hit_rate",
-    "mean_net_pnl_cents", "total_net_pnl_usd", "net_pnl_usd_per_day", "duplicate_signal_count",
+    "mean_net_pnl_cents", "total_net_pnl_usd", "net_pnl_usd_per_day", "duplicate_signal_count", "opposite_signal_count",
 ]
 LEDGER_FIELDS = [
     "leg", *fixed.SIGNAL_FIELDS, "fallback_minute", "fallback_threshold_cents",
@@ -46,6 +46,45 @@ def replay_all_legs(
     return entries
 
 
+def apply_production_direction_policy(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int, int]:
+    """Keep only distinct signals in the event's first claimed direction.
+
+    This mirrors the live coordinator/ledger contract: an exact repeated
+    crossing is one order, while a later same-direction re-entry remains
+    valid.  Once a direction is claimed, a later opposite crossing is
+    auditable but cannot become an order.
+    """
+    kept: list[dict[str, Any]] = []
+    duplicate_count = 0
+    opposite_count = 0
+    by_condition: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        # Downloaded historical Gamma rows are keyed by event_slug (they do
+        # not carry the live conditionId).  Production ledger rows use the
+        # condition id, so support both representations without collapsing
+        # an entire 60-day sample into one synthetic event.
+        event_key = str(row.get("condition_id") or row.get("event_slug") or "")
+        by_condition.setdefault(event_key, []).append(row)
+    for condition_rows in by_condition.values():
+        signatures: set[tuple[str, str, str]] = set()
+        locked_outcome: str | None = None
+        for row in sorted(condition_rows, key=lambda item: (
+            str(item["signal_time_utc"]), str(item["selected_outcome"]), str(item["leg"]),
+        )):
+            signature = (str(row["selected_outcome"]), str(row["signal_time_utc"]), str(row["assumed_entry_price_cents"]))
+            if signature in signatures:
+                duplicate_count += 1
+                continue
+            signatures.add(signature)
+            outcome = str(row["selected_outcome"])
+            if locked_outcome is not None and outcome != locked_outcome:
+                opposite_count += 1
+                continue
+            locked_outcome = outcome
+            kept.append(row)
+    return kept, duplicate_count, opposite_count
+
+
 def summarize_prefixes(
     *, asset: str, rows: list[dict[str, Any]], total_markets: int, base_minutes: list[int],
     additive_minutes: list[int], threshold_cents: int, days: int,
@@ -57,6 +96,7 @@ def summarize_prefixes(
         selected_legs = {"base", *(f"additive_{minute}m" for minute in prefix)}
         selected = [row for row in rows if row["leg"] in selected_legs]
         dedup = [row for row in selected if row["duplicate_prior_leg"] != "true"]
+        production, production_duplicates, production_opposites = apply_production_direction_policy(selected)
         if not prefix:
             results.append(additive.summarize(
                 scope="base_one_entry", asset=asset, rows=base_rows, total_markets=total_markets,
@@ -67,6 +107,10 @@ def summarize_prefixes(
             scope="base_plus_prefix_independent", asset=asset, rows=selected, total_markets=total_markets,
             threshold_cents=threshold_cents, base_minutes=base_minutes, additive_minutes=prefix, days=days,
         ) | {"duplicate_signal_count": sum(row["duplicate_prior_leg"] == "true" for row in selected)})
+        results.append(additive.summarize(
+            scope="base_plus_prefix_production_same_direction", asset=asset, rows=production, total_markets=total_markets,
+            threshold_cents=threshold_cents, base_minutes=base_minutes, additive_minutes=prefix, days=days,
+        ) | {"duplicate_signal_count": production_duplicates, "opposite_signal_count": production_opposites})
         results.append(additive.summarize(
             scope="base_plus_prefix_dedup_same_signal", asset=asset, rows=dedup, total_markets=total_markets,
             threshold_cents=threshold_cents, base_minutes=base_minutes, additive_minutes=prefix, days=days,
@@ -125,6 +169,7 @@ def main() -> int:
         "assets": args.assets, "threshold_cents": args.threshold_cents, "base_minutes": args.base_minutes,
         "additive_prefix_order": args.additive_minutes,
         "dedup_rule": "Remove only a later leg with the same outcome, signal timestamp and fixed H as a prior leg.",
+        "production_direction_rule": "After exact-signal de-duplication, retain only the first claimed outcome per event; later opposite-direction signals are suppressed while later same-direction signals are retained.",
         "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
         "max_staleness_seconds": args.max_staleness_seconds, "events_loaded": len(events),
         "status_counts": status_counts, "duplicate_prior_leg_trades": sum(row["duplicate_prior_leg"] == "true" for row in ledger),

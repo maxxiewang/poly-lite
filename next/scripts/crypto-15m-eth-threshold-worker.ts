@@ -11,8 +11,9 @@ function logger(status: CryptoFifteenMinuteSessionStatus) {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'ETH',
-  strategyKey: 'crypto_15m_eth_75c_v1',
+  strategyKey: 'crypto_15m_eth_75c_v2_additive',
   prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
+  additiveTakeoverMinutes: [11, 12, 13, 14],
   targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
   orderAmountUsd: numberEnv('CRYPTO_15M_ETH_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 1.10),

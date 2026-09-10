@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
+import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
 import { selectCryptoFifteenMinuteMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
 
 const START = Date.UTC(2026, 8, 8, 14, 0, 0)
@@ -82,4 +82,35 @@ test('the shared engine preserves BTC identity and the 65c cap', () => {
   const entry = subject.advance(START + 10 * MINUTE + 100)
   assert.equal(entry?.asset, 'BTC')
   assert.equal(entry?.targetPrice, .65)
+})
+
+test('additive 11--14m monitors permit later same-direction entries but collapse an identical crossing', () => {
+  const subject = new CryptoFifteenMinuteAdditiveThresholdEngine(market(), {
+    takeoverMinutes: [10, 11, 12, 13, 14], additiveTakeoverMinutes: [11, 12, 13, 14],
+    targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .70, START + 10 * MINUTE)
+  subject.updateAsk('DOWN', .30, START + 10 * MINUTE)
+  assert.deepEqual(subject.advance(START + 10 * MINUTE), [])
+  // At 11m the base 10m monitor is still armed and the independent 11m
+  // monitor arms too. Their single shared 75c crossing must yield one signal.
+  subject.updateAsk('UP', .70, START + 11 * MINUTE)
+  subject.updateAsk('DOWN', .30, START + 11 * MINUTE)
+  assert.deepEqual(subject.advance(START + 11 * MINUTE), [])
+  subject.updateAsk('UP', .75, START + 11 * MINUTE + 100)
+  const first = subject.advance(START + 11 * MINUTE + 100)
+  assert.equal(first.length, 1)
+  assert.equal(first[0]?.outcome, 'UP')
+  subject.completeEntry(first[0]!, 'order_submitted')
+
+  // A later 12m checkpoint that is independently below H can trigger a
+  // distinct same-direction add even though the base monitor has completed.
+  subject.updateAsk('UP', .70, START + 12 * MINUTE)
+  subject.updateAsk('DOWN', .30, START + 12 * MINUTE)
+  assert.deepEqual(subject.advance(START + 12 * MINUTE), [])
+  subject.updateAsk('UP', .75, START + 12 * MINUTE + 100)
+  const second = subject.advance(START + 12 * MINUTE + 100)
+  assert.equal(second.length, 1)
+  assert.equal(second[0]?.monitorKey, 'additive_12m')
+  assert.equal(second[0]?.outcome, 'UP')
 })

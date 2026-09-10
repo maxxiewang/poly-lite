@@ -26,8 +26,9 @@ function createStatusLogger() {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'BTC',
-  strategyKey: 'crypto_15m_btc_65c_v1',
+  strategyKey: 'crypto_15m_btc_65c_v2_additive',
   prewarmMinute: numberEnv('CRYPTO_15M_BTC_PREWARM_MINUTE', 9),
+  additiveTakeoverMinutes: [11, 12, 13, 14],
   targetPrice: numberEnv('CRYPTO_15M_BTC_TARGET_PRICE', .65),
   orderAmountUsd: numberEnv('CRYPTO_15M_BTC_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_15M_BTC_MAX_SPEND_USD', 1.10),

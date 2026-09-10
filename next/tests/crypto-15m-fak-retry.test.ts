@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { CryptoFifteenMinuteThresholdService, isDefinitiveCLOBRejection, isRetryAskInRange } from '../services/crypto-15m/crypto-15m-threshold-service'
-import { CryptoFifteenMinuteThresholdEngine, type FifteenMinuteThresholdEntry } from '../services/crypto-15m/threshold-engine'
+import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteThresholdEngine, type FifteenMinuteThresholdEntry } from '../services/crypto-15m/threshold-engine'
 import { cryptoFifteenMinuteThresholdRepository as repository } from '../database/repositories/crypto-15m-threshold-repository'
 
 const noMatch = () => Object.assign(new Error('no orders found to match with FAK order.'), { name: 'RequestRejectedError', status: 400 })
@@ -31,15 +31,16 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
       engine.updateAsk('UP', .66, 700_000)
       assert.ok(engine.advance(700_000))
       const entry: FifteenMinuteThresholdEntry = { asset: 'BTC', eventSlug: 'test', conditionId: 'test', tokenId: 'up', outcome: 'UP', targetPrice: .65, observedAsk: .66, crossedAtMs: 700_000, takeoverMinute: 10 }
-      const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: null }
+      const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), lockedOutcome: null, pendingEntries: [], processingEntries: false }
       let now = 700_000
       const calls: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }[] = []
       const caps: number[] = []
       const submitted: unknown[] = []
-      t.mock.method(repository, 'claim', () => ({ claimed: true }))
-      t.mock.method(repository, 'recordRetry', (_id: string, cap: number) => { caps.push(cap); return scenario !== 'audit-failed' })
-      t.mock.method(repository, 'markSubmitted', (_id: string, response: unknown) => { submitted.push(response); return true })
-      t.mock.method(repository, 'markRejected', () => true)
+      t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+      t.mock.method(repository, 'recordAttemptRetry', (_id: string, cap: number) => { caps.push(cap); return scenario !== 'audit-failed' })
+      t.mock.method(repository, 'markAttemptSubmitted', (_id: string, response: unknown) => { submitted.push(response); return true })
+      t.mock.method(repository, 'markAttemptRejected', () => true)
+      t.mock.method(repository, 'markAttemptUncertain', () => true)
       const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, orderAmountUsd: 3.25, maxSpendUsd: 3.35, realOrdersEnabled: true, retryOnRejectedEnabled: scenario !== 'disabled' }, {
         now: () => now, onStatus: () => {}, isTradingAllowed: async () => true,
         fetchImpl: async () => {
@@ -76,11 +77,11 @@ test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum
   engine.updateAsk('UP', .65, 700_000)
   const entry = engine.advance(700_000)
   assert.ok(entry)
-  const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: null }
+  const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), lockedOutcome: null, pendingEntries: [], processingEntries: false }
   const claims: unknown[] = []
   const submissions: unknown[] = []
-  t.mock.method(repository, 'claim', (input: unknown) => { claims.push(input); return { claimed: true } })
-  t.mock.method(repository, 'markSubmitted', () => true)
+  t.mock.method(repository, 'claimAttempt', (input: unknown) => { claims.push(input); return { claimed: true } })
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true }, {
     now: () => 700_000, onStatus: () => {}, isTradingAllowed: async () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'submitted' } },
@@ -89,4 +90,35 @@ test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum
   assert.equal(claims.length, 1)
   assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .65 }])
   assert.equal(session.lastError, null)
+})
+
+test('an additive event may add only to its first claimed direction', async t => {
+  const market = { asset: 'ETH' as const, eventSlug: 'test', conditionId: 'direction-lock', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
+    takeoverMinutes: [10, 11, 12, 13, 14], additiveTakeoverMinutes: [11, 12, 13, 14],
+    targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  const session = { engine, lastError: null, lastEntry: null, refreshedCheckpointAtMs: new Set<number>(), lockedOutcome: null, pendingEntries: [], processingEntries: false }
+  const submissions: unknown[] = []; const suppressed: unknown[] = []
+  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  t.mock.method(repository, 'recordSuppressedAttempt', (input: unknown) => { suppressed.push(input); return true })
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'ETH', targetPrice: .75, realOrdersEnabled: true }, {
+    now: () => 700_000, onStatus: () => {}, isTradingAllowed: async () => true,
+    submitOrder: async input => { submissions.push(input); return { orderId: 'submitted' } },
+  })
+
+  engine.updateAsk('UP', .70, 600_000); engine.updateAsk('DOWN', .30, 600_000); engine.advance(600_000)
+  engine.updateAsk('UP', .75, 600_100)
+  const up = engine.advance(600_100)[0]!
+  await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, up)
+  assert.equal(session.lockedOutcome, 'UP')
+  assert.equal(submissions.length, 1)
+
+  engine.updateAsk('UP', .30, 660_000); engine.updateAsk('DOWN', .70, 660_000); engine.advance(660_000)
+  engine.updateAsk('DOWN', .75, 660_100)
+  const down = engine.advance(660_100).find((entry) => entry.outcome === 'DOWN')!
+  await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, down)
+  assert.equal(submissions.length, 1)
+  assert.equal(suppressed.length, 1)
 })

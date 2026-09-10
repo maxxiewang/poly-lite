@@ -15,13 +15,14 @@ type Strategy = {
 }
 
 type Order = {
+  auditKey: string
   strategyId: Strategy['id']
   strategyName: string
   asset: string
   conditionId: string
   eventSlug: string
   outcome: string
-  status: 'claimed' | 'submitted' | 'rejected'
+  status: 'claimed' | 'submitted' | 'rejected' | 'suppressed_duplicate' | 'suppressed_opposite' | 'uncertain'
   requestedShares: number | null
   requestedNotionalUsd: number
   maxPrice: number
@@ -30,20 +31,25 @@ type Order = {
   claimedAt: string
   submittedAt: string | null
   updatedAt: string
+  monitorKey: string | null
+  checkpointMinute: number | null
 }
 
 type Dashboard = { success: boolean; updatedAt: string; strategies: Strategy[]; orders: Order[]; error?: string }
 
 const strategyLabels: Record<Strategy['id'], string> = {
   hourly: '每小时阈值策略',
-  eth_15m: 'ETH 15 分钟回退策略',
-  btc_15m: 'BTC 15 分钟回退策略',
+  eth_15m: 'ETH 15 分钟叠加策略',
+  btc_15m: 'BTC 15 分钟叠加策略',
 }
 
 const statusTone = {
   submitted: 'text-emerald-700',
   claimed: 'text-amber-700',
   rejected: 'text-rose-700',
+  uncertain: 'text-orange-700',
+  suppressed_duplicate: 'text-slate-500',
+  suppressed_opposite: 'text-slate-500',
 }
 
 function formatTime(value: string | null) {
@@ -64,7 +70,7 @@ function activityTone(log: Strategy['log']) {
 }
 
 function statusLabel(status: Order['status']) {
-  return status === 'claimed' ? '待处理' : status === 'submitted' ? '已提交' : '已拒绝'
+  return ({ claimed: '待处理', submitted: '已提交', rejected: '已拒绝', uncertain: '待核对', suppressed_duplicate: '重复跳过', suppressed_opposite: '反向跳过' } as const)[status]
 }
 
 function polymarketEventHref(eventSlug: string) {
@@ -128,6 +134,7 @@ function MobileOrderDrawer({ order, onClose }: { order: Order; onClose: () => vo
   }, [onClose])
 
   const rawDetails = {
+    audit_key: order.auditKey,
     strategy_id: order.strategyId,
     condition_id: order.conditionId,
     event_slug: order.eventSlug,
@@ -135,13 +142,15 @@ function MobileOrderDrawer({ order, onClose }: { order: Order; onClose: () => vo
     claimed_at: order.claimedAt,
     submitted_at: order.submittedAt,
     updated_at: order.updatedAt,
+    monitor_key: order.monitorKey,
+    checkpoint_minute: order.checkpointMinute,
   }
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end bg-slate-950/25" role="dialog" aria-modal="true" aria-label="订单审计详情" onMouseDown={onClose}>
       <aside className="flex max-h-[92dvh] w-full flex-col border-t border-slate-300 bg-[#fcfcfb] shadow-[0_-12px_32px_rgba(15,23,42,0.12)]" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3"><div className="min-w-0"><div className="text-[10px] font-semibold tracking-[0.15em] text-slate-500">订单详情</div><div className="mt-1 truncate font-mono text-xs font-semibold text-slate-950">{order.conditionId}</div></div><button type="button" onClick={onClose} className="inline-flex h-8 w-8 items-center justify-center border border-slate-300 text-slate-600 active:bg-slate-100" aria-label="关闭订单详情"><X size={17} /></button></div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6"><div className="grid grid-cols-2 border-y border-slate-200"><DetailItem label="策略" value={strategyLabels[order.strategyId]} /><DetailItem label="资产" value={order.asset} mono /><DetailItem label="市场" value={order.eventSlug} span /><DetailItem label="方向" value={order.outcome} mono /><DetailItem label="状态" value={statusLabel(order.status)} status={order.status} /></div><DrawerSection title="订单参数"><div className="grid grid-cols-2 gap-x-5"><DetailItem label={order.requestedShares == null ? '请求金额' : '请求数量'} value={order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} 份`} mono /><DetailItem label="最高价格" value={`${(order.maxPrice * 100).toFixed(0)}¢`} mono /><DetailItem label="认领时间" value={formatTime(order.claimedAt)} mono /><DetailItem label="提交时间" value={formatTime(order.submittedAt)} mono /></div></DrawerSection><DrawerSection title="执行结果"><p className={order.error ? 'text-sm leading-6 text-rose-800' : 'text-sm leading-6 text-slate-700'}>{errorSummary(order.error) || (order.exchangeOrderId ? '订单已获交易所确认。' : '尚未记录交易所响应。')}</p></DrawerSection><DrawerSection title="完整错误堆栈" muted={!order.error}>{order.error ? <pre className="max-h-52 overflow-auto border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] leading-5 text-slate-700 whitespace-pre-wrap break-words">{order.error}</pre> : <p className="text-xs text-slate-400">该订单没有记录错误信息。</p>}</DrawerSection><DrawerSection title="原始技术字段"><pre className="overflow-auto border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] leading-5 text-slate-700">{JSON.stringify(rawDetails, null, 2)}</pre></DrawerSection></div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6"><div className="grid grid-cols-2 border-y border-slate-200"><DetailItem label="策略" value={strategyLabels[order.strategyId]} /><DetailItem label="资产" value={order.asset} mono /><DetailItem label="市场" value={order.eventSlug} span /><DetailItem label="方向" value={order.outcome} mono /><DetailItem label="状态" value={statusLabel(order.status)} status={order.status} />{order.monitorKey ? <DetailItem label="监控点" value={`${order.monitorKey} / ${order.checkpointMinute}m`} mono /> : null}</div><DrawerSection title="订单参数"><div className="grid grid-cols-2 gap-x-5"><DetailItem label={order.requestedShares == null ? '请求金额' : '请求数量'} value={order.requestedShares == null ? `$${order.requestedNotionalUsd.toFixed(2)}` : `${order.requestedShares} 份`} mono /><DetailItem label="最高价格" value={`${(order.maxPrice * 100).toFixed(0)}¢`} mono /><DetailItem label="认领时间" value={formatTime(order.claimedAt)} mono /><DetailItem label="提交时间" value={formatTime(order.submittedAt)} mono /></div></DrawerSection><DrawerSection title="执行结果"><p className={order.error ? 'text-sm leading-6 text-rose-800' : 'text-sm leading-6 text-slate-700'}>{errorSummary(order.error) || (order.exchangeOrderId ? '订单已获交易所确认。' : '尚未记录交易所响应。')}</p></DrawerSection><DrawerSection title="完整错误堆栈" muted={!order.error}>{order.error ? <pre className="max-h-52 overflow-auto border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] leading-5 text-slate-700 whitespace-pre-wrap break-words">{order.error}</pre> : <p className="text-xs text-slate-400">该订单没有记录错误信息。</p>}</DrawerSection><DrawerSection title="原始技术字段"><pre className="overflow-auto border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] leading-5 text-slate-700">{JSON.stringify(rawDetails, null, 2)}</pre></DrawerSection></div>
       </aside>
     </div>
   )
@@ -211,7 +220,7 @@ export default function MobileCryptoStrategiesPage() {
 
       <section className="mt-3 border border-slate-300 bg-white" aria-labelledby="mobile-strategy-status-title"><button type="button" onClick={() => setStrategyStatusOpen((open) => !open)} aria-expanded={strategyStatusOpen} aria-controls="mobile-strategy-status-table" className="flex w-full items-center justify-between px-3 py-2.5 text-left active:bg-slate-50"><span className="flex items-center gap-2"><span id="mobile-strategy-status-title" className="text-xs font-semibold tracking-[0.12em] text-slate-700">策略状态</span><span className="text-[10px] text-slate-400">汇总与日志活跃度</span></span><span className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">{dashboard?.strategies.length ?? 3} 个策略<ChevronDown size={14} className={`text-slate-500 transition-transform ${strategyStatusOpen ? 'rotate-180' : ''}`} /></span></button>{strategyStatusOpen ? <div id="mobile-strategy-status-table" className="divide-y divide-slate-200 border-t border-slate-200">{(dashboard?.strategies ?? []).map((strategy) => <div key={strategy.id} className="px-3 py-3"><div className="flex items-start justify-between gap-3"><div><div className="text-xs font-medium text-slate-900">{strategyLabels[strategy.id]}</div><div className="mt-0.5 font-mono text-[10px] text-slate-400">{strategy.asset} · {strategy.rule}</div></div><div className={`whitespace-nowrap font-mono text-[10px] ${activityTone(strategy.log)}`}><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />{formatAge(strategy.log.ageSeconds)}</div></div><div className="mt-3 grid grid-cols-4 divide-x divide-slate-200 border-y border-slate-200 py-2 text-center"><div><div className="font-mono text-sm tabular-nums text-slate-700">{strategy.summary.total}</div><div className="mt-0.5 text-[9px] text-slate-400">尝试</div></div><div><div className="font-mono text-sm tabular-nums text-emerald-700">{strategy.summary.submitted}</div><div className="mt-0.5 text-[9px] text-slate-400">提交</div></div><div><div className="font-mono text-sm tabular-nums text-amber-700">{strategy.summary.claimed}</div><div className="mt-0.5 text-[9px] text-slate-400">待处理</div></div><div><div className="font-mono text-sm tabular-nums text-rose-700">{strategy.summary.rejected}</div><div className="mt-0.5 text-[9px] text-slate-400">拒绝</div></div></div></div>)}{loading && !dashboard ? <div className="px-3 py-8 text-center text-xs text-slate-500">正在读取审计记录…</div> : null}</div> : null}</section>
 
-      <section className="mt-3 border border-slate-300 bg-white" aria-labelledby="mobile-audit-title"><div className="flex items-center justify-between border-b border-slate-200 px-3 py-3"><div className="flex items-center gap-2"><Database size={14} className="text-teal-700" /><div><h2 id="mobile-audit-title" className="text-xs font-semibold tracking-[0.12em] text-slate-700">最近订单审计</h2><p className="mt-0.5 text-[10px] text-slate-500">点击订单详情；市场名称可直达 Polymarket</p></div></div><span className="font-mono text-[10px] text-slate-400">最近 30 条</span></div><div className="divide-y divide-slate-200">{(dashboard?.orders ?? []).map((order) => <MobileOrderRow key={order.strategyId + '-' + order.conditionId} order={order} onSelect={setSelectedOrder} />)}{!loading && (dashboard?.orders.length ?? 0) === 0 ? <div className="px-3 py-10 text-center text-sm text-slate-500">暂无订单审计记录。</div> : null}{loading && !dashboard ? <div className="px-3 py-10 text-center text-sm text-slate-500">正在读取审计记录…</div> : null}</div></section>
+      <section className="mt-3 border border-slate-300 bg-white" aria-labelledby="mobile-audit-title"><div className="flex items-center justify-between border-b border-slate-200 px-3 py-3"><div className="flex items-center gap-2"><Database size={14} className="text-teal-700" /><div><h2 id="mobile-audit-title" className="text-xs font-semibold tracking-[0.12em] text-slate-700">最近订单审计</h2><p className="mt-0.5 text-[10px] text-slate-500">点击订单详情；市场名称可直达 Polymarket</p></div></div><span className="font-mono text-[10px] text-slate-400">最近 30 条</span></div><div className="divide-y divide-slate-200">{(dashboard?.orders ?? []).map((order) => <MobileOrderRow key={order.strategyId + '-' + order.auditKey} order={order} onSelect={setSelectedOrder} />)}{!loading && (dashboard?.orders.length ?? 0) === 0 ? <div className="px-3 py-10 text-center text-sm text-slate-500">暂无订单审计记录。</div> : null}{loading && !dashboard ? <div className="px-3 py-10 text-center text-sm text-slate-500">正在读取审计记录…</div> : null}</div></section>
       {dashboard ? <p className="mt-3 text-center font-mono text-[10px] text-slate-400">最后读取：{formatTime(dashboard.updatedAt)} · 仅手动刷新</p> : null}
       {selectedOrder ? <MobileOrderDrawer order={selectedOrder} onClose={() => setSelectedOrder(null)} /> : null}
     </div>

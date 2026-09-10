@@ -11,19 +11,20 @@ type StrategyDefinition = {
   name: string
   asset: 'BTC + ETH' | 'ETH' | 'BTC'
   rule: string
-  table: 'crypto_hourly_threshold_orders' | 'crypto_15m_threshold_orders'
+  table: 'crypto_hourly_threshold_orders' | 'crypto_15m_threshold_orders' | 'crypto_15m_threshold_order_attempts'
   strategyKey?: string
   logFile: string
 }
 
 type AuditRow = {
+  auditKey: string
   strategyId: StrategyDefinition['id']
   strategyName: string
   asset: string
   conditionId: string
   eventSlug: string
   outcome: string
-  status: 'claimed' | 'submitted' | 'rejected'
+  status: 'claimed' | 'submitted' | 'rejected' | 'suppressed_duplicate' | 'suppressed_opposite' | 'uncertain'
   requestedShares: number | null
   requestedNotionalUsd: number
   maxPrice: number
@@ -32,6 +33,8 @@ type AuditRow = {
   claimedAt: string
   submittedAt: string | null
   updatedAt: string
+  monitorKey: string | null
+  checkpointMinute: number | null
 }
 
 const STRATEGIES: StrategyDefinition[] = [
@@ -40,12 +43,12 @@ const STRATEGIES: StrategyDefinition[] = [
     table: 'crypto_hourly_threshold_orders', logFile: 'crypto-hourly-threshold-live.log',
   },
   {
-    id: 'eth_15m', name: 'ETH 15m fallback', asset: 'ETH', rule: '10–14m / 75¢ / 5 shares',
-    table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_eth_75c_v1', logFile: 'crypto-15m-eth-threshold-live.log',
+    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–14m fallback + 11–14m additive / 75¢ / same direction only',
+    table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_eth_75c_v2_additive', logFile: 'crypto-15m-eth-threshold-live.log',
   },
   {
-    id: 'btc_15m', name: 'BTC 15m fallback', asset: 'BTC', rule: '10–14m / 65¢ / 5 shares',
-    table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_btc_65c_v1', logFile: 'crypto-15m-btc-threshold-live.log',
+    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–14m fallback + 11–14m additive / 65¢ / same direction only',
+    table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_btc_65c_v2_additive', logFile: 'crypto-15m-btc-threshold-live.log',
   },
 ]
 
@@ -82,24 +85,29 @@ function queryStrategy(database: Database.Database, strategy: StrategyDefinition
     FROM ${strategy.table} ${where}`).get(...parameters) as {
       total: number; claimed: number; submitted: number; rejected: number
     }
-  const shares = strategy.table === 'crypto_15m_threshold_orders' ? 'requested_shares' : 'NULL'
+  const shares = strategy.table === 'crypto_15m_threshold_orders' || strategy.table === 'crypto_15m_threshold_order_attempts' ? 'requested_shares' : 'NULL'
+  const attemptTable = hasColumn(database, strategy.table, 'attempt_key')
+  const auditKey = attemptTable ? 'attempt_key' : 'condition_id'
+  const monitorKey = attemptTable ? 'monitor_key' : 'NULL'
+  const checkpointMinute = attemptTable ? 'checkpoint_minute' : 'NULL'
   const rows = database.prepare(`SELECT
-    asset, condition_id, event_slug, outcome, status, ${shares} AS requested_shares,
+    ${auditKey} AS audit_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
     requested_notional_usd, max_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
     FROM ${strategy.table} ${where}
     ORDER BY claimed_at DESC LIMIT 20`).all(...parameters) as Array<{
-      asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']
+      audit_key: string; asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']; monitor_key: string | null; checkpoint_minute: number | null
       requested_shares: number | null; requested_notional_usd: number; max_price: number
       exchange_order_id: string | null; error: string | null; claimed_at: string; submitted_at: string | null; updated_at: string
     }>
   return {
     summary,
     orders: rows.map((row) => ({
-      strategyId: strategy.id, strategyName: strategy.name, asset: row.asset,
+      auditKey: row.audit_key, strategyId: strategy.id, strategyName: strategy.name, asset: row.asset,
       conditionId: row.condition_id, eventSlug: row.event_slug, outcome: row.outcome, status: row.status,
       requestedShares: row.requested_shares, requestedNotionalUsd: row.requested_notional_usd,
       maxPrice: row.max_price, exchangeOrderId: row.exchange_order_id, error: row.error,
       claimedAt: row.claimed_at, submittedAt: row.submitted_at, updatedAt: row.updated_at,
+      monitorKey: row.monitor_key, checkpointMinute: row.checkpoint_minute,
     })),
   }
 }

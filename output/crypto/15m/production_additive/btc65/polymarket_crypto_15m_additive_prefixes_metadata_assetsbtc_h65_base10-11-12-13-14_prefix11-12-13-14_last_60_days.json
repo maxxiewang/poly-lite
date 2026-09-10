@@ -1,0 +1,34 @@
+{
+  "study": "15-minute additive checkpoint prefix comparison",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "threshold_cents": 65,
+  "base_minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "additive_prefix_order": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "dedup_rule": "Remove only a later leg with the same outcome, signal timestamp and fixed H as a prior leg.",
+  "production_direction_rule": "After exact-signal de-duplication, retain only the first claimed outcome per event; later opposite-direction signals are suppressed while later same-direction signals are retained.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "max_staleness_seconds": 60,
+  "events_loaded": 5759,
+  "status_counts": {
+    "events_without_trade": 3781,
+    "events_with_trade": 1978
+  },
+  "duplicate_prior_leg_trades": 2382
+}
