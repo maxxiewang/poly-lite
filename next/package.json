@@ -2,6 +2,9 @@
   "name": "poly-lite-next",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -28,7 +31,7 @@
     "@types/better-sqlite3": "^7.6.13",
     "ai": "^5.0.113",
     "axios": "^1.7.0",
-    "better-sqlite3": "^9.6.0",
+    "better-sqlite3": "12.1.0",
     "clsx": "^2.1.0",
     "date-fns": "^3.3.0",
     "fflate": "^0.8.2",

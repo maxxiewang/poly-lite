@@ -13,6 +13,16 @@ fi
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/next"
 LOG_DIR="/var/log/poly-lite"
+REQUIRED_NODE_MAJOR=24
+
+# @polymarket/client and the native SQLite binding must be installed for the
+# same Node ABI.  Failing before touching the checkout prevents PM2 from
+# starting a Node 20/22 process against dependencies installed for Node 24.
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+if [ "$NODE_MAJOR" != "$REQUIRED_NODE_MAJOR" ]; then
+  echo "❌ 需要 Node.js ${REQUIRED_NODE_MAJOR}；当前为 $(node --version)。请先升级运行时，再执行部署。"
+  exit 1
+fi
 
 # This is the complete production process set. Keep it explicit so adding an
 # entry to ecosystem.config.js cannot silently deploy an unrelated worker.
@@ -147,8 +157,9 @@ cd "$APP_DIR"
 
 # 检查是否需要安装依赖（如果 package.json 有变化）
 if [ "$NEXT_DEPS_CHANGED" = true ]; then
-  echo "📦 检测到依赖变更，安装依赖..."
-  npm install
+  echo "📦 检测到依赖变更，按锁文件重新安装依赖..."
+  # Do not retain a better-sqlite3 binary built for an earlier Node ABI.
+  npm ci
 else
   echo "⏭️ 无依赖变更，跳过安装"
 fi
