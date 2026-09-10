@@ -111,6 +111,14 @@ class CryptoFifteenMinuteThresholdRepository {
       CREATE INDEX IF NOT EXISTS idx_crypto_15m_attempts_strategy_window
         ON crypto_15m_threshold_order_attempts(strategy_key, window_start_at, asset);
     `)
+    const attemptColumns = database.prepare('PRAGMA table_info(crypto_15m_threshold_order_attempts)').all() as Array<{ name?: string }>
+    if (!attemptColumns.some((column) => column.name === 'retry_price')) {
+      database.exec('ALTER TABLE crypto_15m_threshold_order_attempts ADD COLUMN retry_price REAL')
+    }
+    const orderColumns = database.prepare('PRAGMA table_info(crypto_15m_threshold_orders)').all() as Array<{ name?: string }>
+    if (!orderColumns.some((column) => column.name === 'retry_price')) {
+      database.exec('ALTER TABLE crypto_15m_threshold_orders ADD COLUMN retry_price REAL')
+    }
     initialized = true
   }
 
@@ -140,10 +148,10 @@ class CryptoFifteenMinuteThresholdRepository {
 
   recordRetry(conditionId: string, maxPrice: number) {
     this.ensureTable()
-    // entry_json retains the original signal threshold; max_price reflects
-    // the actual latest attempted execution cap, including rejected retries.
+    // max_price and entry_json retain the original signal threshold; the
+    // retried execution cap goes to retry_price so retries stay distinguishable.
     return getDatabase().prepare(`UPDATE crypto_15m_threshold_orders
-      SET max_price=?, updated_at=? WHERE condition_id=? AND status='claimed'`)
+      SET retry_price=?, updated_at=? WHERE condition_id=? AND status='claimed'`)
       .run(maxPrice, new Date().toISOString(), conditionId).changes === 1
   }
 
@@ -196,7 +204,7 @@ class CryptoFifteenMinuteThresholdRepository {
   recordAttemptRetry(attemptKey: string, maxPrice: number) {
     this.ensureTable()
     return getDatabase().prepare(`UPDATE crypto_15m_threshold_order_attempts
-      SET max_price=?, updated_at=? WHERE attempt_key=? AND status='claimed'`)
+      SET retry_price=?, updated_at=? WHERE attempt_key=? AND status='claimed'`)
       .run(maxPrice, new Date().toISOString(), attemptKey).changes === 1
   }
 

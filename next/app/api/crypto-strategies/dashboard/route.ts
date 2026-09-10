@@ -34,6 +34,7 @@ type AuditRow = {
   requestedShares: number | null
   requestedNotionalUsd: number
   maxPrice: number
+  retryPrice: number | null
   exchangeOrderId: string | null
   error: string | null
   claimedAt: string
@@ -107,13 +108,14 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
   const monitorKey = hasColumn(database, source.table, 'monitor_key') ? 'monitor_key'
     : hasColumn(database, source.table, 'strategy_key') ? 'strategy_key' : 'NULL'
   const checkpointMinute = hasColumn(database, source.table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
+  const retryPrice = hasColumn(database, source.table, 'retry_price') ? 'retry_price' : 'NULL'
   const rows = database.prepare(`SELECT
     ${auditKey} AS audit_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
-    requested_notional_usd, max_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
+    requested_notional_usd, max_price, ${retryPrice} AS retry_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
     FROM ${source.table} ${where}
     ORDER BY claimed_at DESC LIMIT 20`).all(...parameters) as Array<{
       audit_key: string; asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']; monitor_key: string | null; checkpoint_minute: number | null
-      requested_shares: number | null; requested_notional_usd: number; max_price: number
+      requested_shares: number | null; requested_notional_usd: number; max_price: number; retry_price: number | null
       exchange_order_id: string | null; error: string | null; claimed_at: string; submitted_at: string | null; updated_at: string
     }>
   return {
@@ -122,7 +124,7 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
       auditKey: `${source.table}:${row.audit_key}`, strategyId: strategy.id, strategyName: strategy.name, asset: row.asset,
       conditionId: row.condition_id, eventSlug: row.event_slug, outcome: row.outcome, status: row.status,
       requestedShares: row.requested_shares, requestedNotionalUsd: row.requested_notional_usd,
-      maxPrice: row.max_price, exchangeOrderId: row.exchange_order_id, error: row.error,
+      maxPrice: row.max_price, retryPrice: row.retry_price, exchangeOrderId: row.exchange_order_id, error: row.error,
       claimedAt: row.claimed_at, submittedAt: row.submitted_at, updatedAt: row.updated_at,
       monitorKey: row.monitor_key, checkpointMinute: row.checkpoint_minute,
     })),

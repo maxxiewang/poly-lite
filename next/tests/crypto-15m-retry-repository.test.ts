@@ -9,8 +9,9 @@ test('retry audit records execution cap while preserving signal threshold and cl
   assert.equal(repository.claim(input).claimed, true)
   assert.equal(repository.recordRetry('missing', .66), false)
   assert.equal(repository.recordRetry('test', .66), true)
-  const row = getDatabase().prepare('SELECT max_price, entry_json FROM crypto_15m_threshold_orders WHERE condition_id=?').get('test') as { max_price: number; entry_json: string }
-  assert.equal(row.max_price, .66)
+  const row = getDatabase().prepare('SELECT max_price, retry_price, entry_json FROM crypto_15m_threshold_orders WHERE condition_id=?').get('test') as { max_price: number; retry_price: number | null; entry_json: string }
+  assert.equal(row.max_price, .65)
+  assert.equal(row.retry_price, .66)
   assert.equal(JSON.parse(row.entry_json).targetPrice, .65)
   assert.equal(repository.claim(input).claimed, false)
   assert.equal(repository.markSubmitted('test', { orderId: 'accepted' }, 'accepted'), true)
