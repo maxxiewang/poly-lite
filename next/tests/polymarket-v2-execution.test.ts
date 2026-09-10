@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  createPriceCappedV2Execution,
+  normalizeV2OrderResponse,
+  signatureTypeFromEnv,
+} from '../scripts/polymarket-v2-execution.mjs'
+
+test('v2 execution warms market metadata before a threshold entry', async () => {
+  const warmed: string[] = []
+  let versionCalls = 0
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => ({
+      getClobMarketInfo: async (conditionId: string) => { warmed.push(conditionId) },
+      getVersion: async () => { versionCalls += 1; return 2 },
+      createAndPostMarketOrder: async () => { throw new Error('placeBuy was not expected during warm-up') },
+    }),
+  })
+
+  await execution.warm({ conditionId: 'condition-15m' })
+  assert.deepEqual(warmed, ['condition-15m'])
+  assert.equal(versionCalls, 1)
+})
+
+test('v2 BUY FAK signs the strategy cap and keeps the all-in budget', async () => {
+  const posted: unknown[] = []
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => ({
+      getClobMarketInfo: async () => { throw new Error('market was expected to be prewarmed') },
+      getVersion: async () => { throw new Error('version was expected to be prewarmed') },
+      createAndPostMarketOrder: async (...args: any[]) => {
+        posted.push(args)
+        return { success: true, orderID: 'v2-order-id', status: 'matched', takingAmount: '1.466', makingAmount: '1.1' }
+      },
+    }),
+  })
+
+  const response = await execution.placeBuy({ tokenId: 'up-token', amount: 1.10, maxSpend: 1.10, maxPrice: .75 })
+  assert.deepEqual(response, {
+    orderId: 'v2-order-id',
+    status: 'matched',
+    executionAdapter: 'clob-client-v2',
+    requestedAmountUsd: 1.10,
+    maxSpendUsd: 1.10,
+    signedPrice: .75,
+    raw: { success: true, orderID: 'v2-order-id', status: 'matched', takingAmount: '1.466', makingAmount: '1.1' },
+  })
+  assert.deepEqual(posted, [[{
+    tokenID: 'up-token', side: 'BUY', price: .75, amount: 1.10,
+    userUSDCBalance: 1.10, orderType: 'FAK',
+  }, undefined, 'FAK']])
+})
+
+test('v2 false responses fail closed instead of becoming accepted audit records', () => {
+  assert.throws(
+    () => normalizeV2OrderResponse({ success: false, errorMsg: 'no orders found to match with FAK order.', status: 400 }, { amount: 1.10, maxSpend: 1.10, maxPrice: .75 }),
+    (error: unknown) => error instanceof Error && error.name === 'RequestRejectedError' && error.message.includes('no orders found'),
+  )
+})
+
+test('signature type parser preserves proxy wallets and rejects unknown values', () => {
+  assert.equal(signatureTypeFromEnv('POLY_PROXY'), 1)
+  assert.equal(signatureTypeFromEnv('EOA'), 0)
+  assert.throws(() => signatureTypeFromEnv('not-a-wallet'))
+})

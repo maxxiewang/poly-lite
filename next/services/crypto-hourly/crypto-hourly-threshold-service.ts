@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
-import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoHourlyThresholdEngine,
@@ -75,6 +75,7 @@ type ServiceDependencies = {
   fetchImpl?: typeof fetch
   now?: () => number
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  warmExecution?: (input: { conditionId: string }) => Promise<unknown>
   /** Fail closed before a real order. Return false when this location may not trade. */
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoHourlySessionStatus) => void
@@ -221,6 +222,7 @@ export class CryptoHourlyThresholdService {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
   private readonly isTradingAllowed: () => Promise<boolean>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: (status: CryptoHourlySessionStatus) => void
@@ -240,6 +242,7 @@ export class CryptoHourlyThresholdService {
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
+    this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
@@ -307,6 +310,16 @@ export class CryptoHourlyThresholdService {
         })
       }
       await Promise.all(Array.from(this.sessions.values()).flatMap((session) => this.hydrateBooks(session)))
+      if (this.config.realOrdersEnabled) {
+        for (const session of Array.from(this.sessions.values())) {
+          const conditionId = session.engine.market.conditionId
+          void this.warmExecution({ conditionId }).catch((error) => {
+            if (this.sessions.get(session.engine.market.asset) !== session) return
+            session.lastError = `v2 execution warm-up failed: ${error instanceof Error ? error.message : String(error)}`
+            this.publish(session)
+          })
+        }
+      }
       this.connectMarketFeed()
     } catch (error) {
       console.error('[CRYPTO-HOURLY] market preparation failed', error)

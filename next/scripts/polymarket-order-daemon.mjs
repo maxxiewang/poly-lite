@@ -11,6 +11,7 @@ import { privateKey } from '@polymarket/client/viem'
 import { http } from 'viem'
 import { polygon } from 'viem/chains'
 import { reconcileOrderState, requireAcceptedOrder } from './polymarket-order-utils.mjs'
+import { createPriceCappedV2Execution } from './polymarket-v2-execution.mjs'
 
 function requireEnv(name) {
   const value = process.env[name]?.trim()
@@ -19,6 +20,21 @@ function requireEnv(name) {
 }
 
 let clientPromise = null
+let v2ExecutionPromise = null
+
+function v2ExecutionEnabled() {
+  return process.env.POLYMARKET_CLOB_V2_EXECUTION_ENABLED?.trim().toLowerCase() === 'true'
+}
+
+function getV2Execution() {
+  if (!v2ExecutionPromise) {
+    v2ExecutionPromise = Promise.resolve(createPriceCappedV2Execution()).catch((error) => {
+      v2ExecutionPromise = null
+      throw error
+    })
+  }
+  return v2ExecutionPromise
+}
 
 function configuredCredentials() {
   const key = process.env.POLYMARKET_API_KEY?.trim()
@@ -95,8 +111,8 @@ async function enrichMatchedOrder(client, response, requestedShares) {
 
 async function placeOrder(payload) {
   if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
-  const client = await getClient()
   if (payload.mode === 'limit') {
+    const client = await getClient()
     const price = Number(payload.price)
     if (!Number.isFinite(price) || price <= 0 || price >= 1) throw new Error('price must be between 0 and 1')
     const size = Number(payload.size)
@@ -118,6 +134,7 @@ async function placeOrder(payload) {
   }
 
   if (payload.side === 'SELL') {
+    const client = await getClient()
     const shares = Number(payload.shares)
     if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
     const orderType = payload.orderType === 'FOK' ? OrderType.FOK : OrderType.FAK
@@ -139,6 +156,12 @@ async function placeOrder(payload) {
     throw new Error('maxPrice must be between 0 and 1')
   }
   const orderType = payload.orderType === 'FOK' ? OrderType.FOK : OrderType.FAK
+  if (v2ExecutionEnabled() && payload.maxPrice != null) {
+    // Threshold workers supply maxPrice. V2 signs that exact cap rather than
+    // asking the SDK to estimate a price from a fresh order-book request.
+    return (await getV2Execution()).placeBuy({ tokenId: payload.tokenId, amount, maxSpend, maxPrice })
+  }
+  const client = await getClient()
   const response = requireAcceptedOrder(await client.placeMarketOrder({
     tokenId: payload.tokenId,
     side: OrderSide.BUY,
@@ -148,6 +171,12 @@ async function placeOrder(payload) {
     orderType,
   }))
   return enrichMatchedOrder(client, response)
+}
+
+async function warmExecution(payload) {
+  if (!v2ExecutionEnabled()) return { executionAdapter: 'unified-sdk', warmed: false, reason: 'disabled' }
+  if (!payload.conditionId || typeof payload.conditionId !== 'string') throw new Error('conditionId is required')
+  return (await getV2Execution()).warm({ conditionId: payload.conditionId })
 }
 
 async function reconcileOrder(payload) {
@@ -228,6 +257,8 @@ rl.on('line', async (line) => {
     const input = message.input ?? message
     const response = input.action === 'cancel'
       ? await cancelOrder(input)
+      : input.action === 'warm-v2-execution'
+        ? await warmExecution(input)
       : input.action === 'cancel-token-orders'
         ? await cancelTokenOrders(input)
       : input.action === 'audit-order'

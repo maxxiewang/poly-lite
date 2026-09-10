@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
-import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
@@ -65,6 +65,7 @@ type ServiceDependencies = {
   fetchImpl?: typeof fetch
   now?: () => number
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  warmExecution?: (input: { conditionId: string }) => Promise<unknown>
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoFifteenMinuteSessionStatus) => void
 }
@@ -159,6 +160,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly submitOrder: NonNullable<ServiceDependencies['submitOrder']>
+  private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
   private readonly isTradingAllowed: NonNullable<ServiceDependencies['isTradingAllowed']>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
@@ -176,6 +178,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
+    this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
@@ -224,6 +227,15 @@ export class CryptoFifteenMinuteThresholdService {
       }
       this.session = session
       await this.hydrateBooks(session)
+      // V2 metadata/authentication warm-up is deliberately outside the entry
+      // path. It is a no-op unless its explicit environment flag is enabled.
+      if (this.config.realOrdersEnabled) {
+        void this.warmExecution({ conditionId: market.conditionId }).catch((error) => {
+          if (this.session !== session) return
+          session.lastError = `v2 execution warm-up failed: ${errorMessage(error)}`
+          this.publish(session)
+        })
+      }
       this.connectMarketFeed()
       this.publish(session)
     } catch (error) { console.error(`[CRYPTO-15M-${this.config.asset}] preparation failed`, error) } finally { this.preparing = false }
