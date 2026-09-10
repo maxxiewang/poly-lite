@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Briefcase, ExternalLink, Pause, Play, RefreshCw } from 'lucide-react'
 
 type CurrentPosition = {
@@ -99,6 +99,10 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState<Set<string>>(() => new Set())
+  const [polling, setPolling] = useState(false)
+  const pollingRef = useRef(false)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const inFlightRef = useRef(false)
 
   const load = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true)
@@ -117,8 +121,46 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
     }
   }, [])
 
+  const poll = useCallback(async () => {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
+    try {
+      const response = await fetch('/api/polymarket/positions', { cache: 'no-store' })
+      const next = (await response.json()) as PositionsPayload
+      if (!response.ok || !next.success) throw new Error(next.error || '无法加载当前持仓')
+      setPayload(next)
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '无法加载当前持仓')
+    } finally {
+      inFlightRef.current = false
+    }
+  }, [])
+
+  const startPolling = useCallback(() => {
+    if (pollingRef.current) return
+    pollingRef.current = true
+    setPolling(true)
+    void poll()
+    timerRef.current = setInterval(() => {
+      void poll()
+    }, 10_000)
+  }, [poll])
+
+  const stopPolling = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    pollingRef.current = false
+    setPolling(false)
+  }, [])
+
   useEffect(() => {
     void load()
+    return () => {
+      if (timerRef.current !== null) clearInterval(timerRef.current)
+    }
   }, [load])
 
   const toggleManualIntervention = useCallback(async (position: ManualInterventionTarget) => {
@@ -183,18 +225,32 @@ export function CurrentPositionsPanel({ compact = false }: { compact?: boolean }
           <Briefcase className="size-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-foreground">当前持仓</h2>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">Polymarket 未结算仓位 · 仅手动刷新</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">Polymarket 未结算仓位 · {polling ? '每 10 秒自动刷新' : '仅手动刷新'}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void load(true)}
-          disabled={loading || refreshing}
-          className="inline-flex shrink-0 items-center gap-1.5 border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-teal-700 dark:hover:border-teal-400 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw className={'size-3 ' + (loading || refreshing ? 'animate-spin' : '')} aria-hidden="true" />
-          刷新
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void load(true)}
+            disabled={loading || refreshing}
+            className="inline-flex shrink-0 items-center gap-1.5 border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-teal-700 dark:hover:border-teal-400 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw className={'size-3 ' + (loading || refreshing ? 'animate-spin' : '')} aria-hidden="true" />
+            刷新
+          </button>
+          {!compact ? (
+            <button
+              type="button"
+              onClick={() => (polling ? stopPolling() : startPolling())}
+              className={'inline-flex shrink-0 items-center gap-1.5 border px-2 py-1.5 text-[11px] font-medium transition-colors ' + (polling
+                ? 'border-teal-700 dark:border-teal-400 text-teal-800 dark:text-teal-400'
+                : 'border-border text-muted-foreground hover:border-teal-700 dark:hover:border-teal-400 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-400')}
+            >
+              {polling ? <Pause className="size-3" aria-hidden="true" /> : <Play className="size-3" aria-hidden="true" />}
+              {polling ? '暂停' : '开始'}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {summary ? (
