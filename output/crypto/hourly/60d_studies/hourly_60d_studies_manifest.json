@@ -1,0 +1,31 @@
+{
+  "study": "two 60-day BTC/ETH hourly research windows",
+  "days": 60,
+  "random_seed": 20260910,
+  "history_start_utc": "2025-09-12T00:00:00Z",
+  "sampling_end_exclusive_utc": "2026-09-10T00:00:00Z",
+  "studies": [
+    {
+      "name": "recent",
+      "start_utc": "2026-07-12T00:00:00Z",
+      "end_utc": "2026-09-10T00:00:00Z",
+      "run_dir": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/crypto/hourly/60d_studies/recent_20260712_20260910_60d"
+    },
+    {
+      "name": "random_seed20260910",
+      "start_utc": "2025-11-11T00:00:00Z",
+      "end_utc": "2026-01-10T00:00:00Z",
+      "run_dir": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/crypto/hourly/60d_studies/random_seed20260910_20251111_20260110_60d"
+    }
+  ],
+  "production_configuration": {
+    "prewarm_minute": 45,
+    "snapshot_minute": 48,
+    "target_price_cents": 60
+  },
+  "research_grid": {
+    "snapshot_minutes": "45,46,47,48,49,50",
+    "threshold_cents": "60,65,70,75,80,85,90"
+  },
+  "method": "The 48m/60c cell matches the production state-machine rules, but uses minute price proxies rather than executable historical asks. Other grid cells are controlled parameter studies using the same proxy semantics."
+}

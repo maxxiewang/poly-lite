@@ -18,7 +18,6 @@ export type CryptoHourlyMarket = {
   windowEndMs: number
   upTokenId: string
   downTokenId: string
-  minOrderSize: number | null
 }
 
 export type ThresholdEngineConfig = {

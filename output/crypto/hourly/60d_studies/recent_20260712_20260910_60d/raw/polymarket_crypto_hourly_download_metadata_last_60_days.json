@@ -1,0 +1,26 @@
+{
+  "study": "BTC/ETH Polymarket hourly raw price download",
+  "requested_days": 60,
+  "window": {
+    "start_utc": "2026-07-12T00:00:00+00:00",
+    "end_utc": "2026-09-10T00:00:00+00:00"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "events_discovered": {
+    "BTC": 1439,
+    "ETH": 1439
+  },
+  "event_rows": 2878,
+  "token_rows": 5756,
+  "batching": {
+    "max_tokens": 20,
+    "max_span_days": 1,
+    "fidelity": 1
+  },
+  "api_requests": 30,
+  "api_retries": 0,
+  "download_complete": true
+}

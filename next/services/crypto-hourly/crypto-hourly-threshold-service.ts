@@ -29,7 +29,6 @@ type GammaMarket = {
   acceptingOrders?: boolean
   outcomes?: string | unknown[]
   clobTokenIds?: string | unknown[]
-  orderMinSize?: number | string
 }
 
 type GammaEvent = {
@@ -162,14 +161,12 @@ export function selectCryptoHourlyMarket(
       if (marketEndMs !== expectedEndMs || !market.conditionId) continue
       const tokens = parseOutcomeTokens(market)
       if (!tokens) continue
-      const minOrderSize = numberValue(market.orderMinSize)
       return {
         asset,
         eventSlug: event.slug,
         conditionId: market.conditionId,
         windowStartMs: expectedWindowStartMs,
         windowEndMs: expectedEndMs,
-        minOrderSize: minOrderSize != null && minOrderSize > 0 ? minOrderSize : null,
         ...tokens,
       }
     }
@@ -183,8 +180,8 @@ function defaultConfig(): CryptoHourlyThresholdServiceConfig {
     prewarmMinute: 45,
     snapshotMinute: 48,
     targetPrice: 0.6,
-    orderAmountUsd: 3,
-    maxSpendUsd: 3.15,
+    orderAmountUsd: 1.10,
+    maxSpendUsd: 1.10,
     realOrdersEnabled: process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() === 'true',
     pulseIntervalMs: 1_000,
   }
@@ -402,11 +399,6 @@ export class CryptoHourlyThresholdService {
     let claimed = false
     let acceptedResponse: unknown = undefined
     try {
-      const minimumSize = session.engine.market.minOrderSize
-      const requestedSharesAtCap = this.config.orderAmountUsd / entry.targetPrice
-      if (minimumSize != null && requestedSharesAtCap + 1e-9 < minimumSize) {
-        throw new Error(`configured $${this.config.orderAmountUsd.toFixed(2)} is below this market's ${minimumSize} share minimum at ${(entry.targetPrice * 100).toFixed(0)}c`)
-      }
       if (!this.config.realOrdersEnabled) {
         session.engine.completeEntry('paper_entry')
         return

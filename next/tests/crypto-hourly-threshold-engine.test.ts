@@ -15,7 +15,6 @@ function market(): CryptoHourlyMarket {
     windowEndMs: START + 60 * 60_000,
     upTokenId: 'up-token',
     downTokenId: 'down-token',
-    minOrderSize: 5,
   }
 }
 

@@ -39,10 +39,10 @@ module.exports = {
         CRYPTO_HOURLY_PREWARM_MINUTE: '45',
         CRYPTO_HOURLY_SNAPSHOT_MINUTE: '48',
         CRYPTO_HOURLY_TARGET_PRICE: '0.60',
-        // Five shares at the 60c cap. maxSpend covers fees only; the order's
-        // independent maxPrice remains 60c in the CLOB request.
-        CRYPTO_HOURLY_ORDER_AMOUNT_USD: '3.00',
-        CRYPTO_HOURLY_MAX_SPEND_USD: '3.15',
+        // Fixed notional budget. The order's independent maxPrice remains
+        // 60c in the CLOB request.
+        CRYPTO_HOURLY_ORDER_AMOUNT_USD: '1.10',
+        CRYPTO_HOURLY_MAX_SPEND_USD: '1.10',
       },
     },
     {
@@ -68,8 +68,7 @@ module.exports = {
         CRYPTO_15M_ETH_REAL_ORDER_ENABLED: 'true',
         CRYPTO_15M_ETH_PREWARM_MINUTE: '9',
         CRYPTO_15M_ETH_TARGET_PRICE: '0.75',
-        // $1.10 total budget, including fees. The worker audits and skips a
-        // signal when the market's minimum share size makes this infeasible.
+        // Fixed $1.10 total budget, including fees.
         CRYPTO_15M_ETH_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED: 'true',
         CRYPTO_15M_ETH_RETRY_MIN_PRICE: '0.50',
@@ -97,8 +96,7 @@ module.exports = {
         CRYPTO_15M_BTC_REAL_ORDER_ENABLED: 'true',
         CRYPTO_15M_BTC_PREWARM_MINUTE: '9',
         CRYPTO_15M_BTC_TARGET_PRICE: '0.65',
-        // $1.10 total budget, including fees. The worker audits and skips a
-        // signal when the market's minimum share size makes this infeasible.
+        // Fixed $1.10 total budget, including fees.
         CRYPTO_15M_BTC_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_15M_BTC_RETRY_ON_REJECTED_ENABLED: 'true',
         CRYPTO_15M_BTC_RETRY_MIN_PRICE: '0.50',

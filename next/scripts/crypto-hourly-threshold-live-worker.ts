@@ -35,9 +35,8 @@ const worker = new CryptoHourlyThresholdService({
   prewarmMinute: numberEnv('CRYPTO_HOURLY_PREWARM_MINUTE', 45),
   snapshotMinute: numberEnv('CRYPTO_HOURLY_SNAPSHOT_MINUTE', 48),
   targetPrice: numberEnv('CRYPTO_HOURLY_TARGET_PRICE', 0.6),
-  // At the 60c default this is exactly the user-approved 5-share minimum.
-  orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 3),
-  maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 3.15),
+  orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 1.10),
+  maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: true,
 }, {
   onStatus: createStatusLogger(),
