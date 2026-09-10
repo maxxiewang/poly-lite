@@ -37,7 +37,6 @@ export type FifteenMinuteThresholdStatus =
   | 'order_submitted'
   | 'order_rejected'
   | 'duplicate_suppressed'
-  | 'opposite_suppressed'
   | 'expired'
 
 export type FifteenMinuteSnapshot = {
@@ -154,7 +153,7 @@ export class CryptoFifteenMinuteThresholdEngine {
     return { ...this.entry }
   }
 
-  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed' | 'opposite_suppressed') {
+  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed') {
     if (this.status !== 'entry_claimed') throw new Error(`cannot complete entry from ${this.status}`)
     this.status = status
   }
@@ -199,7 +198,7 @@ export class CryptoFifteenMinuteThresholdEngine {
     return this.status === 'all_takeovers_skipped' || this.status === 'snapshot_data_missing'
       || this.status === 'paper_entry' || this.status === 'order_submitted'
       || this.status === 'order_rejected' || this.status === 'duplicate_suppressed'
-      || this.status === 'opposite_suppressed' || this.status === 'expired'
+      || this.status === 'expired'
   }
 }
 
@@ -208,8 +207,8 @@ export class CryptoFifteenMinuteThresholdEngine {
  * This coordinator adds independent 11--14 minute monitors without changing
  * that base policy.  A monitor may re-enter after a later checkpoint arms,
  * but two monitors observing the exact same crossing are collapsed here.
- * Direction ownership is deliberately enforced by the service after a
- * durable ledger claim, because it must also survive a worker restart.
+ * UP and DOWN crossings stay independent: the strategy can follow a genuine
+ * reversal instead of silently suppressing the opposite outcome.
  */
 export type FifteenMinuteAdditiveEntry = FifteenMinuteThresholdEntry & {
   monitorKey: 'fallback' | `additive_${number}m`
@@ -288,7 +287,7 @@ export class CryptoFifteenMinuteAdditiveThresholdEngine {
     return entries
   }
 
-  completeEntry(entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'opposite_suppressed') {
+  completeEntry(entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
     this.monitorFor(entry).completeEntry(status)
   }
 

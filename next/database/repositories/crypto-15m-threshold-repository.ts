@@ -185,14 +185,6 @@ class CryptoFifteenMinuteThresholdRepository {
     ).changes === 1
   }
 
-  lockedOutcome(conditionId: string, strategyKey: string): 'UP' | 'DOWN' | null {
-    this.ensureTable()
-    const rows = getDatabase().prepare(`SELECT DISTINCT outcome FROM crypto_15m_threshold_order_attempts
-      WHERE condition_id=? AND strategy_key=? AND status IN ('claimed','submitted','rejected','uncertain')`).all(conditionId, strategyKey) as Array<{ outcome: 'UP' | 'DOWN' }>
-    if (rows.length > 1) throw new Error(`inconsistent direction lock for ${conditionId}`)
-    return rows[0]?.outcome ?? null
-  }
-
   markAttemptSubmitted(attemptKey: string, response: unknown, exchangeOrderId: string | null) {
     this.ensureTable()
     const now = new Date().toISOString()

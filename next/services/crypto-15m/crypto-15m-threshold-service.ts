@@ -74,7 +74,6 @@ type RuntimeSession = {
   lastError: string | null
   lastEntry: FifteenMinuteAdditiveEntry | null
   refreshedCheckpointAtMs: Set<number>
-  lockedOutcome: CryptoFifteenMinuteOutcome | null
   pendingEntries: FifteenMinuteAdditiveEntry[]
   processingEntries: boolean
 }
@@ -151,9 +150,9 @@ function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
 /**
  * Per-asset production shell. The state machine owns fallback semantics;
  * this layer only discovers the market, maintains executable best asks, and
- * submits capped FAKs for distinct same-direction entries. The durable ledger
- * owns the per-market direction lock; this avoids opposing positions after a
- * process restart.
+ * submits capped FAKs for distinct threshold entries.  The durable ledger
+ * owns crossing-level idempotency, while UP and DOWN remain independent
+ * strategy signals within the same market.
  */
 export class CryptoFifteenMinuteThresholdService {
   private readonly config: CryptoFifteenMinuteThresholdServiceConfig
@@ -222,7 +221,6 @@ export class CryptoFifteenMinuteThresholdService {
       const session: RuntimeSession = {
         engine: new CryptoFifteenMinuteAdditiveThresholdEngine(market, this.config),
         lastEntry: null, lastError: null, refreshedCheckpointAtMs: new Set(),
-        lockedOutcome: cryptoFifteenMinuteThresholdRepository.lockedOutcome(market.conditionId, this.config.strategyKey),
         pendingEntries: [], processingEntries: false,
       }
       this.session = session
@@ -323,21 +321,15 @@ export class CryptoFifteenMinuteThresholdService {
       requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice,
     }
   }
-  private completeEntry(session: RuntimeSession | { engine: CryptoFifteenMinuteAdditiveThresholdEngine | CryptoFifteenMinuteThresholdEngine }, entry: FifteenMinuteAdditiveEntry | FifteenMinuteThresholdEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'opposite_suppressed') {
+  private completeEntry(session: RuntimeSession | { engine: CryptoFifteenMinuteAdditiveThresholdEngine | CryptoFifteenMinuteThresholdEngine }, entry: FifteenMinuteAdditiveEntry | FifteenMinuteThresholdEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
     if (session.engine instanceof CryptoFifteenMinuteAdditiveThresholdEngine) session.engine.completeEntry(entry as FifteenMinuteAdditiveEntry, status)
-    else session.engine.completeEntry(status === 'opposite_suppressed' ? 'order_rejected' : status)
+    else session.engine.completeEntry(status)
   }
   private async handleEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry) {
     let claimed = false; let accepted: unknown = undefined
     const input = this.attemptInput(session, entry)
     try {
-      if (session.lockedOutcome && session.lockedOutcome !== entry.outcome) {
-        cryptoFifteenMinuteThresholdRepository.recordSuppressedAttempt(input, 'suppressed_opposite', `direction ${session.lockedOutcome} was already claimed in this market`)
-        this.completeEntry(session, entry, 'opposite_suppressed')
-        return
-      }
       if (!this.config.realOrdersEnabled) {
-        session.lockedOutcome ??= entry.outcome
         this.completeEntry(session, entry, 'paper_entry')
         return
       }
@@ -348,7 +340,6 @@ export class CryptoFifteenMinuteThresholdService {
         return
       }
       claimed = true
-      session.lockedOutcome ??= entry.outcome
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
