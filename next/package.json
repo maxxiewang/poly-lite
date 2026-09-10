@@ -20,14 +20,12 @@
     "crypto-15m-btc:live": "tsx --env-file=.env.production scripts/crypto-15m-btc-threshold-live-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:v2-preflight": "node --env-file=.env.production scripts/polymarket-v2-preflight.mjs",
-    "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",
-    "@polymarket/client": "0.6.0",
     "@polymarket/clob-client-v2": "1.1.0",
     "@tanstack/react-query": "^5.28.0",
     "@types/better-sqlite3": "^7.6.13",

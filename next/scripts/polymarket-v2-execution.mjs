@@ -47,6 +47,26 @@ function responseError(response) {
 }
 
 /**
+ * L2 credentials are durable account credentials, not per-order state.  Most
+ * production wallets already have one, so derive it first.  The v2 SDK's
+ * createOrDeriveApiKey() tries creation first and does not fall back when the
+ * create endpoint itself rejects (for example, for an existing key).
+ */
+export async function deriveOrCreateV2Credentials(client) {
+  try {
+    return await client.deriveApiKey()
+  } catch (deriveError) {
+    try {
+      return await client.createApiKey()
+    } catch (createError) {
+      const deriveMessage = deriveError instanceof Error ? deriveError.message : String(deriveError)
+      const createMessage = createError instanceof Error ? createError.message : String(createError)
+      throw new Error(`CLOB v2 L2 credential provisioning failed (derive: ${deriveMessage}; create: ${createMessage})`)
+    }
+  }
+}
+
+/**
  * Normalise the low-level v2 response into the shape consumed by the existing
  * durable audit ledgers.  A false response is never treated as an acceptance.
  */
@@ -61,6 +81,11 @@ export function normalizeV2OrderResponse(response, request) {
     signedPrice: request.maxPrice,
     raw: response,
   }
+}
+
+function normalizeV2ExecutionResponse(response, fields = {}) {
+  if (!response || response.success !== true || typeof response.orderID !== 'string' || !response.orderID) throw responseError(response)
+  return { orderId: response.orderID, status: response.status ?? null, executionAdapter: 'clob-client-v2', ...fields, raw: response }
 }
 
 /** @returns {Promise<V2ExecutionClient>} */
@@ -83,11 +108,11 @@ async function createV2Client(environment = process.env) {
   const credentials = configuredCredentials(environment)
   if (credentials) return new ClobClient({ ...options, creds: credentials })
 
-  // Key derivation is intentionally performed during warm-up, never in the
-  // threshold-crossing path. The derived credentials stay in this daemon only.
+  // Credential provisioning is performed during warm-up, never in the
+  // threshold-crossing path. The credentials stay in this daemon only.
   const unauthenticated = new ClobClient(options)
-  const derived = await unauthenticated.createOrDeriveApiKey()
-  return new ClobClient({ ...options, creds: derived })
+  const creds = await deriveOrCreateV2Credentials(unauthenticated)
+  return new ClobClient({ ...options, creds })
 }
 
 /**
@@ -112,6 +137,12 @@ export function createPriceCappedV2Execution({ environment = process.env, create
   }
 
   return {
+    /** Authenticate/provision L2 credentials without reading a market or placing an order. */
+    async ensureCredentials() {
+      await getClient()
+      return { executionAdapter: 'clob-client-v2', credentialsReady: true }
+    },
+
     async warm({ conditionId }) {
       if (!conditionId || typeof conditionId !== 'string') throw new Error('conditionId is required')
       const client = await getClient()
@@ -145,5 +176,29 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       }, undefined, OrderType.FAK)
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
+
+    async placeSell({ tokenId, shares, orderType = OrderType.FAK }) {
+      if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
+      if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
+      const client = await getClient()
+      const response = await client.createAndPostMarketOrder({ tokenID: tokenId, side: Side.SELL, amount: shares, orderType }, undefined, orderType)
+      return normalizeV2ExecutionResponse(response, { requestedShares: shares })
+    },
+
+    async placeLimit({ tokenId, side, price, size, expiration, postOnly = false }) {
+      if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
+      if (!Number.isFinite(price) || price <= 0 || price >= 1) throw new Error('price must be between 0 and 1')
+      if (!Number.isFinite(size) || size <= 0) throw new Error('size must be positive')
+      if (!Number.isInteger(expiration) || expiration <= Math.floor(Date.now() / 1000) + 180) throw new Error('expiration must be at least 3 minutes in the future')
+      const client = await getClient()
+      const response = await client.createAndPostOrder({ tokenID: tokenId, side: side === 'SELL' ? Side.SELL : Side.BUY, price, size, expiration }, undefined, OrderType.GTD, postOnly)
+      return normalizeV2ExecutionResponse(response, { requestedShares: size, signedPrice: price })
+    },
+
+    async getOrder(orderId) { return (await getClient()).getOrder(orderId) },
+    async getOpenOrders(tokenId) { return (await getClient()).getOpenOrders({ asset_id: tokenId }) },
+    async getTrades(tokenId) { return (await getClient()).getTrades({ asset_id: tokenId }) },
+    async cancelOrder(orderId) { return (await getClient()).cancelOrder({ orderID: orderId }) },
+    async cancelTokenOrders(tokenId) { return (await getClient()).cancelMarketOrders({ asset_id: tokenId }) },
   }
 }

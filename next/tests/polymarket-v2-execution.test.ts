@@ -3,9 +3,30 @@ import test from 'node:test'
 
 import {
   createPriceCappedV2Execution,
+  deriveOrCreateV2Credentials,
   normalizeV2OrderResponse,
   signatureTypeFromEnv,
 } from '../scripts/polymarket-v2-execution.mjs'
+
+test('v2 credential provisioning derives an existing L2 key before attempting creation', async () => {
+  let createCalls = 0
+  const creds = await deriveOrCreateV2Credentials({
+    deriveApiKey: async () => ({ key: 'existing-key', secret: 'secret', passphrase: 'passphrase' }),
+    createApiKey: async () => { createCalls += 1; return { key: 'new-key' } },
+  })
+  assert.equal(creds.key, 'existing-key')
+  assert.equal(createCalls, 0)
+})
+
+test('v2 credential provisioning creates only after derivation reports no key', async () => {
+  let createCalls = 0
+  const creds = await deriveOrCreateV2Credentials({
+    deriveApiKey: async () => { throw new Error('no existing key') },
+    createApiKey: async () => { createCalls += 1; return { key: 'new-key', secret: 'secret', passphrase: 'passphrase' } },
+  })
+  assert.equal(creds.key, 'new-key')
+  assert.equal(createCalls, 1)
+})
 
 test('v2 execution warms market metadata before a threshold entry', async () => {
   const warmed: string[] = []
@@ -21,6 +42,22 @@ test('v2 execution warms market metadata before a threshold entry', async () => 
   await execution.warm({ conditionId: 'condition-15m' })
   assert.deepEqual(warmed, ['condition-15m'])
   assert.equal(versionCalls, 1)
+})
+
+test('v2 credential preflight does not read market data or place an order', async () => {
+  let clientCalls = 0
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => {
+      clientCalls += 1
+      return {
+        getClobMarketInfo: async () => { throw new Error('not expected') },
+        getVersion: async () => { throw new Error('not expected') },
+        createAndPostMarketOrder: async () => { throw new Error('not expected') },
+      }
+    },
+  })
+  assert.deepEqual(await execution.ensureCredentials(), { executionAdapter: 'clob-client-v2', credentialsReady: true })
+  assert.equal(clientCalls, 1)
 })
 
 test('v2 BUY FAK signs the strategy cap and keeps the all-in budget', async () => {

@@ -1,17 +1,22 @@
 import { createPriceCappedV2Execution } from './polymarket-v2-execution.mjs'
 
-function conditionIdFromArgs(args) {
+function preflightFromArgs(args) {
+  if (args.includes('--credentials-only')) return { credentialsOnly: true }
   const index = args.indexOf('--condition-id')
   const value = index >= 0 ? args[index + 1]?.trim() : null
-  if (!value) throw new Error('Usage: npm run polymarket:v2-preflight -- --condition-id <condition-id>')
-  return value
+  if (!value) throw new Error('Usage: npm run polymarket:v2-preflight -- --credentials-only | --condition-id <condition-id>')
+  return { conditionId: value, credentialsOnly: false }
 }
 
 async function main() {
-  const conditionId = conditionIdFromArgs(process.argv.slice(2))
-  // This intentionally performs no createOrder/createAndPost call. It only
-  // validates v2 client construction and warms public market metadata.
-  const result = await createPriceCappedV2Execution().warm({ conditionId })
+  const input = preflightFromArgs(process.argv.slice(2))
+  // This intentionally performs no createOrder/createAndPost call. With no
+  // configured L2 credentials it may derive, or once create, the account's
+  // CLOB API key before warming public market metadata.
+  const execution = createPriceCappedV2Execution()
+  const result = input.credentialsOnly
+    ? await execution.ensureCredentials()
+    : await execution.warm({ conditionId: input.conditionId })
   console.log(JSON.stringify({ source: 'polymarket-v2-preflight', ...result }))
 }
 

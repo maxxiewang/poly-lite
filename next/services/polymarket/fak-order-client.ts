@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 
-type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice?: number; orderType: 'FAK' }
+type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK' }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
 type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
@@ -161,7 +161,7 @@ function manualTradingBlocked(tokenId: string) {
     : null
 }
 
-export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number; maxPrice?: number }) {
+export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
   return fakOrderClient.place(input)
@@ -172,9 +172,6 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
  * separate from the durable signal claim path.
  */
 export function warmPolymarketV2Execution(input: { conditionId: string }) {
-  if (process.env.POLYMARKET_CLOB_V2_EXECUTION_ENABLED?.trim().toLowerCase() !== 'true') {
-    return Promise.resolve({ executionAdapter: 'unified-sdk', warmed: false, reason: 'disabled' })
-  }
   return fakOrderClient.warmV2Execution(input)
 }
 
