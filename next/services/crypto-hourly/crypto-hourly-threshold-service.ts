@@ -2,6 +2,7 @@ import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
 import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
+import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoHourlyThresholdEngine,
   type CryptoHourlyAsset,
@@ -221,6 +222,7 @@ export class CryptoHourlyThresholdService {
   private readonly now: () => number
   private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
   private readonly isTradingAllowed: () => Promise<boolean>
+  private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: (status: CryptoHourlySessionStatus) => void
   private sessions = new Map<CryptoHourlyAsset, RuntimeSession>()
   private activeWindowStartMs: number | null = null
@@ -239,6 +241,7 @@ export class CryptoHourlyThresholdService {
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
+    this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= 60) throw new Error('prewarmMinute must be between 1 and 59')
     if (this.config.prewarmMinute > this.config.snapshotMinute) throw new Error('prewarmMinute cannot be after snapshotMinute')
@@ -249,6 +252,7 @@ export class CryptoHourlyThresholdService {
 
   async start() {
     if (!this.stopped) return
+    if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
     this.stopped = false
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
@@ -270,6 +274,7 @@ export class CryptoHourlyThresholdService {
 
   async pulse() {
     if (this.stopped) return
+    if (this.config.realOrdersEnabled) this.tradingEligibility?.refreshInBackground()
     const nowMs = this.now()
     const windowStartMs = currentWindowStart(nowMs)
     if (this.activeWindowStartMs !== windowStartMs) {
@@ -444,7 +449,8 @@ export class CryptoHourlyThresholdService {
       })
       if (!claim.claimed) throw new Error(`duplicate hourly leg claim blocked: ${attemptKey}`)
       claimed = true
-      if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
+      const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
+      if (!allowed) throw new Error('geographic eligibility check did not permit trading')
       acceptedResponse = await this.submitOrder({
         tokenId: entry.tokenId,
         amount: this.config.orderAmountUsd,

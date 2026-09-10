@@ -2,6 +2,7 @@ import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
 import { placePolymarketFakOrder } from '@/services/polymarket/fak-order-client'
+import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
   CryptoFifteenMinuteThresholdEngine,
@@ -159,6 +160,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly now: () => number
   private readonly submitOrder: NonNullable<ServiceDependencies['submitOrder']>
   private readonly isTradingAllowed: NonNullable<ServiceDependencies['isTradingAllowed']>
+  private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
   private session: RuntimeSession | null = null
   private activeWindowStartMs: number | null = null
@@ -175,6 +177,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
+    this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
@@ -184,12 +187,19 @@ export class CryptoFifteenMinuteThresholdService {
       || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) throw new Error('invalid retry price range')
   }
 
-  async start() { if (!this.stopped) return; this.stopped = false; await this.pulse(); this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs) }
+  async start() {
+    if (!this.stopped) return
+    if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
+    this.stopped = false
+    await this.pulse()
+    this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
+  }
   stop() { this.stopped = true; if (this.pulseTimer) clearInterval(this.pulseTimer); if (this.reconnectTimer) clearTimeout(this.reconnectTimer); this.pulseTimer = null; this.reconnectTimer = null; this.socket?.close(); this.socket = null }
   getStatuses() { return this.session ? [this.statusFor(this.session)] : [] }
 
   async pulse() {
     if (this.stopped || this.pulsing) return
+    if (this.config.realOrdersEnabled) this.tradingEligibility?.refreshInBackground()
     this.pulsing = true
     try {
       const nowMs = this.now(); const windowStartMs = currentWindowStart(nowMs)
@@ -327,7 +337,8 @@ export class CryptoFifteenMinuteThresholdService {
       }
       claimed = true
       session.lockedOutcome ??= entry.outcome
-      if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
+      const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
+      if (!allowed) throw new Error('geographic eligibility check did not permit trading')
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
       try {
         accepted = await this.submitOrder(orderInput)
