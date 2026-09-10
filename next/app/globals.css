@@ -3,9 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 255, 255, 255;
-  --background-end-rgb: 255, 255, 255;
+  --background: 246 247 246;
+  --surface: 255 255 255;
+  --surface-muted: 248 250 252;
+  --foreground: 15 23 42;
+  --muted-foreground: 100 116 139;
+  --subtle-foreground: 148 163 184;
+  --border: 203 213 225;
+  --border-muted: 226 232 240;
+  color-scheme: light;
+}
+
+.dark {
+  --background: 2 6 23;
+  --surface: 15 23 42;
+  --surface-muted: 30 41 59;
+  --foreground: 241 245 249;
+  --muted-foreground: 148 163 184;
+  --subtle-foreground: 100 116 139;
+  --border: 51 65 85;
+  --border-muted: 30 41 59;
+  color-scheme: dark;
 }
 
 html,
@@ -14,13 +32,8 @@ body {
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  color: rgb(var(--foreground));
+  background-color: rgb(var(--background));
   min-height: 100vh;
 }
 

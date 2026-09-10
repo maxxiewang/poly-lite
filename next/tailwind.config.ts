@@ -27,6 +27,7 @@ const config: Config = {
     'bg-yellow-100', 'text-yellow-700',
     'bg-gray-100', 'text-gray-700',
   ],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -53,6 +54,14 @@ const config: Config = {
           white: '#FFFFFF',
           black: '#000000',
         },
+        background: 'rgb(var(--background) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        'surface-muted': 'rgb(var(--surface-muted) / <alpha-value>)',
+        foreground: 'rgb(var(--foreground) / <alpha-value>)',
+        'muted-foreground': 'rgb(var(--muted-foreground) / <alpha-value>)',
+        'subtle-foreground': 'rgb(var(--subtle-foreground) / <alpha-value>)',
+        border: 'rgb(var(--border) / <alpha-value>)',
+        'border-muted': 'rgb(var(--border-muted) / <alpha-value>)',
       },
       boxShadow: {
         'neo': '4px 4px 0px 0px #000000',
