@@ -1,0 +1,24 @@
+{
+  "study": "15-minute continuous threshold-touch replay",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "start_minute": 10,
+  "threshold_cents": 65,
+  "policy": "At minute 10, if the favourite is below H, either direction may first up-cross H. If the favourite already exceeds H, only that minute-10 favourite may first down-retouch H. First touch wins; at most one trade per event.",
+  "assumed_entry": "Each detected touch fills at exactly H. Simultaneous minute-resolution touches use alphabetical outcome tie-break; true intraminute ordering is unavailable.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "max_staleness_seconds": 90,
+  "events_loaded": 5759,
+  "histories_loaded": 11500,
+  "status_counts": {
+    "never_reached_or_retouched_threshold": 3476,
+    "signal": 2266,
+    "missing_fresh_price": 17
+  }
+}

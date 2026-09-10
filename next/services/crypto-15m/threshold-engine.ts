@@ -18,7 +18,6 @@ export type CryptoFifteenMinuteMarket = {
   windowEndMs: number
   upTokenId: string
   downTokenId: string
-  minOrderSize: number | null
 }
 
 export type FifteenMinuteThresholdConfig = {

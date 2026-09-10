@@ -23,7 +23,7 @@ test('15m retry accepts only definite CLOB rejections and a 50-80c fresh ask', (
 test('service uses fresh retry price and enforces retry boundaries', async t => {
   for (const scenario of ['success', 'retry-rejected', 'out-of-range', 'expired', 'timeout', 'disabled', 'audit-failed', 'quote-failed']) {
     await t.test(scenario, async t => {
-      const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'test', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000, minOrderSize: 5 }
+      const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'test', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
       const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
       engine.updateAsk('UP', .60, 600_000)
       engine.updateAsk('DOWN', .40, 600_000)
@@ -67,8 +67,8 @@ test('service uses fresh retry price and enforces retry boundaries', async t => 
   }
 })
 
-test('fixed $1.10 budget is audited and skipped when it cannot meet the market minimum', async t => {
-  const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'too-small', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000, minOrderSize: 5 }
+test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum rejection', async t => {
+  const market = { asset: 'BTC' as const, eventSlug: 'test', conditionId: 'small-budget', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteThresholdEngine(market, { takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .65, maxSnapshotDelayMs: 5000, maxSnapshotQuoteAgeMs: 5000 })
   engine.updateAsk('UP', .60, 600_000)
   engine.updateAsk('DOWN', .40, 600_000)
@@ -78,17 +78,15 @@ test('fixed $1.10 budget is audited and skipped when it cannot meet the market m
   assert.ok(entry)
   const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: null }
   const claims: unknown[] = []
-  const rejections: string[] = []
-  let submitted = false
+  const submissions: unknown[] = []
   t.mock.method(repository, 'claim', (input: unknown) => { claims.push(input); return { claimed: true } })
-  t.mock.method(repository, 'markRejected', (_id: string, error: string) => { rejections.push(error); return true })
+  t.mock.method(repository, 'markSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true }, {
     now: () => 700_000, onStatus: () => {}, isTradingAllowed: async () => true,
-    submitOrder: async () => { submitted = true; return { orderId: 'unexpected' } },
+    submitOrder: async input => { submissions.push(input); return { orderId: 'submitted' } },
   })
   await (service as unknown as { handleEntry: (session: unknown, entry: FifteenMinuteThresholdEntry) => Promise<void> }).handleEntry(session, entry)
-  assert.equal(submitted, false)
   assert.equal(claims.length, 1)
-  assert.match(String(session.lastError), /\$1\.10 buy is approximately 1\.69 shares.*minimum 5 shares/)
-  assert.equal(rejections.length, 1)
+  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .65 }])
+  assert.equal(session.lastError, null)
 })

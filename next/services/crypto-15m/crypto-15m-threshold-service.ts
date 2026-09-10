@@ -17,7 +17,7 @@ const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const FIFTEEN_MINUTE_SERIES_IDS: Record<CryptoFifteenMinuteAsset, string> = { BTC: '10192', ETH: '10191' }
 const WINDOW_MS = 15 * 60_000
 
-type GammaMarket = { conditionId?: string; endDate?: string; active?: boolean; closed?: boolean; acceptingOrders?: boolean; outcomes?: string | unknown[]; clobTokenIds?: string | unknown[]; orderMinSize?: number | string }
+type GammaMarket = { conditionId?: string; endDate?: string; active?: boolean; closed?: boolean; acceptingOrders?: boolean; outcomes?: string | unknown[]; clobTokenIds?: string | unknown[] }
 type GammaEvent = { slug?: string; endDate?: string; active?: boolean; closed?: boolean; markets?: GammaMarket[] }
 type BookLevel = { price?: number | string }
 
@@ -123,8 +123,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
       if ((parseEndMs(market.endDate) ?? eventEndMs) !== expectedEndMs) continue
       const tokens = parseOutcomeTokens(market)
       if (!tokens) continue
-      const min = numberValue(market.orderMinSize)
-      return { asset, eventSlug: event.slug, conditionId: market.conditionId, windowStartMs: expectedWindowStartMs, windowEndMs: expectedEndMs, minOrderSize: min != null && min > 0 ? min : null, ...tokens }
+      return { asset, eventSlug: event.slug, conditionId: market.conditionId, windowStartMs: expectedWindowStartMs, windowEndMs: expectedEndMs, ...tokens }
     }
   }
   return null
@@ -256,9 +255,6 @@ export class CryptoFifteenMinuteThresholdService {
       const estimatedSharesAtTargetPrice = this.config.orderAmountUsd / entry.targetPrice
       if (!cryptoFifteenMinuteThresholdRepository.claim({ asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId, eventSlug: market.eventSlug, tokenId: entry.tokenId, outcome: entry.outcome, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), snapshots: session.engine.currentSnapshots, entry, requestedShares: estimatedSharesAtTargetPrice, requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice }).claimed) throw new Error(`duplicate condition claim blocked: ${market.conditionId}`)
       claimed = true
-      if (market.minOrderSize != null && estimatedSharesAtTargetPrice + 1e-9 < market.minOrderSize) {
-        throw new Error(`configured $${this.config.orderAmountUsd.toFixed(2)} buy is approximately ${estimatedSharesAtTargetPrice.toFixed(2)} shares at ${(entry.targetPrice * 100).toFixed(0)}c, below market minimum ${market.minOrderSize} shares`)
-      }
       if (!await this.isTradingAllowed()) throw new Error('geographic eligibility check did not permit trading')
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
       try {

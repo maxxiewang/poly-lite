@@ -1,0 +1,9 @@
+scope,asset,threshold_cents,start_minute,total_markets,eligible_signals,signal_rate,wins,hit_rate,mean_net_pnl_cents,total_net_pnl_usd,net_pnl_usd_per_day,entry_mode
+policy,BTC,65,10,5759,2266,0.393471,1402,0.618711,-4.7214,-106.9861,-1.7831,
+entry_mode,BTC,65,10,0,0,,0,,,0.0,0.0,at_start_touch
+entry_mode,BTC,65,10,1188,1188,1.0,913,0.768519,10.2594,121.8811,2.0314,up_cross
+entry_mode,BTC,65,10,1078,1078,1.0,489,0.453618,-21.2307,-228.8671,-3.8145,down_retouch
+policy,ALL,65,10,5759,2266,0.393471,1402,0.618711,-4.7214,-106.9861,-1.7831,
+entry_mode,ALL,65,10,0,0,,0,,,0.0,0.0,at_start_touch
+entry_mode,ALL,65,10,1188,1188,1.0,913,0.768519,10.2594,121.8811,2.0314,up_cross
+entry_mode,ALL,65,10,1078,1078,1.0,489,0.453618,-21.2307,-228.8671,-3.8145,down_retouch

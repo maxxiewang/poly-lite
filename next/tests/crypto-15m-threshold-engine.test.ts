@@ -9,7 +9,7 @@ const MINUTE = 60_000
 const market = (): CryptoFifteenMinuteMarket => ({
   asset: 'ETH', eventSlug: 'ethereum-up-or-down-example', conditionId: '0xexample',
   windowStartMs: START, windowEndMs: START + 15 * MINUTE,
-  upTokenId: 'up-token', downTokenId: 'down-token', minOrderSize: 5,
+  upTokenId: 'up-token', downTokenId: 'down-token',
 })
 const engine = () => new CryptoFifteenMinuteThresholdEngine(market(), {
   takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
