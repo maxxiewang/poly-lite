@@ -1,0 +1,34 @@
+{
+  "study": "BTC/ETH hourly production state-machine replay",
+  "input_window": {
+    "start_utc": "2025-11-11T00:00:00+00:00",
+    "end_utc": "2026-01-10T00:00:00+00:00"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "snapshot_minutes": [
+    47,
+    48,
+    50,
+    53,
+    55
+  ],
+  "threshold_cents": [
+    83,
+    85
+  ],
+  "production_configuration": {
+    "prewarm_minute": 45,
+    "snapshot_minute": 48,
+    "target_price_cents": 60
+  },
+  "state_machine": "At snapshot T, arm only if both fresh price proxies exist and max(Up, Down) < H. Afterwards process each outcome update independently and take exactly the first previous_price_proxy < H <= price_proxy crossing.",
+  "fill_model": "Theoretical one-share fill at H, less 0.07*p*(1-p) fee when fees are enabled. Historical price points are not executable best asks; no fill probability, CLOB depth, partial-fill, or latency simulation.",
+  "timestamp_tie_break": "Historical data has no intra-timestamp arrival order; same-timestamp updates are replayed in deterministic alphabetical outcome order.",
+  "max_staleness_seconds": 120,
+  "events_loaded": 2874,
+  "histories_loaded": 5744,
+  "rows_written": 28740
+}
