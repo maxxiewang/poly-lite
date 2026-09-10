@@ -1,0 +1,44 @@
+{
+  "study": "15-minute fixed-H skip-only fallback with stop-loss exit",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "takeover_minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "threshold_cents": [
+    65,
+    65,
+    65,
+    65,
+    65
+  ],
+  "stop_cents": [
+    "none",
+    40,
+    45,
+    50,
+    55,
+    60
+  ],
+  "entry_policy": "Existing one-entry skip-only fallback. The first checkpoint whose fresh favourite is below H owns the event.",
+  "stop_policy": "After entry, the first later selected-outcome observation at or below S exits at exactly S; no re-entry.",
+  "fee_model": "Entry fee is 0.07*p*(1-p) USDC/share at H; stop exit applies the same formula at S when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute price observations, not executable CLOB bid/ask or fill history. Stop fills at S are a favorable proxy.",
+  "max_staleness_seconds": 60,
+  "events_loaded": 5759,
+  "status_counts_no_stop": {
+    "skip_at_or_above_threshold_all_minutes": 3644,
+    "signal": 1977,
+    "missing_fresh_price": 20,
+    "never_reached_threshold": 118
+  }
+}

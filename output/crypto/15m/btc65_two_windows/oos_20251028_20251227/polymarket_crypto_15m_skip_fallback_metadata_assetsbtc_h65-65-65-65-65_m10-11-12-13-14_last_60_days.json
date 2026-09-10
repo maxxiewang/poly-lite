@@ -1,0 +1,38 @@
+{
+  "study": "15-minute fixed-H skip-only fallback replay",
+  "input_window": {
+    "start_utc": "2025-10-28T00:00:00Z",
+    "end_utc": "2025-12-27T00:00:00Z"
+  },
+  "assets": [
+    "BTC"
+  ],
+  "takeover_minutes": [
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "threshold_cents": [
+    65,
+    65,
+    65,
+    65,
+    65
+  ],
+  "policy": "At each takeover minute, skip only if the fresh favourite is >= that minute's H. The first minute below its H owns the market through settlement; later minutes are fallbacks only for earlier skips.",
+  "checkpoint_rule": "At T, use the latest Up and Down minute quote observed no later than T and no older than max_staleness_seconds; the favourite is max(Up, Down). Favourite < H owns the market, while favourite >= H skips to the next checkpoint.",
+  "assumed_entry": "Only after the owning T, the first fresh outcome quote observed at or above H is filled at exactly H. A market can produce at most one signal.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "max_staleness_seconds": 60,
+  "events_loaded": 5747,
+  "histories_loaded": 11467,
+  "status_counts": {
+    "signal": 1972,
+    "skip_at_or_above_threshold_all_minutes": 3681,
+    "never_reached_threshold": 74,
+    "missing_fresh_price": 20
+  }
+}
