@@ -256,8 +256,13 @@ export type CryptoHourlyStrategyLeg = Pick<CryptoHourlyThresholdServiceConfig,
 export const CRYPTO_HOURLY_STRATEGY_LEGS: readonly CryptoHourlyStrategyLeg[] = [
   { assets: ['BTC'], strategyKey: 'btc_50m_80c', prewarmMinute: 45, snapshotMinute: 50, targetPrice: .80 },
   { assets: ['BTC'], strategyKey: 'btc_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+  // Late-window continuous fallback: it arms at 55m and independently takes
+  // the first 80c crossing through expiry, including a reversed direction.
+  { assets: ['BTC'], strategyKey: 'btc_55m_80c_fallback', prewarmMinute: 45, snapshotMinute: 55, targetPrice: .80 },
   { assets: ['ETH'], strategyKey: 'eth_47m_80c', prewarmMinute: 45, snapshotMinute: 47, targetPrice: .80 },
   { assets: ['ETH'], strategyKey: 'eth_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+  // The paired 60-day study favoured this lower-frequency 70c late fallback.
+  { assets: ['ETH'], strategyKey: 'eth_56m_70c_fallback', prewarmMinute: 45, snapshotMinute: 56, targetPrice: .70 },
 ]
 
 /**

@@ -39,12 +39,14 @@ function attempt(strategyKey: string): ClaimCryptoHourlyThresholdAttemptInput {
   }
 }
 
-test('hourly production matrix is the four chosen independent 80c legs', () => {
+test('hourly production matrix contains baseline and late-fallback independent legs', () => {
   assert.deepEqual(CRYPTO_HOURLY_STRATEGY_LEGS, [
     { assets: ['BTC'], strategyKey: 'btc_50m_80c', prewarmMinute: 45, snapshotMinute: 50, targetPrice: .80 },
     { assets: ['BTC'], strategyKey: 'btc_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+    { assets: ['BTC'], strategyKey: 'btc_55m_80c_fallback', prewarmMinute: 45, snapshotMinute: 55, targetPrice: .80 },
     { assets: ['ETH'], strategyKey: 'eth_47m_80c', prewarmMinute: 45, snapshotMinute: 47, targetPrice: .80 },
     { assets: ['ETH'], strategyKey: 'eth_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+    { assets: ['ETH'], strategyKey: 'eth_56m_70c_fallback', prewarmMinute: 45, snapshotMinute: 56, targetPrice: .70 },
   ])
 })
 

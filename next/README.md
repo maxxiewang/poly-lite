@@ -26,7 +26,7 @@ npm run crypto-15m-btc:live
 
 ## Execution Model
 
-- Hourly keeps the four additive entry legs: BTC 50m+53m and ETH 47m+53m, all at 80¢.
+- Hourly keeps six additive entry legs: BTC 50m+53m+55m at 80¢ (55m is the late fallback), and ETH 47m+53m at 80¢ plus a 56m/70¢ late fallback. Each leg independently arms at its snapshot and takes its first subsequent threshold crossing.
 - Both Hourly and 15m use V2 price-capped BUY FAKs, a single bounded retry after an explicit zero-match rejection, and User-WS-confirmed strategy positions.
 - A later opposite-direction signal starts its BUY without waiting, while a separate SELL daemon liquidates only the confirmed old-side strategy position at best bid minus 20¢. Position recovery after a process restart is not implemented.
 
