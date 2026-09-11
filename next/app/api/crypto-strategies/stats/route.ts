@@ -119,6 +119,28 @@ type TradeRow = SubmittedOrderRow & {
   }
 }
 
+/**
+ * Reverse-liquidation evidence is deliberately kept separate from entry
+ * attempts. A SELL FAK may be partly filled, rejected, or later reconciled;
+ * none of those facts may be presented as another strategy entry or folded
+ * into the current assumed-entry PnL.
+ */
+type ReversalEventRow = {
+  strategyKey: string
+  asset: string
+  conditionId: string
+  eventSlug: string
+  outcome: 'UP' | 'DOWN'
+  eventType: 'reverse_armed' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
+  exchangeOrderId: string | null
+  exchangeTradeId: string | null
+  shares: number | null
+  price: number | null
+  minPrice: number | null
+  error: string | null
+  createdAt: string
+}
+
 type LegStats = {
   strategyKey: string
   strategyId: StrategyId | null
@@ -224,6 +246,48 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
     .sort((left, right) => Date.parse(right.submittedAt ?? right.claimedAt ?? '') - Date.parse(left.submittedAt ?? left.claimedAt ?? ''))
 }
 
+function queryReversalEvents(database: Database.Database): ReversalEventRow[] {
+  const tables = ['crypto_hourly_reversal_events', 'crypto_15m_reversal_events'] as const
+  const requiredColumns = [
+    'strategy_key', 'asset', 'condition_id', 'event_slug', 'outcome', 'event_type',
+    'exchange_order_id', 'exchange_trade_id', 'shares', 'price', 'min_price', 'error', 'created_at',
+  ]
+  const events: ReversalEventRow[] = []
+  for (const table of tables) {
+    // A read-only stats request must tolerate historical databases which were
+    // created before reverse-liquidation audit was introduced.
+    if (!tableExists(database, table) || !requiredColumns.every((column) => hasColumn(database, table, column))) continue
+    const rows = database.prepare(`SELECT
+      strategy_key, asset, condition_id, event_slug, outcome, event_type,
+      exchange_order_id, exchange_trade_id, shares, price, min_price, error, created_at
+      FROM ${table}
+      WHERE event_type IN ('reverse_armed', 'sell_submitted', 'sell_fill', 'sell_terminal', 'sell_rejected')`)
+      .all() as Array<{
+        strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string; event_type: ReversalEventRow['eventType']
+        exchange_order_id: string | null; exchange_trade_id: string | null; shares: number | null; price: number | null
+        min_price: number | null; error: string | null; created_at: string
+      }>
+    for (const row of rows) {
+      events.push({
+        strategyKey: row.strategy_key,
+        asset: row.asset,
+        conditionId: row.condition_id,
+        eventSlug: row.event_slug,
+        outcome: row.outcome === 'DOWN' ? 'DOWN' : 'UP',
+        eventType: row.event_type,
+        exchangeOrderId: row.exchange_order_id,
+        exchangeTradeId: row.exchange_trade_id,
+        shares: row.shares,
+        price: row.price,
+        minPrice: row.min_price,
+        error: row.error,
+        createdAt: row.created_at,
+      })
+    }
+  }
+  return events.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
+}
+
 function toResolvedTrades(orders: readonly SubmittedOrderRow[], resolutions: ReadonlyMap<string, MarketResolution>): TradeRow[] {
   return orders.map((order) => {
     const shares = tradeShares(order.requestedShares, order.requestedNotionalUsd, order.entryPrice)
@@ -287,6 +351,11 @@ export async function GET(request: Request) {
     // Clamp rather than returning an empty list for an out-of-range page.
     const currentPage = Math.min(page, totalPages)
     const trades = allTrades.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    const currentConditions = new Set(trades.map((trade) => trade.conditionId))
+    // Keep pagination bounded: this page receives audit events only for the
+    // markets whose entry attempts are already visible on the page.
+    const reversalEvents = queryReversalEvents(database)
+      .filter((event) => currentConditions.has(event.conditionId))
 
     const legsMap = new Map<string, LegStats>()
     for (const key of Array.from(execution.keys())) {
@@ -360,6 +429,7 @@ export async function GET(request: Request) {
       strategies,
       legs,
       trades,
+      reversalEvents,
     })
   } catch (error) {
     console.error('[CRYPTO-STRATEGIES][STATS] read-only query failed', error)

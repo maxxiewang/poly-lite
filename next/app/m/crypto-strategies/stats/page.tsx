@@ -61,6 +61,22 @@ type Trade = {
   }
 }
 
+type ReversalEvent = {
+  strategyKey: string
+  asset: string
+  conditionId: string
+  eventSlug: string
+  outcome: 'UP' | 'DOWN'
+  eventType: 'reverse_armed' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
+  exchangeOrderId: string | null
+  exchangeTradeId: string | null
+  shares: number | null
+  price: number | null
+  minPrice: number | null
+  error: string | null
+  createdAt: string
+}
+
 type StatsPayload = {
   success: boolean
   updatedAt?: string
@@ -68,6 +84,7 @@ type StatsPayload = {
   summary?: { execution: Execution; performance: Performance }
   legs?: Leg[]
   trades?: Trade[]
+  reversalEvents?: ReversalEvent[]
   error?: string
 }
 
@@ -83,6 +100,10 @@ function usd(value: number) {
 
 function price(value: number) {
   return (value * 100).toFixed(0) + '¢'
+}
+
+function sharesText(value: number) {
+  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)
 }
 
 function percent(value: number | null) {
@@ -117,6 +138,18 @@ function SettlementBadge({ trade }: { trade: Trade }) {
   if (trade.settlement.won === true) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />胜</span>
   if (trade.settlement.won === false) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700 dark:text-rose-400"><Circle size={6} fill="currentColor" />负</span>
   return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-amber-700 dark:text-amber-400"><Circle size={6} fill="currentColor" />待结算</span>
+}
+
+function ReversalEventTag({ eventType }: { eventType: ReversalEvent['eventType'] }) {
+  const labels: Record<ReversalEvent['eventType'], { label: string; tone: string }> = {
+    reverse_armed: { label: '反向平仓触发', tone: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
+    sell_submitted: { label: 'SELL 已提交', tone: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
+    sell_fill: { label: 'SELL 已成交', tone: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
+    sell_terminal: { label: 'SELL 已结束', tone: 'border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300' },
+    sell_rejected: { label: 'SELL 被拒绝', tone: 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
+  }
+  const view = labels[eventType]
+  return <span className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] font-medium ${view.tone}`}>{view.label}</span>
 }
 
 function StatCard({ label, value, tone }: { label: string; value: string; tone?: string }) {
@@ -174,6 +207,23 @@ function TradeCard({ trade, legName }: { trade: Trade; legName: string }) {
   )
 }
 
+function ReversalEventCard({ event }: { event: ReversalEvent }) {
+  return (
+    <article className="bg-amber-50/40 px-3 py-3 dark:bg-amber-950/10">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><ReversalEventTag eventType={event.eventType} /><div className="mt-1 font-mono text-[10px] tabular-nums text-subtle-foreground">{formatTime(event.createdAt)}</div></div>
+        <span className="inline-flex shrink-0 items-center gap-1"><DirectionSignal outcome={event.outcome} /><span className="font-mono text-[10px] text-muted-foreground">SELL {event.outcome}</span></span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span>{event.shares == null ? '份额 —' : `${sharesText(event.shares)} 份`}</span>
+        <span className="text-right">{event.price != null ? `成交 ${price(event.price)}` : event.minPrice != null ? `下限 ${price(event.minPrice)}` : '价格 —'}</span>
+      </div>
+      {event.error ? <p className="mt-2 break-words text-[10px] leading-4 text-rose-700 dark:text-rose-400">{event.error}</p> : null}
+      <p className="mt-2 text-[10px] text-subtle-foreground">反向平仓审计，不计入当前胜率或利润估算</p>
+    </article>
+  )
+}
+
 export default function MobileCryptoStrategiesStatsPage() {
   const [payload, setPayload] = useState<StatsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -214,9 +264,19 @@ export default function MobileCryptoStrategiesStatsPage() {
   const summary = payload?.summary
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
+  const reversalEvents = payload?.reversalEvents ?? []
   const pagination = payload?.pagination ?? null
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
   const windows = useMemo(() => buildTradeWindows(trades), [trades])
+  const reversalsByEventSlug = useMemo(() => {
+    const result = new Map<string, ReversalEvent[]>()
+    for (const event of reversalEvents) {
+      const events = result.get(event.eventSlug) ?? []
+      events.push(event)
+      result.set(event.eventSlug, events)
+    }
+    return result
+  }, [reversalEvents])
   const initializedWindowsPageRef = useRef<number | null>(null)
   useEffect(() => {
     if (windows.length === 0 || initializedWindowsPageRef.current === page) return
@@ -264,7 +324,7 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
-          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">按时间段分组 · BTC / ETH 混合</p></div></div>
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">入场与平仓审计</h2><p className="mt-0.5 text-[10px] text-muted-foreground">平仓不计入当前胜率或利润估算</p></div></div>
           <span className="font-mono text-[10px] text-subtle-foreground">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
         </div>
         {windows.length === 0 ? (
@@ -273,6 +333,7 @@ export default function MobileCryptoStrategiesStatsPage() {
           <div className="divide-y divide-border-muted">
             {windows.map((window) => {
               const open = openWindows.has(window.eventSlug)
+              const reversals = reversalsByEventSlug.get(window.eventSlug) ?? []
               return (
                 <div key={window.eventSlug}>
                   <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
@@ -280,9 +341,9 @@ export default function MobileCryptoStrategiesStatsPage() {
                       <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
                       <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">{window.windowLabel}</span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
-                        {window.summary.count}单 <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
+                        {window.summary.count}单{reversals.length ? <span className="text-amber-700 dark:text-amber-400"> · {reversals.length} 平仓</span> : null} <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
                       </span>
                       <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
                     </span>
@@ -298,6 +359,8 @@ export default function MobileCryptoStrategiesStatsPage() {
                           <TradeCard trade={trade} legName={legName(trade.strategyKey)} />
                         </div>
                       ))}
+                      {reversals.length ? <div className="border-t border-dashed border-amber-300/70 px-3 py-2 text-[10px] font-medium tracking-[0.08em] text-amber-800 dark:border-amber-800 dark:text-amber-300">反向平仓审计</div> : null}
+                      {reversals.map((event, index) => <ReversalEventCard key={`${event.eventType}-${event.exchangeTradeId ?? event.exchangeOrderId ?? 'event'}-${event.createdAt}-${index}`} event={event} />)}
                     </div>
                   ) : null}
                 </div>
