@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Circle, ExternalLink, Info, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
@@ -76,7 +76,7 @@ function formatTime(value: string | null) {
 
 function usd(value: number) {
   const sign = value < 0 ? '-' : value > 0 ? '+' : ''
-  return sign + new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Math.abs(value))
+  return sign + new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(Math.abs(value))
 }
 
 function price(value: number) {
@@ -132,12 +132,6 @@ type TradeWindowGroup = {
   summary: { count: number; wins: number; losses: number; profitUsd: number }
 }
 
-type TradeAssetGroup = {
-  asset: string
-  totalTrades: number
-  windows: TradeWindowGroup[]
-}
-
 function windowTimestampSeconds(eventSlug: string) {
   const match = /-(\d{10})$/.exec(eventSlug)
   if (!match) return 0
@@ -145,50 +139,34 @@ function windowTimestampSeconds(eventSlug: string) {
   return Number.isSafeInteger(seconds) ? seconds : 0
 }
 
-function buildTradeAssetGroups(trades: readonly Trade[]): TradeAssetGroup[] {
-  const byAsset = new Map<string, Map<string, Trade[]>>()
+function buildTradeWindows(trades: readonly Trade[]): TradeWindowGroup[] {
+  const byWindow = new Map<string, Trade[]>()
   for (const trade of trades) {
-    let windows = byAsset.get(trade.asset)
-    if (!windows) { windows = new Map(); byAsset.set(trade.asset, windows) }
-    const list = windows.get(trade.eventSlug) ?? []
+    const list = byWindow.get(trade.eventSlug) ?? []
     list.push(trade)
-    windows.set(trade.eventSlug, list)
+    byWindow.set(trade.eventSlug, list)
   }
-  const assetOrder = ['BTC', 'ETH']
-  const assets = Array.from(byAsset.keys()).sort((left, right) => {
-    const li = assetOrder.indexOf(left)
-    const ri = assetOrder.indexOf(right)
-    if (li >= 0 && ri >= 0) return li - ri
-    if (li >= 0) return -1
-    if (ri >= 0) return 1
-    return left.localeCompare(right)
-  })
-  return assets.map((asset) => {
-    const windowsMap = byAsset.get(asset)!
-    const windows: TradeWindowGroup[] = Array.from(windowsMap.entries()).map(([eventSlug, raw]) => {
-      const sorted = [...raw].sort((left, right) => (
-        Date.parse(left.submittedAt ?? left.claimedAt ?? '') - Date.parse(right.submittedAt ?? right.claimedAt ?? '')))
-      const trades: WindowTrade[] = sorted.map((trade, index) => ({
-        ...trade,
-        role: index === 0 ? 'first' : (trade.outcome !== sorted[index - 1]!.outcome ? 'reverse' : 'same'),
-      }))
-      return {
-        eventSlug,
-        asset,
-        marketLabel: marketLabel(eventSlug),
-        windowLabel: marketWindowStart(eventSlug) ?? eventSlug,
-        trades,
-        summary: {
-          count: sorted.length,
-          wins: sorted.filter((trade) => trade.settlement.won === true).length,
-          losses: sorted.filter((trade) => trade.settlement.won === false).length,
-          profitUsd: sorted.reduce((sum, trade) => sum + (trade.settlement.profitUsd ?? 0), 0),
-        },
-      }
-    })
-    windows.sort((left, right) => windowTimestampSeconds(right.eventSlug) - windowTimestampSeconds(left.eventSlug))
-    return { asset, totalTrades: windows.reduce((sum, window) => sum + window.trades.length, 0), windows }
-  })
+  return Array.from(byWindow.entries()).map(([eventSlug, raw]) => {
+    const sorted = [...raw].sort((left, right) => (
+      Date.parse(left.submittedAt ?? left.claimedAt ?? '') - Date.parse(right.submittedAt ?? right.claimedAt ?? '')))
+    const trades: WindowTrade[] = sorted.map((trade, index) => ({
+      ...trade,
+      role: index === 0 ? 'first' : (trade.outcome !== sorted[index - 1]!.outcome ? 'reverse' : 'same'),
+    }))
+    return {
+      eventSlug,
+      asset: sorted[0]!.asset,
+      marketLabel: marketLabel(eventSlug),
+      windowLabel: marketWindowStart(eventSlug) ?? eventSlug,
+      trades,
+      summary: {
+        count: sorted.length,
+        wins: sorted.filter((trade) => trade.settlement.won === true).length,
+        losses: sorted.filter((trade) => trade.settlement.won === false).length,
+        profitUsd: sorted.reduce((sum, trade) => sum + (trade.settlement.profitUsd ?? 0), 0),
+      },
+    }
+  }).sort((left, right) => windowTimestampSeconds(right.eventSlug) - windowTimestampSeconds(left.eventSlug))
 }
 
 function RoleTag({ role }: { role: TradeRole }) {
@@ -253,7 +231,7 @@ function TradeCard({ trade, legName }: { trade: Trade; legName: string }) {
       </div>
       <div className="mt-1 truncate text-[11px] text-muted-foreground">{legName} · {formatTime(trade.submittedAt ?? trade.claimedAt)}{windowStart ? <span className="font-mono tabular-nums text-subtle-foreground"> · 北京时间 {windowStart}</span> : null}</div>
       <div className="mt-2 grid grid-cols-[1.1fr_1fr_auto] items-center gap-2 font-mono text-[10px] tabular-nums text-muted-foreground">
-        <span>{trade.requestedShares == null ? '$' + trade.requestedNotionalUsd.toFixed(2) : trade.requestedShares + ' 份'}</span>
+        <span>{trade.requestedShares == null ? trade.requestedNotionalUsd.toFixed(2) : trade.requestedShares + ' 份'}</span>
         <span>入场 {price(trade.entryPrice)}{trade.retryPrice != null ? ` → ${price(trade.retryPrice)}` : ''}</span>
         <span className="flex items-center gap-2"><span className="flex items-center gap-1">{trade.settlement.winningOutcome ? <DirectionSignal outcome={trade.settlement.winningOutcome} /> : <span className="text-[10px] text-subtle-foreground">待结算</span>}</span><SettlementBadge trade={trade} /></span>
       </div>
@@ -303,7 +281,13 @@ export default function MobileCryptoStrategiesStatsPage() {
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
-  const assetGroups = buildTradeAssetGroups(trades)
+  const windows = useMemo(() => buildTradeWindows(trades), [trades])
+  const initializedWindowsRef = useRef(false)
+  useEffect(() => {
+    if (initializedWindowsRef.current || windows.length === 0) return
+    initializedWindowsRef.current = true
+    setOpenWindows(new Set(windows.filter((window) => window.summary.count > 1).map((window) => window.eventSlug)))
+  }, [windows])
 
   return (
     <div className="min-h-full bg-background px-3 pb-5 pt-4">
@@ -350,55 +334,45 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
-          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">按资产与时间段分组 · 组内时间正序</p></div></div>
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">按时间段分组 · BTC / ETH 混合</p></div></div>
           <span className="font-mono text-[10px] text-subtle-foreground">最近 {trades.length} 笔</span>
         </div>
-        {assetGroups.length === 0 ? (
+        {windows.length === 0 ? (
           <div className="px-3 py-10 text-center text-sm text-muted-foreground">{loading && !payload ? '正在读取统计数据…' : '暂无已提交订单。'}</div>
         ) : (
           <div className="divide-y divide-border-muted">
-            {assetGroups.map((group) => (
-              <div key={group.asset}>
-                <div className="flex items-center gap-2 bg-surface-muted/60 px-3 py-2">
-                  <span className="font-mono text-xs font-semibold tracking-widest text-foreground">{group.asset}</span>
-                  <span className="text-[10px] text-muted-foreground">{group.windows.length} 时段 · {group.totalTrades} 单</span>
-                </div>
-                <div className="divide-y divide-border-muted">
-                  {group.windows.map((window) => {
-                    const open = openWindows.has(window.eventSlug)
-                    return (
-                      <div key={window.eventSlug}>
-                        <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
-                            <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">{window.windowLabel}</span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
-                              {window.summary.count}单 <span className="text-emerald-700 dark:text-emerald-400">{window.summary.wins}胜</span> <span className="text-rose-700 dark:text-rose-400">{window.summary.losses}负</span> <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
-                            </span>
-                            <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
-                          </span>
-                        </button>
-                        {open ? (
-                          <div className="divide-y divide-border-muted border-t border-border-muted">
-                            {window.trades.map((trade) => (
-                              <div key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`}>
-                                <div className="flex items-center gap-1.5 px-3 pt-2.5">
-                                  <RoleTag role={trade.role} />
-                                  {trade.checkpointMinute != null ? <span className="font-mono text-[10px] text-muted-foreground">{trade.checkpointMinute}m</span> : null}
-                                </div>
-                                <TradeCard trade={trade} legName={legName(trade.strategyKey)} />
-                              </div>
-                            ))}
+            {windows.map((window) => {
+              const open = openWindows.has(window.eventSlug)
+              return (
+                <div key={window.eventSlug}>
+                  <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
+                      <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">{window.windowLabel}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
+                        {window.summary.count}单 <span className="text-emerald-700 dark:text-emerald-400">{window.summary.wins}胜</span> <span className="text-rose-700 dark:text-rose-400">{window.summary.losses}负</span> <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
+                      </span>
+                      <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
+                    </span>
+                  </button>
+                  {open ? (
+                    <div className="divide-y divide-border-muted border-t border-border-muted">
+                      {window.trades.map((trade) => (
+                        <div key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`}>
+                          <div className="flex items-center gap-1.5 px-3 pt-2.5">
+                            <RoleTag role={trade.role} />
+                            {trade.checkpointMinute != null ? <span className="font-mono text-[10px] text-muted-foreground">{trade.checkpointMinute}m</span> : null}
                           </div>
-                        ) : null}
-                      </div>
-                    )
-                  })}
+                          <TradeCard trade={trade} legName={legName(trade.strategyKey)} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>
