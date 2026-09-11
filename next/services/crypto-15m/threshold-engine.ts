@@ -26,6 +26,11 @@ export type FifteenMinuteCheckpointConfig = {
 
 export type FifteenMinuteThresholdConfig = Omit<FifteenMinuteCheckpointConfig, 'takeoverMinute'> & {
   takeoverMinutes: readonly number[]
+  /**
+   * A separate continuous monitor for the final minute. It intentionally does
+   * not inherit the earlier checkpoint threshold: BTC/ETH both use 60c here.
+   */
+  finalMinuteTargetPrice: number
 }
 
 export type FifteenMinuteThresholdStatus =
@@ -83,11 +88,12 @@ function assertCheckpointConfig(config: FifteenMinuteCheckpointConfig) {
 
 function assertConfig(config: FifteenMinuteThresholdConfig) {
   const minutes = [...config.takeoverMinutes]
-  if (!minutes.length || minutes.some((minute) => !Number.isInteger(minute) || minute < 1 || minute >= 15)
+  if (!minutes.length || minutes.some((minute) => !Number.isInteger(minute) || minute < 1 || minute >= 14)
     || minutes.some((minute, index) => index > 0 && minute <= minutes[index - 1]!)) {
-    throw new Error('takeoverMinutes must be strictly increasing integers between 1 and 14')
+    throw new Error('takeoverMinutes must be strictly increasing integers between 1 and 13')
   }
   assertCheckpointConfig({ ...config, takeoverMinute: minutes[0]! })
+  assertCheckpointConfig({ ...config, targetPrice: config.finalMinuteTargetPrice, takeoverMinute: 14 })
 }
 
 export class CryptoFifteenMinuteThresholdEngine {
@@ -204,23 +210,131 @@ export class CryptoFifteenMinuteThresholdEngine {
 }
 
 /**
- * Five independent checkpoint monitors (10--14m).  Each checkpoint gets the
- * same arm-and-cross rule; there is deliberately no serial fallback monitor.
- * A later checkpoint may re-enter after an earlier one, while two monitors
- * observing the exact same crossing are collapsed here. UP and DOWN crossings
- * remain independent so a genuine reversal is not silently suppressed.
+ * Four independent checkpoint monitors (10--13m), plus a distinct 14:00--15:00
+ * continuous reversal fallback. Checkpoints retain the original arm-and-cross
+ * rule. The final leg has its own 60c threshold and its own one-order budget.
  */
 export type FifteenMinuteAdditiveEntry = FifteenMinuteThresholdEntry & {
-  monitorKey: `checkpoint_${number}m`
+  monitorKey: `checkpoint_${number}m` | 'final_reversal_14m'
 }
 
 export type FifteenMinuteAdditiveSnapshot = FifteenMinuteSnapshot & {
-  monitorKey: `checkpoint_${number}m`
+  monitorKey: FifteenMinuteAdditiveEntry['monitorKey']
 }
+
+type AdditiveMonitorEngine = Pick<CryptoFifteenMinuteThresholdEngine,
+  'currentStatus' | 'currentSnapshots' | 'nextTakeoverAtMs' | 'getQuote' | 'updateAsk' | 'advance' | 'completeEntry'>
 
 type AdditiveMonitor = {
   key: FifteenMinuteAdditiveEntry['monitorKey']
-  engine: CryptoFifteenMinuteThresholdEngine
+  engine: AdditiveMonitorEngine
+}
+
+/**
+ * Final-minute reversal fallback. Unlike a checkpoint monitor, each outcome
+ * can become armed at any point from 14:00 when it trades below H. Its next
+ * up-cross of H is eligible. The monitor emits one entry per market, which
+ * matches the old 14m leg's one-order budget while catching a late reversal.
+ */
+export class CryptoFifteenMinuteFinalMinuteReversalEngine {
+  private readonly quotes: Record<CryptoFifteenMinuteOutcome, Quote> = {
+    UP: { ask: null, previousAsk: null, updatedAtMs: null },
+    DOWN: { ask: null, previousAsk: null, updatedAtMs: null },
+  }
+  private readonly armedOutcomes = new Set<CryptoFifteenMinuteOutcome>()
+  private readonly initialTouchOutcomes = new Set<CryptoFifteenMinuteOutcome>()
+  private readonly snapshots: FifteenMinuteSnapshot[] = []
+  private status: FifteenMinuteThresholdStatus = 'waiting_takeover'
+  private entry: FifteenMinuteThresholdEntry | null = null
+  private capturedInitialSnapshot = false
+
+  constructor(readonly market: CryptoFifteenMinuteMarket, readonly config: Omit<FifteenMinuteCheckpointConfig, 'takeoverMinute'>) {
+    if (market.windowEndMs - market.windowStartMs !== 15 * 60_000) throw new Error('market window must be 15 minutes')
+    assertCheckpointConfig({ ...config, takeoverMinute: 14 })
+  }
+
+  get currentStatus() { return this.status }
+  get currentSnapshots() { return this.snapshots.map((snapshot) => ({ ...snapshot })) }
+  get nextTakeoverAtMs() { return this.status === 'waiting_takeover' ? this.finalMinuteStartMs() : null }
+  getQuote(outcome: CryptoFifteenMinuteOutcome) {
+    const quote = this.quotes[outcome]
+    return { ask: quote.ask, updatedAtMs: quote.updatedAtMs }
+  }
+
+  updateAsk(outcome: CryptoFifteenMinuteOutcome, ask: number | null, updatedAtMs: number) {
+    if (!Number.isFinite(updatedAtMs)) throw new Error('updatedAtMs must be finite')
+    const quote = this.quotes[outcome]
+    quote.previousAsk = quote.ask
+    quote.ask = validAsk(ask) ? ask : null
+    quote.updatedAtMs = updatedAtMs
+  }
+
+  advance(nowMs: number): FifteenMinuteThresholdEntry | null {
+    if (!Number.isFinite(nowMs) || this.isTerminal()) return null
+    if (nowMs >= this.market.windowEndMs) {
+      this.status = 'expired'
+      return null
+    }
+    const finalMinuteStartMs = this.finalMinuteStartMs()
+    if (nowMs < finalMinuteStartMs) return null
+    this.captureInitialSnapshot(nowMs)
+
+    const candidates = (['UP', 'DOWN'] as const).flatMap((outcome) => {
+      const quote = this.quotes[outcome]
+      if (!validAsk(quote.ask) || quote.updatedAtMs == null || quote.updatedAtMs < finalMinuteStartMs) return []
+      const wasBelowThreshold = validAsk(quote.previousAsk) && quote.previousAsk < this.config.targetPrice
+      if (quote.ask < this.config.targetPrice) this.armedOutcomes.add(outcome)
+      const crossed = quote.ask >= this.config.targetPrice
+        && (this.initialTouchOutcomes.has(outcome) || this.armedOutcomes.has(outcome) || wasBelowThreshold)
+      if (!crossed) return []
+      return [{ outcome, quote }]
+    }).sort((left, right) => (left.quote.updatedAtMs ?? Number.MAX_SAFE_INTEGER) - (right.quote.updatedAtMs ?? Number.MAX_SAFE_INTEGER)
+      || left.outcome.localeCompare(right.outcome))
+    const candidate = candidates[0]
+    if (!candidate || candidate.quote.ask == null || candidate.quote.updatedAtMs == null) return null
+
+    this.entry = {
+      asset: this.market.asset, eventSlug: this.market.eventSlug, conditionId: this.market.conditionId,
+      outcome: candidate.outcome,
+      tokenId: candidate.outcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
+      targetPrice: this.config.targetPrice, observedAsk: candidate.quote.ask,
+      crossedAtMs: candidate.quote.updatedAtMs, takeoverMinute: 14,
+    }
+    this.status = 'entry_claimed'
+    return { ...this.entry }
+  }
+
+  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed') {
+    if (this.status !== 'entry_claimed') throw new Error(`cannot complete entry from ${this.status}`)
+    this.status = status
+  }
+
+  private captureInitialSnapshot(nowMs: number) {
+    if (this.capturedInitialSnapshot) return
+    const up = this.quotes.UP
+    const down = this.quotes.DOWN
+    const checkpointAtMs = this.finalMinuteStartMs()
+    if (!validAsk(up.ask) || !validAsk(down.ask) || up.updatedAtMs == null || down.updatedAtMs == null
+      || up.updatedAtMs < checkpointAtMs - this.config.maxSnapshotQuoteAgeMs
+      || down.updatedAtMs < checkpointAtMs - this.config.maxSnapshotQuoteAgeMs) return
+    const favouriteAsk = Math.max(up.ask, down.ask)
+    this.snapshots.push({
+      takeoverMinute: 14, checkpointAtMs, observedAtMs: nowMs, favouriteAsk, upAsk: up.ask, downAsk: down.ask,
+      decision: up.ask < this.config.targetPrice || down.ask < this.config.targetPrice ? 'armed' : 'skipped',
+    })
+    this.capturedInitialSnapshot = true
+    if (up.ask < this.config.targetPrice) this.armedOutcomes.add('UP')
+    if (down.ask < this.config.targetPrice) this.armedOutcomes.add('DOWN')
+    if (Math.abs(up.ask - this.config.targetPrice) <= 1e-9) this.initialTouchOutcomes.add('UP')
+    if (Math.abs(down.ask - this.config.targetPrice) <= 1e-9) this.initialTouchOutcomes.add('DOWN')
+    if (this.status === 'waiting_takeover') this.status = 'armed'
+  }
+
+  private finalMinuteStartMs() { return this.market.windowStartMs + 14 * 60_000 }
+  private isTerminal() {
+    return this.status === 'entry_claimed' || this.status === 'paper_entry' || this.status === 'order_submitted'
+      || this.status === 'order_rejected' || this.status === 'duplicate_suppressed' || this.status === 'expired'
+  }
 }
 
 export class CryptoFifteenMinuteAdditiveThresholdEngine {
@@ -235,6 +349,14 @@ export class CryptoFifteenMinuteAdditiveThresholdEngine {
         key: `checkpoint_${minute}m` as const,
         engine: new CryptoFifteenMinuteThresholdEngine(market, { ...config, takeoverMinute: minute }),
       }))
+    this.monitors.push({
+      key: 'final_reversal_14m',
+      engine: new CryptoFifteenMinuteFinalMinuteReversalEngine(market, {
+        targetPrice: config.finalMinuteTargetPrice,
+        maxSnapshotDelayMs: config.maxSnapshotDelayMs,
+        maxSnapshotQuoteAgeMs: config.maxSnapshotQuoteAgeMs,
+      }),
+    })
   }
 
   get currentStatus(): FifteenMinuteThresholdStatus {

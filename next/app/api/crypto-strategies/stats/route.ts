@@ -30,8 +30,8 @@ type StrategyGroup = {
 
 const STRATEGY_GROUPS: StrategyGroup[] = [
   { id: 'hourly', name: '每小时阈值策略', asset: 'BTC + ETH', rule: 'BTC 50+53m / ETH 47+53m / 80¢' },
-  { id: 'eth_15m', name: 'ETH 15 分钟叠加策略', asset: 'ETH', rule: '10–14m + 11–14m / 75¢' },
-  { id: 'btc_15m', name: 'BTC 15 分钟叠加策略', asset: 'BTC', rule: '10–14m + 11–14m / 65¢' },
+  { id: 'eth_15m', name: 'ETH 15 分钟叠加策略', asset: 'ETH', rule: '10–13m / 75¢ + 14–15m 首次反转 / 60¢' },
+  { id: 'btc_15m', name: 'BTC 15 分钟叠加策略', asset: 'BTC', rule: '10–13m / 65¢ + 14–15m 首次反转 / 60¢' },
 ]
 
 type StrategyKeyMeta = { id: StrategyId; name: string; asset: string; rule: string }
@@ -41,9 +41,11 @@ const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
   btc_53m_80c: { id: 'hourly', name: 'BTC 53m / 80¢', asset: 'BTC', rule: '每小时 53m 快照 / 80¢' },
   eth_47m_80c: { id: 'hourly', name: 'ETH 47m / 80¢', asset: 'ETH', rule: '每小时 47m 快照 / 80¢' },
   eth_53m_80c: { id: 'hourly', name: 'ETH 53m / 80¢', asset: 'ETH', rule: '每小时 53m 快照 / 80¢' },
-  crypto_15m_eth_75c_v2_additive: { id: 'eth_15m', name: 'ETH 15m 叠加 v2', asset: 'ETH', rule: '10–14m + 11–14m / 75¢' },
+  crypto_15m_eth_75c_v3_final_reversal: { id: 'eth_15m', name: 'ETH 15m 叠加 v3', asset: 'ETH', rule: '10–13m / 75¢ + 14–15m 首次反转 / 60¢' },
+  crypto_15m_eth_75c_v2_additive: { id: 'eth_15m', name: 'ETH 15m 叠加 v2', asset: 'ETH', rule: '10–14m / 75¢' },
   crypto_15m_eth_75c_v1: { id: 'eth_15m', name: 'ETH 15m v1', asset: 'ETH', rule: '10–14m / 75¢' },
-  crypto_15m_btc_65c_v2_additive: { id: 'btc_15m', name: 'BTC 15m 叠加 v2', asset: 'BTC', rule: '10–14m + 11–14m / 65¢' },
+  crypto_15m_btc_65c_v3_final_reversal: { id: 'btc_15m', name: 'BTC 15m 叠加 v3', asset: 'BTC', rule: '10–13m / 65¢ + 14–15m 首次反转 / 60¢' },
+  crypto_15m_btc_65c_v2_additive: { id: 'btc_15m', name: 'BTC 15m 叠加 v2', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_65c_v1: { id: 'btc_15m', name: 'BTC 15m v1', asset: 'BTC', rule: '10–14m / 65¢' },
 }
 

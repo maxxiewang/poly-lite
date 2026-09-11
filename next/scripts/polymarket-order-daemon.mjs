@@ -39,7 +39,9 @@ async function placeOrder(payload) {
 
   if (payload.side === 'SELL') {
     const shares = Number(payload.shares)
-    return execution.placeSell({ tokenId: payload.tokenId, shares, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
+    const minPrice = Number(payload.minPrice)
+    if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('SELL FAK requires minPrice between 0 and 1')
+    return execution.placeSell({ tokenId: payload.tokenId, shares, minPrice, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
   }
 
   const amount = Number(payload.amount)

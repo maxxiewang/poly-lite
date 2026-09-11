@@ -177,12 +177,15 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
 
-    async placeSell({ tokenId, shares, orderType = OrderType.FAK }) {
+    async placeSell({ tokenId, shares, minPrice, orderType = OrderType.FAK }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
+      if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('minPrice must be between 0 and 1')
       const client = await getClient()
-      const response = await client.createAndPostMarketOrder({ tokenID: tokenId, side: Side.SELL, amount: shares, orderType }, undefined, orderType)
-      return normalizeV2ExecutionResponse(response, { requestedShares: shares })
+      // Supplying a signed price avoids an order-book lookup in the hot path
+      // and guarantees this FAK never matches below the configured floor.
+      const response = await client.createAndPostMarketOrder({ tokenID: tokenId, side: Side.SELL, price: minPrice, amount: shares, orderType }, undefined, orderType)
+      return normalizeV2ExecutionResponse(response, { requestedShares: shares, minPrice })
     },
 
     async placeLimit({ tokenId, side, price, size, expiration, postOnly = false }) {

@@ -27,6 +27,22 @@ export type ClaimCryptoFifteenMinuteAttemptInput = ClaimCryptoFifteenMinuteOrder
   checkpointMinute: number
 }
 
+export type RecordCryptoFifteenMinuteReversalEventInput = {
+  asset: 'BTC' | 'ETH'
+  strategyKey: string
+  conditionId: string
+  eventSlug: string
+  tokenId: string
+  outcome: 'UP' | 'DOWN'
+  eventType: string
+  orderId?: string | null
+  tradeId?: string | null
+  shares?: number | null
+  price?: number | null
+  minPrice?: number | null
+  error?: string | null
+}
+
 let initialized = false
 const json = (value: unknown) => JSON.stringify(value ?? null)
 
@@ -119,6 +135,32 @@ class CryptoFifteenMinuteThresholdRepository {
     if (!orderColumns.some((column) => column.name === 'retry_price')) {
       database.exec('ALTER TABLE crypto_15m_threshold_orders ADD COLUMN retry_price REAL')
     }
+    // Append-only execution evidence for reverse-liquidation. This table is
+    // deliberately separate from entry attempts: an entry can fill in pieces,
+    // be reversed, and a SELL FAK can partly fill and be retried.
+    database.exec(`
+      CREATE TABLE IF NOT EXISTS crypto_15m_reversal_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        condition_id TEXT NOT NULL,
+        asset TEXT NOT NULL CHECK (asset IN ('BTC','ETH')),
+        strategy_key TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        token_id TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('UP','DOWN')),
+        event_type TEXT NOT NULL,
+        exchange_order_id TEXT,
+        exchange_trade_id TEXT,
+        shares REAL,
+        price REAL,
+        min_price REAL,
+        error TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_crypto_15m_reversal_events_market
+        ON crypto_15m_reversal_events(condition_id, strategy_key, created_at);
+      CREATE INDEX IF NOT EXISTS idx_crypto_15m_reversal_events_order
+        ON crypto_15m_reversal_events(exchange_order_id, created_at);
+    `)
     initialized = true
   }
 
@@ -221,6 +263,19 @@ class CryptoFifteenMinuteThresholdRepository {
     return getDatabase().prepare(`UPDATE crypto_15m_threshold_order_attempts
       SET status='uncertain', error=?, updated_at=? WHERE attempt_key=? AND status='claimed'`)
       .run(error, new Date().toISOString(), attemptKey).changes === 1
+  }
+
+  recordReversalEvent(input: RecordCryptoFifteenMinuteReversalEventInput) {
+    this.ensureTable()
+    return getDatabase().prepare(`INSERT INTO crypto_15m_reversal_events (
+      condition_id, asset, strategy_key, event_slug, token_id, outcome, event_type,
+      exchange_order_id, exchange_trade_id, shares, price, min_price, error, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.tokenId, input.outcome, input.eventType,
+        input.orderId ?? null, input.tradeId ?? null, input.shares ?? null, input.price ?? null, input.minPrice ?? null,
+        input.error ?? null, new Date().toISOString(),
+      ).changes === 1
   }
 }
 

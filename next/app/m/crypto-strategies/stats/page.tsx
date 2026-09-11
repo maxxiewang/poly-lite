@@ -352,7 +352,7 @@ export default function MobileCryptoStrategiesStatsPage() {
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
-                        {window.summary.count}单 <span className="text-emerald-700 dark:text-emerald-400">{window.summary.wins}胜</span> <span className="text-rose-700 dark:text-rose-400">{window.summary.losses}负</span> <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
+                        {window.summary.count}单 <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
                       </span>
                       <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
                     </span>

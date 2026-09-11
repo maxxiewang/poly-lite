@@ -89,6 +89,30 @@ test('v2 BUY FAK signs the strategy cap and keeps the all-in budget', async () =
   }, undefined, 'FAK']])
 })
 
+test('v2 SELL FAK signs its price floor and submits a share amount without a book read', async () => {
+  const posted: unknown[] = []
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => ({
+      getClobMarketInfo: async () => { throw new Error('a reverse sell must not fetch market metadata') },
+      getVersion: async () => { throw new Error('not expected') },
+      createAndPostMarketOrder: async (...args: any[]) => {
+        posted.push(args)
+        return { success: true, orderID: 'v2-sell-id', status: 'matched' }
+      },
+    }),
+  })
+
+  const response = await execution.placeSell({ tokenId: 'old-up-token', shares: 1.466, minPrice: .44 })
+  assert.deepEqual(response, {
+    orderId: 'v2-sell-id', status: 'matched', executionAdapter: 'clob-client-v2',
+    requestedShares: 1.466, minPrice: .44,
+    raw: { success: true, orderID: 'v2-sell-id', status: 'matched' },
+  })
+  assert.deepEqual(posted, [[{
+    tokenID: 'old-up-token', side: 'SELL', price: .44, amount: 1.466, orderType: 'FAK',
+  }, undefined, 'FAK']])
+})
+
 test('v2 false responses fail closed instead of becoming accepted audit records', () => {
   assert.throws(
     () => normalizeV2OrderResponse({ success: false, errorMsg: 'no orders found to match with FAK order.', status: 400 }, { amount: 1.10, maxSpend: 1.10, maxPrice: .75 }),

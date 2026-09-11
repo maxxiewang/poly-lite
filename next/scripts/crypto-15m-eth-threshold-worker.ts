@@ -11,9 +11,11 @@ function logger(status: CryptoFifteenMinuteSessionStatus) {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'ETH',
-  strategyKey: 'crypto_15m_eth_75c_v2_additive',
+  strategyKey: 'crypto_15m_eth_75c_v3_final_reversal',
   prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
+  finalMinuteTargetPrice: numberEnv('CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE', .60),
+  reversalSellSlippage: numberEnv('CRYPTO_15M_ETH_REVERSAL_SELL_SLIPPAGE', .20),
   orderAmountUsd: numberEnv('CRYPTO_15M_ETH_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: false,

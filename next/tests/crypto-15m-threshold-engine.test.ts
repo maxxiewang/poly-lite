@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
+import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteFinalMinuteReversalEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
 import { selectCryptoFifteenMinuteMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
 
 const START = Date.UTC(2026, 8, 8, 14, 0, 0)
@@ -83,10 +83,10 @@ test('the shared engine preserves BTC identity and the 65c cap', () => {
   assert.equal(entry?.targetPrice, .65)
 })
 
-test('independent 10--14m monitors permit later same-direction entries but collapse an identical crossing', () => {
+test('independent 10--13m monitors permit later same-direction entries but collapse an identical crossing', () => {
   const subject = new CryptoFifteenMinuteAdditiveThresholdEngine(market(), {
-    takeoverMinutes: [10, 11, 12, 13, 14],
-    targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   })
   subject.updateAsk('UP', .70, START + 10 * MINUTE)
   subject.updateAsk('DOWN', .30, START + 10 * MINUTE)
@@ -112,4 +112,65 @@ test('independent 10--14m monitors permit later same-direction entries but colla
   assert.equal(second.length, 1)
   assert.equal(second[0]?.monitorKey, 'checkpoint_12m')
   assert.equal(second[0]?.outcome, 'UP')
+})
+
+test('the final-minute reversal leg arms below 60c and enters on its later up-cross', () => {
+  const subject = new CryptoFifteenMinuteFinalMinuteReversalEngine(market(), {
+    targetPrice: .60, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .70, START + 13 * MINUTE + 59_000)
+  subject.updateAsk('DOWN', .30, START + 13 * MINUTE + 59_000)
+  assert.equal(subject.advance(START + 14 * MINUTE), null)
+  subject.updateAsk('UP', .59, START + 14 * MINUTE + 10_000)
+  assert.equal(subject.advance(START + 14 * MINUTE + 10_000), null)
+  subject.updateAsk('UP', .60, START + 14 * MINUTE + 20_000)
+  const entry = subject.advance(START + 14 * MINUTE + 20_000)
+  assert.equal(entry?.takeoverMinute, 14)
+  assert.equal(entry?.targetPrice, .60)
+  assert.equal(entry?.outcome, 'UP')
+})
+
+test('the final-minute reversal leg accepts an exact 60c touch at 14:00', () => {
+  const subject = new CryptoFifteenMinuteFinalMinuteReversalEngine(market(), {
+    targetPrice: .60, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .60, START + 14 * MINUTE)
+  subject.updateAsk('DOWN', .40, START + 14 * MINUTE)
+  const entry = subject.advance(START + 14 * MINUTE)
+  assert.equal(entry?.outcome, 'UP')
+  assert.equal(entry?.targetPrice, .60)
+})
+
+test('the final-minute reversal leg enters once even if the other outcome reverses later', () => {
+  const subject = new CryptoFifteenMinuteFinalMinuteReversalEngine(market(), {
+    targetPrice: .60, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .59, START + 14 * MINUTE)
+  subject.updateAsk('DOWN', .41, START + 14 * MINUTE)
+  subject.advance(START + 14 * MINUTE)
+  subject.updateAsk('UP', .60, START + 14 * MINUTE + 1_000)
+  assert.equal(subject.advance(START + 14 * MINUTE + 1_000)?.outcome, 'UP')
+  subject.completeEntry('order_submitted')
+  subject.updateAsk('DOWN', .59, START + 14 * MINUTE + 2_000)
+  subject.updateAsk('DOWN', .60, START + 14 * MINUTE + 3_000)
+  assert.equal(subject.advance(START + 14 * MINUTE + 3_000), null)
+})
+
+test('the additive strategy exposes the final leg as a distinct 60c monitor, not checkpoint_14m', () => {
+  const subject = new CryptoFifteenMinuteAdditiveThresholdEngine(market(), {
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .59, START + 14 * MINUTE)
+  subject.updateAsk('DOWN', .41, START + 14 * MINUTE)
+  assert.deepEqual(subject.advance(START + 14 * MINUTE), [])
+  subject.updateAsk('UP', .60, START + 14 * MINUTE + 100)
+  const entries = subject.advance(START + 14 * MINUTE + 100)
+  assert.equal(entries.length, 1)
+  assert.equal(entries[0]?.monitorKey, 'final_reversal_14m')
+  assert.equal(entries[0]?.targetPrice, .60)
+  assert.throws(() => new CryptoFifteenMinuteAdditiveThresholdEngine(market(), {
+    takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  }), /between 1 and 13/)
 })

@@ -7,9 +7,11 @@ function numberEnv(name: string, fallback: number) {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'BTC',
-  strategyKey: 'crypto_15m_btc_65c_v2_additive',
+  strategyKey: 'crypto_15m_btc_65c_v3_final_reversal',
   prewarmMinute: numberEnv('CRYPTO_15M_BTC_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_BTC_TARGET_PRICE', .65),
+  finalMinuteTargetPrice: numberEnv('CRYPTO_15M_BTC_FINAL_MINUTE_TARGET_PRICE', .60),
+  reversalSellSlippage: numberEnv('CRYPTO_15M_BTC_REVERSAL_SELL_SLIPPAGE', .20),
   orderAmountUsd: numberEnv('CRYPTO_15M_BTC_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_15M_BTC_MAX_SPEND_USD', 1.10),
   realOrdersEnabled: false,

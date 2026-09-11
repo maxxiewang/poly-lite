@@ -4,6 +4,7 @@ import test from 'node:test'
 import { CryptoFifteenMinuteThresholdService, isDefinitiveCLOBRejection, isRetryAskInRange } from '../services/crypto-15m/crypto-15m-threshold-service'
 import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteThresholdEngine, type FifteenMinuteThresholdEntry } from '../services/crypto-15m/threshold-engine'
 import { cryptoFifteenMinuteThresholdRepository as repository } from '../database/repositories/crypto-15m-threshold-repository'
+import { CryptoFifteenMinuteReversalController } from '../services/crypto-15m/reversal-position-controller'
 
 const noMatch = () => Object.assign(new Error('no orders found to match with FAK order.'), { name: 'RequestRejectedError', status: 400 })
 
@@ -95,8 +96,8 @@ test('fixed $1.10 budget reaches the FAK submitter without a local share-minimum
 test('an additive event submits a later opposite-direction threshold signal', async t => {
   const market = { asset: 'ETH' as const, eventSlug: 'test', conditionId: 'direction-lock', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
-    takeoverMinutes: [10, 11, 12, 13, 14],
-    targetPrice: .75, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   })
   const session = { engine, lastError: null, lastEntry: null, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
   const submissions: unknown[] = []
@@ -122,4 +123,57 @@ test('an additive event submits a later opposite-direction threshold signal', as
     { tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .75 },
     { tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .75 },
   ])
+})
+
+test('the final-minute reversal entry keeps its independent 60c signed FAK cap', async t => {
+  const market = { asset: 'BTC' as const, eventSlug: 'final-reversal', conditionId: 'final-reversal', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .65, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  const session = { engine, lastError: null, lastEntry: null, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
+  const submissions: unknown[] = []
+  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, finalMinuteTargetPrice: .60, realOrdersEnabled: true }, {
+    now: () => 840_100, onStatus: () => {}, isTradingAllowed: async () => true,
+    submitOrder: async input => { submissions.push(input); return { orderId: 'submitted' } },
+  })
+
+  engine.updateAsk('UP', .59, 840_000); engine.updateAsk('DOWN', .41, 840_000); engine.advance(840_000)
+  engine.updateAsk('UP', .60, 840_100)
+  const entry = engine.advance(840_100)[0]!
+  assert.equal(entry.monitorKey, 'final_reversal_14m')
+  await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
+  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .60 }])
+})
+
+test('the authenticated User WS trade schema credits only a known strategy order', () => {
+  const market = { asset: 'BTC' as const, eventSlug: 'user-ws', conditionId: 'user-ws', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .65, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  const reversal = new CryptoFifteenMinuteReversalController({
+    market, sellSlippage: .20, getBestBid: () => .60,
+    submitSell: async () => ({ orderId: 'not-used' }),
+  })
+  reversal.registerBuyOrder('our-buy', 'up')
+  const session = {
+    engine, lastError: null, lastEntry: null, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false,
+    bestBids: { UP: .60, DOWN: .40 }, reversal,
+  }
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, realOrdersEnabled: false }, { onStatus: () => {} })
+
+  ;(service as unknown as { session: unknown }).session = session
+  ;(service as unknown as { handleUserWsMessage: (active: unknown, raw: string) => void }).handleUserWsMessage(session, JSON.stringify({
+    event_type: 'trade', market: 'user-ws', asset_id: 'up', side: 'BUY', size: '1.25', price: '.65',
+    id: 'trade-1', taker_order_id: 'our-buy',
+  }))
+  ;(service as unknown as { handleUserWsMessage: (active: unknown, raw: string) => void }).handleUserWsMessage(session, JSON.stringify({
+    event_type: 'trade', market: 'user-ws', asset_id: 'up', side: 'BUY', size: '9', price: '.65',
+    id: 'someone-else', taker_order_id: 'not-ours',
+  }))
+
+  assert.equal(reversal.snapshot().find((position) => position.tokenId === 'up')?.confirmedShares, 1.25)
 })

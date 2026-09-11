@@ -42,9 +42,8 @@ module.exports = {
       },
     },
     {
-      // ETH 15m independent 10--14m checkpoint strategy. It has its own
-      // process and durable crossing ledger, so hourly restarts cannot
-      // duplicate its individual checkpoint signals.
+      // ETH 15m: independent 10--13m checkpoints plus a 14:00--15:00
+      // continuous reversal fallback. It has its own durable crossing ledger.
       name: 'crypto-15m-eth-threshold-live',
       script: 'npm',
       args: 'run crypto-15m-eth:live',
@@ -64,6 +63,8 @@ module.exports = {
         CRYPTO_15M_ETH_REAL_ORDER_ENABLED: 'true',
         CRYPTO_15M_ETH_PREWARM_MINUTE: '9',
         CRYPTO_15M_ETH_TARGET_PRICE: '0.75',
+        CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE: '0.60',
+        CRYPTO_15M_ETH_REVERSAL_SELL_SLIPPAGE: '0.20',
         // Fixed $1.10 total budget, including fees.
         CRYPTO_15M_ETH_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED: 'true',
@@ -92,6 +93,8 @@ module.exports = {
         CRYPTO_15M_BTC_REAL_ORDER_ENABLED: 'true',
         CRYPTO_15M_BTC_PREWARM_MINUTE: '9',
         CRYPTO_15M_BTC_TARGET_PRICE: '0.65',
+        CRYPTO_15M_BTC_FINAL_MINUTE_TARGET_PRICE: '0.60',
+        CRYPTO_15M_BTC_REVERSAL_SELL_SLIPPAGE: '0.20',
         // Fixed $1.10 total budget, including fees.
         CRYPTO_15M_BTC_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_15M_BTC_RETRY_ON_REJECTED_ENABLED: 'true',

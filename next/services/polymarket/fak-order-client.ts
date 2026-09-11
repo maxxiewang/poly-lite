@@ -4,7 +4,7 @@ import { manualTradingControlRepository } from '@/database/repositories/manual-t
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK' }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
-type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; orderType: 'FAK' }
+type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
@@ -154,6 +154,10 @@ class PolymarketFakOrderClient {
 }
 
 const fakOrderClient = new PolymarketFakOrderClient()
+// Liquidation must not wait behind a signal BUY in the shared daemon queue.
+// It gets a dedicated v2 daemon so reverse SELL and new-direction BUY can be
+// signed and posted concurrently while retaining per-daemon response ordering.
+const liquidationFakOrderClient = new PolymarketFakOrderClient()
 
 function manualTradingBlocked(tokenId: string) {
   return manualTradingControlRepository.isAssetManaged(tokenId)
@@ -187,10 +191,11 @@ export function placePolymarketSellGtdOrder(input: { tokenId: string; price: num
   return fakOrderClient.placeGtd({ mode: 'limit', side: 'SELL', ...input })
 }
 
-export function placePolymarketSellFakOrder(input: { tokenId: string; shares: number }) {
+/** A price-protected SELL FAK. minPrice is signed, not an advisory quote. */
+export function placePolymarketSellFakOrder(input: { tokenId: string; shares: number; minPrice: number }) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
-  return fakOrderClient.placeSellFak(input)
+  return liquidationFakOrderClient.placeSellFak(input)
 }
 
 export function cancelPolymarketOrder(input: { orderId: string }) {

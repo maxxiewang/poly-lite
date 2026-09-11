@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
-import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
@@ -13,10 +13,12 @@ import {
   type FifteenMinuteAdditiveEntry,
   type FifteenMinuteAdditiveSnapshot,
 } from './threshold-engine'
+import { CryptoFifteenMinuteReversalController, type ReversalAuditEvent, type ReversalPosition, type UserOrderUpdate, type UserTradeFill } from './reversal-position-controller'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_BOOK_API = 'https://clob.polymarket.com/book'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
+const CLOB_USER_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/user'
 const FIFTEEN_MINUTE_SERIES_IDS: Record<CryptoFifteenMinuteAsset, string> = { BTC: '10192', ETH: '10191' }
 const WINDOW_MS = 15 * 60_000
 
@@ -28,9 +30,13 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   asset: CryptoFifteenMinuteAsset
   strategyKey: string
   prewarmMinute: number
-  /** Fully independent checkpoint monitors; normally [10, 11, 12, 13, 14]. */
+  /** Fully independent checkpoint monitors; production uses [10, 11, 12, 13]. */
   takeoverMinutes: number[]
   targetPrice: number
+  /** Continuous 14:00--15:00 reversal fallback threshold. */
+  finalMinuteTargetPrice: number
+  /** Reverse-liquidation SELL floor: latest best bid minus this dollar value. */
+  reversalSellSlippage: number
   /** Total all-in USD budget for one BUY FAK, including fees. */
   orderAmountUsd: number
   maxSpendUsd: number
@@ -55,6 +61,10 @@ export type CryptoFifteenMinuteSessionStatus = {
   snapshots: FifteenMinuteAdditiveSnapshot[]
   upAsk: number | null
   downAsk: number | null
+  upBid: number | null
+  downBid: number | null
+  /** Strategy-owned, User-WS-confirmed shares only; not an account-wide position. */
+  reversalPositions: ReversalPosition[]
   lastEntry: FifteenMinuteThresholdEntry | null
   lastError: string | null
 }
@@ -63,6 +73,7 @@ type ServiceDependencies = {
   fetchImpl?: typeof fetch
   now?: () => number
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  submitSell?: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   warmExecution?: (input: { conditionId: string }) => Promise<unknown>
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoFifteenMinuteSessionStatus) => void
@@ -74,6 +85,8 @@ type RuntimeSession = {
   refreshedCheckpointAtMs: Set<number>
   pendingEntries: FifteenMinuteAdditiveEntry[]
   processingEntries: boolean
+  bestBids: Record<CryptoFifteenMinuteOutcome, number | null>
+  reversal: CryptoFifteenMinuteReversalController
 }
 
 const truthy = (value: unknown) => value === true || String(value).toLowerCase() === 'true'
@@ -90,6 +103,19 @@ function extractBestAsk(levels: unknown) {
   if (!Array.isArray(levels)) return null
   const asks = levels.map((level) => numberValue((level as BookLevel | null)?.price)).filter((price): price is number => price != null && price > 0 && price < 1)
   return asks.length ? Math.min(...asks) : null
+}
+function extractBestBid(levels: unknown) {
+  if (!Array.isArray(levels)) return null
+  const bids = levels.map((level) => numberValue((level as BookLevel | null)?.price)).filter((price): price is number => price != null && price > 0 && price < 1)
+  return bids.length ? Math.max(...bids) : null
+}
+function normalizeUserShares(value: unknown) {
+  const shares = numberValue(value)
+  if (shares == null || shares <= 0) return null
+  return shares > 100_000 ? shares / 1_000_000 : shares
+}
+function uniqueStrings(values: unknown[]) {
+  return Array.from(new Set(values.filter((value): value is string => typeof value === 'string' && value.length > 0)))
 }
 function extractOrderId(response: unknown) {
   if (!response || typeof response !== 'object') return null
@@ -142,7 +168,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v2_additive', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60, reversalSellSlippage: .20, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
 }
 
 /**
@@ -157,6 +183,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly submitOrder: NonNullable<ServiceDependencies['submitOrder']>
+  private readonly submitSell: NonNullable<ServiceDependencies['submitSell']>
   private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
   private readonly isTradingAllowed: NonNullable<ServiceDependencies['isTradingAllowed']>
   private readonly tradingEligibility: TradingEligibilityCache | null
@@ -165,7 +192,10 @@ export class CryptoFifteenMinuteThresholdService {
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
   private socket: WebSocket | null = null
+  private userSocket: WebSocket | null = null
   private reconnectTimer: NodeJS.Timeout | null = null
+  private userReconnectTimer: NodeJS.Timeout | null = null
+  private userHeartbeatTimer: NodeJS.Timeout | null = null
   private preparing = false
   private pulsing = false
   private stopped = true
@@ -175,6 +205,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
+    this.submitSell = dependencies.submitSell ?? placePolymarketSellFakOrder
     this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
@@ -182,6 +213,7 @@ export class CryptoFifteenMinuteThresholdService {
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
+    if (!Number.isFinite(this.config.reversalSellSlippage) || this.config.reversalSellSlippage < 0 || this.config.reversalSellSlippage >= 1) throw new Error('invalid reversal sell slippage')
     if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
     if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
       || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) throw new Error('invalid retry price range')
@@ -189,12 +221,22 @@ export class CryptoFifteenMinuteThresholdService {
 
   async start() {
     if (!this.stopped) return
+    if (this.config.realOrdersEnabled) this.userCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
     this.stopped = false
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
   }
-  stop() { this.stopped = true; if (this.pulseTimer) clearInterval(this.pulseTimer); if (this.reconnectTimer) clearTimeout(this.reconnectTimer); this.pulseTimer = null; this.reconnectTimer = null; this.socket?.close(); this.socket = null }
+  stop() {
+    this.stopped = true
+    if (this.pulseTimer) clearInterval(this.pulseTimer)
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    if (this.userReconnectTimer) clearTimeout(this.userReconnectTimer)
+    if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+    this.pulseTimer = null; this.reconnectTimer = null; this.userReconnectTimer = null; this.userHeartbeatTimer = null
+    this.socket?.close(); this.socket = null
+    this.userSocket?.close(); this.userSocket = null
+  }
   getStatuses() { return this.session ? [this.statusFor(this.session)] : [] }
 
   async pulse() {
@@ -203,7 +245,11 @@ export class CryptoFifteenMinuteThresholdService {
     this.pulsing = true
     try {
       const nowMs = this.now(); const windowStartMs = currentWindowStart(nowMs)
-      if (this.activeWindowStartMs !== windowStartMs) { this.activeWindowStartMs = windowStartMs; this.session = null; this.socket?.close(); this.socket = null }
+      if (this.activeWindowStartMs !== windowStartMs) {
+        this.activeWindowStartMs = windowStartMs; this.session = null
+        this.socket?.close(); this.socket = null
+        this.userSocket?.close(); this.userSocket = null
+      }
       if (minuteOfWindow(nowMs) >= this.config.prewarmMinute && !this.session && !this.preparing) await this.prepareCurrentWindow(windowStartMs)
       if (!this.session) return
       await this.refreshCheckpointBooks(this.session, this.now())
@@ -216,11 +262,56 @@ export class CryptoFifteenMinuteThresholdService {
     try {
       const market = await this.discoverMarket(windowStartMs)
       if (!market || this.session) return
-      const session: RuntimeSession = {
+      const bestBids: RuntimeSession['bestBids'] = { UP: null, DOWN: null }
+      const session = {
         engine: new CryptoFifteenMinuteAdditiveThresholdEngine(market, this.config),
         lastEntry: null, lastError: null, refreshedCheckpointAtMs: new Set(),
-        pendingEntries: [], processingEntries: false,
-      }
+        pendingEntries: [], processingEntries: false, bestBids,
+        reversal: null as unknown as CryptoFifteenMinuteReversalController,
+      } as RuntimeSession
+      session.reversal = new CryptoFifteenMinuteReversalController({
+        market, sellSlippage: this.config.reversalSellSlippage,
+        getBestBid: (outcome) => bestBids[outcome],
+        submitSell: ({ tokenId, shares, minPrice }) => this.submitSell({ tokenId, shares, minPrice }),
+        onSellAccepted: ({ orderId, tokenId, requestedShares }) => {
+          // User WS remains authoritative. This is a bounded recovery only for
+          // a missed terminal event, so it is deliberately off the entry path.
+          const timer = setTimeout(() => {
+            if (this.session !== session || this.stopped) return
+            void reconcilePolymarketOrder({ orderId, tokenId, attempts: 2, requestedShares })
+              .then((result) => {
+                if (this.session !== session || !result || typeof result !== 'object') return
+                const record = result as { terminal?: unknown; filledShares?: unknown }
+                if (record.terminal === true) session.reversal.markSellTerminal(orderId, numberValue(record.filledShares))
+              })
+              .catch((error) => {
+                if (this.session !== session) return
+                session.lastError = `reverse SELL reconciliation failed: ${errorMessage(error)}`
+                this.publish(session)
+              })
+          }, 750)
+          timer.unref?.()
+        },
+        onEvent: (event: ReversalAuditEvent) => {
+          // Local audit is intentionally best-effort; User WS remains the
+          // position truth and no SQLite failure may delay a SELL FAK.
+          try {
+            cryptoFifteenMinuteThresholdRepository.recordReversalEvent({
+              asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId,
+              eventSlug: market.eventSlug, tokenId: event.tokenId, outcome: event.outcome,
+              eventType: event.type, orderId: event.orderId, tradeId: event.tradeId,
+              shares: event.shares, price: event.price, minPrice: event.minPrice, error: event.error,
+            })
+          } catch (error) {
+            console.error(`[CRYPTO-15M-${this.config.asset}] reverse liquidation audit failed`, error)
+          }
+        },
+        onError: (error) => {
+          if (this.session !== session) return
+          session.lastError = `reverse SELL FAK failed: ${errorMessage(error)}`
+          this.publish(session)
+        },
+      })
       this.session = session
       await this.hydrateBooks(session)
       // V2 metadata/authentication warm-up is deliberately outside the entry
@@ -233,6 +324,7 @@ export class CryptoFifteenMinuteThresholdService {
         })
       }
       this.connectMarketFeed()
+      if (this.config.realOrdersEnabled) this.connectUserFeed()
       this.publish(session)
     } catch (error) { console.error(`[CRYPTO-15M-${this.config.asset}] preparation failed`, error) } finally { this.preparing = false }
   }
@@ -247,8 +339,10 @@ export class CryptoFifteenMinuteThresholdService {
   private async hydrateBook(session: RuntimeSession, outcome: CryptoFifteenMinuteOutcome, tokenId: string) {
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
     if (!response.ok) throw new Error(`${this.config.asset} ${outcome} book returned HTTP ${response.status}`)
-    const payload: unknown = await response.json(); const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
-    session.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
+    const payload: unknown = await response.json()
+    const record = payload && typeof payload === 'object' ? payload as { asks?: unknown; bids?: unknown } : null
+    session.bestBids[outcome] = extractBestBid(record?.bids)
+    session.engine.updateAsk(outcome, extractBestAsk(record?.asks), this.now())
   }
   private async refreshCheckpointBooks(session: RuntimeSession, nowMs: number) {
     const checkpointAtMs = session.engine.nextTakeoverAtMsList.find((value) => !session.refreshedCheckpointAtMs.has(value)
@@ -265,24 +359,101 @@ export class CryptoFifteenMinuteThresholdService {
     socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB websocket error`, error))
     socket.on('close', () => { if (this.socket === socket && !this.stopped) this.reconnectTimer = setTimeout(() => this.connectMarketFeed(), 5_000) })
   }
+  private userCredentials() {
+    const apiKey = process.env.POLYMARKET_API_KEY?.trim()
+    const secret = process.env.POLYMARKET_API_SECRET?.trim()
+    const passphrase = process.env.POLYMARKET_API_PASSPHRASE?.trim()
+    if (!apiKey || !secret || !passphrase) {
+      throw new Error('POLYMARKET_API_KEY, POLYMARKET_API_SECRET, and POLYMARKET_API_PASSPHRASE are required for 15m reversal position tracking')
+    }
+    return { apiKey, secret, passphrase }
+  }
+  private connectUserFeed() {
+    const session = this.session
+    if (!session || this.stopped || !this.config.realOrdersEnabled) return
+    const credentials = this.userCredentials()
+    this.userSocket?.close()
+    if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+    const socket = new WebSocket(CLOB_USER_WS)
+    this.userSocket = socket
+    socket.on('open', () => {
+      if (this.userSocket !== socket || this.stopped || this.session !== session) return
+      socket.send(JSON.stringify({ type: 'user', auth: credentials }))
+      socket.send(JSON.stringify({ operation: 'subscribe', markets: [session.engine.market.conditionId] }))
+      this.userHeartbeatTimer = setInterval(() => {
+        if (this.userSocket !== socket) return
+        // A close can race the interval tick. send() is then a no-op for our
+        // state machine; the close handler reconnects the authenticated feed.
+        try { socket.send('PING') } catch { /* socket is closing */ }
+      }, 10_000)
+    })
+    socket.on('message', (data) => this.handleUserWsMessage(session, data.toString()))
+    socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB user websocket error`, error))
+    socket.on('close', () => {
+      if (this.userSocket !== socket) return
+      if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+      this.userHeartbeatTimer = null
+      if (!this.stopped && this.session === session) this.userReconnectTimer = setTimeout(() => this.connectUserFeed(), 2_000)
+    })
+  }
+  private handleUserWsMessage(session: RuntimeSession, raw: string) {
+    if (this.session !== session) return
+    let payload: unknown
+    try { payload = JSON.parse(raw) } catch { return }
+    for (const message of Array.isArray(payload) ? payload : [payload]) {
+      if (!message || typeof message !== 'object') continue
+      const record = message as Record<string, unknown>
+      if (String(record.market ?? '') !== session.engine.market.conditionId) continue
+      const eventType = String(record.event_type ?? record.type ?? '').toLowerCase()
+      const tokenId = String(record.asset_id ?? record.assetId ?? '')
+      if (!tokenId) continue
+      if (eventType === 'trade') {
+        const shares = normalizeUserShares(record.size)
+        const side = String(record.side ?? '').toUpperCase()
+        const tradeId = String(record.id ?? '')
+        const makerOrders = Array.isArray(record.maker_orders) ? record.maker_orders : []
+        const orderIds = uniqueStrings([
+          record.taker_order_id,
+          record.order_id,
+          ...makerOrders.map((value) => value && typeof value === 'object' ? (value as Record<string, unknown>).order_id : null),
+        ])
+        if (!tradeId || shares == null || (side !== 'BUY' && side !== 'SELL')) continue
+        const fill: UserTradeFill = { tradeId, orderIds, tokenId, side, shares, price: numberValue(record.price) }
+        session.reversal.ingestTrade(fill)
+      } else if (eventType === 'order') {
+        const orderId = String(record.id ?? '')
+        if (!orderId) continue
+        const update: UserOrderUpdate = {
+          orderId, tokenId, status: typeof record.status === 'string' ? record.status : null,
+          sizeMatched: normalizeUserShares(record.size_matched),
+        }
+        session.reversal.ingestOrder(update)
+      }
+    }
+  }
   private handleWsMessage(raw: string) {
     let payload: unknown; try { payload = JSON.parse(raw) } catch { return }
     for (const message of Array.isArray(payload) ? payload : [payload]) {
       if (!message || typeof message !== 'object') continue
       const record = message as Record<string, unknown>; const type = String(record.event_type ?? record.type ?? '')
-      if (type === 'book' || Array.isArray(record.asks)) this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks))
-      else if (type === 'best_bid_ask') this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask))
+      if (type === 'book' || Array.isArray(record.asks)) this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks), extractBestBid(record.bids))
+      else if (type === 'best_bid_ask') this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask), numberValue(record.best_bid))
       else if (type === 'price_change') for (const change of (Array.isArray(record.price_changes) ? record.price_changes : Array.isArray(record.changes) ? record.changes : [])) {
-        if (change && typeof change === 'object') { const item = change as Record<string, unknown>; const ask = numberValue(item.best_ask); if (ask != null) this.updateTokenAsk(String(item.asset_id ?? item.assetId ?? ''), ask) }
+        if (change && typeof change === 'object') {
+          const item = change as Record<string, unknown>
+          const ask = numberValue(item.best_ask); const bid = numberValue(item.best_bid)
+          if (ask != null || bid != null) this.updateTokenQuote(String(item.asset_id ?? item.assetId ?? ''), ask, bid)
+        }
       }
     }
   }
-  private updateTokenAsk(tokenId: string, ask: number | null) {
+  private updateTokenQuote(tokenId: string, ask: number | null, bid: number | null) {
     const session = this.session; if (!session || !tokenId) return
     const market = session.engine.market
-    if (tokenId === market.upTokenId) session.engine.updateAsk('UP', ask, this.now())
-    else if (tokenId === market.downTokenId) session.engine.updateAsk('DOWN', ask, this.now())
+    if (tokenId === market.upTokenId) { session.engine.updateAsk('UP', ask, this.now()); if (bid != null) session.bestBids.UP = bid }
+    else if (tokenId === market.downTokenId) { session.engine.updateAsk('DOWN', ask, this.now()); if (bid != null) session.bestBids.DOWN = bid }
     else return
+    session.reversal.onBestBidChanged()
     this.advance(session, this.now())
   }
   private advance(session: RuntimeSession, nowMs: number) {
@@ -339,6 +510,11 @@ export class CryptoFifteenMinuteThresholdService {
       claimed = true
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
+      // Start clearing the old direction now. It deliberately does not await
+      // liquidation, so the new-direction BUY keeps the original fast path.
+      // It follows the durable claim and eligibility gate: a duplicated or
+      // blocked signal can never liquidate a real strategy position.
+      session.reversal?.reverseForEntry(entry.outcome)
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
       try {
         accepted = await this.submitOrder(orderInput)
@@ -368,9 +544,11 @@ export class CryptoFifteenMinuteThresholdService {
           throw new Error(`initial CLOB rejection at maxPrice=${orderInput.maxPrice}; immediate retry failed at maxPrice=${retryInput.maxPrice}: ${errorMessage(retryError)}`)
         }
       }
-      if (!cryptoFifteenMinuteThresholdRepository.markAttemptSubmitted(input.attemptKey, accepted, extractOrderId(accepted))) {
+      const exchangeOrderId = extractOrderId(accepted)
+      if (!cryptoFifteenMinuteThresholdRepository.markAttemptSubmitted(input.attemptKey, accepted, exchangeOrderId)) {
         session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
       }
+      session.reversal?.registerBuyOrder(exchangeOrderId, entry.tokenId)
       this.completeEntry(session, entry, 'order_submitted')
     } catch (error) {
       session.lastError = error instanceof Error ? error.message : String(error)
@@ -389,6 +567,21 @@ export class CryptoFifteenMinuteThresholdService {
     return extractBestAsk(asks)
   }
   private async fetchTradingAllowed() { const response = await this.fetchImpl('https://polymarket.com/api/geoblock'); if (!response.ok) throw new Error(`geoblock check returned HTTP ${response.status}`); const payload: unknown = await response.json(); const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null; return !!record && record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true }
-  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus { const market = session.engine.market; return { asset: market.asset, strategyKey: this.config.strategyKey, eventSlug: market.eventSlug, conditionId: market.conditionId, windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(), engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots, upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask, lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError } }
+  private statusFor(session: RuntimeSession): CryptoFifteenMinuteSessionStatus {
+    const market = session.engine.market
+    // Private entry-path tests construct a deliberately minimal session. The
+    // live runtime always supplies both fields, but status publication should
+    // remain observational and never turn an order outcome into a crash.
+    const bestBids = session.bestBids ?? { UP: null, DOWN: null }
+    const reversalPositions = session.reversal?.snapshot?.() ?? []
+    return {
+      asset: market.asset, strategyKey: this.config.strategyKey, eventSlug: market.eventSlug, conditionId: market.conditionId,
+      windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(),
+      engineStatus: session.engine.currentStatus, snapshots: session.engine.currentSnapshots,
+      upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask,
+      upBid: bestBids.UP, downBid: bestBids.DOWN, reversalPositions,
+      lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError,
+    }
+  }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }
 }

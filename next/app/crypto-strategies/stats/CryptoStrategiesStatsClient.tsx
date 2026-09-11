@@ -368,8 +368,6 @@ export function CryptoStrategiesStatsClient() {
                         <span className="flex shrink-0 items-center gap-3">
                           <span className="font-mono text-[11px] tabular-nums text-subtle-foreground">
                             {window.summary.count} 单
-                            <span className="ml-2 text-emerald-700 dark:text-emerald-400">胜 {window.summary.wins}</span>
-                            <span className="ml-2 text-rose-700 dark:text-rose-400">负 {window.summary.losses}</span>
                             <span className={'ml-2 ' + profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
                           </span>
                           <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />

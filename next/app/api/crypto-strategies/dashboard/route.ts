@@ -52,20 +52,16 @@ const STRATEGIES: StrategyDefinition[] = [
     sources: [{ table: 'crypto_hourly_threshold_order_attempts' }], logFile: 'crypto-hourly-threshold-live.log',
   },
   {
-    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–14m independent checkpoints / 75¢ / UP & DOWN independent',
-    // v1 remains visible while the live worker is being rolled to v2. This
-    // prevents the dashboard from silently showing only Hourly records.
-    sources: [
-      { table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_eth_75c_v2_additive' },
-      { table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_eth_75c_v1' },
-    ], logFile: 'crypto-15m-eth-threshold-live.log',
+    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–13m independent checkpoints / 75¢ + 14:00–15:00 first reversal / 60¢',
+    // Current-rule status must not blend earlier fixed-14m attempts into v3.
+    // Legacy records remain in SQLite for forensic audit.
+    sources: [{ table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal' }],
+    logFile: 'crypto-15m-eth-threshold-live.log',
   },
   {
-    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–14m independent checkpoints / 65¢ / UP & DOWN independent',
-    sources: [
-      { table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_btc_65c_v2_additive' },
-      { table: 'crypto_15m_threshold_orders', strategyKey: 'crypto_15m_btc_65c_v1' },
-    ], logFile: 'crypto-15m-btc-threshold-live.log',
+    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–13m independent checkpoints / 65¢ + 14:00–15:00 first reversal / 60¢',
+    sources: [{ table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_btc_65c_v3_final_reversal' }],
+    logFile: 'crypto-15m-btc-threshold-live.log',
   },
 ]
 
