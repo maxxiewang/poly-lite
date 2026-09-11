@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+
+test('strategy controls seed existing production behavior and persist audited changes', async (t) => {
+  const dbPath = path.join(tmpdir(), `poly-lite-strategy-control-${randomUUID()}.db`)
+  process.env.DB_PATH = dbPath
+  const [{ closeDatabase }, { strategyRuntimeControlRepository: repository }, { CRYPTO_STRATEGY_CATALOG }] = await Promise.all([
+    import('@/database/db'),
+    import('@/database/repositories/strategy-runtime-control-repository'),
+    import('@/services/strategy-control/strategy-catalog'),
+  ])
+  t.after(() => {
+    closeDatabase()
+    rmSync(dbPath, { force: true })
+    rmSync(`${dbPath}-shm`, { force: true })
+    rmSync(`${dbPath}-wal`, { force: true })
+  })
+
+  repository.ensureTable()
+  const seeded = repository.list()
+  assert.equal(seeded.length, CRYPTO_STRATEGY_CATALOG.length)
+  assert.ok(seeded.every((row) => row.state === 'running' && row.version === 1))
+
+  const key = 'btc_50m_80c'
+  const paused = repository.setState({
+    strategyKey: key, state: 'paused', expectedVersion: 1, changedBy: 'test-operator', reason: 'test pause',
+  })
+  assert.equal(paused.state, 'paused')
+  assert.equal(paused.version, 2)
+  assert.throws(() => repository.setState({
+    strategyKey: key, state: 'running', expectedVersion: 1, changedBy: 'test-operator', reason: 'stale update',
+  }), /version conflict/)
+})
+
+test('runtime gate serves memory and fails closed after a refresh error', async () => {
+  let rows: Array<{ strategy_key: string; state: 'running' | 'paused'; version: number; updated_at: string }> = [
+    { strategy_key: 'btc_50m_80c', state: 'running', version: 1, updated_at: 'now' },
+  ]
+  let fail = false
+  const { StrategyRuntimeGate } = await import('@/services/strategy-control/strategy-runtime-gate')
+  const gate = new StrategyRuntimeGate(['btc_50m_80c'], {
+    refreshIntervalMs: 100,
+    repository: {
+      ensureTable() {},
+      listForKeys() {
+        if (fail) throw new Error('database unavailable')
+        return rows.map((row) => ({ ...row, changed_by: 'test', reason: '', created_at: 'now' }))
+      },
+    },
+  })
+  gate.start()
+  assert.equal(gate.isRunning('btc_50m_80c'), true)
+  rows = [{ strategy_key: 'btc_50m_80c', state: 'paused', version: 2, updated_at: 'later' }]
+  await new Promise((resolve) => setTimeout(resolve, 130))
+  assert.equal(gate.isRunning('btc_50m_80c'), false)
+  fail = true
+  rows = [{ strategy_key: 'btc_50m_80c', state: 'running', version: 3, updated_at: 'latest' }]
+  await new Promise((resolve) => setTimeout(resolve, 130))
+  assert.equal(gate.isRunning('btc_50m_80c'), false)
+  gate.stop()
+})

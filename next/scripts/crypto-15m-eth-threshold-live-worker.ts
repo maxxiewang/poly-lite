@@ -1,5 +1,9 @@
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
 import { CryptoFifteenMinuteThresholdService, type CryptoFifteenMinuteSessionStatus } from '@/services/crypto-15m/crypto-15m-threshold-service'
+import { StrategyRuntimeGate } from '@/services/strategy-control/strategy-runtime-gate'
+
+const STRATEGY_KEY = 'crypto_15m_eth_75c_v3_final_reversal'
+const strategyGate = new StrategyRuntimeGate([STRATEGY_KEY])
 
 function numberEnv(name: string, fallback: number) {
   const value = Number(process.env[name]?.trim())
@@ -19,7 +23,7 @@ function requireLiveOptIn() {
 function createStatusLogger() {
   const lastByCondition = new Map<string, string>()
   return (status: CryptoFifteenMinuteSessionStatus) => {
-    const signature = JSON.stringify({ engineStatus: status.engineStatus, snapshots: status.snapshots, reversalPositions: status.reversalPositions, lastEntry: status.lastEntry, lastError: status.lastError })
+    const signature = JSON.stringify({ strategyRunning: status.strategyRunning, engineStatus: status.engineStatus, snapshots: status.snapshots, reversalPositions: status.reversalPositions, lastEntry: status.lastEntry, lastError: status.lastError })
     if (lastByCondition.get(status.conditionId) === signature) return
     lastByCondition.set(status.conditionId, signature)
     console.log(JSON.stringify({ source: 'crypto-15m-eth-threshold-live', recordedAt: new Date().toISOString(), ...status }))
@@ -28,7 +32,7 @@ function createStatusLogger() {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'ETH',
-  strategyKey: 'crypto_15m_eth_75c_v3_final_reversal',
+  strategyKey: STRATEGY_KEY,
   prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
   targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
   finalMinuteTargetPrice: numberEnv('CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE', .60),
@@ -39,15 +43,16 @@ const worker = new CryptoFifteenMinuteThresholdService({
   retryOnRejectedEnabled: booleanEnv('CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED', false),
   retryMinPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MIN_PRICE', .50),
   retryMaxPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MAX_PRICE', .80),
-}, { onStatus: createStatusLogger() })
+}, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
 
 async function main() {
   requireLiveOptIn()
   cryptoFifteenMinuteThresholdRepository.ensureTable()
+  strategyGate.start()
   await worker.start()
   console.log('[CRYPTO-15M-ETH] live worker started; 10--13m FAKs use CRYPTO_15M_ETH_TARGET_PRICE and the final reversal leg uses CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE')
 }
-function shutdown(signal: string) { worker.stop(); console.log(`[CRYPTO-15M-ETH] live worker stopped (${signal})`); process.exit(0) }
+function shutdown(signal: string) { worker.stop(); strategyGate.stop(); console.log(`[CRYPTO-15M-ETH] live worker stopped (${signal})`); process.exit(0) }
 process.on('SIGINT', () => shutdown('SIGINT'))
 process.on('SIGTERM', () => shutdown('SIGTERM'))
-void main().catch((error) => { console.error('[CRYPTO-15M-ETH] live worker failed to start', error); worker.stop(); process.exit(1) })
+void main().catch((error) => { console.error('[CRYPTO-15M-ETH] live worker failed to start', error); worker.stop(); strategyGate.stop(); process.exit(1) })

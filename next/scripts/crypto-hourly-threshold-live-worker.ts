@@ -1,5 +1,8 @@
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
 import { CRYPTO_HOURLY_STRATEGY_LEGS, CryptoHourlyThresholdService, type CryptoHourlySessionStatus } from '@/services/crypto-hourly/crypto-hourly-threshold-service'
+import { StrategyRuntimeGate } from '@/services/strategy-control/strategy-runtime-gate'
+
+const strategyGate = new StrategyRuntimeGate(CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => leg.strategyKey))
 
 function numberEnv(name: string, fallback: number) {
   const parsed = Number(process.env[name]?.trim())
@@ -22,6 +25,7 @@ function createStatusLogger() {
   return (status: CryptoHourlySessionStatus) => {
     const signature = JSON.stringify({
       engineStatus: status.engineStatus,
+      strategyRunning: status.strategyRunning,
       snapshot: status.snapshot,
       lastEntry: status.lastEntry,
       lastError: status.lastError,
@@ -46,18 +50,20 @@ const worker = new CryptoHourlyThresholdService({
   retryMaxPrice: numberEnv('CRYPTO_HOURLY_RETRY_MAX_PRICE', .80),
   reversalSellSlippage: numberEnv('CRYPTO_HOURLY_REVERSAL_SELL_SLIPPAGE', .20),
   realOrdersEnabled: true,
-}, { onStatus: createStatusLogger() })
+}, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
 
 async function main() {
   requireLiveOptIn()
   // Validate the durable idempotency ledger before opening any market feed.
   cryptoHourlyThresholdRepository.ensureTable()
+  strategyGate.start()
   await worker.start()
   console.log('[CRYPTO-HOURLY] unified additive live worker started; BTC 50+53m and ETH 47+53m legs share market data')
 }
 
 function shutdown(signal: string) {
   worker.stop()
+  strategyGate.stop()
   console.log(`[CRYPTO-HOURLY] live worker stopped (${signal})`)
   process.exit(0)
 }
@@ -68,5 +74,6 @@ process.on('SIGTERM', () => shutdown('SIGTERM'))
 void main().catch((error) => {
   console.error('[CRYPTO-HOURLY] live worker failed to start', error)
   worker.stop()
+  strategyGate.stop()
   process.exit(1)
 })

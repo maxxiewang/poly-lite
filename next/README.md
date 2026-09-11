@@ -29,6 +29,8 @@ npm run crypto-15m-btc:live
 - Hourly keeps six additive entry legs: BTC 50m+53m+55m at 80¢ (55m is the late fallback), and ETH 47m+53m at 80¢ plus a 56m/70¢ late fallback. Each leg independently arms at its snapshot and takes its first subsequent threshold crossing.
 - Both Hourly and 15m use V2 price-capped BUY FAKs, a single bounded retry after an explicit zero-match rejection, and User-WS-confirmed strategy positions. Their User WS prefers configured L2 credentials and otherwise derives them from the configured wallet during start-up; derived credentials stay only in memory.
 - A later opposite-direction signal starts its BUY without waiting, while a separate SELL daemon liquidates only the confirmed old-side strategy position at best bid minus 20¢. Position recovery after a process restart is not implemented.
+- Live strategy enablement is stored in `strategy_runtime_controls` and refreshed into a per-worker in-memory gate once per second. Signal and order hot paths only read that memory snapshot. Pausing suppresses new BUY entries (and any reversal caused by that entry) while market/User WS, fill tracking, reconciliation, and existing position handling remain alive; signals crossed while paused are audited and are never replayed after resume. Existing production strategies are seeded running, while every future strategy must be added to the strategy catalog with an explicit initial state.
+- Dashboard control writes are disabled unless the Next.js process has `CRYPTO_STRATEGY_CONTROL_API_ENABLED=true`. The API accepts same-origin browser requests only and requires an operator plus a non-empty reason; each single or grouped change is appended to `strategy_control_events`.
 
 ## Notes For Future Agents
 

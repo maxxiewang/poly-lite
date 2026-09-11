@@ -11,6 +11,41 @@
   14:00--15:00 的 60¢ 连续反转兜底腿。当前 Hourly 规则与回测结论放在
   `next/README.md`，策略阈值变化应先更新该文档和相应测试，勿只改环境变量或本文件。
 
+## 策略生命周期、回测与动态启停
+
+- Crypto 回测实验可以持续新增，但“回测策略”“dry-run 候选”和“获准实盘策略”必须
+  明确分层。仅做研究或回测的策略不得加入 PM2 生产入口、不得打开 `realOrdersEnabled`，
+  也不得因为回测结果较好就自动进入实盘 catalog；从候选晋升实盘前必须取得用户明确授权。
+- 回测使用独立的 experiment/strategy key 和独立输出目录，并记录样本区间、参数、费用/
+  滑点假设和生成时间。测试与回测只允许使用历史数据、内存数据库或临时数据库，禁止读取后
+  写回生产数据库，也不得复用生产幂等 claim 作为实验状态。
+- 每个能独立产生信号、独立 claim 或独立下单的生产逻辑都必须拥有稳定且不可随意改名的
+  `strategyKey`。共享一个 Worker 不等于共享一个策略开关；例如 Hourly 各 entry leg 应按
+  独立 key 管理，而只共享行情和同 condition 的策略仓位控制器。
+- 获准接入实盘的新增策略必须登记到 `next/services/strategy-control/strategy-catalog.ts`，
+  标明所属 group、Worker、资产、展示名称和规则摘要。**所有新增策略的初始状态必须为
+  `paused`**；部署、预热、凭证检查和离线验证完成后，才允许由获授权操作人显式启用。
+- 动态启停以 `strategy_runtime_controls` 为持久化期望状态；每个生产 Worker 使用
+  `StrategyRuntimeGate` 在后台刷新自己的内存快照。正常信号判断、首次 BUY 提交和 FAK
+  重试的临界路径只允许读取内存，不得为读取策略开关增加 SQLite、REST 或其他网络 I/O。
+  控制存储缺失、状态未知或刷新失败时必须 fail closed，不得沿用不确定的 running 状态。
+- `paused` 的语义是禁止该策略发起新的 BUY，以及禁止由这个新 entry 触发反向 SELL；它
+  不是停止 Worker。Market WS、User WS、成交归集、已发订单 reconciliation、迟到成交处理
+  和既有仓位控制必须继续运行。暂停期间已跨越的信号应记录为 `control_suppressed`，恢复后
+  不得补发；已经提交交易所的 FAK 不得声称能够由暂停动作撤回。
+- 控制门禁至少检查两次：一是在生成/消费 entry、写入订单 claim 之前，二是在真正触发
+  `reverseForEntry` 和首次 BUY 之前；明确零匹配后的有界重试也必须再次检查。检查与调用
+  submitter 之间不得插入数据库或网络读取，避免扩大状态变化竞态窗口。
+- 单策略和分组启停都必须追加写入 `strategy_control_events`，记录操作人、原因、旧状态、
+  新状态和批次；暂停信号写入 `strategy_control_suppressions`。分组切换必须使用一个数据库
+  transaction，不能留下部分策略已切换、部分未切换的状态。
+- Dashboard/API 只能接受 catalog 白名单中的 key；控制写接口默认关闭，启用前必须具有
+  明确的管理端访问边界、同源保护和操作审计。页面展示应区分数据库期望状态与 Worker
+  实际确认状态；若尚无独立 heartbeat，只能称为“期望状态”，不得宣称 Worker 已生效。
+- 增加新 Worker 或把策略迁移到另一个 Worker 时，必须把它接入相同的内存 gate、状态日志
+  和控制审计；不得另写只读环境变量、只在进程启动时生效的临时开关，或绕过公共门禁直接
+  调用订单 daemon。
+
 ## 交易执行硬约束
 
 - 生产执行仅使用 `@polymarket/clob-client-v2`；不引入旧 `@polymarket/client`、

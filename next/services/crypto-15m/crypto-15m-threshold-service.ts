@@ -1,6 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
+import { strategyRuntimeControlRepository } from '@/database/repositories/strategy-runtime-control-repository'
 import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, resolvePolymarketUserWsCredentials, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
@@ -68,6 +69,7 @@ export type CryptoFifteenMinuteSessionStatus = {
   reversalPositions: ReversalPosition[]
   lastEntry: FifteenMinuteThresholdEntry | null
   lastError: string | null
+  strategyRunning: boolean
 }
 
 type ServiceDependencies = {
@@ -79,6 +81,8 @@ type ServiceDependencies = {
   resolveUserWsCredentials?: () => Promise<{ apiKey: string; secret: string; passphrase: string }>
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoFifteenMinuteSessionStatus) => void
+  /** Live workers provide an in-memory lookup; this callback must not perform I/O. */
+  isStrategyRunning?: (strategyKey: string) => boolean
 }
 type RuntimeSession = {
   engine: CryptoFifteenMinuteAdditiveThresholdEngine
@@ -181,6 +185,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly isTradingAllowed: NonNullable<ServiceDependencies['isTradingAllowed']>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
+  private readonly isStrategyRunning: NonNullable<ServiceDependencies['isStrategyRunning']>
   private session: RuntimeSession | null = null
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
@@ -205,6 +210,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
+    this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
@@ -481,8 +487,21 @@ export class CryptoFifteenMinuteThresholdService {
       requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice,
     }
   }
-  private completeEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
+  private completeEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
     session.engine.completeEntry(entry, status)
+  }
+  private suppressEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, reason: string) {
+    const input = this.attemptInput(session, entry)
+    try {
+      strategyRuntimeControlRepository.recordSuppression({
+        eventKey: input.attemptKey, strategyKey: this.config.strategyKey, conditionId: entry.conditionId,
+        outcome: entry.outcome, signalAt: new Date(entry.crossedAtMs).toISOString(), reason,
+      })
+    } catch (error) {
+      console.error(`[CRYPTO-15M-${this.config.asset}] strategy suppression audit failed`, error)
+    }
+    session.lastError = reason
+    this.completeEntry(session, entry, 'control_suppressed')
   }
   private async handleEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry) {
     let claimed = false; let accepted: unknown = undefined
@@ -490,6 +509,10 @@ export class CryptoFifteenMinuteThresholdService {
     try {
       if (!this.config.realOrdersEnabled) {
         this.completeEntry(session, entry, 'paper_entry')
+        return
+      }
+      if (!this.isStrategyRunning(this.config.strategyKey)) {
+        this.suppressEntry(session, entry, `strategy_control_paused: ${this.config.strategyKey}`)
         return
       }
       const market = session.engine.market
@@ -501,6 +524,15 @@ export class CryptoFifteenMinuteThresholdService {
       claimed = true
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
+      if (!this.isStrategyRunning(this.config.strategyKey)) {
+        this.suppressEntry(session, entry, `strategy_control_paused_after_claim: ${this.config.strategyKey}`)
+        try {
+          cryptoFifteenMinuteThresholdRepository.markAttemptRejected(input.attemptKey, session.lastError ?? 'strategy control paused')
+        } catch (auditError) {
+          session.lastError = `${session.lastError}; audit rejection write failed: ${errorMessage(auditError)}`
+        }
+        return
+      }
       // Start clearing the old direction now. It deliberately does not await
       // liquidation, so the new-direction BUY keeps the original fast path.
       // It follows the durable claim and eligibility gate: a duplicated or
@@ -522,6 +554,12 @@ export class CryptoFifteenMinuteThresholdService {
         }
         const confirmedRetryAsk = retryAsk as number
         if (this.now() >= market.windowEndMs) throw new Error('initial CLOB rejection; retry skipped because market window ended')
+        if (!this.isStrategyRunning(this.config.strategyKey)) {
+          session.lastError = `strategy_control_paused_before_retry: ${this.config.strategyKey}`
+          cryptoFifteenMinuteThresholdRepository.markAttemptRejected(input.attemptKey, session.lastError)
+          this.completeEntry(session, entry, 'order_rejected')
+          return
+        }
         const retryInput = { ...orderInput, maxPrice: confirmedRetryAsk }
         if (!cryptoFifteenMinuteThresholdRepository.recordAttemptRetry(input.attemptKey, confirmedRetryAsk)) {
           throw new Error('initial CLOB rejection; retry audit update failed')
@@ -572,6 +610,7 @@ export class CryptoFifteenMinuteThresholdService {
       upAsk: session.engine.getQuote('UP').ask, downAsk: session.engine.getQuote('DOWN').ask,
       upBid: bestBids.UP, downBid: bestBids.DOWN, reversalPositions,
       lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError,
+      strategyRunning: this.isStrategyRunning(this.config.strategyKey),
     }
   }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }

@@ -33,6 +33,7 @@ export type ThresholdEngineStatus =
   | 'paper_entry'
   | 'order_submitted'
   | 'order_rejected'
+  | 'control_suppressed'
   | 'expired'
 
 export type ThresholdEntry = {
@@ -177,7 +178,7 @@ export class CryptoHourlyThresholdEngine {
     return { ...this.entry }
   }
 
-  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
+  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
     if (this.status !== 'entry_claimed') throw new Error(`cannot complete entry from ${this.status}`)
     this.status = status
   }
@@ -187,6 +188,7 @@ export class CryptoHourlyThresholdEngine {
       || this.status === 'paper_entry'
       || this.status === 'order_submitted'
       || this.status === 'order_rejected'
+      || this.status === 'control_suppressed'
       || this.status === 'expired'
   }
 }

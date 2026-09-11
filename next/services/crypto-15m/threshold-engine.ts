@@ -43,6 +43,7 @@ export type FifteenMinuteThresholdStatus =
   | 'order_submitted'
   | 'order_rejected'
   | 'duplicate_suppressed'
+  | 'control_suppressed'
   | 'expired'
 
 export type FifteenMinuteSnapshot = {
@@ -165,7 +166,7 @@ export class CryptoFifteenMinuteThresholdEngine {
     return { ...this.entry }
   }
 
-  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed') {
+  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed' | 'control_suppressed') {
     if (this.status !== 'entry_claimed') throw new Error(`cannot complete entry from ${this.status}`)
     this.status = status
   }
@@ -204,7 +205,7 @@ export class CryptoFifteenMinuteThresholdEngine {
   private isTerminal() {
     return this.status === 'checkpoint_skipped' || this.status === 'snapshot_data_missing'
       || this.status === 'paper_entry' || this.status === 'order_submitted'
-      || this.status === 'order_rejected' || this.status === 'duplicate_suppressed'
+      || this.status === 'order_rejected' || this.status === 'duplicate_suppressed' || this.status === 'control_suppressed'
       || this.status === 'expired'
   }
 }
@@ -304,7 +305,7 @@ export class CryptoFifteenMinuteFinalMinuteReversalEngine {
     return { ...this.entry }
   }
 
-  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed') {
+  completeEntry(status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'duplicate_suppressed' | 'control_suppressed') {
     if (this.status !== 'entry_claimed') throw new Error(`cannot complete entry from ${this.status}`)
     this.status = status
   }
@@ -333,7 +334,7 @@ export class CryptoFifteenMinuteFinalMinuteReversalEngine {
   private finalMinuteStartMs() { return this.market.windowStartMs + 14 * 60_000 }
   private isTerminal() {
     return this.status === 'entry_claimed' || this.status === 'paper_entry' || this.status === 'order_submitted'
-      || this.status === 'order_rejected' || this.status === 'duplicate_suppressed' || this.status === 'expired'
+      || this.status === 'order_rejected' || this.status === 'duplicate_suppressed' || this.status === 'control_suppressed' || this.status === 'expired'
   }
 }
 
@@ -401,7 +402,7 @@ export class CryptoFifteenMinuteAdditiveThresholdEngine {
     return entries
   }
 
-  completeEntry(entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected') {
+  completeEntry(entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
     this.monitorFor(entry).completeEntry(status)
   }
 

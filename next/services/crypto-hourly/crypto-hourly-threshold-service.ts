@@ -1,6 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
+import { strategyRuntimeControlRepository } from '@/database/repositories/strategy-runtime-control-repository'
 import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, resolvePolymarketUserWsCredentials, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
@@ -87,6 +88,7 @@ export type CryptoHourlySessionStatus = {
   reversalPositions: ReversalPosition[]
   lastEntry: ThresholdEntry | null
   lastError: string | null
+  strategyRunning: boolean
 }
 
 type ServiceDependencies = {
@@ -99,6 +101,8 @@ type ServiceDependencies = {
   /** Fail closed before a real order. Return false when this location may not trade. */
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoHourlySessionStatus) => void
+  /** Live workers provide an in-memory lookup; this callback must not perform I/O. */
+  isStrategyRunning?: (strategyKey: string) => boolean
 }
 
 type RuntimeLegSession = {
@@ -285,6 +289,7 @@ export class CryptoHourlyThresholdService {
   private readonly isTradingAllowed: () => Promise<boolean>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: (status: CryptoHourlySessionStatus) => void
+  private readonly isStrategyRunning: NonNullable<ServiceDependencies['isStrategyRunning']>
   private sessions = new Map<CryptoHourlyAsset, RuntimeSession>()
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
@@ -315,6 +320,7 @@ export class CryptoHourlyThresholdService {
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
+    this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
     if (!this.strategyLegs.length) throw new Error('at least one hourly strategy leg is required')
     for (const leg of this.strategyLegs) {
       if (leg.assets.length !== 1) throw new Error('each hourly strategy leg must target exactly one asset')
@@ -680,12 +686,30 @@ export class CryptoHourlyThresholdService {
     }
   }
 
+  private suppressEntry(session: RuntimeSession, legSession: RuntimeLegSession, entry: ThresholdEntry, reason: string) {
+    const eventKey = `${session.market.conditionId}:${legSession.leg.strategyKey}`
+    try {
+      strategyRuntimeControlRepository.recordSuppression({
+        eventKey, strategyKey: legSession.leg.strategyKey, conditionId: entry.conditionId,
+        outcome: entry.outcome, signalAt: new Date(entry.crossedAtMs).toISOString(), reason,
+      })
+    } catch (error) {
+      console.error('[CRYPTO-HOURLY] strategy suppression audit failed', error)
+    }
+    legSession.lastError = reason
+    legSession.engine.completeEntry('control_suppressed')
+  }
+
   private async handleEntry(session: RuntimeSession, legSession: RuntimeLegSession, entry: ThresholdEntry) {
     let claimed = false
     let acceptedResponse: unknown = undefined
     try {
       if (!this.config.realOrdersEnabled) {
         legSession.engine.completeEntry('paper_entry')
+        return
+      }
+      if (!this.isStrategyRunning(legSession.leg.strategyKey)) {
+        this.suppressEntry(session, legSession, entry, `strategy_control_paused: ${legSession.leg.strategyKey}`)
         return
       }
       const market = session.market
@@ -710,6 +734,15 @@ export class CryptoHourlyThresholdService {
       claimed = true
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
+      if (!this.isStrategyRunning(legSession.leg.strategyKey)) {
+        this.suppressEntry(session, legSession, entry, `strategy_control_paused_after_claim: ${legSession.leg.strategyKey}`)
+        try {
+          cryptoHourlyThresholdRepository.markAttemptRejected(attemptKey, legSession.lastError ?? 'strategy control paused')
+        } catch (auditError) {
+          legSession.lastError = `${legSession.lastError}; audit rejection write failed: ${String(auditError)}`
+        }
+        return
+      }
       // The new BUY retains its fast path.  The old direction is swept by the
       // dedicated SELL daemon concurrently, and only from User-WS-confirmed
       // strategy-owned shares.
@@ -735,6 +768,7 @@ export class CryptoHourlyThresholdService {
         }
         if (this.now() >= market.windowEndMs) throw new Error('initial CLOB rejection; retry skipped because market window ended')
         const confirmedRetryAsk = retryAsk as number
+        if (!this.isStrategyRunning(legSession.leg.strategyKey)) throw new Error(`strategy_control_paused_before_retry: ${legSession.leg.strategyKey}`)
         if (!cryptoHourlyThresholdRepository.recordAttemptRetry(attemptKey, confirmedRetryAsk)) {
           throw new Error('initial CLOB rejection; retry audit update failed')
         }
@@ -809,6 +843,7 @@ export class CryptoHourlyThresholdService {
       reversalPositions,
       lastEntry: legSession.lastEntry ? { ...legSession.lastEntry } : null,
       lastError: legSession.lastError,
+      strategyRunning: this.isStrategyRunning(legSession.leg.strategyKey),
     }
   }
 

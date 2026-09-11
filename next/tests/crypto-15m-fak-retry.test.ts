@@ -5,6 +5,7 @@ import { CryptoFifteenMinuteThresholdService, isDefinitiveCLOBRejection, isRetry
 import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteThresholdEngine, type FifteenMinuteThresholdEntry } from '../services/crypto-15m/threshold-engine'
 import { cryptoFifteenMinuteThresholdRepository as repository } from '../database/repositories/crypto-15m-threshold-repository'
 import { CryptoFifteenMinuteReversalController } from '../services/crypto-15m/reversal-position-controller'
+import { strategyRuntimeControlRepository } from '../database/repositories/strategy-runtime-control-repository'
 
 const noMatch = () => Object.assign(new Error('no orders found to match with FAK order.'), { name: 'RequestRejectedError', status: 400 })
 
@@ -19,6 +20,32 @@ test('15m retry accepts only definite CLOB rejections and a 50-80c fresh ask', (
   assert.equal(isRetryAskInRange(.499, .50, .80), false)
   assert.equal(isRetryAskInRange(.801, .50, .80), false)
   assert.equal(isRetryAskInRange(null, .50, .80), false)
+})
+
+test('a paused in-memory strategy gate suppresses the crossing before claim or submit', async (t) => {
+  const market = { asset: 'BTC' as const, eventSlug: 'paused-test', conditionId: 'paused-condition', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
+    takeoverMinutes: [10, 11, 12, 13], targetPrice: .65, finalMinuteTargetPrice: .60,
+    maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  engine.updateAsk('UP', .60, 600_000); engine.updateAsk('DOWN', .40, 600_000); engine.advance(600_000)
+  engine.updateAsk('UP', .65, 600_100)
+  const entry = engine.advance(600_100)[0]!
+  const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
+  let claims = 0
+  let submissions = 0
+  let suppressions = 0
+  t.mock.method(repository, 'claimAttempt', () => { claims += 1; return { claimed: true } })
+  t.mock.method(strategyRuntimeControlRepository, 'recordSuppression', () => { suppressions += 1; return true })
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, realOrdersEnabled: true }, {
+    onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => false,
+    submitOrder: async () => { submissions += 1; return { orderId: 'should-not-submit' } },
+  })
+  await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
+  assert.equal(claims, 0)
+  assert.equal(submissions, 0)
+  assert.equal(suppressions, 1)
+  assert.equal(engine.currentStatus, 'control_suppressed')
 })
 
 test('service uses fresh retry price and enforces retry boundaries', async t => {
