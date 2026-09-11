@@ -93,3 +93,36 @@ test('a new flip makes its own direction current, so late fills for it are retai
     tokenId: 'up-token', outcome: 'UP', confirmedShares: 1.1, reservedSellShares: 0, reverseActive: false,
   })
 })
+
+test('repeated reversals keep one ledger per token: each old side is exited once and a late fill is judged against the latest direction', async () => {
+  const sells: Array<{ tokenId: string; shares: number }> = []
+  const subject = new CryptoFifteenMinuteReversalController({
+    market,
+    sellSlippage: .20,
+    getBestBid: () => .70,
+    submitSell: async (input) => { sells.push(input); return { orderId: `sell-${sells.length}` } },
+  })
+  subject.registerBuyOrder('buy-up-1', 'up-token')
+  subject.registerBuyOrder('buy-down-1', 'down-token')
+  subject.registerBuyOrder('buy-up-late', 'up-token')
+  subject.registerBuyOrder('buy-down-late', 'down-token')
+  subject.ingestTrade({ tradeId: 'up-1', orderIds: ['buy-up-1'], tokenId: 'up-token', side: 'BUY', shares: 1.4, price: .65 })
+
+  subject.reverseForEntry('DOWN')
+  await new Promise((resolve) => setImmediate(resolve))
+  subject.ingestTrade({ tradeId: 'down-1', orderIds: ['buy-down-1'], tokenId: 'down-token', side: 'BUY', shares: 1.2, price: .65 })
+  subject.reverseForEntry('UP')
+  await new Promise((resolve) => setImmediate(resolve))
+  subject.ingestTrade({ tradeId: 'up-late', orderIds: ['buy-up-late'], tokenId: 'up-token', side: 'BUY', shares: .5, price: .65 })
+  subject.ingestTrade({ tradeId: 'down-late', orderIds: ['buy-down-late'], tokenId: 'down-token', side: 'BUY', shares: .3, price: .65 })
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.deepEqual(sells.map(({ tokenId, shares }) => ({ tokenId, shares: Number(shares.toFixed(6)) })), [
+    { tokenId: 'up-token', shares: 1.4 },
+    { tokenId: 'down-token', shares: 1.2 },
+    { tokenId: 'down-token', shares: .3 },
+  ])
+  assert.deepEqual(subject.snapshot().find((position) => position.tokenId === 'up-token'), {
+    tokenId: 'up-token', outcome: 'UP', confirmedShares: 1.9, reservedSellShares: 1.4, reverseActive: false,
+  })
+})

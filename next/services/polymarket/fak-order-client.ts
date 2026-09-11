@@ -176,7 +176,13 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
  * separate from the durable signal claim path.
  */
 export function warmPolymarketV2Execution(input: { conditionId: string }) {
-  return fakOrderClient.warmV2Execution(input)
+  // BUY and reverse SELL use separate daemons so their submits can overlap.
+  // Both must cache the market metadata before a strategy signal; otherwise
+  // the first liquidation would re-fetch tick/neg-risk data in its hot path.
+  return Promise.all([
+    fakOrderClient.warmV2Execution(input),
+    liquidationFakOrderClient.warmV2Execution(input),
+  ]).then(([buy]) => buy)
 }
 
 export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
