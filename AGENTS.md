@@ -71,7 +71,7 @@
 - 业务改动至少运行相关离线测试、`git diff --check`，并说明没有运行的测试及其原因。
   Node 版本须符合 `next/package.json` 的 engines 要求；测试使用内存或临时数据库。
 - 真正部署前，在目标机确认 Node、`@polymarket/clob-client-v2`、SQLite 原生模块和
-  `npm run polymarket:v2-preflight` 正常；不得在输出、测试或文档中泄露私钥、API key、
+  `npm run polymarket:v2-preflight -- --credentials-only` 正常；不得在输出、测试或文档中泄露私钥、API key、
   secret、passphrase 或生产数据库内容。
 - 交付说明必须区分“规范要求”“当前实现”“尚未完成”，并列出验证结果、生产影响和
   剩余缺口。

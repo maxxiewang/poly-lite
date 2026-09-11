@@ -172,6 +172,12 @@ export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE
 echo "🧠 NODE_OPTIONS=$NODE_OPTIONS"
 npm run build
 
+# Authenticate or derive the durable CLOB L2 credential before taking down a
+# healthy PM2 set. This does not read a market or submit an order, but catches
+# missing wallet configuration and User-WS credential provisioning failures.
+echo "🔐 预检 Polymarket V2 / User WS 凭证..."
+npm run polymarket:v2-preflight -- --credentials-only
+
 # Reconcile PM2 to the explicit current service set.
 echo "♻️ 更新 PM2 服务..."
 stop_pm2_apps "${RETIRED_PM2_APPS[@]}"
