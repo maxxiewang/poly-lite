@@ -47,6 +47,8 @@ type Trade = {
   requestedNotionalUsd: number
   entryPrice: number
   retryPrice: number | null
+  monitorKey: string | null
+  checkpointMinute: number | null
   submittedAt: string | null
   claimedAt: string | null
   shares: number
@@ -69,7 +71,7 @@ type StatsPayload = {
 
 function formatTime(value: string | null) {
   if (!value) return '—'
-  return new Date(value).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return new Date(value).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function usd(value: number) {
@@ -115,6 +117,84 @@ function marketWindowStart(eventSlug: string) {
     minute: '2-digit',
     hour12: false,
   })
+}
+
+type TradeRole = 'first' | 'reverse' | 'same'
+
+type WindowTrade = Trade & { role: TradeRole }
+
+type TradeWindowGroup = {
+  eventSlug: string
+  asset: string
+  marketLabel: string
+  windowLabel: string
+  trades: WindowTrade[]
+  summary: { count: number; wins: number; losses: number; profitUsd: number }
+}
+
+type TradeAssetGroup = {
+  asset: string
+  totalTrades: number
+  windows: TradeWindowGroup[]
+}
+
+function windowTimestampSeconds(eventSlug: string) {
+  const match = /-(\d{10})$/.exec(eventSlug)
+  if (!match) return 0
+  const seconds = Number(match[1])
+  return Number.isSafeInteger(seconds) ? seconds : 0
+}
+
+function buildTradeAssetGroups(trades: readonly Trade[]): TradeAssetGroup[] {
+  const byAsset = new Map<string, Map<string, Trade[]>>()
+  for (const trade of trades) {
+    let windows = byAsset.get(trade.asset)
+    if (!windows) { windows = new Map(); byAsset.set(trade.asset, windows) }
+    const list = windows.get(trade.eventSlug) ?? []
+    list.push(trade)
+    windows.set(trade.eventSlug, list)
+  }
+  const assetOrder = ['BTC', 'ETH']
+  const assets = Array.from(byAsset.keys()).sort((left, right) => {
+    const li = assetOrder.indexOf(left)
+    const ri = assetOrder.indexOf(right)
+    if (li >= 0 && ri >= 0) return li - ri
+    if (li >= 0) return -1
+    if (ri >= 0) return 1
+    return left.localeCompare(right)
+  })
+  return assets.map((asset) => {
+    const windowsMap = byAsset.get(asset)!
+    const windows: TradeWindowGroup[] = Array.from(windowsMap.entries()).map(([eventSlug, raw]) => {
+      const sorted = [...raw].sort((left, right) => (
+        Date.parse(left.submittedAt ?? left.claimedAt ?? '') - Date.parse(right.submittedAt ?? right.claimedAt ?? '')))
+      const trades: WindowTrade[] = sorted.map((trade, index) => ({
+        ...trade,
+        role: index === 0 ? 'first' : (trade.outcome !== sorted[index - 1]!.outcome ? 'reverse' : 'same'),
+      }))
+      return {
+        eventSlug,
+        asset,
+        marketLabel: marketLabel(eventSlug),
+        windowLabel: marketWindowStart(eventSlug) ?? eventSlug,
+        trades,
+        summary: {
+          count: sorted.length,
+          wins: sorted.filter((trade) => trade.settlement.won === true).length,
+          losses: sorted.filter((trade) => trade.settlement.won === false).length,
+          profitUsd: sorted.reduce((sum, trade) => sum + (trade.settlement.profitUsd ?? 0), 0),
+        },
+      }
+    })
+    windows.sort((left, right) => windowTimestampSeconds(right.eventSlug) - windowTimestampSeconds(left.eventSlug))
+    return { asset, totalTrades: windows.reduce((sum, window) => sum + window.trades.length, 0), windows }
+  })
+}
+
+function RoleTag({ role }: { role: TradeRole }) {
+  if (role === 'first') return <span className="inline-flex shrink-0 items-center rounded border border-teal-300 bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-800 dark:border-teal-700 dark:bg-teal-950/40 dark:text-teal-400">首单</span>
+  if (role === 'reverse') return <span className="inline-flex shrink-0 items-center rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-400">反向</span>
+  return <span className="text-[10px] text-subtle-foreground">同向</span>
 }
 
 function DirectionSignal({ outcome }: { outcome: string }) {
@@ -189,7 +269,8 @@ export default function MobileCryptoStrategiesStatsPage() {
   const [payload, setPayload] = useState<StatsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [legsOpen, setLegsOpen] = useState(true)
+  const [legsOpen, setLegsOpen] = useState(false)
+  const [openWindows, setOpenWindows] = useState<Set<string>>(() => new Set())
 
   const load = useCallback(async () => {
     try {
@@ -209,10 +290,20 @@ export default function MobileCryptoStrategiesStatsPage() {
     void load()
   }, [load])
 
+  const toggleWindow = useCallback((eventSlug: string) => {
+    setOpenWindows((current) => {
+      const next = new Set(current)
+      if (next.has(eventSlug)) next.delete(eventSlug)
+      else next.add(eventSlug)
+      return next
+    })
+  }, [])
+
   const summary = payload?.summary
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
+  const assetGroups = buildTradeAssetGroups(trades)
 
   return (
     <div className="min-h-full bg-background px-3 pb-5 pt-4">
@@ -259,14 +350,57 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
-          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">已提交订单 · 结算方向与胜负来自盘口结算</p></div></div>
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">按资产与时间段分组 · 组内时间正序</p></div></div>
           <span className="font-mono text-[10px] text-subtle-foreground">最近 {trades.length} 笔</span>
         </div>
-        <div className="divide-y divide-border-muted">
-          {trades.map((trade) => <TradeCard key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`} trade={trade} legName={legName(trade.strategyKey)} />)}
-          {!loading && trades.length === 0 ? <div className="px-3 py-10 text-center text-sm text-muted-foreground">暂无已提交订单。</div> : null}
-          {loading && !payload ? <div className="px-3 py-10 text-center text-sm text-muted-foreground">正在读取统计数据…</div> : null}
-        </div>
+        {assetGroups.length === 0 ? (
+          <div className="px-3 py-10 text-center text-sm text-muted-foreground">{loading && !payload ? '正在读取统计数据…' : '暂无已提交订单。'}</div>
+        ) : (
+          <div className="divide-y divide-border-muted">
+            {assetGroups.map((group) => (
+              <div key={group.asset}>
+                <div className="flex items-center gap-2 bg-surface-muted/60 px-3 py-2">
+                  <span className="font-mono text-xs font-semibold tracking-widest text-foreground">{group.asset}</span>
+                  <span className="text-[10px] text-muted-foreground">{group.windows.length} 时段 · {group.totalTrades} 单</span>
+                </div>
+                <div className="divide-y divide-border-muted">
+                  {group.windows.map((window) => {
+                    const open = openWindows.has(window.eventSlug)
+                    return (
+                      <div key={window.eventSlug}>
+                        <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
+                            <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">{window.windowLabel}</span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
+                              {window.summary.count}单 <span className="text-emerald-700 dark:text-emerald-400">{window.summary.wins}胜</span> <span className="text-rose-700 dark:text-rose-400">{window.summary.losses}负</span> <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
+                            </span>
+                            <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
+                          </span>
+                        </button>
+                        {open ? (
+                          <div className="divide-y divide-border-muted border-t border-border-muted">
+                            {window.trades.map((trade) => (
+                              <div key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`}>
+                                <div className="flex items-center gap-1.5 px-3 pt-2.5">
+                                  <RoleTag role={trade.role} />
+                                  {trade.checkpointMinute != null ? <span className="font-mono text-[10px] text-muted-foreground">{trade.checkpointMinute}m</span> : null}
+                                </div>
+                                <TradeCard trade={trade} legName={legName(trade.strategyKey)} />
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {payload ? <p className="mt-3 text-center font-mono text-[10px] text-subtle-foreground">最后读取：{formatTime(payload.updatedAt ?? null)} · 仅手动刷新</p> : null}

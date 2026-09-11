@@ -1,0 +1,32 @@
+{
+  "study": "15m additive final-minute replacement comparison",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "baseline": {
+    "BTC": "10/11/12/13/14m independent 65c",
+    "ETH": "10/11/12/13/14m independent 75c"
+  },
+  "candidate": "Keep 10/11/12/13m base threshold checkpoints; replace only 14m with a 14:00--15:00 continuous touch at each candidate threshold.",
+  "deduplication": "Same outcome + observed timestamp + threshold is one durable crossing. Different thresholds and directions remain independent orders.",
+  "assumed_entry": "One share fills at configured threshold; no slippage, failure, or order-book depth model.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed entry H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "events_loaded": 11517,
+  "histories_loaded": 22998,
+  "final_touch_threshold_cents": [
+    60,
+    65,
+    75,
+    80,
+    85
+  ],
+  "max_staleness_seconds": 90,
+  "ledger_rows": 63216,
+  "duplicate_rows": 27348
+}

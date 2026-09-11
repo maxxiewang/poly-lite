@@ -1,0 +1,35 @@
+{
+  "study": "Standalone 15m final-minute threshold-touch replay",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "threshold_cents": [
+    60,
+    65,
+    75,
+    80,
+    85
+  ],
+  "window": {
+    "start_minute": 14,
+    "end_minute": 15
+  },
+  "policy": "At 14:00 an outcome exactly at H enters. Outcomes below H may first up-cross H before 15:00; outcomes already above H at 14:00 are not new touches. First eligible touch across UP/DOWN wins; one entry per event/threshold.",
+  "assumed_entry": "Each signal fills at exactly H; no slippage, failure, or depth model.",
+  "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
+  "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
+  "max_staleness_seconds": 90,
+  "events_loaded": 11517,
+  "histories_loaded": 22998,
+  "decision_rows": 57585,
+  "status_counts": {
+    "never_reached_threshold": 50973,
+    "signal": 6472,
+    "missing_fresh_price": 140
+  }
+}
