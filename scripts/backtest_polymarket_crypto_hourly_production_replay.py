@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
-"""Replay the current BTC/ETH hourly production state machine from local CSV.
+"""Replay BTC/ETH hourly threshold-entry state machines from local CSV.
 
 This is deliberately narrower than the older hourly research scripts.  It
-mirrors ``CryptoHourlyThresholdEngine``: take one fresh snapshot at minute T,
-arm only when both price proxies are present and their favourite is strictly below H,
-then enter once when either individual outcome moves from below H to H or
-above.  A signal is marked as a theoretical fill at H for one share.
+The default ``snapshot-below`` mode mirrors ``CryptoHourlyThresholdEngine``:
+take one fresh snapshot at minute T, arm only when both price proxies are
+present and their favourite is strictly below H, then enter once when either
+individual outcome moves from below H to H or above.
+
+``unconditional-first-touch`` models the proposed late fallback leg. It starts
+watching at T without a below-H precondition: an outcome already at/above H in
+the T snapshot is an immediate signal; otherwise, the first individual
+below-to-at/above-H crossing is the signal. A signal is marked as a theoretical
+one-share fill at H.  The CSV contains price proxies, not executable asks, so
+the output separately labels signals whose observed proxy already exceeded the
+signed FAK cap.
+
+``unconditional-crossing`` is the execution-safe interpretation of the same
+idea: begin tracking both outcomes at T without a global below-H precondition,
+but only signal for a *new* individual below-to-at/above-H crossing after T.
+It can therefore catch a late reversal on the initially unfavoured outcome
+without treating a direction that was already above H before monitoring began
+as a new buy signal.
 
 The input is one-minute historical price data, so this validates decision
 semantics and settlement P&L.  These are not historical executable asks; all
@@ -39,13 +54,14 @@ from backtest_polymarket_crypto_hourly_threshold_grid import (
 RAW_FIELDS = [
     "asset", "event_slug", "event_title", "window_start_utc", "window_end_utc",
     "snapshot_minute", "target_price_cents", "snapshot_up_price_proxy_cents", "snapshot_down_price_proxy_cents",
-    "snapshot_favourite_price_proxy_cents", "signal_elapsed_minutes", "signal_time_utc", "selected_outcome",
+    "snapshot_favourite_price_proxy_cents", "signal_source", "signal_elapsed_minutes", "signal_time_utc", "selected_outcome",
     "previous_price_proxy_cents", "observed_price_proxy_cents", "assumed_entry_price_cents", "winning_outcome", "won",
-    "fees_enabled", "estimated_taker_fee_cents", "gross_pnl_cents", "net_pnl_cents", "status",
+    "observed_proxy_at_or_below_signed_cap", "fees_enabled", "estimated_taker_fee_cents", "gross_pnl_cents", "net_pnl_cents", "status",
 ]
 SUMMARY_FIELDS = [
     "asset", "snapshot_minute", "target_price_cents", "total_markets", "snapshot_armed",
     "snapshot_skipped", "missing_fresh_snapshot", "expired_without_signal", "eligible_signals",
+    "signals_observed_at_or_below_signed_cap", "signals_observed_above_signed_cap",
     "signal_rate", "wins", "hit_rate", "mean_signal_elapsed_minutes", "mean_observed_price_proxy_cents",
     "mean_estimated_taker_fee_cents", "mean_net_pnl_cents", "total_net_pnl_usd", "net_pnl_usd_per_day",
 ]
@@ -68,16 +84,16 @@ def base_row(event: dict[str, str], minute: int, threshold_cents: int) -> dict[s
         "window_end_utc": event.get("window_end_utc", ""), "snapshot_minute": minute,
         "target_price_cents": threshold_cents, "snapshot_up_price_proxy_cents": "", "snapshot_down_price_proxy_cents": "",
         "snapshot_favourite_price_proxy_cents": "", "signal_elapsed_minutes": "", "signal_time_utc": "",
-        "selected_outcome": "", "previous_price_proxy_cents": "", "observed_price_proxy_cents": "",
+        "signal_source": "", "selected_outcome": "", "previous_price_proxy_cents": "", "observed_price_proxy_cents": "",
         "assumed_entry_price_cents": threshold_cents, "winning_outcome": event.get("winning_outcome", ""),
-        "won": "", "fees_enabled": event.get("fees_enabled", ""), "estimated_taker_fee_cents": "",
+        "won": "", "observed_proxy_at_or_below_signed_cap": "", "fees_enabled": event.get("fees_enabled", ""), "estimated_taker_fee_cents": "",
         "gross_pnl_cents": "", "net_pnl_cents": "", "status": "pending",
     }
 
 
 def replay_event(
     event: dict[str, str], histories: dict[tuple[str, str, str], list[tuple[int, float]]], *,
-    minute: int, threshold_cents: int, max_staleness_seconds: int,
+    minute: int, threshold_cents: int, max_staleness_seconds: int, arm_mode: str,
 ) -> dict[str, Any]:
     row = base_row(event, minute, threshold_cents)
     if event.get("status") != "ready" or not event.get("winning_outcome"):
@@ -109,9 +125,44 @@ def replay_event(
         "snapshot_down_price_proxy_cents": round(down_price * 100, 4),
         "snapshot_favourite_price_proxy_cents": round(favourite * 100, 4),
     })
-    if favourite >= threshold:
+    if arm_mode == "snapshot-below" and favourite >= threshold:
         row["status"] = "snapshot_skipped"
         return row
+
+    def mark_signal(*, outcome: str, previous: float | None, observed: float, timestamp: int, source: str) -> dict[str, Any]:
+        won = outcome.casefold() == str(event["winning_outcome"]).casefold()
+        fee = fee_cents(threshold, truthy(event.get("fees_enabled")))
+        gross = (float(won) - threshold) * 100
+        row.update({
+            "signal_source": source,
+            "signal_elapsed_minutes": round((timestamp - start) / 60, 4),
+            "signal_time_utc": datetime.fromtimestamp(timestamp, timezone.utc).isoformat(),
+            "selected_outcome": outcome,
+            "previous_price_proxy_cents": round(previous * 100, 4) if previous is not None else "",
+            "observed_price_proxy_cents": round(observed * 100, 4),
+            "won": str(won).lower(),
+            "observed_proxy_at_or_below_signed_cap": str(observed <= threshold).lower(),
+            "estimated_taker_fee_cents": round(fee, 4),
+            "gross_pnl_cents": round(gross, 4),
+            "net_pnl_cents": round(gross - fee, 4),
+            "status": "signal",
+        })
+        return row
+
+    if arm_mode == "unconditional-first-touch":
+        # The source CSV has no arrival order for the two quotes that form the
+        # initial snapshot. Prefer the higher proxy, then a stable lexical
+        # tie-break, rather than claiming an unobservable intratimestamp sequence.
+        initial_candidates = [(outcome, point[1]) for outcome, point in latest.items() if point[1] >= threshold]
+        if initial_candidates:
+            outcome, observed = max(initial_candidates, key=lambda item: (item[1], item[0]))
+            return mark_signal(
+                outcome=outcome,
+                previous=None,
+                observed=observed,
+                timestamp=latest[outcome][0],
+                source="initial_snapshot_at_or_above_threshold",
+            )
 
     # The engine keeps the last quote on each side, then processes each CLOB
     # update separately.  The CSV has no arrival sequence within a timestamp;
@@ -127,18 +178,13 @@ def replay_event(
             latest[outcome] = (timestamp, price)
             if not (previous < threshold <= price):
                 continue
-            won = outcome.casefold() == str(event["winning_outcome"]).casefold()
-            fee = fee_cents(threshold, truthy(event.get("fees_enabled")))
-            gross = (float(won) - threshold) * 100
-            row.update({
-                "signal_elapsed_minutes": round((timestamp - start) / 60, 4),
-                "signal_time_utc": datetime.fromtimestamp(timestamp, timezone.utc).isoformat(),
-                "selected_outcome": outcome, "previous_price_proxy_cents": round(previous * 100, 4),
-                "observed_price_proxy_cents": round(price * 100, 4), "won": str(won).lower(),
-                "estimated_taker_fee_cents": round(fee, 4), "gross_pnl_cents": round(gross, 4),
-                "net_pnl_cents": round(gross - fee, 4), "status": "signal",
-            })
-            return row
+            return mark_signal(
+                outcome=outcome,
+                previous=previous,
+                observed=price,
+                timestamp=timestamp,
+                source="post_snapshot_crossing",
+            )
     row["status"] = "expired_without_signal"
     return row
 
@@ -161,6 +207,8 @@ def summarize(rows: list[dict[str, Any]], *, days: int, assets: list[str], minut
                     "missing_fresh_snapshot": sum(row["status"] == "missing_fresh_snapshot" for row in group),
                     "expired_without_signal": sum(row["status"] == "expired_without_signal" for row in group),
                     "eligible_signals": len(signals), "signal_rate": round(len(signals) / len(group), 6) if group else "",
+                    "signals_observed_at_or_below_signed_cap": sum(row["observed_proxy_at_or_below_signed_cap"] == "true" for row in signals),
+                    "signals_observed_above_signed_cap": sum(row["observed_proxy_at_or_below_signed_cap"] == "false" for row in signals),
                     "wins": wins, "hit_rate": round(wins / len(signals), 6) if signals else "",
                     "mean_signal_elapsed_minutes": average("signal_elapsed_minutes"),
                     "mean_observed_price_proxy_cents": average("observed_price_proxy_cents"),
@@ -180,6 +228,12 @@ def main() -> int:
     parser.add_argument("--snapshot-minutes", default="48")
     parser.add_argument("--threshold-cents", default="60")
     parser.add_argument("--max-staleness-seconds", type=int, default=120)
+    parser.add_argument(
+        "--arm-mode",
+        choices=("snapshot-below", "unconditional-first-touch", "unconditional-crossing"),
+        default="snapshot-below",
+        help="snapshot-below mirrors checkpoint legs; unconditional-first-touch also signals when T is already at H; unconditional-crossing only accepts a fresh post-T crossing without the global snapshot gate.",
+    )
     args = parser.parse_args()
     if args.days < 1 or args.max_staleness_seconds < 0:
         parser.error("--days must be positive and --max-staleness-seconds must be non-negative")
@@ -194,11 +248,18 @@ def main() -> int:
     events = [row for row in read_rows(events_path) if row.get("asset") in assets]
     histories = load_histories(prices_path, assets)
     rows = [
-        replay_event(event, histories, minute=minute, threshold_cents=threshold, max_staleness_seconds=args.max_staleness_seconds)
+        replay_event(
+            event,
+            histories,
+            minute=minute,
+            threshold_cents=threshold,
+            max_staleness_seconds=args.max_staleness_seconds,
+            arm_mode=args.arm_mode,
+        )
         for event in events for minute in minutes for threshold in thresholds
     ]
     summaries = summarize(rows, days=args.days, assets=args.assets, minutes=minutes, thresholds=thresholds)
-    label = f"assets{'-'.join(args.assets).lower()}_m{'-'.join(map(str, minutes))}_h{'-'.join(map(str, thresholds))}_last_{args.days}_days"
+    label = f"{args.arm_mode}_assets{'-'.join(args.assets).lower()}_m{'-'.join(map(str, minutes))}_h{'-'.join(map(str, thresholds))}_last_{args.days}_days"
     raw_path = args.output_dir / f"polymarket_crypto_hourly_production_replay_{label}.csv"
     summary_path = args.output_dir / f"polymarket_crypto_hourly_production_replay_summary_{label}.csv"
     metadata_output_path = args.output_dir / f"polymarket_crypto_hourly_production_replay_metadata_{label}.json"
@@ -209,7 +270,18 @@ def main() -> int:
         "study": "BTC/ETH hourly production state-machine replay", "input_window": source_metadata.get("window"),
         "assets": args.assets, "snapshot_minutes": minutes, "threshold_cents": thresholds,
         "production_configuration": {"prewarm_minute": 45, "snapshot_minute": 48, "target_price_cents": 60},
-        "state_machine": "At snapshot T, arm only if both fresh price proxies exist and max(Up, Down) < H. Afterwards process each outcome update independently and take exactly the first previous_price_proxy < H <= price_proxy crossing.",
+        "arm_mode": args.arm_mode,
+        "state_machine": (
+            "At snapshot T, arm only if both fresh price proxies exist and max(Up, Down) < H. "
+            "Afterwards process each outcome update independently and take exactly the first previous_price_proxy < H <= price_proxy crossing."
+            if args.arm_mode == "snapshot-below" else
+            "At snapshot T, require fresh price proxies but do not impose a below-H precondition. "
+            + (
+                "An outcome already at/above H is an immediate signal; otherwise process each outcome update independently and take exactly the first previous_price_proxy < H <= price_proxy crossing."
+                if args.arm_mode == "unconditional-first-touch" else
+                "Process each outcome update independently and take exactly the first post-snapshot previous_price_proxy < H <= price_proxy crossing; an outcome already at/above H at T is tracked but is not a signal."
+            )
+        ),
         "fill_model": "Theoretical one-share fill at H, less 0.07*p*(1-p) fee when fees are enabled. Historical price points are not executable best asks; no fill probability, CLOB depth, partial-fill, or latency simulation.",
         "timestamp_tie_break": "Historical data has no intra-timestamp arrival order; same-timestamp updates are replayed in deterministic alphabetical outcome order.",
         "max_staleness_seconds": args.max_staleness_seconds, "events_loaded": len(events), "histories_loaded": len(histories), "rows_written": len(rows),
