@@ -1,8 +1,10 @@
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
 import { CRYPTO_HOURLY_STRATEGY_LEGS, CryptoHourlyThresholdService, type CryptoHourlySessionStatus } from '@/services/crypto-hourly/crypto-hourly-threshold-service'
+import { installLiveWorkerLifecycle } from '@/services/strategy-control/live-worker-lifecycle'
 import { StrategyRuntimeGate } from '@/services/strategy-control/strategy-runtime-gate'
 
-const strategyGate = new StrategyRuntimeGate(CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => leg.strategyKey))
+const WORKER_NAME = 'CRYPTO-HOURLY'
+const strategyGate = new StrategyRuntimeGate(CRYPTO_HOURLY_STRATEGY_LEGS.map((leg) => leg.strategyKey), { workerId: 'crypto-hourly-threshold-live' })
 
 function numberEnv(name: string, fallback: number) {
   const parsed = Number(process.env[name]?.trim())
@@ -52,28 +54,15 @@ const worker = new CryptoHourlyThresholdService({
   realOrdersEnabled: true,
 }, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
 
+const lifecycle = installLiveWorkerLifecycle({ workerName: WORKER_NAME, gate: strategyGate, stopWorker: () => worker.stop() })
+
 async function main() {
   requireLiveOptIn()
   // Validate the durable idempotency ledger before opening any market feed.
   cryptoHourlyThresholdRepository.ensureTable()
   strategyGate.start()
   await worker.start()
+  strategyGate.markReady()
   console.log('[CRYPTO-HOURLY] unified additive live worker started; BTC 50+53m and ETH 47+53m legs share market data')
 }
-
-function shutdown(signal: string) {
-  worker.stop()
-  strategyGate.stop()
-  console.log(`[CRYPTO-HOURLY] live worker stopped (${signal})`)
-  process.exit(0)
-}
-
-process.on('SIGINT', () => shutdown('SIGINT'))
-process.on('SIGTERM', () => shutdown('SIGTERM'))
-
-void main().catch((error) => {
-  console.error('[CRYPTO-HOURLY] live worker failed to start', error)
-  worker.stop()
-  strategyGate.stop()
-  process.exit(1)
-})
+void main().catch((error) => lifecycle.fail(error, 'startup'))

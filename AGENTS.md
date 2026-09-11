@@ -41,7 +41,14 @@
   transaction，不能留下部分策略已切换、部分未切换的状态。
 - Dashboard/API 只能接受 catalog 白名单中的 key；控制写接口默认关闭，启用前必须具有
   明确的管理端访问边界、同源保护和操作审计。页面展示应区分数据库期望状态与 Worker
-  实际确认状态；若尚无独立 heartbeat，只能称为“期望状态”，不得宣称 Worker 已生效。
+  实际确认状态。只有新鲜且唯一的 Worker heartbeat 所报告的内存状态和 `observed_version`
+  同时匹配数据库期望值，才允许显示“已确认”；启动中、版本不一致、重复实例、同步降级、
+  致命异常和心跳超时均不得显示为已生效。Worker 未确认安全暂停时，Web 端不得执行启用，
+  但应始终允许写入更安全的暂停期望状态。
+- 每个生产 Worker 必须在启动控制 gate 后报告 `starting`，完成凭证、交易资格检查和
+  service 初始启动后报告 `running`；正常退出报告 `stopping`，启动失败、未捕获异常和未处理
+  Promise rejection 报告 `failed`，控制读取或 heartbeat 写入失败报告 `degraded` 并立即在
+  内存 fail closed。heartbeat 写入不得进入信号或订单提交调用栈。
 - 增加新 Worker 或把策略迁移到另一个 Worker 时，必须把它接入相同的内存 gate、状态日志
   和控制审计；不得另写只读环境变量、只在进程启动时生效的临时开关，或绕过公共门禁直接
   调用订单 daemon。

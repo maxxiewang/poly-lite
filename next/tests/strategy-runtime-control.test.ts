@@ -41,6 +41,7 @@ test('runtime gate serves memory and fails closed after a refresh error', async 
     { strategy_key: 'btc_50m_80c', state: 'running', version: 1, updated_at: 'now' },
   ]
   let fail = false
+  const heartbeats: Array<{ lifecycle: string; strategies: Array<{ strategyKey: string; state: string; version: number }> }> = []
   const { StrategyRuntimeGate } = await import('@/services/strategy-control/strategy-runtime-gate')
   const gate = new StrategyRuntimeGate(['btc_50m_80c'], {
     refreshIntervalMs: 100,
@@ -50,16 +51,24 @@ test('runtime gate serves memory and fails closed after a refresh error', async 
         if (fail) throw new Error('database unavailable')
         return rows.map((row) => ({ ...row, changed_by: 'test', reason: '', created_at: 'now' }))
       },
+      upsertHeartbeats(input) { heartbeats.push(input) },
+      countFreshActiveInstances() { return new Map([['btc_50m_80c', 1]]) },
     },
   })
   gate.start()
   assert.equal(gate.isRunning('btc_50m_80c'), true)
+  assert.equal(heartbeats.at(-1)?.lifecycle, 'starting')
+  gate.markReady()
+  assert.equal(heartbeats.at(-1)?.lifecycle, 'running')
   rows = [{ strategy_key: 'btc_50m_80c', state: 'paused', version: 2, updated_at: 'later' }]
   await new Promise((resolve) => setTimeout(resolve, 130))
   assert.equal(gate.isRunning('btc_50m_80c'), false)
+  assert.equal(heartbeats.at(-1)?.strategies[0]?.version, 2)
   fail = true
   rows = [{ strategy_key: 'btc_50m_80c', state: 'running', version: 3, updated_at: 'latest' }]
   await new Promise((resolve) => setTimeout(resolve, 130))
   assert.equal(gate.isRunning('btc_50m_80c'), false)
-  gate.stop()
+  assert.equal(heartbeats.at(-1)?.lifecycle, 'degraded')
+  gate.stop('test complete')
+  assert.equal(heartbeats.at(-1)?.lifecycle, 'stopping')
 })

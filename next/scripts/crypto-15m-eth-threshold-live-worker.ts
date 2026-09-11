@@ -1,9 +1,11 @@
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
 import { CryptoFifteenMinuteThresholdService, type CryptoFifteenMinuteSessionStatus } from '@/services/crypto-15m/crypto-15m-threshold-service'
+import { installLiveWorkerLifecycle } from '@/services/strategy-control/live-worker-lifecycle'
 import { StrategyRuntimeGate } from '@/services/strategy-control/strategy-runtime-gate'
 
 const STRATEGY_KEY = 'crypto_15m_eth_75c_v3_final_reversal'
-const strategyGate = new StrategyRuntimeGate([STRATEGY_KEY])
+const WORKER_NAME = 'CRYPTO-15M-ETH'
+const strategyGate = new StrategyRuntimeGate([STRATEGY_KEY], { workerId: 'crypto-15m-eth-threshold-live' })
 
 function numberEnv(name: string, fallback: number) {
   const value = Number(process.env[name]?.trim())
@@ -45,14 +47,14 @@ const worker = new CryptoFifteenMinuteThresholdService({
   retryMaxPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MAX_PRICE', .80),
 }, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
 
+const lifecycle = installLiveWorkerLifecycle({ workerName: WORKER_NAME, gate: strategyGate, stopWorker: () => worker.stop() })
+
 async function main() {
   requireLiveOptIn()
   cryptoFifteenMinuteThresholdRepository.ensureTable()
   strategyGate.start()
   await worker.start()
+  strategyGate.markReady()
   console.log('[CRYPTO-15M-ETH] live worker started; 10--13m FAKs use CRYPTO_15M_ETH_TARGET_PRICE and the final reversal leg uses CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE')
 }
-function shutdown(signal: string) { worker.stop(); strategyGate.stop(); console.log(`[CRYPTO-15M-ETH] live worker stopped (${signal})`); process.exit(0) }
-process.on('SIGINT', () => shutdown('SIGINT'))
-process.on('SIGTERM', () => shutdown('SIGTERM'))
-void main().catch((error) => { console.error('[CRYPTO-15M-ETH] live worker failed to start', error); worker.stop(); strategyGate.stop(); process.exit(1) })
+void main().catch((error) => lifecycle.fail(error, 'startup'))

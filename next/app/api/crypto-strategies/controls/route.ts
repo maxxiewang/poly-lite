@@ -3,21 +3,51 @@ import { NextResponse } from 'next/server'
 
 import { strategyRuntimeControlRepository } from '@/database/repositories/strategy-runtime-control-repository'
 import { CRYPTO_STRATEGY_CATALOG, type StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
+import { deriveStrategyRuntimeStatus } from '@/services/strategy-control/strategy-control-status'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
+const HEARTBEAT_STALE_MS = 15_000
+
 function controls() {
   const rows = new Map(strategyRuntimeControlRepository.list().map((row) => [row.strategy_key, row]))
+  const heartbeatsByKey = new Map<string, ReturnType<typeof strategyRuntimeControlRepository.listHeartbeats>>()
+  for (const heartbeat of strategyRuntimeControlRepository.listHeartbeats()) {
+    const current = heartbeatsByKey.get(heartbeat.strategy_key) ?? []
+    current.push(heartbeat)
+    heartbeatsByKey.set(heartbeat.strategy_key, current)
+  }
+  const now = Date.now()
   return CRYPTO_STRATEGY_CATALOG.map((strategy) => {
     const row = rows.get(strategy.key)
+    const desiredState = row?.state ?? 'paused'
+    const heartbeats = heartbeatsByKey.get(strategy.key) ?? []
+    const runtime = deriveStrategyRuntimeStatus({
+      desiredState, desiredVersion: row?.version ?? 0, heartbeats, nowMs: now, staleMs: HEARTBEAT_STALE_MS,
+    })
+    const { latest, ageMs, activeInstances } = runtime
     return {
       ...strategy,
-      state: row?.state ?? 'paused',
+      state: desiredState,
       version: row?.version ?? 0,
       changedBy: row?.changed_by ?? null,
       reason: row?.reason ?? null,
       updatedAt: row?.updated_at ?? null,
+      runtime: {
+        status: runtime.status,
+        acknowledged: runtime.status === 'confirmed',
+        workerId: latest?.worker_id ?? strategy.worker,
+        instanceId: latest?.instance_id ?? null,
+        pid: latest?.pid ?? null,
+        lifecycle: latest?.lifecycle ?? null,
+        effectiveState: latest?.effective_state ?? null,
+        observedVersion: latest?.observed_version ?? null,
+        heartbeatAt: latest?.heartbeat_at ?? null,
+        heartbeatAgeSeconds: ageMs == null || !Number.isFinite(ageMs) ? null : Math.max(0, Math.floor(ageMs / 1_000)),
+        lastError: latest?.last_error ?? null,
+        activeInstances,
+      },
     }
   })
 }

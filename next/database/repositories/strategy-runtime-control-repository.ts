@@ -12,6 +12,21 @@ export type StrategyRuntimeControlRow = {
   updated_at: string
 }
 
+export type StrategyWorkerLifecycle = 'starting' | 'running' | 'degraded' | 'stopping' | 'failed'
+
+export type StrategyWorkerHeartbeatRow = {
+  strategy_key: string
+  worker_id: string
+  instance_id: string
+  pid: number
+  lifecycle: StrategyWorkerLifecycle
+  effective_state: StrategyRuntimeState
+  observed_version: number
+  started_at: string
+  heartbeat_at: string
+  last_error: string | null
+}
+
 let initialized = false
 
 class StrategyRuntimeControlRepository {
@@ -56,6 +71,21 @@ class StrategyRuntimeControlRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_strategy_control_suppressions_key_time
         ON strategy_control_suppressions(strategy_key, created_at DESC);
+      CREATE TABLE IF NOT EXISTS strategy_worker_heartbeats (
+        strategy_key TEXT NOT NULL,
+        worker_id TEXT NOT NULL,
+        instance_id TEXT NOT NULL,
+        pid INTEGER NOT NULL,
+        lifecycle TEXT NOT NULL CHECK (lifecycle IN ('starting','running','degraded','stopping','failed')),
+        effective_state TEXT NOT NULL CHECK (effective_state IN ('running','paused')),
+        observed_version INTEGER NOT NULL,
+        started_at TEXT NOT NULL,
+        heartbeat_at TEXT NOT NULL,
+        last_error TEXT,
+        PRIMARY KEY (strategy_key, instance_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_strategy_worker_heartbeats_key_time
+        ON strategy_worker_heartbeats(strategy_key, heartbeat_at DESC);
     `)
     const insert = database.prepare(`INSERT OR IGNORE INTO strategy_runtime_controls (
       strategy_key, state, version, changed_by, reason, created_at, updated_at
@@ -65,6 +95,8 @@ class StrategyRuntimeControlRepository {
       for (const strategy of CRYPTO_STRATEGY_CATALOG) insert.run(strategy.key, strategy.initialState, now, now)
     })
     seed()
+    database.prepare('DELETE FROM strategy_worker_heartbeats WHERE heartbeat_at < ?')
+      .run(new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString())
     initialized = true
   }
 
@@ -79,6 +111,59 @@ class StrategyRuntimeControlRepository {
     if (!unique.length) return []
     const placeholders = unique.map(() => '?').join(',')
     return getDatabase().prepare(`SELECT * FROM strategy_runtime_controls WHERE strategy_key IN (${placeholders})`).all(...unique) as StrategyRuntimeControlRow[]
+  }
+
+  listHeartbeats(): StrategyWorkerHeartbeatRow[] {
+    this.requireTable()
+    return getDatabase().prepare(`SELECT * FROM strategy_worker_heartbeats
+      ORDER BY strategy_key, heartbeat_at DESC`).all() as StrategyWorkerHeartbeatRow[]
+  }
+
+  upsertHeartbeats(input: {
+    workerId: string
+    instanceId: string
+    pid: number
+    lifecycle: StrategyWorkerLifecycle
+    startedAt: string
+    heartbeatAt: string
+    lastError: string | null
+    strategies: Array<{ strategyKey: string; state: StrategyRuntimeState; version: number }>
+  }) {
+    this.requireTable()
+    const database = getDatabase()
+    const statement = database.prepare(`INSERT INTO strategy_worker_heartbeats (
+      strategy_key, worker_id, instance_id, pid, lifecycle, effective_state,
+      observed_version, started_at, heartbeat_at, last_error
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(strategy_key, instance_id) DO UPDATE SET
+      worker_id=excluded.worker_id,
+      pid=excluded.pid,
+      lifecycle=excluded.lifecycle,
+      effective_state=excluded.effective_state,
+      observed_version=excluded.observed_version,
+      heartbeat_at=excluded.heartbeat_at,
+      last_error=excluded.last_error`)
+    database.transaction(() => {
+      for (const strategy of input.strategies) {
+        statement.run(
+          strategy.strategyKey, input.workerId, input.instanceId, input.pid, input.lifecycle,
+          strategy.state, strategy.version, input.startedAt, input.heartbeatAt, input.lastError,
+        )
+      }
+    })()
+  }
+
+  countFreshActiveInstances(keys: readonly string[], cutoffIso: string) {
+    this.requireTable()
+    const unique = Array.from(new Set(keys))
+    if (!unique.length) return new Map<string, number>()
+    const placeholders = unique.map(() => '?').join(',')
+    const rows = getDatabase().prepare(`SELECT strategy_key, COUNT(DISTINCT instance_id) AS instance_count
+      FROM strategy_worker_heartbeats
+      WHERE strategy_key IN (${placeholders}) AND heartbeat_at >= ?
+        AND lifecycle IN ('starting','running','degraded')
+      GROUP BY strategy_key`).all(...unique, cutoffIso) as Array<{ strategy_key: string; instance_count: number }>
+    return new Map(rows.map((row) => [row.strategy_key, row.instance_count]))
   }
 
   setState(input: {
