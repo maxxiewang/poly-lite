@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Circle, ExternalLink, Info, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Circle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -65,7 +65,8 @@ type StatsPayload = {
   success: boolean
   updatedAt?: string
   readOnly?: boolean
-  methodology?: { profitBasis: string; fillsReconciled: boolean; maxTradeRows: number; maxResolutionSlugs: number }
+  methodology?: { profitBasis: string; fillsReconciled: boolean }
+  pagination?: { page: number; pageSize: number; total: number; totalPages: number }
   resolution?: { requestedSlugs: number; resolvedSlugs: number; unresolvedSlugs: number; scopeTradeCount: number }
   summary?: { execution: Execution; performance: Performance }
   legs?: Leg[]
@@ -214,17 +215,20 @@ export function CryptoStrategiesStatsClient() {
   const [payload, setPayload] = useState<StatsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
   const [legsOpen, setLegsOpen] = useState(false)
   const [tradesOpen, setTradesOpen] = useState(true)
   const [openWindows, setOpenWindows] = useState<Set<string>>(() => new Set())
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number = 1) => {
     try {
       setError(null)
-      const response = await fetch('/api/crypto-strategies/stats', { cache: 'no-store' })
+      setLoading(true)
+      const response = await fetch(`/api/crypto-strategies/stats?page=${targetPage}&pageSize=50`, { cache: 'no-store' })
       const body = (await response.json()) as StatsPayload
       if (!response.ok || !body.success) throw new Error(body.error || '无法读取 Crypto 策略统计')
       setPayload(body)
+      setPage(body.pagination?.page ?? targetPage)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '无法读取 Crypto 策略统计')
     } finally {
@@ -248,14 +252,15 @@ export function CryptoStrategiesStatsClient() {
   const summary = payload?.summary
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
+  const pagination = payload?.pagination ?? null
   const windows = useMemo(() => buildTradeWindows(trades), [trades])
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
-  const initializedWindowsRef = useRef(false)
+  const initializedWindowsPageRef = useRef<number | null>(null)
   useEffect(() => {
-    if (initializedWindowsRef.current || windows.length === 0) return
-    initializedWindowsRef.current = true
+    if (windows.length === 0 || initializedWindowsPageRef.current === page) return
+    initializedWindowsPageRef.current = page
     setOpenWindows(new Set(windows.filter((window) => window.summary.count > 1).map((window) => window.eventSlug)))
-  }, [windows])
+  }, [windows, page])
 
   return (
     <PCLayout>
@@ -268,7 +273,7 @@ export function CryptoStrategiesStatsClient() {
           <div className="flex items-center gap-4 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground"><ShieldCheck size={13} className="text-teal-700 dark:text-teal-400" />只读</span>
             <span className="hidden font-mono tabular-nums text-subtle-foreground xl:inline">同步 {payload ? formatTime(payload.updatedAt ?? null) : '—'}</span>
-            <button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 border border-border bg-surface px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:border-slate-500 dark:hover:border-slate-400 hover:bg-surface-muted dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />刷新</button>
+            <button onClick={() => void load(page)} disabled={loading} className="inline-flex items-center gap-1.5 border border-border bg-surface px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:border-slate-500 dark:hover:border-slate-400 hover:bg-surface-muted dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={13} className={loading ? 'animate-spin' : ''} />刷新</button>
           </div>
         </header>
 
@@ -284,11 +289,6 @@ export function CryptoStrategiesStatsClient() {
             <Metric label="已提交" value={`${summary.execution.submitted} 笔`} />
           </section>
         ) : null}
-
-        <section className="mt-4 flex items-start gap-2 border-l-2 border-teal-600 dark:border-teal-500 bg-teal-50/60 dark:bg-teal-950/40 px-3 py-2.5 text-xs leading-5 text-teal-900 dark:text-teal-300" aria-label="统计口径说明">
-          <Info size={15} className="mt-0.5 shrink-0" />
-          <p>利润为按策略阈值价成交的估算（假设 FAK 以 <span className="font-mono">max_price</span> 成交）：赢则每份赎回 $1.00，输则本金归零。尚未对账实际成交价/份额与手续费；胜负来自 Polymarket 盘口结算结果（<span className="font-mono">outcomePrices ≥ 0.99</span> 者为胜）。仅统计状态为「已提交」的订单。</p>
-        </section>
 
         <section className="mt-5 border border-border bg-surface" aria-labelledby="legs-title">
           <button type="button" onClick={() => setLegsOpen((open) => !open)} aria-expanded={legsOpen} aria-controls="legs-table" className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-surface-muted dark:hover:bg-slate-800">
@@ -349,7 +349,7 @@ export function CryptoStrategiesStatsClient() {
                 <p className="mt-1 text-xs text-muted-foreground">按时间段分组、时间正序，BTC / ETH 混合；首单 / 反向用于回看下单顺序。</p>
               </div>
             </div>
-            <span className="hidden whitespace-nowrap font-mono text-[11px] text-subtle-foreground md:inline">最近 {trades.length} 笔</span>
+            <span className="hidden whitespace-nowrap font-mono text-[11px] text-subtle-foreground md:inline">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
           </div>
           {windows.length === 0 ? (
             <div className="px-4 py-12 text-center text-sm text-muted-foreground">{loading && !payload ? '正在读取统计数据…' : '暂无已提交订单。'}</div>
@@ -414,6 +414,15 @@ export function CryptoStrategiesStatsClient() {
               })}
             </div>
           )}
+          {pagination && pagination.total > 0 ? (
+            <div className="flex items-center justify-between gap-4 border-t border-border-muted px-5 py-3">
+              <span className="font-mono text-[11px] tabular-nums text-subtle-foreground">第 {pagination.page} / {pagination.totalPages} 页 · 每页 {pagination.pageSize} 笔 · 共 {pagination.total} 笔</span>
+              <div className="flex items-center gap-2 text-xs">
+                <button type="button" onClick={() => void load(page - 1)} disabled={loading || page <= 1} className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:border-slate-500 dark:hover:border-slate-400 hover:bg-surface-muted dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><ChevronLeft size={13} />上一页</button>
+                <button type="button" onClick={() => void load(page + 1)} disabled={loading || page >= pagination.totalPages} className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:border-slate-500 dark:hover:border-slate-400 hover:bg-surface-muted dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:text-subtle-foreground dark:disabled:text-muted-foreground">下一页<ChevronRight size={13} /></button>
+              </div>
+            </div>
+          ) : null}
         </section>
 
         <footer className="flex justify-end py-3 font-mono text-[10px] tracking-[0.1em] text-subtle-foreground">进入页面与手动刷新时读取 · 成交与手续费尚未对账</footer>

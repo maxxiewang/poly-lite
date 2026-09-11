@@ -28,6 +28,7 @@ export type ResolutionFetchOptions = {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   chunkSize?: number
+  batchConcurrency?: number
   fallbackConcurrency?: number
 }
 
@@ -130,6 +131,7 @@ export async function fetchMarketResolutions(
   const fetchImpl = options.fetchImpl ?? fetch
   const timeoutMs = options.timeoutMs ?? 6_000
   const chunkSize = options.chunkSize ?? 25
+  const batchConcurrency = options.batchConcurrency ?? 6
   const fallbackConcurrency = options.fallbackConcurrency ?? 6
   const now = Date.now()
 
@@ -152,38 +154,44 @@ export async function fetchMarketResolutions(
   }
 
   const missing: string[] = []
-  await Promise.all(chunks.map(async (chunk) => {
-    const url = `${GAMMA_EVENTS_API}?slug=${chunk.map((slug) => encodeURIComponent(slug)).join(',')}`
-    try {
-      const response = await fetchImpl(url, {
-        cache: 'no-store',
-        headers: resolutionHeaders(),
-        signal: AbortSignal.timeout(timeoutMs),
-      })
-      if (!response.ok) throw new Error(`Gamma events returned HTTP ${response.status}`)
-      const payload: unknown = await response.json()
-      const events = Array.isArray(payload) ? payload : []
-      const returned = new Set<string>()
-      for (const event of events) {
-        if (!event || typeof event !== 'object') continue
-        const record = event as Record<string, unknown>
-        const slug = typeof record.slug === 'string' ? record.slug : ''
-        if (!slug) continue
-        returned.add(slug)
-        const markets = Array.isArray(record.markets) ? record.markets : []
-        const resolution = toResolution(slug, markets[0])
-        result.set(slug, resolution)
-        resolutionCache.set(slug, { resolution, at: now })
+  // Process the comma-separated batches with bounded concurrency: an unbounded
+  // `Promise.all` would fire one request per chunk at once, which storms Gamma
+  // once a statistics page has many distinct markets.
+  for (let index = 0; index < chunks.length; index += batchConcurrency) {
+    const batch = chunks.slice(index, index + batchConcurrency)
+    await Promise.all(batch.map(async (chunk) => {
+      const url = `${GAMMA_EVENTS_API}?slug=${chunk.map((slug) => encodeURIComponent(slug)).join(',')}`
+      try {
+        const response = await fetchImpl(url, {
+          cache: 'no-store',
+          headers: resolutionHeaders(),
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+        if (!response.ok) throw new Error(`Gamma events returned HTTP ${response.status}`)
+        const payload: unknown = await response.json()
+        const events = Array.isArray(payload) ? payload : []
+        const returned = new Set<string>()
+        for (const event of events) {
+          if (!event || typeof event !== 'object') continue
+          const record = event as Record<string, unknown>
+          const slug = typeof record.slug === 'string' ? record.slug : ''
+          if (!slug) continue
+          returned.add(slug)
+          const markets = Array.isArray(record.markets) ? record.markets : []
+          const resolution = toResolution(slug, markets[0])
+          result.set(slug, resolution)
+          resolutionCache.set(slug, { resolution, at: now })
+        }
+        for (const slug of chunk) {
+          if (!returned.has(slug)) missing.push(slug)
+        }
+      } catch (error) {
+        for (const slug of chunk) {
+          missing.push(slug)
+        }
       }
-      for (const slug of chunk) {
-        if (!returned.has(slug)) missing.push(slug)
-      }
-    } catch (error) {
-      for (const slug of chunk) {
-        missing.push(slug)
-      }
-    }
-  }))
+    }))
+  }
 
   // Fall back to per-slug lookups for anything the batch path did not resolve.
   for (let index = 0; index < missing.length; index += fallbackConcurrency) {

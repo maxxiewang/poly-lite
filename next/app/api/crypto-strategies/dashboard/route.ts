@@ -11,6 +11,7 @@ type AuditTable = 'crypto_hourly_threshold_orders' | 'crypto_hourly_threshold_or
 type AuditSource = {
   table: AuditTable
   strategyKey?: string
+  asset?: 'BTC' | 'ETH'
 }
 
 type StrategyDefinition = {
@@ -53,15 +54,21 @@ const STRATEGIES: StrategyDefinition[] = [
   },
   {
     id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–13m independent checkpoints / 75¢ + 14:00–15:00 first reversal / 60¢',
-    // Current-rule status must not blend earlier fixed-14m attempts into v3.
-    // Legacy records remain in SQLite for forensic audit.
-    sources: [{ table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal' }],
-    logFile: 'crypto-15m-eth-threshold-live.log',
+    // Filter by asset, not by a hardcoded strategy key: the worker has shipped
+    // v1/v2/v3 keys over time, and pinning one key silently dropped every other
+    // version from the audit list (leaving only Hourly rows). Both tables are
+    // read so legacy `orders` rows and current `attempts` rows are all visible.
+    sources: [
+      { table: 'crypto_15m_threshold_order_attempts', asset: 'ETH' },
+      { table: 'crypto_15m_threshold_orders', asset: 'ETH' },
+    ], logFile: 'crypto-15m-eth-threshold-live.log',
   },
   {
     id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–13m independent checkpoints / 65¢ + 14:00–15:00 first reversal / 60¢',
-    sources: [{ table: 'crypto_15m_threshold_order_attempts', strategyKey: 'crypto_15m_btc_65c_v3_final_reversal' }],
-    logFile: 'crypto-15m-btc-threshold-live.log',
+    sources: [
+      { table: 'crypto_15m_threshold_order_attempts', asset: 'BTC' },
+      { table: 'crypto_15m_threshold_orders', asset: 'BTC' },
+    ], logFile: 'crypto-15m-btc-threshold-live.log',
   },
 ]
 
@@ -82,14 +89,18 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
     return { summary: { total: 0, claimed: 0, submitted: 0, rejected: 0 }, orders: [] as AuditRow[] }
   }
   const hasStrategyKey = hasColumn(database, source.table, 'strategy_key')
-  // Do not guess an old ETH-only table's strategy identity. Until its normal
-  // worker migration runs, showing it as unavailable is safer than mixing it
-  // into BTC or ETH figures on this read-only page.
-  if (source.strategyKey && !hasStrategyKey) {
+  const hasAsset = hasColumn(database, source.table, 'asset')
+  // Do not guess an old table's strategy identity. Until its normal worker
+  // migration runs, showing it as unavailable is safer than mixing it into the
+  // wrong strategy's figures on this read-only page.
+  if ((source.strategyKey && !hasStrategyKey) || (source.asset && !hasAsset)) {
     return { summary: { total: 0, claimed: 0, submitted: 0, rejected: 0 }, orders: [] as AuditRow[] }
   }
-  const where = source.strategyKey ? 'WHERE strategy_key = ?' : ''
-  const parameters = source.strategyKey ? [source.strategyKey] : []
+  const filters: string[] = []
+  const parameters: string[] = []
+  if (source.strategyKey) { filters.push('strategy_key = ?'); parameters.push(source.strategyKey) }
+  if (source.asset) { filters.push('asset = ?'); parameters.push(source.asset) }
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
   const summary = database.prepare(`SELECT
     COUNT(*) AS total,
     COALESCE(SUM(status = 'claimed'), 0) AS claimed,

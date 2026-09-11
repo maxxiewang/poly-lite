@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Circle, ExternalLink, Info, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Circle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
@@ -63,6 +63,7 @@ type Trade = {
 type StatsPayload = {
   success: boolean
   updatedAt?: string
+  pagination?: { page: number; pageSize: number; total: number; totalPages: number }
   summary?: { execution: Execution; performance: Performance }
   legs?: Leg[]
   trades?: Trade[]
@@ -247,16 +248,19 @@ export default function MobileCryptoStrategiesStatsPage() {
   const [payload, setPayload] = useState<StatsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
   const [legsOpen, setLegsOpen] = useState(false)
   const [openWindows, setOpenWindows] = useState<Set<string>>(() => new Set())
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (targetPage: number = 1) => {
     try {
       setError(null)
-      const response = await fetch('/api/crypto-strategies/stats', { cache: 'no-store' })
+      setLoading(true)
+      const response = await fetch(`/api/crypto-strategies/stats?page=${targetPage}&pageSize=50`, { cache: 'no-store' })
       const body = (await response.json()) as StatsPayload
       if (!response.ok || !body.success) throw new Error(body.error || '无法读取 Crypto 策略统计')
       setPayload(body)
+      setPage(body.pagination?.page ?? targetPage)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '无法读取 Crypto 策略统计')
     } finally {
@@ -280,14 +284,15 @@ export default function MobileCryptoStrategiesStatsPage() {
   const summary = payload?.summary
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
+  const pagination = payload?.pagination ?? null
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
   const windows = useMemo(() => buildTradeWindows(trades), [trades])
-  const initializedWindowsRef = useRef(false)
+  const initializedWindowsPageRef = useRef<number | null>(null)
   useEffect(() => {
-    if (initializedWindowsRef.current || windows.length === 0) return
-    initializedWindowsRef.current = true
+    if (windows.length === 0 || initializedWindowsPageRef.current === page) return
+    initializedWindowsPageRef.current = page
     setOpenWindows(new Set(windows.filter((window) => window.summary.count > 1).map((window) => window.eventSlug)))
-  }, [windows])
+  }, [windows, page])
 
   return (
     <div className="min-h-full bg-background px-3 pb-5 pt-4">
@@ -299,7 +304,7 @@ export default function MobileCryptoStrategiesStatsPage() {
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />只读</span>
           <ThemeToggle />
-          <button type="button" onClick={() => void load()} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
+          <button type="button" onClick={() => void load(page)} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
         </div>
       </header>
 
@@ -313,11 +318,6 @@ export default function MobileCryptoStrategiesStatsPage() {
           <StatCard label="已提交" value={`${summary.execution.submitted} 笔`} />
         </section>
       ) : null}
-
-      <section className="mt-3 flex items-start gap-2 border-l-2 border-teal-600 dark:border-teal-500 bg-teal-50/60 dark:bg-teal-950/40 px-2.5 py-2 text-[11px] leading-5 text-teal-900 dark:text-teal-300" aria-label="统计口径说明">
-        <Info size={14} className="mt-0.5 shrink-0" />
-        <p>利润为按阈值价成交的估算，未对账实际成交价与手续费；胜负来自盘口结算（<span className="font-mono">outcomePrices ≥ 0.99</span> 者为胜）。</p>
-      </section>
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-legs-title">
         <button type="button" onClick={() => setLegsOpen((open) => !open)} aria-expanded={legsOpen} aria-controls="mobile-legs-list" className="flex w-full items-center justify-between px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
@@ -335,7 +335,7 @@ export default function MobileCryptoStrategiesStatsPage() {
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
           <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">成交明细</h2><p className="mt-0.5 text-[10px] text-muted-foreground">按时间段分组 · BTC / ETH 混合</p></div></div>
-          <span className="font-mono text-[10px] text-subtle-foreground">最近 {trades.length} 笔</span>
+          <span className="font-mono text-[10px] text-subtle-foreground">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
         </div>
         {windows.length === 0 ? (
           <div className="px-3 py-10 text-center text-sm text-muted-foreground">{loading && !payload ? '正在读取统计数据…' : '暂无已提交订单。'}</div>
@@ -375,6 +375,15 @@ export default function MobileCryptoStrategiesStatsPage() {
             })}
           </div>
         )}
+        {pagination && pagination.total > 0 ? (
+          <div className="flex items-center justify-between gap-2 border-t border-border-muted px-3 py-2.5">
+            <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">第 {pagination.page} / {pagination.totalPages} 页 · 共 {pagination.total} 笔</span>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => void load(page - 1)} disabled={loading || page <= 1} aria-label="上一页" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><ChevronLeft size={15} /></button>
+              <button type="button" onClick={() => void load(page + 1)} disabled={loading || page >= pagination.totalPages} aria-label="下一页" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><ChevronRight size={15} /></button>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {payload ? <p className="mt-3 text-center font-mono text-[10px] text-subtle-foreground">最后读取：{formatTime(payload.updatedAt ?? null)} · 仅手动刷新</p> : null}

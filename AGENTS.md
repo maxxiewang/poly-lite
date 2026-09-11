@@ -1,44 +1,68 @@
-# 仓库协作约束
+# Polymarket Crypto 仓库协作规范
 
-## 仓库方向
+## 范围与当前运行形态
 
-本仓库已转向 Polymarket crypto 交易。天气方向的代码（`agents/weather-agent/`、
-`ml/`、`model/`）与 A 股研究（`stocks/`）已删除，不再恢复。
+- 本仓库只维护 Polymarket crypto 策略、执行与审计。不要恢复已移除的天气、A 股或
+  其他历史业务。
+- 生产有三个彼此隔离的 Worker：一个 BTC/ETH Hourly Worker、一个 BTC 15m Worker、
+  一个 ETH 15m Worker。修改任一策略、Dashboard 或审计时，不得改变另外两条策略的
+  下单行为、启动方式或风险参数。
+- 当前 15m 规则：BTC 10--13m 为 65¢ checkpoint/crossing，ETH 为 75¢；二者均有
+  14:00--15:00 的 60¢ 连续反转兜底腿。当前 Hourly 规则与回测结论放在
+  `next/README.md`，策略阈值变化应先更新该文档和相应测试，勿只改环境变量或本文件。
 
-## 交易执行不变量
+## 交易执行硬约束
 
-- 生产订单执行仅使用 `@polymarket/clob-client-v2`。不得重新引入
-  `@polymarket/client`、统一 SDK 或 feature-flag 回退路径。
-- 自动 BUY FAK 必须携带并签名策略给定的 `maxPrice`；正常信号路径不得为
-  临时估价额外读取订单簿后再决定订单价格。市场元数据应在预热阶段加载。
-- CLOB API 凭据在 Worker 预热时按“先 derive、不存在才 create”处理；不得在
-  阈值触发的下单临界路径创建凭据，也不得在日志、测试输出或文档中泄露凭据。
-- 15m 的 checkpoint/crossing 是幂等单位，而非整场市场的粗粒度锁。独立有效
-  crossing 可以形成独立订单；重复提交必须由 `attempt_key` 阻止。
-- 真实订单的策略参数、开关、重试范围、预算与价格上限属于交易规则。修改它们
-  或执行部署、PM2 重启、撤单、API key 创建，均须获得用户明确授权。
+- 生产执行仅使用 `@polymarket/clob-client-v2`；不引入旧 `@polymarket/client`、
+  统一 SDK 或执行 fallback。
+- BUY FAK 必须携带策略阈值作为签名 `maxPrice` 和固定预算；信号触发路径不能为了
+  临时估价额外 REST 读取订单簿。市场元数据在预热阶段加载。
+- 15m BUY 与反向 SELL 使用独立 V2 daemon，以免相互排队；预热必须同时覆盖两个
+  daemon。不得在 crossing/反向临界路径新建 daemon 或重新加载 market metadata。
+- FAK 可部分成交或完全取消。POST 成功、`matched` 文本状态、估算份额均不等于实际
+  持仓；以交易所成交回报为准。
+- 任何策略预算、阈值、时间点、价格上限、重试范围、实盘开关、撤单或部署行为都属于
+  交易规则，变更前必须得到用户明确授权。禁止使用生产数据库做测试或擅自执行交易。
 
-## 审计与数据
+## 15m 信号、叠加与反向
 
-- `max_price` 永远记录原始策略阈值；重试使用的实际执行价格只能写入
-  `retry_price`，不得覆盖前者。
-- 订单审计记录必须保留信号、执行尝试、交易所响应与错误证据。Dashboard 只能
-  使用只读数据库连接，禁止在请求路径执行 DDL 或修改审计表。
-- 数据库变更应以兼容旧表的迁移方式实现；展示层遇到历史缺列时必须安全降级，
-  而不能影响下单 Worker。
+- checkpoint/crossing 是幂等单位，不是“整场市场只允许一单”。有效的 10--13m
+  crossing 可以叠加，且同一 condition 中 UP/DOWN 都可能分别产生订单；重复 crossing
+  必须由 `attempt_key` 阻止。
+- 14:00--15:00 是连续 60¢ 反转兜底，不是旧的固定 14m snapshot。不得把它改回单点
+  检查，或与 10--13m monitor 混为同一条信号。
+- 反向信号语义为“买新方向，同时平已确认的旧方向”。两笔 FAK 可并发提交，但 CLOB
+  不提供原子性；已经发出的 SELL FAK 不能当成可撤回订单。
+- 策略仓位按同一 condition 的两个 token 聚合，而非按虚构 lot 记录。反复反向时，只有
+  最新方向的相反 token 保持待平；SELL 在途份额必须预留，避免重复卖出。旧方向的迟到
+  BUY 成交应补平，最新方向的迟到 BUY 成交应保留。
+- 持仓真值仅来自 CLOB User WS、且只归集本策略已知 `orderId` 的 `trade` 成交。不要把
+  手工仓位、其他策略仓位或订单请求成功混入策略仓位。
+- SELL FAK 必须签名价格下限：最新 Market WS `bestBid - 0.20`，最低 1¢。不得使用
+  无下限市价卖出，也不得为极小小数尾差无限重试；尾差允许保留。
+- 15m 实盘启动必须具备完整的 `POLYMARKET_API_KEY`、`POLYMARKET_API_SECRET`、
+  `POLYMARKET_API_PASSPHRASE`，供 User WS 使用。缺失时必须 fail-closed，不能降级为
+  “按下单成功推定持仓”。
+- 当前仓位控制器是进程内状态；`crypto_15m_reversal_events` 只是追加式审计，
+  **尚未实现重启后自动恢复策略仓位**。不要将审计表误称为持仓恢复机制。
+- `manual_trading_control` 优先于自动 SELL。任何“反向平仓绕过人工接管”的设计都需要
+  用户明确授权、单独开关与审计记录。
 
-## Worker 边界
+## 审计、数据与展示
 
-- 生产中有三个独立 Worker：一个 BTC/ETH Hourly Worker，及各自独立的 BTC 15m
-  与 ETH 15m Worker。不得因修改 dashboard、审计或一个策略而阻塞或改变另一条
-  策略的下单链路。
-- 可变化的策略阈值、时间点和回测结论应记录在 `next/README.md` 或专门策略文档，
-  不要写死在本文件。
+- `max_price` 保留原始策略阈值；发生 FAK 重试时，实际重试价格只写 `retry_price`，
+  不得覆盖原始信号。
+- 审计必须保留信号、幂等 claim、交易所响应、错误和反向 SELL 事件。审计写入失败不能
+  阻塞已触发的下单或平仓路径。
+- 数据库迁移必须兼容既有表和历史记录；展示/API 遇到旧列或旧策略键时应安全降级，
+  不得在请求路径写交易审计或执行 DDL。
 
-## 修改与交付
+## 验证与交付
 
-- 交付说明必须区分“规范要求”“当前实现”“尚未完成”，列出验证结果与剩余缺口。
-- 业务变更运行相关离线测试及公共工作流回归；Node 版本须满足
-  `next/package.json` 的 engines 要求，测试不得使用生产数据库（优先
-  `DB_PATH=:memory:` 或临时数据库）。
-- 不使用生产数据库做测试，不擅自执行交易。
+- 业务改动至少运行相关离线测试、`git diff --check`，并说明没有运行的测试及其原因。
+  Node 版本须符合 `next/package.json` 的 engines 要求；测试使用内存或临时数据库。
+- 真正部署前，在目标机确认 Node、`@polymarket/clob-client-v2`、SQLite 原生模块和
+  `npm run polymarket:v2-preflight` 正常；不得在输出、测试或文档中泄露私钥、API key、
+  secret、passphrase 或生产数据库内容。
+- 交付说明必须区分“规范要求”“当前实现”“尚未完成”，并列出验证结果、生产影响和
+  剩余缺口。

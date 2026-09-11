@@ -16,8 +16,8 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), '..', 'poly_data.db')
-const MAX_TRADE_ROWS = 300
-const MAX_RESOLUTION_SLUGS = 200
+const DEFAULT_PAGE_SIZE = 50
+const MAX_PAGE_SIZE = 200
 
 type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
 
@@ -173,9 +173,7 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
       ${sharesExpr} AS requested_shares, ${retryExpr} AS retry_price,
       ${monitorExpr} AS monitor_key, ${checkpointExpr} AS checkpoint_minute
       FROM ${table}
-      WHERE status = 'submitted'
-      ORDER BY COALESCE(submitted_at, claimed_at) DESC
-      LIMIT ${MAX_TRADE_ROWS}`)
+      WHERE status = 'submitted'`)
     const tableRows = statement.all() as Array<{
       strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
       requested_notional_usd: number; max_price: number; exchange_order_id: string | null
@@ -203,7 +201,6 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
   }
   return rows
     .sort((left, right) => Date.parse(right.submittedAt ?? right.claimedAt ?? '') - Date.parse(left.submittedAt ?? left.claimedAt ?? ''))
-    .slice(0, MAX_TRADE_ROWS)
 }
 
 function toResolvedTrades(orders: readonly SubmittedOrderRow[], resolutions: ReadonlyMap<string, MarketResolution>): TradeRow[] {
@@ -238,7 +235,16 @@ function performanceOf(trades: readonly TradeRow[]): PerformanceSummary {
   return summarizePerformance(resolved)
 }
 
-export async function GET() {
+function parsePositiveInt(raw: string | null, fallback: number, max: number) {
+  const value = raw == null ? NaN : Number(raw)
+  if (!Number.isInteger(value) || value < 1) return fallback
+  return Math.min(value, max)
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const page = parsePositiveInt(searchParams.get('page'), 1, 100_000)
+  const pageSize = parsePositiveInt(searchParams.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
   // Read-only handle. It never runs DDL and never mutates the order ledger, so
   // statistics refreshes cannot participate in an order transaction.
   const database = new Database(DB_PATH, { readonly: true, fileMustExist: true, timeout: 1_000 })
@@ -246,11 +252,20 @@ export async function GET() {
     const execution = queryExecution(database)
     const orders = querySubmittedOrders(database)
 
-    const slugs = Array.from(new Set(orders.map((order) => order.eventSlug).filter(Boolean))).slice(0, MAX_RESOLUTION_SLUGS)
+    // Resolve every submitted order's market (the caller batches the Gamma
+    // lookups), so the summary and strategy legs stay global; only the
+    // response's trade list (成交明细) is paginated below.
+    const slugs = Array.from(new Set(orders.map((order) => order.eventSlug).filter(Boolean)))
     const scopeOrders = orders.filter((order) => slugs.includes(order.eventSlug))
     const resolutions = slugs.length ? await fetchMarketResolutions(slugs) : new Map<string, MarketResolution>()
 
-    const trades = toResolvedTrades(scopeOrders, resolutions)
+    const allTrades = toResolvedTrades(scopeOrders, resolutions)
+
+    const totalTrades = allTrades.length
+    const totalPages = Math.max(1, Math.ceil(totalTrades / pageSize))
+    // Clamp rather than returning an empty list for an out-of-range page.
+    const currentPage = Math.min(page, totalPages)
+    const trades = allTrades.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
     const legsMap = new Map<string, LegStats>()
     for (const key of Array.from(execution.keys())) {
@@ -265,7 +280,7 @@ export async function GET() {
         performance: summarizePerformance([]),
       })
     }
-    for (const trade of trades) {
+    for (const trade of allTrades) {
       if (!legsMap.has(trade.strategyKey)) {
         const meta = strategyMetaFor(trade.strategyKey, trade.asset)
         legsMap.set(trade.strategyKey, {
@@ -280,7 +295,7 @@ export async function GET() {
       }
     }
     for (const [key, leg] of Array.from(legsMap.entries())) {
-      leg.performance = performanceOf(trades.filter((trade) => trade.strategyKey === key))
+      leg.performance = performanceOf(allTrades.filter((trade) => trade.strategyKey === key))
     }
 
     const legs = Array.from(legsMap.values()).sort((left, right) => {
@@ -309,14 +324,13 @@ export async function GET() {
         // Paper PnL only: fills and fees are not yet reconciled.
         profitBasis: 'assumed_fill_at_threshold',
         fillsReconciled: false,
-        maxTradeRows: MAX_TRADE_ROWS,
-        maxResolutionSlugs: MAX_RESOLUTION_SLUGS,
       },
+      pagination: { page: currentPage, pageSize, total: totalTrades, totalPages },
       resolution: {
         requestedSlugs: slugs.length,
         resolvedSlugs,
         unresolvedSlugs: slugs.length - resolvedSlugs,
-        scopeTradeCount: trades.length,
+        scopeTradeCount: allTrades.length,
       },
       summary: {
         execution: legs.reduce((sum, leg) => addExecution(sum, leg.execution), emptyExecution()),
