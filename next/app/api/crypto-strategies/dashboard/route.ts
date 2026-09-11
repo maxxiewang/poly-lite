@@ -49,8 +49,10 @@ const STRATEGIES: StrategyDefinition[] = [
   {
     id: 'hourly', name: 'Hourly additive threshold', asset: 'BTC + ETH', rule: 'BTC 50+53m / ETH 47+53m / 80¢',
     // v1 is preserved in SQLite for forensic audit, but it must not be
-    // presented as results from the replacement additive strategy.
-    sources: [{ table: 'crypto_hourly_threshold_order_attempts' }], logFile: 'crypto-hourly-threshold-live.log',
+    // presented as results from the replacement additive strategy. Both the v1
+    // one-entry ledger and the v2 per-leg attempts are shown so no Hourly
+    // history is hidden.
+    sources: [{ table: 'crypto_hourly_threshold_order_attempts' }, { table: 'crypto_hourly_threshold_orders' }], logFile: 'crypto-hourly-threshold-live.log',
   },
   {
     id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–13m independent checkpoints / 75¢ + 14:00–15:00 first reversal / 60¢',

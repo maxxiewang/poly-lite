@@ -41,6 +41,9 @@ const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
   btc_53m_80c: { id: 'hourly', name: 'BTC 53m / 80¢', asset: 'BTC', rule: '每小时 53m 快照 / 80¢' },
   eth_47m_80c: { id: 'hourly', name: 'ETH 47m / 80¢', asset: 'ETH', rule: '每小时 47m 快照 / 80¢' },
   eth_53m_80c: { id: 'hourly', name: 'ETH 53m / 80¢', asset: 'ETH', rule: '每小时 53m 快照 / 80¢' },
+  // The v1 hourly ledger (crypto_hourly_threshold_orders) predates per-leg
+  // strategy_key, so its rows are attributed to this single synthetic leg.
+  hourly_v1: { id: 'hourly', name: 'Hourly v1（单腿/市场）', asset: 'BTC + ETH', rule: '每小时单腿快照 / 80¢' },
   crypto_15m_eth_75c_v3_final_reversal: { id: 'eth_15m', name: 'ETH 15m 叠加 v3', asset: 'ETH', rule: '10–13m / 75¢ + 14–15m 首次反转 / 60¢' },
   crypto_15m_eth_75c_v2_additive: { id: 'eth_15m', name: 'ETH 15m 叠加 v2', asset: 'ETH', rule: '10–14m / 75¢' },
   crypto_15m_eth_75c_v1: { id: 'eth_15m', name: 'ETH 15m v1', asset: 'ETH', rule: '10–14m / 75¢' },
@@ -59,13 +62,27 @@ function strategyMetaFor(key: string, asset: string): StrategyKeyMeta | null {
   return null
 }
 
-type SourceTable = 'crypto_hourly_threshold_order_attempts' | 'crypto_15m_threshold_order_attempts' | 'crypto_15m_threshold_orders'
+type SourceTable = 'crypto_hourly_threshold_orders' | 'crypto_hourly_threshold_order_attempts' | 'crypto_15m_threshold_order_attempts' | 'crypto_15m_threshold_orders'
 
 const SOURCE_TABLES: readonly SourceTable[] = [
   'crypto_hourly_threshold_order_attempts',
+  'crypto_hourly_threshold_orders',
   'crypto_15m_threshold_order_attempts',
   'crypto_15m_threshold_orders',
 ]
+
+// v1 ledgers predate the per-leg `strategy_key` column. Without this fallback
+// their rows were silently skipped, so Hourly v1 history never reached the
+// statistics page at all.
+const LEGACY_STRATEGY_KEY: Partial<Record<SourceTable, string>> = {
+  crypto_hourly_threshold_orders: 'hourly_v1',
+}
+
+function strategyKeyExpr(database: Database.Database, table: SourceTable): string | null {
+  if (hasColumn(database, table, 'strategy_key')) return 'strategy_key'
+  const fallback = LEGACY_STRATEGY_KEY[table]
+  return fallback ? `'${fallback}'` : null
+}
 
 type ExecutionCounts = {
   total: number
@@ -145,8 +162,10 @@ function addExecution(target: ExecutionCounts, source: ExecutionCounts): Executi
 function queryExecution(database: Database.Database): Map<string, ExecutionCounts> {
   const result = new Map<string, ExecutionCounts>()
   for (const table of SOURCE_TABLES) {
-    if (!tableExists(database, table) || !hasColumn(database, table, 'strategy_key')) continue
-    const rows = database.prepare(`SELECT strategy_key, status, COUNT(*) AS n FROM ${table} GROUP BY strategy_key, status`)
+    if (!tableExists(database, table)) continue
+    const keyExpr = strategyKeyExpr(database, table)
+    if (!keyExpr) continue
+    const rows = database.prepare(`SELECT ${keyExpr} AS strategy_key, status, COUNT(*) AS n FROM ${table} GROUP BY ${keyExpr}, status`)
       .all() as Array<{ strategy_key: string; status: string; n: number }>
     for (const row of rows) {
       const key = row.strategy_key ?? ''
@@ -162,13 +181,15 @@ function queryExecution(database: Database.Database): Map<string, ExecutionCount
 function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] {
   const rows: SubmittedOrderRow[] = []
   for (const table of SOURCE_TABLES) {
-    if (!tableExists(database, table) || !hasColumn(database, table, 'strategy_key')) continue
+    if (!tableExists(database, table)) continue
+    const keyExpr = strategyKeyExpr(database, table)
+    if (!keyExpr) continue
     const sharesExpr = hasColumn(database, table, 'requested_shares') ? 'requested_shares' : 'NULL'
     const retryExpr = hasColumn(database, table, 'retry_price') ? 'retry_price' : 'NULL'
     const monitorExpr = hasColumn(database, table, 'monitor_key') ? 'monitor_key' : 'NULL'
     const checkpointExpr = hasColumn(database, table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
     const statement = database.prepare(`SELECT
-      strategy_key, asset, condition_id, event_slug, outcome,
+      ${keyExpr} AS strategy_key, asset, condition_id, event_slug, outcome,
       requested_notional_usd, max_price, exchange_order_id, claimed_at, submitted_at,
       ${sharesExpr} AS requested_shares, ${retryExpr} AS retry_price,
       ${monitorExpr} AS monitor_key, ${checkpointExpr} AS checkpoint_minute
