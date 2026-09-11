@@ -6,6 +6,11 @@ function numberEnv(name: string, fallback: number) {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+function booleanEnv(name: string, fallback: boolean) {
+  const value = process.env[name]?.trim().toLowerCase()
+  return value == null || value === '' ? fallback : value === 'true'
+}
+
 function requireLiveOptIn() {
   if (process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() !== 'true') {
     throw new Error('Set CRYPTO_HOURLY_REAL_ORDER_ENABLED=true to run the live worker')
@@ -36,6 +41,9 @@ const worker = new CryptoHourlyThresholdService({
   strategyLegs: CRYPTO_HOURLY_STRATEGY_LEGS,
   orderAmountUsd: numberEnv('CRYPTO_HOURLY_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_HOURLY_MAX_SPEND_USD', 1.10),
+  retryOnRejectedEnabled: booleanEnv('CRYPTO_HOURLY_RETRY_ON_REJECTED_ENABLED', false),
+  retryMinPrice: numberEnv('CRYPTO_HOURLY_RETRY_MIN_PRICE', .50),
+  retryMaxPrice: numberEnv('CRYPTO_HOURLY_RETRY_MAX_PRICE', .80),
   realOrdersEnabled: true,
 }, { onStatus: createStatusLogger() })
 

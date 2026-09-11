@@ -112,6 +112,14 @@ class CryptoHourlyThresholdRepository {
       CREATE INDEX IF NOT EXISTS idx_crypto_hourly_threshold_attempts_status
         ON crypto_hourly_threshold_order_attempts(status, updated_at);
     `)
+    const orderColumns = getDatabase().prepare('PRAGMA table_info(crypto_hourly_threshold_orders)').all() as Array<{ name?: string }>
+    if (!orderColumns.some((column) => column.name === 'retry_price')) {
+      getDatabase().exec('ALTER TABLE crypto_hourly_threshold_orders ADD COLUMN retry_price REAL')
+    }
+    const attemptColumns = getDatabase().prepare('PRAGMA table_info(crypto_hourly_threshold_order_attempts)').all() as Array<{ name?: string }>
+    if (!attemptColumns.some((column) => column.name === 'retry_price')) {
+      getDatabase().exec('ALTER TABLE crypto_hourly_threshold_order_attempts ADD COLUMN retry_price REAL')
+    }
     initialized = true
   }
 
@@ -184,6 +192,14 @@ class CryptoHourlyThresholdRepository {
       SET status='submitted', exchange_order_id=?, response_json=?, error=NULL, submitted_at=?, updated_at=?
       WHERE attempt_key=? AND status='claimed'`)
       .run(exchangeOrderId, json(response), now, now, attemptKey).changes === 1
+  }
+
+  /** Preserve the signal cap in max_price; record only the fresh retry cap here. */
+  recordAttemptRetry(attemptKey: string, retryPrice: number) {
+    this.ensureTable()
+    return getDatabase().prepare(`UPDATE crypto_hourly_threshold_order_attempts
+      SET retry_price=?, updated_at=? WHERE attempt_key=? AND status='claimed'`)
+      .run(retryPrice, new Date().toISOString(), attemptKey).changes === 1
   }
 
   markAttemptRejected(attemptKey: string, error: string, response?: unknown) {

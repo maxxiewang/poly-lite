@@ -39,6 +39,11 @@ module.exports = {
         // its own 80c cap in the signed CLOB order.
         CRYPTO_HOURLY_ORDER_AMOUNT_USD: '1.10',
         CRYPTO_HOURLY_MAX_SPEND_USD: '1.10',
+        // Retry only the CLOB's explicit zero-match FAK rejection, once, at a
+        // fresh ask that remains within the original 50--80c risk envelope.
+        CRYPTO_HOURLY_RETRY_ON_REJECTED_ENABLED: 'true',
+        CRYPTO_HOURLY_RETRY_MIN_PRICE: '0.50',
+        CRYPTO_HOURLY_RETRY_MAX_PRICE: '0.80',
       },
     },
     {

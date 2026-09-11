@@ -2,6 +2,7 @@ import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
 import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
@@ -128,17 +129,7 @@ function errorMessage(error: unknown) { return error instanceof Error ? error.me
  * Retry only the exchange's explicit zero-match FAK rejection. HTTP 4xx
  * alone includes authentication, rate limits and ambiguous request timeouts.
  */
-export function isDefinitiveCLOBRejection(error: unknown) {
-  const details = error as { status?: unknown; name?: unknown; message?: unknown } | null
-  const status = Number(details?.status)
-  return (status === 400 || (details?.status == null && details?.name === 'RequestRejectedError'))
-    && typeof details?.message === 'string'
-    && /no orders found to match with FAK order/i.test(details.message)
-}
-
-export function isRetryAskInRange(ask: number | null, minPrice: number, maxPrice: number) {
-  return ask != null && Number.isFinite(ask) && ask >= minPrice && ask <= maxPrice
-}
+export { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 function parseOutcomeTokens(market: GammaMarket) {
   const outcomes = parseJsonArray(market.outcomes)?.map((value) => String(value).toUpperCase())
   const tokens = parseJsonArray(market.clobTokenIds)?.map((value) => String(value))

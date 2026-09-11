@@ -2,6 +2,7 @@ import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
 import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoHourlyThresholdEngine,
@@ -53,6 +54,10 @@ export type CryptoHourlyThresholdServiceConfig = {
   maxSpendUsd: number
   /** Explicit opt-in. It is false unless CRYPTO_HOURLY_REAL_ORDER_ENABLED=true. */
   realOrdersEnabled: boolean
+  /** One bounded retry after the exchange explicitly confirms zero FAK matches. */
+  retryOnRejectedEnabled: boolean
+  retryMinPrice: number
+  retryMaxPrice: number
   pulseIntervalMs: number
   /**
    * Optional independent legs sharing one market feed per asset. When absent,
@@ -201,6 +206,9 @@ function defaultConfig(): CryptoHourlyThresholdServiceConfig {
     orderAmountUsd: 1.10,
     maxSpendUsd: 1.10,
     realOrdersEnabled: process.env.CRYPTO_HOURLY_REAL_ORDER_ENABLED?.trim().toLowerCase() === 'true',
+    retryOnRejectedEnabled: false,
+    retryMinPrice: .50,
+    retryMaxPrice: .80,
     pulseIntervalMs: 1_000,
   }
 }
@@ -269,6 +277,10 @@ export class CryptoHourlyThresholdService {
     }
     if (this.config.orderAmountUsd <= 0 || this.config.maxSpendUsd < this.config.orderAmountUsd) {
       throw new Error('invalid order amount/max spend')
+    }
+    if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
+      || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) {
+      throw new Error('invalid retry price range')
     }
   }
 
@@ -486,12 +498,39 @@ export class CryptoHourlyThresholdService {
       claimed = true
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
-      acceptedResponse = await this.submitOrder({
+      const orderInput = {
         tokenId: entry.tokenId,
         amount: this.config.orderAmountUsd,
         maxSpend: this.config.maxSpendUsd,
         maxPrice: entry.targetPrice,
-      })
+      }
+      try {
+        acceptedResponse = await this.submitOrder(orderInput)
+      } catch (firstAttemptError) {
+        if (!this.config.retryOnRejectedEnabled || !isDefinitiveCLOBRejection(firstAttemptError) || this.now() >= market.windowEndMs) throw firstAttemptError
+        let retryAsk: number | null
+        try {
+          retryAsk = await this.fetchBestAsk(entry.tokenId)
+        } catch (retryQuoteError) {
+          throw new Error(`initial CLOB rejection; retry price unavailable: ${retryQuoteError instanceof Error ? retryQuoteError.message : String(retryQuoteError)}`)
+        }
+        if (!isRetryAskInRange(retryAsk, this.config.retryMinPrice, this.config.retryMaxPrice)) {
+          throw new Error(`initial CLOB rejection; retry skipped because fresh best ask ${retryAsk == null ? 'unavailable' : (retryAsk * 100).toFixed(2) + 'c'} is outside ${(this.config.retryMinPrice * 100).toFixed(0)}-${(this.config.retryMaxPrice * 100).toFixed(0)}c`)
+        }
+        if (this.now() >= market.windowEndMs) throw new Error('initial CLOB rejection; retry skipped because market window ended')
+        const confirmedRetryAsk = retryAsk as number
+        if (!cryptoHourlyThresholdRepository.recordAttemptRetry(attemptKey, confirmedRetryAsk)) {
+          throw new Error('initial CLOB rejection; retry audit update failed')
+        }
+        legSession.lastError = `initial CLOB rejection; retrying once at fresh best ask ${(confirmedRetryAsk * 100).toFixed(2)}c`
+        this.publish(session, legSession)
+        try {
+          acceptedResponse = await this.submitOrder({ ...orderInput, maxPrice: confirmedRetryAsk })
+          legSession.lastError = null
+        } catch (retryError) {
+          throw new Error(`initial CLOB rejection at maxPrice=${orderInput.maxPrice}; immediate retry failed at maxPrice=${confirmedRetryAsk}: ${retryError instanceof Error ? retryError.message : String(retryError)}`)
+        }
+      }
       const saved = cryptoHourlyThresholdRepository.markAttemptSubmitted(attemptKey, acceptedResponse, extractOrderId(acceptedResponse))
       if (!saved) {
         // The order response is authoritative: do not mark it rejected or
@@ -523,6 +562,14 @@ export class CryptoHourlyThresholdService {
     if (!payload || typeof payload !== 'object') return false
     const record = payload as Record<string, unknown>
     return record.blocked !== true && record.geoBlocked !== true && record.isBlocked !== true
+  }
+
+  private async fetchBestAsk(tokenId: string) {
+    const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
+    if (!response.ok) throw new Error(`retry CLOB book returned HTTP ${response.status}`)
+    const payload: unknown = await response.json()
+    const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
+    return extractBestAsk(asks)
   }
 
   private statusFor(session: RuntimeSession, legSession: RuntimeLegSession): CryptoHourlySessionStatus {
