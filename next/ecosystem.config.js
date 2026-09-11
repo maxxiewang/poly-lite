@@ -44,6 +44,8 @@ module.exports = {
         CRYPTO_HOURLY_RETRY_ON_REJECTED_ENABLED: 'true',
         CRYPTO_HOURLY_RETRY_MIN_PRICE: '0.50',
         CRYPTO_HOURLY_RETRY_MAX_PRICE: '0.80',
+        // Reverse a User-WS-confirmed old-side position at best bid minus 20c.
+        CRYPTO_HOURLY_REVERSAL_SELL_SLIPPAGE: '0.20',
       },
     },
     {

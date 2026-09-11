@@ -44,6 +44,7 @@ const worker = new CryptoHourlyThresholdService({
   retryOnRejectedEnabled: booleanEnv('CRYPTO_HOURLY_RETRY_ON_REJECTED_ENABLED', false),
   retryMinPrice: numberEnv('CRYPTO_HOURLY_RETRY_MIN_PRICE', .50),
   retryMaxPrice: numberEnv('CRYPTO_HOURLY_RETRY_MAX_PRICE', .80),
+  reversalSellSlippage: numberEnv('CRYPTO_HOURLY_REVERSAL_SELL_SLIPPAGE', .20),
   realOrdersEnabled: true,
 }, { onStatus: createStatusLogger() })
 

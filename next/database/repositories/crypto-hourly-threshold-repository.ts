@@ -45,6 +45,22 @@ export type ClaimCryptoHourlyThresholdAttemptInput = Omit<ClaimCryptoHourlyThres
   strategyKey: string
 }
 
+export type RecordCryptoHourlyReversalEventInput = {
+  asset: 'BTC' | 'ETH'
+  strategyKey: string
+  conditionId: string
+  eventSlug: string
+  tokenId: string
+  outcome: 'UP' | 'DOWN'
+  eventType: string
+  orderId?: string | null
+  tradeId?: string | null
+  shares?: number | null
+  price?: number | null
+  minPrice?: number | null
+  error?: string | null
+}
+
 let initialized = false
 
 function json(value: unknown) {
@@ -111,6 +127,31 @@ class CryptoHourlyThresholdRepository {
         ON crypto_hourly_threshold_order_attempts(window_start_at, asset, strategy_key);
       CREATE INDEX IF NOT EXISTS idx_crypto_hourly_threshold_attempts_status
         ON crypto_hourly_threshold_order_attempts(status, updated_at);
+
+      -- Execution evidence for reverse liquidation. Entry attempts remain in
+      -- their own immutable ledger because an entry may fill in pieces and
+      -- then be sold over one or more FAKs.
+      CREATE TABLE IF NOT EXISTS crypto_hourly_reversal_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        condition_id TEXT NOT NULL,
+        asset TEXT NOT NULL CHECK (asset IN ('BTC','ETH')),
+        strategy_key TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        token_id TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('UP','DOWN')),
+        event_type TEXT NOT NULL,
+        exchange_order_id TEXT,
+        exchange_trade_id TEXT,
+        shares REAL,
+        price REAL,
+        min_price REAL,
+        error TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_crypto_hourly_reversal_events_market
+        ON crypto_hourly_reversal_events(condition_id, strategy_key, created_at);
+      CREATE INDEX IF NOT EXISTS idx_crypto_hourly_reversal_events_order
+        ON crypto_hourly_reversal_events(exchange_order_id, created_at);
     `)
     const orderColumns = getDatabase().prepare('PRAGMA table_info(crypto_hourly_threshold_orders)').all() as Array<{ name?: string }>
     if (!orderColumns.some((column) => column.name === 'retry_price')) {
@@ -200,6 +241,19 @@ class CryptoHourlyThresholdRepository {
     return getDatabase().prepare(`UPDATE crypto_hourly_threshold_order_attempts
       SET retry_price=?, updated_at=? WHERE attempt_key=? AND status='claimed'`)
       .run(retryPrice, new Date().toISOString(), attemptKey).changes === 1
+  }
+
+  recordReversalEvent(input: RecordCryptoHourlyReversalEventInput) {
+    this.ensureTable()
+    return getDatabase().prepare(`INSERT INTO crypto_hourly_reversal_events (
+      condition_id, asset, strategy_key, event_slug, token_id, outcome, event_type,
+      exchange_order_id, exchange_trade_id, shares, price, min_price, error, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.tokenId, input.outcome, input.eventType,
+        input.orderId ?? null, input.tradeId ?? null, input.shares ?? null, input.price ?? null,
+        input.minPrice ?? null, input.error ?? null, new Date().toISOString(),
+      ).changes === 1
   }
 
   markAttemptRejected(attemptKey: string, error: string, response?: unknown) {

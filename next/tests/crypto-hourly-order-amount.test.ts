@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { cryptoHourlyThresholdRepository as repository } from '../database/repositories/crypto-hourly-threshold-repository'
+import { CryptoFifteenMinuteReversalController } from '../services/crypto-15m/reversal-position-controller'
 import { CryptoHourlyThresholdService } from '../services/crypto-hourly/crypto-hourly-threshold-service'
 import { CryptoHourlyThresholdEngine } from '../services/crypto-hourly/threshold-engine'
 
@@ -133,4 +134,79 @@ test('Hourly does not retry a zero-match FAK outside the 50-80c risk envelope', 
 
   assert.equal(submissions.length, 1)
   assert.match(String(legSession.lastError), /outside 50-80c/)
+})
+
+test('Hourly User-WS fill makes a later opposite leg sell only the strategy-owned old-side shares', async (t) => {
+  const market = {
+    asset: 'BTC' as const, eventSlug: 'hourly-reversal', conditionId: 'hourly-reversal',
+    upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 3_600_000,
+  }
+  const firstEngine = new CryptoHourlyThresholdEngine(market, { snapshotMinute: 50, targetPrice: .80 })
+  const secondEngine = new CryptoHourlyThresholdEngine(market, { snapshotMinute: 53, targetPrice: .80 })
+  firstEngine.updateAsk('UP', .70, 3_000_000); firstEngine.updateAsk('DOWN', .30, 3_000_000)
+  firstEngine.advance(3_000_000)
+  firstEngine.updateAsk('UP', .80, 3_000_100)
+  const firstEntry = firstEngine.advance(3_000_100)
+  assert.ok(firstEntry)
+  secondEngine.updateAsk('UP', .30, 3_180_000); secondEngine.updateAsk('DOWN', .70, 3_180_000)
+  secondEngine.advance(3_180_000)
+  secondEngine.updateAsk('DOWN', .80, 3_180_100)
+  const secondEntry = secondEngine.advance(3_180_100)
+  assert.ok(secondEntry)
+  const firstLeg = {
+    leg: { assets: ['BTC'] as const, strategyKey: 'btc_50m_80c', prewarmMinute: 45, snapshotMinute: 50, targetPrice: .80 },
+    engine: firstEngine, lastError: null, lastEntry: firstEntry,
+  }
+  const secondLeg = {
+    leg: { assets: ['BTC'] as const, strategyKey: 'btc_53m_80c', prewarmMinute: 45, snapshotMinute: 53, targetPrice: .80 },
+    engine: secondEngine, lastError: null, lastEntry: secondEntry,
+  }
+  const sellRequests: Array<{ tokenId: string; shares: number; minPrice: number }> = []
+  const reversal = new CryptoFifteenMinuteReversalController({
+    market,
+    sellSlippage: .20,
+    getBestBid: () => .80,
+    submitSell: async ({ tokenId, shares, minPrice }) => {
+      sellRequests.push({ tokenId, shares, minPrice })
+      return { orderId: 'sell-up' }
+    },
+  })
+  const session = {
+    market,
+    legs: new Map([[firstLeg.leg.strategyKey, firstLeg], [secondLeg.leg.strategyKey, secondLeg]]),
+    bestBids: { UP: .80, DOWN: .20 }, reversal, pendingEntries: [], processingEntries: false,
+  }
+  const buys: unknown[] = []
+  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  const service = new CryptoHourlyThresholdService({ realOrdersEnabled: true }, {
+    now: () => 3_180_000,
+    onStatus: () => {},
+    isTradingAllowed: async () => true,
+    submitOrder: async (input) => {
+      buys.push(input)
+      return { orderId: buys.length === 1 ? 'buy-up' : 'buy-down' }
+    },
+    submitSell: async ({ tokenId, shares, minPrice }) => {
+      sellRequests.push({ tokenId, shares, minPrice })
+      return { orderId: 'sell-up' }
+    },
+  })
+  ;(service as unknown as { sessions: Map<string, unknown> }).sessions.set('BTC', session)
+  const invokeEntry = service as unknown as {
+    handleEntry: (active: unknown, leg: unknown, entry: unknown) => Promise<void>
+    handleUserWsMessage: (raw: string) => void
+  }
+  await invokeEntry.handleEntry(session, firstLeg, firstEntry)
+  invokeEntry.handleUserWsMessage(JSON.stringify({
+    event_type: 'trade', market: market.conditionId, asset_id: 'up', side: 'BUY', size: '2',
+    id: 'buy-fill', taker_order_id: 'buy-up', price: '.80',
+  }))
+  assert.equal(reversal.snapshot().find((position) => position.tokenId === 'up')?.confirmedShares, 2)
+
+  await invokeEntry.handleEntry(session, secondLeg, secondEntry)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  assert.equal(buys.length, 2)
+  assert.deepEqual(sellRequests, [{ tokenId: 'up', shares: 2, minPrice: .60 }])
 })

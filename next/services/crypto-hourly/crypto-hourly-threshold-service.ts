@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
-import { placePolymarketFakOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
@@ -12,10 +12,12 @@ import {
   type ThresholdEntry,
   type ThresholdEngineStatus,
 } from './threshold-engine'
+import { CryptoFifteenMinuteReversalController as CryptoStrategyReversalController, type ReversalAuditEvent, type ReversalPosition, type UserOrderUpdate, type UserTradeFill } from '../crypto-15m/reversal-position-controller'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_BOOK_API = 'https://clob.polymarket.com/book'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
+const CLOB_USER_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/user'
 
 const HOURLY_SERIES_IDS: Record<CryptoHourlyAsset, string> = {
   BTC: '10114',
@@ -58,6 +60,8 @@ export type CryptoHourlyThresholdServiceConfig = {
   retryOnRejectedEnabled: boolean
   retryMinPrice: number
   retryMaxPrice: number
+  /** Reverse-liquidation SELL floor: latest best bid minus this dollar value. */
+  reversalSellSlippage: number
   pulseIntervalMs: number
   /**
    * Optional independent legs sharing one market feed per asset. When absent,
@@ -77,6 +81,10 @@ export type CryptoHourlySessionStatus = {
   snapshot: CryptoHourlyThresholdEngine['currentSnapshot']
   upAsk: number | null
   downAsk: number | null
+  upBid: number | null
+  downBid: number | null
+  /** Strategy-owned, User-WS-confirmed shares only; not account-wide positions. */
+  reversalPositions: ReversalPosition[]
   lastEntry: ThresholdEntry | null
   lastError: string | null
 }
@@ -85,6 +93,7 @@ type ServiceDependencies = {
   fetchImpl?: typeof fetch
   now?: () => number
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  submitSell?: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   warmExecution?: (input: { conditionId: string }) => Promise<unknown>
   /** Fail closed before a real order. Return false when this location may not trade. */
   isTradingAllowed?: () => Promise<boolean>
@@ -100,6 +109,10 @@ type RuntimeLegSession = {
 type RuntimeSession = {
   market: CryptoHourlyMarket
   legs: Map<string, RuntimeLegSession>
+  bestBids: Record<CryptoHourlyOutcome, number | null>
+  reversal: CryptoStrategyReversalController
+  pendingEntries: Array<{ legSession: RuntimeLegSession; entry: ThresholdEntry }>
+  processingEntries: boolean
 }
 
 function truthy(value: unknown) {
@@ -142,6 +155,24 @@ function extractBestAsk(levels: unknown) {
     .map((level) => numberValue((level as BookLevel | null)?.price))
     .filter((price): price is number => price != null && price > 0 && price < 1)
   return asks.length ? Math.min(...asks) : null
+}
+
+function extractBestBid(levels: unknown) {
+  if (!Array.isArray(levels)) return null
+  const bids = levels
+    .map((level) => numberValue((level as BookLevel | null)?.price))
+    .filter((price): price is number => price != null && price > 0 && price < 1)
+  return bids.length ? Math.max(...bids) : null
+}
+
+function normalizeUserShares(value: unknown) {
+  const shares = numberValue(value)
+  if (shares == null || shares <= 0) return null
+  return shares > 100_000 ? shares / 1_000_000 : shares
+}
+
+function uniqueStrings(values: unknown[]) {
+  return Array.from(new Set(values.filter((value): value is string => typeof value === 'string' && value.length > 0)))
 }
 
 function extractOrderId(response: unknown) {
@@ -209,6 +240,7 @@ function defaultConfig(): CryptoHourlyThresholdServiceConfig {
     retryOnRejectedEnabled: false,
     retryMinPrice: .50,
     retryMaxPrice: .80,
+    reversalSellSlippage: .20,
     pulseIntervalMs: 1_000,
   }
 }
@@ -241,6 +273,7 @@ export class CryptoHourlyThresholdService {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  private readonly submitSell: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
   private readonly isTradingAllowed: () => Promise<boolean>
   private readonly tradingEligibility: TradingEligibilityCache | null
@@ -250,7 +283,10 @@ export class CryptoHourlyThresholdService {
   private pulseTimer: NodeJS.Timeout | null = null
   private preparing = false
   private socket: WebSocket | null = null
+  private userSocket: WebSocket | null = null
   private reconnectTimer: NodeJS.Timeout | null = null
+  private userReconnectTimer: NodeJS.Timeout | null = null
+  private userHeartbeatTimer: NodeJS.Timeout | null = null
   private stopped = true
 
   constructor(
@@ -265,6 +301,7 @@ export class CryptoHourlyThresholdService {
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
+    this.submitSell = dependencies.submitSell ?? placePolymarketSellFakOrder
     this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
@@ -282,10 +319,14 @@ export class CryptoHourlyThresholdService {
       || this.config.retryMinPrice <= 0 || this.config.retryMaxPrice >= 1 || this.config.retryMinPrice > this.config.retryMaxPrice) {
       throw new Error('invalid retry price range')
     }
+    if (!Number.isFinite(this.config.reversalSellSlippage) || this.config.reversalSellSlippage < 0 || this.config.reversalSellSlippage >= 1) {
+      throw new Error('invalid reversal sell slippage')
+    }
   }
 
   async start() {
     if (!this.stopped) return
+    if (this.config.realOrdersEnabled) this.userCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
     this.stopped = false
     await this.pulse()
@@ -296,10 +337,16 @@ export class CryptoHourlyThresholdService {
     this.stopped = true
     if (this.pulseTimer) clearInterval(this.pulseTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    if (this.userReconnectTimer) clearTimeout(this.userReconnectTimer)
+    if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
     this.pulseTimer = null
     this.reconnectTimer = null
+    this.userReconnectTimer = null
+    this.userHeartbeatTimer = null
     this.socket?.close()
     this.socket = null
+    this.userSocket?.close()
+    this.userSocket = null
   }
 
   getStatuses() {
@@ -316,6 +363,12 @@ export class CryptoHourlyThresholdService {
       this.activeWindowStartMs = windowStartMs
       this.socket?.close()
       this.socket = null
+      if (this.userReconnectTimer) clearTimeout(this.userReconnectTimer)
+      this.userReconnectTimer = null
+      if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+      this.userHeartbeatTimer = null
+      this.userSocket?.close()
+      this.userSocket = null
     }
 
     if (minuteOfHour(nowMs) >= this.earliestPrewarmMinute() && !this.preparing && this.sessions.size !== this.assets().length) {
@@ -337,7 +390,58 @@ export class CryptoHourlyThresholdService {
           lastEntry: null,
           lastError: null,
         }]))
-        this.sessions.set(market.asset, { market, legs })
+        const bestBids: RuntimeSession['bestBids'] = { UP: null, DOWN: null }
+        const session = {
+          market, legs, bestBids, pendingEntries: [], processingEntries: false,
+          reversal: null as unknown as CryptoStrategyReversalController,
+        } as RuntimeSession
+        session.reversal = new CryptoStrategyReversalController({
+          market,
+          sellSlippage: this.config.reversalSellSlippage,
+          getBestBid: (outcome) => bestBids[outcome],
+          submitSell: ({ tokenId, shares, minPrice }) => this.submitSell({ tokenId, shares, minPrice }),
+          onSellAccepted: ({ orderId, tokenId, requestedShares }) => {
+            // User WS is authoritative. This bounded reconciliation is only a
+            // terminal-state recovery for a missed user-feed update.
+            const timer = setTimeout(() => {
+              if (this.sessions.get(market.asset) !== session || this.stopped) return
+              void reconcilePolymarketOrder({ orderId, tokenId, attempts: 2, requestedShares })
+                .then((result) => {
+                  if (this.sessions.get(market.asset) !== session || !result || typeof result !== 'object') return
+                  const record = result as { terminal?: unknown; filledShares?: unknown }
+                  if (record.terminal === true) session.reversal.markSellTerminal(orderId, numberValue(record.filledShares))
+                })
+                .catch((error) => this.reportSessionError(session, `reverse SELL reconciliation failed: ${error instanceof Error ? error.message : String(error)}`))
+            }, 750)
+            timer.unref?.()
+          },
+          onChange: () => {
+            if (this.sessions.get(market.asset) === session) this.publishSession(session)
+          },
+          onEvent: (event: ReversalAuditEvent) => {
+            try {
+              cryptoHourlyThresholdRepository.recordReversalEvent({
+                asset: market.asset,
+                strategyKey: 'crypto_hourly_additive_reversal',
+                conditionId: market.conditionId,
+                eventSlug: market.eventSlug,
+                tokenId: event.tokenId,
+                outcome: event.outcome,
+                eventType: event.type,
+                orderId: event.orderId,
+                tradeId: event.tradeId,
+                shares: event.shares,
+                price: event.price,
+                minPrice: event.minPrice,
+                error: event.error,
+              })
+            } catch (error) {
+              console.error('[CRYPTO-HOURLY] reverse liquidation audit failed', error)
+            }
+          },
+          onError: (error) => this.reportSessionError(session, `reverse SELL FAK failed: ${error instanceof Error ? error.message : String(error)}`),
+        })
+        this.sessions.set(market.asset, session)
       }
       await Promise.all(Array.from(this.sessions.values()).map((session) => this.hydrateBooks(session)))
       if (this.config.realOrdersEnabled) {
@@ -353,6 +457,7 @@ export class CryptoHourlyThresholdService {
         }
       }
       this.connectMarketFeed()
+      if (this.config.realOrdersEnabled) this.connectUserFeed()
     } catch (error) {
       console.error('[CRYPTO-HOURLY] market preparation failed', error)
     } finally {
@@ -386,8 +491,9 @@ export class CryptoHourlyThresholdService {
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
     if (!response.ok) throw new Error(`${session.market.asset} ${outcome} book returned HTTP ${response.status}`)
     const payload: unknown = await response.json()
-    const asks = payload && typeof payload === 'object' ? (payload as { asks?: unknown }).asks : null
-    for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, extractBestAsk(asks), this.now())
+    const book = payload && typeof payload === 'object' ? payload as { asks?: unknown; bids?: unknown } : null
+    session.bestBids[outcome] = extractBestBid(book?.bids)
+    for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, extractBestAsk(book?.asks), this.now())
   }
 
   private connectMarketFeed() {
@@ -411,6 +517,88 @@ export class CryptoHourlyThresholdService {
     })
   }
 
+  private userCredentials() {
+    const apiKey = process.env.POLYMARKET_API_KEY?.trim()
+    const secret = process.env.POLYMARKET_API_SECRET?.trim()
+    const passphrase = process.env.POLYMARKET_API_PASSPHRASE?.trim()
+    if (!apiKey || !secret || !passphrase) {
+      throw new Error('POLYMARKET_API_KEY, POLYMARKET_API_SECRET, and POLYMARKET_API_PASSPHRASE are required for Hourly reversal position tracking')
+    }
+    return { apiKey, secret, passphrase }
+  }
+
+  /** One authenticated feed tracks the active BTC and ETH hourly markets. */
+  private connectUserFeed() {
+    if (this.stopped || !this.config.realOrdersEnabled) return
+    const sessions = Array.from(this.sessions.values())
+    const conditionIds = sessions.map((session) => session.market.conditionId)
+    if (!conditionIds.length) return
+    const credentials = this.userCredentials()
+    this.userSocket?.close()
+    if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+    const socket = new WebSocket(CLOB_USER_WS)
+    this.userSocket = socket
+    socket.on('open', () => {
+      if (this.userSocket !== socket || this.stopped) return
+      socket.send(JSON.stringify({ type: 'user', auth: credentials }))
+      socket.send(JSON.stringify({ operation: 'subscribe', markets: conditionIds }))
+      this.userHeartbeatTimer = setInterval(() => {
+        if (this.userSocket !== socket) return
+        try { socket.send('PING') } catch { /* close handler reconnects */ }
+      }, 10_000)
+    })
+    socket.on('message', (data) => this.handleUserWsMessage(data.toString()))
+    socket.on('error', (error) => console.error('[CRYPTO-HOURLY] CLOB user websocket error', error))
+    socket.on('close', () => {
+      if (this.userSocket !== socket) return
+      if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
+      this.userHeartbeatTimer = null
+      if (!this.stopped) this.userReconnectTimer = setTimeout(() => this.connectUserFeed(), 2_000)
+    })
+  }
+
+  private handleUserWsMessage(raw: string) {
+    let payload: unknown
+    try {
+      payload = JSON.parse(raw)
+    } catch {
+      return
+    }
+    for (const message of Array.isArray(payload) ? payload : [payload]) {
+      if (!message || typeof message !== 'object') continue
+      const record = message as Record<string, unknown>
+      const session = Array.from(this.sessions.values()).find((candidate) => candidate.market.conditionId === String(record.market ?? ''))
+      if (!session) continue
+      const eventType = String(record.event_type ?? record.type ?? '').toLowerCase()
+      const tokenId = String(record.asset_id ?? record.assetId ?? '')
+      if (!tokenId) continue
+      if (eventType === 'trade') {
+        const shares = normalizeUserShares(record.size)
+        const side = String(record.side ?? '').toUpperCase()
+        const tradeId = String(record.id ?? '')
+        const makerOrders = Array.isArray(record.maker_orders) ? record.maker_orders : []
+        const orderIds = uniqueStrings([
+          record.taker_order_id,
+          record.order_id,
+          ...makerOrders.map((value) => value && typeof value === 'object' ? (value as Record<string, unknown>).order_id : null),
+        ])
+        if (!tradeId || shares == null || (side !== 'BUY' && side !== 'SELL')) continue
+        const fill: UserTradeFill = { tradeId, orderIds, tokenId, side, shares, price: numberValue(record.price) }
+        session.reversal.ingestTrade(fill)
+      } else if (eventType === 'order') {
+        const orderId = String(record.id ?? '')
+        if (!orderId) continue
+        const update: UserOrderUpdate = {
+          orderId,
+          tokenId,
+          status: typeof record.status === 'string' ? record.status : null,
+          sizeMatched: normalizeUserShares(record.size_matched),
+        }
+        session.reversal.ingestOrder(update)
+      }
+    }
+  }
+
   private handleWsMessage(raw: string) {
     let payload: unknown
     try {
@@ -427,11 +615,11 @@ export class CryptoHourlyThresholdService {
     const record = message as Record<string, unknown>
     const type = String(record.event_type ?? record.type ?? '')
     if (type === 'book' || Array.isArray(record.asks)) {
-      this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks))
+      this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks), extractBestBid(record.bids))
       return
     }
     if (type === 'best_bid_ask') {
-      this.updateTokenAsk(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask))
+      this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask), numberValue(record.best_bid))
       return
     }
     if (type !== 'price_change') return
@@ -440,18 +628,23 @@ export class CryptoHourlyThresholdService {
       if (!change || typeof change !== 'object') continue
       const item = change as Record<string, unknown>
       const ask = numberValue(item.best_ask)
-      if (ask != null) this.updateTokenAsk(String(item.asset_id ?? item.assetId ?? ''), ask)
+      const bid = numberValue(item.best_bid)
+      if (ask != null || bid != null) this.updateTokenQuote(String(item.asset_id ?? item.assetId ?? ''), ask, bid)
     }
   }
 
-  private updateTokenAsk(tokenId: string, ask: number | null) {
+  private updateTokenQuote(tokenId: string, ask: number | null, bid: number | null) {
     if (!tokenId) return
     const nowMs = this.now()
     for (const session of Array.from(this.sessions.values())) {
       const market = session.market
       const outcome = tokenId === market.upTokenId ? 'UP' : tokenId === market.downTokenId ? 'DOWN' : null
       if (!outcome) continue
-      for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, ask, nowMs)
+      if (ask != null) {
+        for (const legSession of Array.from(session.legs.values())) legSession.engine.updateAsk(outcome, ask, nowMs)
+      }
+      if (bid != null) session.bestBids[outcome] = bid
+      session.reversal.onBestBidChanged()
       this.advance(session, nowMs)
       return
     }
@@ -462,9 +655,25 @@ export class CryptoHourlyThresholdService {
       const entry = legSession.engine.advance(nowMs)
       if (entry) {
         legSession.lastEntry = entry
-        void this.handleEntry(session, legSession, entry)
+        session.pendingEntries.push({ legSession, entry })
       }
       this.publish(session, legSession)
+    }
+    if (session.pendingEntries.length) void this.drainEntries(session)
+  }
+
+  /** Serialise same-market signal decisions while leaving BUY and SELL FAKs concurrent. */
+  private async drainEntries(session: RuntimeSession) {
+    if (session.processingEntries) return
+    session.processingEntries = true
+    try {
+      while (session.pendingEntries.length) {
+        const { legSession, entry } = session.pendingEntries.shift()!
+        await this.handleEntry(session, legSession, entry)
+      }
+    } finally {
+      session.processingEntries = false
+      this.publishSession(session)
     }
   }
 
@@ -498,6 +707,10 @@ export class CryptoHourlyThresholdService {
       claimed = true
       const allowed = this.tradingEligibility ? this.tradingEligibility.canSubmit() : await this.isTradingAllowed()
       if (!allowed) throw new Error('geographic eligibility check did not permit trading')
+      // The new BUY retains its fast path.  The old direction is swept by the
+      // dedicated SELL daemon concurrently, and only from User-WS-confirmed
+      // strategy-owned shares.
+      session.reversal?.reverseForEntry(entry.outcome)
       const orderInput = {
         tokenId: entry.tokenId,
         amount: this.config.orderAmountUsd,
@@ -537,6 +750,7 @@ export class CryptoHourlyThresholdService {
         // allow a duplicate after a database finalisation failure.
         legSession.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
       }
+      session.reversal?.registerBuyOrder(extractOrderId(acceptedResponse), entry.tokenId)
       legSession.engine.completeEntry('order_submitted')
     } catch (error) {
       legSession.lastError = error instanceof Error ? error.message : String(error)
@@ -574,6 +788,8 @@ export class CryptoHourlyThresholdService {
 
   private statusFor(session: RuntimeSession, legSession: RuntimeLegSession): CryptoHourlySessionStatus {
     const market = session.market
+    const bestBids = session.bestBids ?? { UP: null, DOWN: null }
+    const reversalPositions = session.reversal?.snapshot?.() ?? []
     return {
       asset: market.asset,
       strategyKey: legSession.leg.strategyKey,
@@ -585,6 +801,9 @@ export class CryptoHourlyThresholdService {
       snapshot: legSession.engine.currentSnapshot,
       upAsk: legSession.engine.getQuote('UP').ask,
       downAsk: legSession.engine.getQuote('DOWN').ask,
+      upBid: bestBids.UP,
+      downBid: bestBids.DOWN,
+      reversalPositions,
       lastEntry: legSession.lastEntry ? { ...legSession.lastEntry } : null,
       lastError: legSession.lastError,
     }
@@ -592,6 +811,16 @@ export class CryptoHourlyThresholdService {
 
   private publish(session: RuntimeSession, legSession: RuntimeLegSession) {
     this.onStatus(this.statusFor(session, legSession))
+  }
+
+  private publishSession(session: RuntimeSession) {
+    for (const legSession of Array.from(session.legs.values())) this.publish(session, legSession)
+  }
+
+  private reportSessionError(session: RuntimeSession, error: string) {
+    if (this.sessions.get(session.market.asset) !== session) return
+    for (const legSession of Array.from(session.legs.values())) legSession.lastError = error
+    this.publishSession(session)
   }
 
   private assets() {

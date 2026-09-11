@@ -24,6 +24,12 @@ npm run crypto-15m-eth:live
 npm run crypto-15m-btc:live
 ```
 
+## Execution Model
+
+- Hourly keeps the four additive entry legs: BTC 50m+53m and ETH 47m+53m, all at 80¢.
+- Both Hourly and 15m use V2 price-capped BUY FAKs, a single bounded retry after an explicit zero-match rejection, and User-WS-confirmed strategy positions.
+- A later opposite-direction signal starts its BUY without waiting, while a separate SELL daemon liquidates only the confirmed old-side strategy position at best bid minus 20¢. Position recovery after a process restart is not implemented.
+
 ## Notes For Future Agents
 
 The legacy sports event, smart-money, profile, and old Polymarket analytics modules have been removed. The weather-focused modules (weather analysis/agent, METAR/TAF traders, AMSC, copy-trade, model-agreement, report-window capture) have since been removed as well; current Polymarket usage is crypto-specific and lives under the crypto strategy services and dashboard.

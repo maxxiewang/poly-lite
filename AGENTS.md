@@ -20,20 +20,22 @@
 - 对 CLOB 明确的“FAK 零匹配”拒绝，15m 与 Hourly 最多可按一次新鲜 REST best ask
   重试；该 ask 必须落在各自明确配置的风险区间内。网络、限流、认证、超时或其他不确定
   结果不得重试。原始策略 cap 留在 `max_price`，重试 cap 写入 `retry_price`。
-- 15m BUY 与反向 SELL 使用独立 V2 daemon，以免相互排队；预热必须同时覆盖两个
-  daemon。不得在 crossing/反向临界路径新建 daemon 或重新加载 market metadata。
+- 15m 与 Hourly 的 BUY 和反向 SELL 使用独立 V2 daemon，以免相互排队；预热必须同时
+  覆盖两个 daemon。不得在 crossing/反向临界路径新建 daemon 或重新加载 market metadata。
 - FAK 可部分成交或完全取消。POST 成功、`matched` 文本状态、估算份额均不等于实际
   持仓；以交易所成交回报为准。
 - 任何策略预算、阈值、时间点、价格上限、重试范围、实盘开关、撤单或部署行为都属于
   交易规则，变更前必须得到用户明确授权。禁止使用生产数据库做测试或擅自执行交易。
 
-## 15m 信号、叠加与反向
+## 15m 信号、Hourly legs 与反向
 
 - checkpoint/crossing 是幂等单位，不是“整场市场只允许一单”。有效的 10--13m
   crossing 可以叠加，且同一 condition 中 UP/DOWN 都可能分别产生订单；重复 crossing
   必须由 `attempt_key` 阻止。
 - 14:00--15:00 是连续 60¢ 反转兜底，不是旧的固定 14m snapshot。不得把它改回单点
   检查，或与 10--13m monitor 混为同一条信号。
+- Hourly 的 BTC 50m+53m、ETH 47m+53m 是独立入场腿；同一市场的 entry 决策应串行，
+  但每个 BTC/ETH 市场只维护一份跨 leg 的策略持仓账本。
 - 反向信号语义为“买新方向，同时平已确认的旧方向”。两笔 FAK 可并发提交，但 CLOB
   不提供原子性；已经发出的 SELL FAK 不能当成可撤回订单。
 - 策略仓位按同一 condition 的两个 token 聚合，而非按虚构 lot 记录。反复反向时，只有
@@ -43,11 +45,12 @@
   手工仓位、其他策略仓位或订单请求成功混入策略仓位。
 - SELL FAK 必须签名价格下限：最新 Market WS `bestBid - 0.20`，最低 1¢。不得使用
   无下限市价卖出，也不得为极小小数尾差无限重试；尾差允许保留。
-- 15m 实盘启动必须具备完整的 `POLYMARKET_API_KEY`、`POLYMARKET_API_SECRET`、
+- 15m 与 Hourly 实盘启动必须具备完整的 `POLYMARKET_API_KEY`、`POLYMARKET_API_SECRET`、
   `POLYMARKET_API_PASSPHRASE`，供 User WS 使用。缺失时必须 fail-closed，不能降级为
   “按下单成功推定持仓”。
-- 当前仓位控制器是进程内状态；`crypto_15m_reversal_events` 只是追加式审计，
-  **尚未实现重启后自动恢复策略仓位**。不要将审计表误称为持仓恢复机制。
+- 当前仓位控制器均为进程内状态；`crypto_15m_reversal_events` 和
+  `crypto_hourly_reversal_events` 都只是追加式审计，**尚未实现重启后自动恢复策略仓位**。
+  不要将审计表误称为持仓恢复机制。
 - `manual_trading_control` 优先于自动 SELL。任何“反向平仓绕过人工接管”的设计都需要
   用户明确授权、单独开关与审计记录。
 
