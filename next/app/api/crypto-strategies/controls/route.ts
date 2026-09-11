@@ -24,12 +24,13 @@ function controls() {
     const desiredState = row?.state ?? 'paused'
     const heartbeats = heartbeatsByKey.get(strategy.key) ?? []
     const runtime = deriveStrategyRuntimeStatus({
-      desiredState, desiredVersion: row?.version ?? 0, heartbeats, nowMs: now, staleMs: HEARTBEAT_STALE_MS,
+      desiredState, desiredVersion: row?.version ?? 0, expectedWorkerId: strategy.worker,
+      heartbeats, nowMs: now, staleMs: HEARTBEAT_STALE_MS,
     })
     const { latest, ageMs, activeInstances } = runtime
     return {
       ...strategy,
-      state: desiredState,
+      desiredState,
       version: row?.version ?? 0,
       changedBy: row?.changed_by ?? null,
       reason: row?.reason ?? null,

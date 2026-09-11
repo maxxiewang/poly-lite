@@ -45,7 +45,11 @@ const worker = new CryptoFifteenMinuteThresholdService({
   retryOnRejectedEnabled: booleanEnv('CRYPTO_15M_ETH_RETRY_ON_REJECTED_ENABLED', false),
   retryMinPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MIN_PRICE', .50),
   retryMaxPrice: numberEnv('CRYPTO_15M_ETH_RETRY_MAX_PRICE', .80),
-}, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
+}, {
+  onStatus: createStatusLogger(),
+  isStrategyRunning: (key) => strategyGate.isRunning(key),
+  onReadyToTrade: () => strategyGate.markReady(),
+})
 
 const lifecycle = installLiveWorkerLifecycle({ workerName: WORKER_NAME, gate: strategyGate, stopWorker: () => worker.stop() })
 
@@ -54,7 +58,6 @@ async function main() {
   cryptoFifteenMinuteThresholdRepository.ensureTable()
   strategyGate.start()
   await worker.start()
-  strategyGate.markReady()
   console.log('[CRYPTO-15M-ETH] live worker started; 10--13m FAKs use CRYPTO_15M_ETH_TARGET_PRICE and the final reversal leg uses CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE')
 }
 void main().catch((error) => lifecycle.fail(error, 'startup'))

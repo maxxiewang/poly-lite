@@ -83,6 +83,8 @@ type ServiceDependencies = {
   onStatus?: (status: CryptoFifteenMinuteSessionStatus) => void
   /** Live workers provide an in-memory lookup; this callback must not perform I/O. */
   isStrategyRunning?: (strategyKey: string) => boolean
+  /** Persist the Worker ready acknowledgement before the first live pulse. */
+  onReadyToTrade?: () => void
 }
 type RuntimeSession = {
   engine: CryptoFifteenMinuteAdditiveThresholdEngine
@@ -186,6 +188,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
   private readonly isStrategyRunning: NonNullable<ServiceDependencies['isStrategyRunning']>
+  private readonly onReadyToTrade: NonNullable<ServiceDependencies['onReadyToTrade']>
   private session: RuntimeSession | null = null
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
@@ -211,6 +214,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
+    this.onReadyToTrade = dependencies.onReadyToTrade ?? (() => {})
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
@@ -224,6 +228,7 @@ export class CryptoFifteenMinuteThresholdService {
     if (!this.stopped) return
     if (this.config.realOrdersEnabled) this.userWsCredentials = await this.resolveUserWsCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
+    if (this.config.realOrdersEnabled) this.onReadyToTrade()
     this.stopped = false
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)

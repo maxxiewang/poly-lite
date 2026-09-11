@@ -44,6 +44,7 @@ test('runtime gate serves memory and fails closed after a refresh error', async 
   const heartbeats: Array<{ lifecycle: string; strategies: Array<{ strategyKey: string; state: string; version: number }> }> = []
   const { StrategyRuntimeGate } = await import('@/services/strategy-control/strategy-runtime-gate')
   const gate = new StrategyRuntimeGate(['btc_50m_80c'], {
+    workerId: 'crypto-hourly-threshold-live',
     refreshIntervalMs: 100,
     repository: {
       ensureTable() {},
@@ -56,9 +57,10 @@ test('runtime gate serves memory and fails closed after a refresh error', async 
     },
   })
   gate.start()
-  assert.equal(gate.isRunning('btc_50m_80c'), true)
+  assert.equal(gate.isRunning('btc_50m_80c'), false)
   assert.equal(heartbeats.at(-1)?.lifecycle, 'starting')
   gate.markReady()
+  assert.equal(gate.isRunning('btc_50m_80c'), true)
   assert.equal(heartbeats.at(-1)?.lifecycle, 'running')
   rows = [{ strategy_key: 'btc_50m_80c', state: 'paused', version: 2, updated_at: 'later' }]
   await new Promise((resolve) => setTimeout(resolve, 130))

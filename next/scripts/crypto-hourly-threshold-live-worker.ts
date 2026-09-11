@@ -52,7 +52,11 @@ const worker = new CryptoHourlyThresholdService({
   retryMaxPrice: numberEnv('CRYPTO_HOURLY_RETRY_MAX_PRICE', .80),
   reversalSellSlippage: numberEnv('CRYPTO_HOURLY_REVERSAL_SELL_SLIPPAGE', .20),
   realOrdersEnabled: true,
-}, { onStatus: createStatusLogger(), isStrategyRunning: (key) => strategyGate.isRunning(key) })
+}, {
+  onStatus: createStatusLogger(),
+  isStrategyRunning: (key) => strategyGate.isRunning(key),
+  onReadyToTrade: () => strategyGate.markReady(),
+})
 
 const lifecycle = installLiveWorkerLifecycle({ workerName: WORKER_NAME, gate: strategyGate, stopWorker: () => worker.stop() })
 
@@ -62,7 +66,6 @@ async function main() {
   cryptoHourlyThresholdRepository.ensureTable()
   strategyGate.start()
   await worker.start()
-  strategyGate.markReady()
   console.log('[CRYPTO-HOURLY] unified additive live worker started; BTC 50+53m and ETH 47+53m legs share market data')
 }
 void main().catch((error) => lifecycle.fail(error, 'startup'))

@@ -48,6 +48,23 @@ test('a paused in-memory strategy gate suppresses the crossing before claim or s
   assert.equal(engine.currentStatus, 'control_suppressed')
 })
 
+test('live startup persists ready acknowledgement before the first pulse can trade', async (t) => {
+  const events: string[] = []
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', realOrdersEnabled: true, pulseIntervalMs: 60_000 }, {
+    resolveUserWsCredentials: async () => {
+      events.push('credentials')
+      return { apiKey: 'key', secret: 'secret', passphrase: 'passphrase' }
+    },
+    isTradingAllowed: async () => true,
+    onReadyToTrade: () => { events.push('ready') },
+    onStatus: () => {},
+  })
+  t.mock.method(service, 'pulse', async () => { events.push('pulse') })
+  await service.start()
+  service.stop()
+  assert.deepEqual(events, ['credentials', 'ready', 'pulse'])
+})
+
 test('service uses fresh retry price and enforces retry boundaries', async t => {
   for (const scenario of ['success', 'retry-rejected', 'out-of-range', 'expired', 'timeout', 'disabled', 'audit-failed', 'quote-failed']) {
     await t.test(scenario, async t => {

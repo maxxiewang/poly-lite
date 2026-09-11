@@ -103,6 +103,8 @@ type ServiceDependencies = {
   onStatus?: (status: CryptoHourlySessionStatus) => void
   /** Live workers provide an in-memory lookup; this callback must not perform I/O. */
   isStrategyRunning?: (strategyKey: string) => boolean
+  /** Persist the Worker ready acknowledgement before the first live pulse. */
+  onReadyToTrade?: () => void
 }
 
 type RuntimeLegSession = {
@@ -290,6 +292,7 @@ export class CryptoHourlyThresholdService {
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: (status: CryptoHourlySessionStatus) => void
   private readonly isStrategyRunning: NonNullable<ServiceDependencies['isStrategyRunning']>
+  private readonly onReadyToTrade: NonNullable<ServiceDependencies['onReadyToTrade']>
   private sessions = new Map<CryptoHourlyAsset, RuntimeSession>()
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
@@ -321,6 +324,7 @@ export class CryptoHourlyThresholdService {
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
     this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
+    this.onReadyToTrade = dependencies.onReadyToTrade ?? (() => {})
     if (!this.strategyLegs.length) throw new Error('at least one hourly strategy leg is required')
     for (const leg of this.strategyLegs) {
       if (leg.assets.length !== 1) throw new Error('each hourly strategy leg must target exactly one asset')
@@ -343,6 +347,7 @@ export class CryptoHourlyThresholdService {
     if (!this.stopped) return
     if (this.config.realOrdersEnabled) this.userWsCredentials = await this.resolveUserWsCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
+    if (this.config.realOrdersEnabled) this.onReadyToTrade()
     this.stopped = false
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)

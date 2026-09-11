@@ -11,10 +11,12 @@ export type StrategyRuntimeConfirmationStatus =
   | 'offline'
   | 'unknown'
   | 'duplicate'
+  | 'misconfigured'
 
 export function deriveStrategyRuntimeStatus(input: {
   desiredState: StrategyRuntimeState
   desiredVersion: number
+  expectedWorkerId: string
   heartbeats: StrategyWorkerHeartbeatRow[]
   nowMs: number
   staleMs: number
@@ -33,6 +35,7 @@ export function deriveStrategyRuntimeStatus(input: {
   if (activeInstances > 1) status = 'duplicate'
   else if (!latest) status = 'unknown'
   else if (ageMs == null || !Number.isFinite(ageMs) || ageMs < 0 || ageMs > input.staleMs) status = 'offline'
+  else if (latest.worker_id !== input.expectedWorkerId) status = 'misconfigured'
   else if (latest.lifecycle === 'failed') status = 'failed'
   else if (latest.lifecycle === 'stopping') status = 'stopping'
   else if (latest.lifecycle === 'degraded') status = 'degraded'

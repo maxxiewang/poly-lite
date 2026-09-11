@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { strategyRuntimeControlRepository, type StrategyWorkerLifecycle } from '@/database/repositories/strategy-runtime-control-repository'
-import type { StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
+import { strategyDefinition, type StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
 
 export type StrategyRuntimeGateSnapshot = {
   running: boolean
@@ -39,6 +39,11 @@ export class StrategyRuntimeGate {
     this.keys = Array.from(new Set(keys))
     this.workerId = options.workerId?.trim() || 'unknown-live-worker'
     if (!this.keys.length) throw new Error('strategy runtime gate requires at least one key')
+    for (const key of this.keys) {
+      const definition = strategyDefinition(key)
+      if (!definition) throw new Error(`strategy runtime gate received an unknown key: ${key}`)
+      if (definition.worker !== this.workerId) throw new Error(`strategy ${key} belongs to ${definition.worker}, not ${this.workerId}`)
+    }
     this.repository = options.repository ?? strategyRuntimeControlRepository
     this.refreshIntervalMs = options.refreshIntervalMs ?? 1_000
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? 5_000
@@ -86,10 +91,7 @@ export class StrategyRuntimeGate {
   }
 
   isRunning(strategyKey: string) {
-    return this.lifecycle !== 'degraded'
-      && this.lifecycle !== 'failed'
-      && this.lifecycle !== 'stopping'
-      && this.snapshotByKey.get(strategyKey)?.running === true
+    return this.lifecycle === 'running' && this.snapshotByKey.get(strategyKey)?.running === true
   }
 
   snapshot(strategyKey: string) {

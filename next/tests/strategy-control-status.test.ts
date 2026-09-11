@@ -16,7 +16,7 @@ function heartbeat(overrides: Partial<StrategyWorkerHeartbeatRow> = {}): Strateg
 }
 
 function status(heartbeats: StrategyWorkerHeartbeatRow[], desiredState: 'running' | 'paused' = 'running', desiredVersion = 2) {
-  return deriveStrategyRuntimeStatus({ desiredState, desiredVersion, heartbeats, nowMs: NOW, staleMs: 15_000 }).status
+  return deriveStrategyRuntimeStatus({ desiredState, desiredVersion, expectedWorkerId: 'hourly', heartbeats, nowMs: NOW, staleMs: 15_000 }).status
 }
 
 test('runtime confirmation requires matching state and version from a fresh running worker', () => {
@@ -31,5 +31,6 @@ test('worker lifecycle failures and duplicate live instances are never confirmed
   assert.equal(status([heartbeat({ lifecycle: 'degraded', effective_state: 'paused', observed_version: 0 })]), 'degraded')
   assert.equal(status([heartbeat({ lifecycle: 'failed' })]), 'failed')
   assert.equal(status([heartbeat(), heartbeat({ instance_id: 'two', pid: 456 })]), 'duplicate')
+  assert.equal(status([heartbeat({ worker_id: 'wrong-worker' })]), 'misconfigured')
   assert.equal(status([]), 'unknown')
 })
