@@ -4,6 +4,7 @@ import { manualTradingControlRepository } from '@/database/repositories/manual-t
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK' }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
+type UserWsCredentialsRequest = { action: 'user-ws-credentials' }
 type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
@@ -11,7 +12,7 @@ type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
 type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
-type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
+type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -32,6 +33,10 @@ class PolymarketFakOrderClient {
 
   warmV2Execution(input: Omit<WarmV2ExecutionRequest, 'action'>) {
     return this.enqueue({ action: 'warm-v2-execution', ...input })
+  }
+
+  userWsCredentials() {
+    return this.enqueue({ action: 'user-ws-credentials' })
   }
 
   placeGtd(input: GtdOrderRequest) {
@@ -183,6 +188,18 @@ export function warmPolymarketV2Execution(input: { conditionId: string }) {
     fakOrderClient.warmV2Execution(input),
     liquidationFakOrderClient.warmV2Execution(input),
   ]).then(([buy]) => buy)
+}
+
+/** Resolve configured or wallet-derived credentials without persisting them to disk. */
+export async function resolvePolymarketUserWsCredentials() {
+  const credentials = await fakOrderClient.userWsCredentials()
+  if (!credentials || typeof credentials !== 'object') throw new Error('V2 daemon returned no User WS credentials')
+  const record = credentials as Record<string, unknown>
+  const apiKey = typeof record.apiKey === 'string' ? record.apiKey.trim() : ''
+  const secret = typeof record.secret === 'string' ? record.secret.trim() : ''
+  const passphrase = typeof record.passphrase === 'string' ? record.passphrase.trim() : ''
+  if (!apiKey || !secret || !passphrase) throw new Error('V2 daemon returned incomplete User WS credentials')
+  return { apiKey, secret, passphrase }
 }
 
 export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {

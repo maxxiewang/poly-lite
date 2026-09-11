@@ -46,9 +46,10 @@
   手工仓位、其他策略仓位或订单请求成功混入策略仓位。
 - SELL FAK 必须签名价格下限：最新 Market WS `bestBid - 0.20`，最低 1¢。不得使用
   无下限市价卖出，也不得为极小小数尾差无限重试；尾差允许保留。
-- 15m 与 Hourly 实盘启动必须具备完整的 `POLYMARKET_API_KEY`、`POLYMARKET_API_SECRET`、
-  `POLYMARKET_API_PASSPHRASE`，供 User WS 使用。缺失时必须 fail-closed，不能降级为
-  “按下单成功推定持仓”。
+- 15m 与 Hourly 实盘启动必须在建立 User WS 前取得完整的 L2 凭证：优先使用完整的
+  `POLYMARKET_API_KEY`、`POLYMARKET_API_SECRET`、`POLYMARKET_API_PASSPHRASE`，三项均空时在
+  预热期由 V2 daemon 用已配置钱包先 derive、后才允许 create。凭证仅保留在进程内；取得失败时
+  必须 fail-closed，不能降级为“按下单成功推定持仓”。
 - 当前仓位控制器均为进程内状态；`crypto_15m_reversal_events` 和
   `crypto_hourly_reversal_events` 都只是追加式审计，**尚未实现重启后自动恢复策略仓位**。
   不要将审计表误称为持仓恢复机制。

@@ -5,6 +5,7 @@ import {
   createPriceCappedV2Execution,
   deriveOrCreateV2Credentials,
   normalizeV2OrderResponse,
+  resolveV2UserWsCredentials,
   signatureTypeFromEnv,
 } from '../scripts/polymarket-v2-execution.mjs'
 
@@ -26,6 +27,27 @@ test('v2 credential provisioning creates only after derivation reports no key', 
   })
   assert.equal(creds.key, 'new-key')
   assert.equal(createCalls, 1)
+})
+
+test('User WS credentials prefer complete explicit configuration', async () => {
+  let factoryCalls = 0
+  const credentials = await resolveV2UserWsCredentials({
+    environment: { POLYMARKET_API_KEY: ' configured-key ', POLYMARKET_API_SECRET: ' configured-secret ', POLYMARKET_API_PASSPHRASE: ' configured-passphrase ' },
+    createUnauthenticatedClient: async () => { factoryCalls += 1; throw new Error('must not derive configured credentials') },
+  })
+  assert.deepEqual(credentials, { apiKey: 'configured-key', secret: 'configured-secret', passphrase: 'configured-passphrase' })
+  assert.equal(factoryCalls, 0)
+})
+
+test('User WS credentials derive an existing wallet L2 key when configuration is absent', async () => {
+  const credentials = await resolveV2UserWsCredentials({
+    environment: {},
+    createUnauthenticatedClient: async () => ({
+      deriveApiKey: async () => ({ key: 'derived-key', secret: 'derived-secret', passphrase: 'derived-passphrase' }),
+      createApiKey: async () => { throw new Error('must not create when derivation works') },
+    }),
+  })
+  assert.deepEqual(credentials, { apiKey: 'derived-key', secret: 'derived-secret', passphrase: 'derived-passphrase' })
 })
 
 test('v2 execution warms market metadata before a threshold entry', async () => {

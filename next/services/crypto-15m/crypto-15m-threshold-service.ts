@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoFifteenMinuteThresholdRepository } from '@/database/repositories/crypto-15m-threshold-repository'
-import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, resolvePolymarketUserWsCredentials, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
@@ -76,6 +76,7 @@ type ServiceDependencies = {
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
   submitSell?: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   warmExecution?: (input: { conditionId: string }) => Promise<unknown>
+  resolveUserWsCredentials?: () => Promise<{ apiKey: string; secret: string; passphrase: string }>
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoFifteenMinuteSessionStatus) => void
 }
@@ -176,6 +177,7 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly submitOrder: NonNullable<ServiceDependencies['submitOrder']>
   private readonly submitSell: NonNullable<ServiceDependencies['submitSell']>
   private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
+  private readonly resolveUserWsCredentials: NonNullable<ServiceDependencies['resolveUserWsCredentials']>
   private readonly isTradingAllowed: NonNullable<ServiceDependencies['isTradingAllowed']>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
@@ -187,6 +189,7 @@ export class CryptoFifteenMinuteThresholdService {
   private reconnectTimer: NodeJS.Timeout | null = null
   private userReconnectTimer: NodeJS.Timeout | null = null
   private userHeartbeatTimer: NodeJS.Timeout | null = null
+  private userWsCredentials: { apiKey: string; secret: string; passphrase: string } | null = null
   private preparing = false
   private pulsing = false
   private stopped = true
@@ -198,6 +201,7 @@ export class CryptoFifteenMinuteThresholdService {
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
     this.submitSell = dependencies.submitSell ?? placePolymarketSellFakOrder
     this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
+    this.resolveUserWsCredentials = dependencies.resolveUserWsCredentials ?? resolvePolymarketUserWsCredentials
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
@@ -212,7 +216,7 @@ export class CryptoFifteenMinuteThresholdService {
 
   async start() {
     if (!this.stopped) return
-    if (this.config.realOrdersEnabled) this.userCredentials()
+    if (this.config.realOrdersEnabled) this.userWsCredentials = await this.resolveUserWsCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
     this.stopped = false
     await this.pulse()
@@ -350,19 +354,14 @@ export class CryptoFifteenMinuteThresholdService {
     socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB websocket error`, error))
     socket.on('close', () => { if (this.socket === socket && !this.stopped) this.reconnectTimer = setTimeout(() => this.connectMarketFeed(), 5_000) })
   }
-  private userCredentials() {
-    const apiKey = process.env.POLYMARKET_API_KEY?.trim()
-    const secret = process.env.POLYMARKET_API_SECRET?.trim()
-    const passphrase = process.env.POLYMARKET_API_PASSPHRASE?.trim()
-    if (!apiKey || !secret || !passphrase) {
-      throw new Error('POLYMARKET_API_KEY, POLYMARKET_API_SECRET, and POLYMARKET_API_PASSPHRASE are required for 15m reversal position tracking')
-    }
-    return { apiKey, secret, passphrase }
-  }
   private connectUserFeed() {
     const session = this.session
     if (!session || this.stopped || !this.config.realOrdersEnabled) return
-    const credentials = this.userCredentials()
+    const credentials = this.userWsCredentials
+    if (!credentials) {
+      this.reportSessionError(session, 'User WS credentials were not resolved during live start')
+      return
+    }
     this.userSocket?.close()
     if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
     const socket = new WebSocket(CLOB_USER_WS)

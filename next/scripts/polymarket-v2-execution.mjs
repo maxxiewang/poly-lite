@@ -28,6 +28,14 @@ function configuredCredentials(environment) {
   return { key, secret, passphrase }
 }
 
+function userWsCredentials(credentials) {
+  const apiKey = credentials?.key?.trim()
+  const secret = credentials?.secret?.trim()
+  const passphrase = credentials?.passphrase?.trim()
+  if (!apiKey || !secret || !passphrase) throw new Error('CLOB v2 returned incomplete L2 API credentials')
+  return { apiKey, secret, passphrase }
+}
+
 export function signatureTypeFromEnv(value) {
   const name = value?.trim().toUpperCase() || 'POLY_PROXY'
   const signatureType = SignatureTypeV2[name]
@@ -66,6 +74,17 @@ export async function deriveOrCreateV2Credentials(client) {
   }
 }
 
+/** Resolve credentials for the authenticated CLOB User WS during worker start-up. */
+export async function resolveV2UserWsCredentials({ environment = process.env, createUnauthenticatedClient } = {}) {
+  const configured = configuredCredentials(environment)
+  if (configured) return userWsCredentials(configured)
+  if (typeof createUnauthenticatedClient !== 'function') {
+    const options = createV2ClientOptions(environment)
+    createUnauthenticatedClient = () => new ClobClient(options)
+  }
+  return userWsCredentials(await deriveOrCreateV2Credentials(await createUnauthenticatedClient(environment)))
+}
+
 /**
  * Normalise the low-level v2 response into the shape consumed by the existing
  * durable audit ledgers.  A false response is never treated as an acceptance.
@@ -89,7 +108,7 @@ function normalizeV2ExecutionResponse(response, fields = {}) {
 }
 
 /** @returns {Promise<V2ExecutionClient>} */
-async function createV2Client(environment = process.env) {
+function createV2ClientOptions(environment = process.env) {
   const rpcUrl = environment.POLYGON_RPC_URL?.trim()
   const account = privateKeyToAccount(requireEnv('POLYMARKET_PRIVATE_KEY', environment))
   const signer = createWalletClient({
@@ -97,7 +116,7 @@ async function createV2Client(environment = process.env) {
     chain: polygon,
     transport: http(rpcUrl || undefined),
   })
-  const options = {
+  return {
     host: environment.POLYMARKET_HOST?.trim() || CLOB_HOST,
     chain: Chain.POLYGON,
     signer,
@@ -105,6 +124,10 @@ async function createV2Client(environment = process.env) {
     signatureType: signatureTypeFromEnv(environment.POLYMARKET_SIGNATURE_TYPE),
     throwOnError: true,
   }
+}
+
+async function createV2Client(environment = process.env) {
+  const options = createV2ClientOptions(environment)
   const credentials = configuredCredentials(environment)
   if (credentials) return new ClobClient({ ...options, creds: credentials })
 
@@ -125,6 +148,7 @@ async function createV2Client(environment = process.env) {
  */
 export function createPriceCappedV2Execution({ environment = process.env, createClient = createV2Client } = {}) {
   let clientPromise = null
+  let userWsCredentialsPromise = null
 
   const getClient = () => {
     if (!clientPromise) {
@@ -135,8 +159,19 @@ export function createPriceCappedV2Execution({ environment = process.env, create
     }
     return clientPromise
   }
+  const getUserWsCredentials = () => {
+    if (!userWsCredentialsPromise) {
+      userWsCredentialsPromise = resolveV2UserWsCredentials({ environment }).catch((error) => {
+        userWsCredentialsPromise = null
+        throw error
+      })
+    }
+    return userWsCredentialsPromise
+  }
 
   return {
+    /** Resolve User-WS auth before a market session; it never reads a book or submits an order. */
+    userWsCredentials: () => getUserWsCredentials(),
     /** Authenticate/provision L2 credentials without reading a market or placing an order. */
     async ensureCredentials() {
       await getClient()

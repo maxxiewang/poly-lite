@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 
 import { cryptoHourlyThresholdRepository } from '@/database/repositories/crypto-hourly-threshold-repository'
-import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
+import { placePolymarketFakOrder, placePolymarketSellFakOrder, reconcilePolymarketOrder, resolvePolymarketUserWsCredentials, warmPolymarketV2Execution } from '@/services/polymarket/fak-order-client'
 import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymarket/fak-retry'
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
@@ -95,6 +95,7 @@ type ServiceDependencies = {
   submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
   submitSell?: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   warmExecution?: (input: { conditionId: string }) => Promise<unknown>
+  resolveUserWsCredentials?: () => Promise<{ apiKey: string; secret: string; passphrase: string }>
   /** Fail closed before a real order. Return false when this location may not trade. */
   isTradingAllowed?: () => Promise<boolean>
   onStatus?: (status: CryptoHourlySessionStatus) => void
@@ -280,6 +281,7 @@ export class CryptoHourlyThresholdService {
   private readonly submitOrder: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
   private readonly submitSell: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   private readonly warmExecution: NonNullable<ServiceDependencies['warmExecution']>
+  private readonly resolveUserWsCredentials: NonNullable<ServiceDependencies['resolveUserWsCredentials']>
   private readonly isTradingAllowed: () => Promise<boolean>
   private readonly tradingEligibility: TradingEligibilityCache | null
   private readonly onStatus: (status: CryptoHourlySessionStatus) => void
@@ -292,6 +294,7 @@ export class CryptoHourlyThresholdService {
   private reconnectTimer: NodeJS.Timeout | null = null
   private userReconnectTimer: NodeJS.Timeout | null = null
   private userHeartbeatTimer: NodeJS.Timeout | null = null
+  private userWsCredentials: { apiKey: string; secret: string; passphrase: string } | null = null
   private stopped = true
 
   constructor(
@@ -308,6 +311,7 @@ export class CryptoHourlyThresholdService {
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
     this.submitSell = dependencies.submitSell ?? placePolymarketSellFakOrder
     this.warmExecution = dependencies.warmExecution ?? warmPolymarketV2Execution
+    this.resolveUserWsCredentials = dependencies.resolveUserWsCredentials ?? resolvePolymarketUserWsCredentials
     this.isTradingAllowed = dependencies.isTradingAllowed ?? (() => this.fetchTradingAllowed())
     this.tradingEligibility = dependencies.isTradingAllowed ? null : new TradingEligibilityCache(this.isTradingAllowed)
     this.onStatus = dependencies.onStatus ?? ((status) => console.log('[CRYPTO-HOURLY]', status))
@@ -331,7 +335,7 @@ export class CryptoHourlyThresholdService {
 
   async start() {
     if (!this.stopped) return
-    if (this.config.realOrdersEnabled) this.userCredentials()
+    if (this.config.realOrdersEnabled) this.userWsCredentials = await this.resolveUserWsCredentials()
     if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
     this.stopped = false
     await this.pulse()
@@ -522,23 +526,17 @@ export class CryptoHourlyThresholdService {
     })
   }
 
-  private userCredentials() {
-    const apiKey = process.env.POLYMARKET_API_KEY?.trim()
-    const secret = process.env.POLYMARKET_API_SECRET?.trim()
-    const passphrase = process.env.POLYMARKET_API_PASSPHRASE?.trim()
-    if (!apiKey || !secret || !passphrase) {
-      throw new Error('POLYMARKET_API_KEY, POLYMARKET_API_SECRET, and POLYMARKET_API_PASSPHRASE are required for Hourly reversal position tracking')
-    }
-    return { apiKey, secret, passphrase }
-  }
-
   /** One authenticated feed tracks the active BTC and ETH hourly markets. */
   private connectUserFeed() {
     if (this.stopped || !this.config.realOrdersEnabled) return
     const sessions = Array.from(this.sessions.values())
     const conditionIds = sessions.map((session) => session.market.conditionId)
     if (!conditionIds.length) return
-    const credentials = this.userCredentials()
+    const credentials = this.userWsCredentials
+    if (!credentials) {
+      for (const session of sessions) this.reportSessionError(session, 'User WS credentials were not resolved during live start')
+      return
+    }
     this.userSocket?.close()
     if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
     const socket = new WebSocket(CLOB_USER_WS)

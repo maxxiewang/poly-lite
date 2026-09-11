@@ -58,6 +58,10 @@ async function warmExecution(payload) {
   return (await getV2Execution()).warm({ conditionId: payload.conditionId })
 }
 
+async function userWsCredentials() {
+  return (await getV2Execution()).userWsCredentials()
+}
+
 async function reconcileOrder(payload) {
   if (!payload.orderId || typeof payload.orderId !== 'string') throw new Error('orderId is required')
   if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
@@ -121,6 +125,8 @@ rl.on('line', async (line) => {
     const input = message.input ?? message
     const response = input.action === 'cancel'
       ? await cancelOrder(input)
+      : input.action === 'user-ws-credentials'
+        ? await userWsCredentials()
       : input.action === 'warm-v2-execution'
         ? await warmExecution(input)
       : input.action === 'cancel-token-orders'
