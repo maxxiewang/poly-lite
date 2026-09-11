@@ -57,7 +57,9 @@ function createFixtureDatabase() {
 
 function mockResolutionFetch() {
   const requestedSlugs = new Set<string>()
+  let requestCount = 0
   const fetchImpl = (async (input: Parameters<typeof fetch>[0]) => {
+    requestCount++
     const url = new URL(String(input))
     const slugs = (url.searchParams.get('slug') ?? '').split(',').filter(Boolean)
     const events = slugs.map((slug) => {
@@ -70,7 +72,7 @@ function mockResolutionFetch() {
     })
     return new Response(JSON.stringify(events), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as typeof fetch
-  return { fetchImpl, requestedSlugs }
+  return { fetchImpl, requestedSlugs, requestCount: () => requestCount }
 }
 
 async function callStats(page: number) {
@@ -85,7 +87,7 @@ test('stats route paginates the trade list while keeping the summary global', as
   const { dir, dbPath } = createFixtureDatabase()
   process.env.DB_PATH = dbPath
   const originalFetch = globalThis.fetch
-  const { fetchImpl, requestedSlugs } = mockResolutionFetch()
+  const { fetchImpl, requestedSlugs, requestCount } = mockResolutionFetch()
   globalThis.fetch = fetchImpl
   try {
     const page1 = await callStats(1)
@@ -109,11 +111,14 @@ test('stats route paginates the trade list while keeping the summary global', as
     assert.equal(page1.resolution?.unresolvedSlugs, 0)
     assert.equal(page1.resolution?.scopeTradeCount, ORDER_COUNT)
     assert.equal(requestedSlugs.size, ORDER_COUNT)
+    const requestsAfterFirstPage = requestCount()
+    assert.ok(requestsAfterFirstPage > 0)
 
     const page3 = await callStats(3)
     assert.equal(page3.pagination?.page, 3)
     assert.equal(page3.trades?.length, PAGE_SIZE)
     assert.equal(page3.summary?.performance.settled, ORDER_COUNT)
+    assert.equal(requestCount(), requestsAfterFirstPage)
 
     const lastPage = await callStats(6)
     assert.equal(lastPage.trades?.length, ORDER_COUNT - PAGE_SIZE * 5)

@@ -10,7 +10,7 @@ type StatsPayload = {
   success: boolean
   summary?: { execution: { submitted: number } }
   trades?: Array<{ conditionId: string }>
-  reversalEvents?: Array<{ conditionId: string; eventType: string; shares: number | null; price: number | null; minPrice: number | null }>
+  reversalFills?: Array<{ conditionId: string; exchangeTradeId: string | null; shares: number; price: number }>
 }
 
 function createFixtureDatabase() {
@@ -53,7 +53,7 @@ function createFixtureDatabase() {
   return { dir, dbPath }
 }
 
-test('stats returns reverse-liquidation audit beside its visible entry market without changing entry totals', async () => {
+test('stats returns only confirmed reverse SELL fills beside its visible entry market without changing entry totals', async () => {
   const { dir, dbPath } = createFixtureDatabase()
   process.env.DB_PATH = dbPath
   const originalFetch = globalThis.fetch
@@ -64,12 +64,12 @@ test('stats returns reverse-liquidation audit beside its visible entry market wi
     assert.equal(body.success, true)
     assert.equal(body.summary?.execution.submitted, 1)
     assert.deepEqual(body.trades?.map((trade) => trade.conditionId), ['market-1'])
-    assert.deepEqual(body.reversalEvents?.map((event) => event.eventType), ['reverse_armed', 'sell_submitted', 'sell_fill', 'sell_terminal'])
-    const fill = body.reversalEvents?.find((event) => event.eventType === 'sell_fill')
+    assert.equal(body.reversalFills?.length, 1)
+    const fill = body.reversalFills?.[0]
     assert.equal(fill?.conditionId, 'market-1')
+    assert.equal(fill?.exchangeTradeId, 'trade-1')
     assert.equal(fill?.shares, 1.25)
     assert.equal(fill?.price, .61)
-    assert.equal(fill?.minPrice, null)
   } finally {
     globalThis.fetch = originalFetch
     delete process.env.DB_PATH

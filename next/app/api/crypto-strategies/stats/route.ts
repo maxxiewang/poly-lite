@@ -119,25 +119,17 @@ type TradeRow = SubmittedOrderRow & {
   }
 }
 
-/**
- * Reverse-liquidation evidence is deliberately kept separate from entry
- * attempts. A SELL FAK may be partly filled, rejected, or later reconciled;
- * none of those facts may be presented as another strategy entry or folded
- * into the current assumed-entry PnL.
- */
-type ReversalEventRow = {
+/** User-WS-confirmed reverse SELL fill; never an entry or estimated PnL. */
+type ReversalFillRow = {
   strategyKey: string
   asset: string
   conditionId: string
   eventSlug: string
   outcome: 'UP' | 'DOWN'
-  eventType: 'reverse_armed' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
   exchangeOrderId: string | null
   exchangeTradeId: string | null
   shares: number | null
   price: number | null
-  minPrice: number | null
-  error: string | null
   createdAt: string
 }
 
@@ -246,46 +238,58 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
     .sort((left, right) => Date.parse(right.submittedAt ?? right.claimedAt ?? '') - Date.parse(left.submittedAt ?? left.claimedAt ?? ''))
 }
 
-function queryReversalEvents(database: Database.Database): ReversalEventRow[] {
+const STATS_SNAPSHOT_TTL_MS = 30_000
+
+type StatsSnapshot = {
+  databasePath: string
+  expiresAtMs: number
+  builtAt: string
+  allTrades: TradeRow[]
+  legs: LegStats[]
+  strategies: Array<StrategyGroup & { execution: ExecutionCounts; performance: PerformanceSummary }>
+  resolution: { requestedSlugs: number; resolvedSlugs: number; unresolvedSlugs: number; scopeTradeCount: number }
+}
+
+let statsSnapshot: StatsSnapshot | null = null
+
+function queryReversalFills(database: Database.Database, conditionIds: readonly string[]): ReversalFillRow[] {
+  const uniqueConditions = Array.from(new Set(conditionIds.filter(Boolean)))
+  if (!uniqueConditions.length) return []
   const tables = ['crypto_hourly_reversal_events', 'crypto_15m_reversal_events'] as const
   const requiredColumns = [
     'strategy_key', 'asset', 'condition_id', 'event_slug', 'outcome', 'event_type',
-    'exchange_order_id', 'exchange_trade_id', 'shares', 'price', 'min_price', 'error', 'created_at',
+    'exchange_order_id', 'exchange_trade_id', 'shares', 'price', 'created_at',
   ]
-  const events: ReversalEventRow[] = []
+  const fills: ReversalFillRow[] = []
+  const placeholders = uniqueConditions.map(() => '?').join(', ')
   for (const table of tables) {
-    // A read-only stats request must tolerate historical databases which were
-    // created before reverse-liquidation audit was introduced.
+    // Historical databases may predate reverse-liquidation audit.
     if (!tableExists(database, table) || !requiredColumns.every((column) => hasColumn(database, table, column))) continue
     const rows = database.prepare(`SELECT
-      strategy_key, asset, condition_id, event_slug, outcome, event_type,
-      exchange_order_id, exchange_trade_id, shares, price, min_price, error, created_at
+      strategy_key, asset, condition_id, event_slug, outcome,
+      exchange_order_id, exchange_trade_id, shares, price, created_at
       FROM ${table}
-      WHERE event_type IN ('reverse_armed', 'sell_submitted', 'sell_fill', 'sell_terminal', 'sell_rejected')`)
-      .all() as Array<{
-        strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string; event_type: ReversalEventRow['eventType']
-        exchange_order_id: string | null; exchange_trade_id: string | null; shares: number | null; price: number | null
-        min_price: number | null; error: string | null; created_at: string
+      WHERE event_type = 'sell_fill' AND condition_id IN (${placeholders})`)
+      .all(...uniqueConditions) as Array<{
+        strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
+        exchange_order_id: string | null; exchange_trade_id: string | null; shares: number | null; price: number | null; created_at: string
       }>
     for (const row of rows) {
-      events.push({
+      fills.push({
         strategyKey: row.strategy_key,
         asset: row.asset,
         conditionId: row.condition_id,
         eventSlug: row.event_slug,
         outcome: row.outcome === 'DOWN' ? 'DOWN' : 'UP',
-        eventType: row.event_type,
         exchangeOrderId: row.exchange_order_id,
         exchangeTradeId: row.exchange_trade_id,
         shares: row.shares,
         price: row.price,
-        minPrice: row.min_price,
-        error: row.error,
         createdAt: row.created_at,
       })
     }
   }
-  return events.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
+  return fills.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
 }
 
 function toResolvedTrades(orders: readonly SubmittedOrderRow[], resolutions: ReadonlyMap<string, MarketResolution>): TradeRow[] {
@@ -326,89 +330,104 @@ function parsePositiveInt(raw: string | null, fallback: number, max: number) {
   return Math.min(value, max)
 }
 
+async function buildStatsSnapshot(database: Database.Database): Promise<StatsSnapshot> {
+  const execution = queryExecution(database)
+  const orders = querySubmittedOrders(database)
+  // The global summary is intentionally based on all submitted entries. The
+  // snapshot prevents this historical scan and Gamma resolution fan-out from
+  // repeating while the ledger has not changed.
+  const slugs = Array.from(new Set(orders.map((order) => order.eventSlug).filter(Boolean)))
+  const resolutions = slugs.length ? await fetchMarketResolutions(slugs) : new Map<string, MarketResolution>()
+  const allTrades = toResolvedTrades(orders, resolutions)
+
+  const legsMap = new Map<string, LegStats>()
+  for (const key of Array.from(execution.keys())) {
+    const meta = strategyMetaFor(key, '')
+    legsMap.set(key, {
+      strategyKey: key,
+      strategyId: meta?.id ?? null,
+      name: meta?.name ?? key,
+      asset: meta?.asset ?? '—',
+      rule: meta?.rule ?? '',
+      execution: execution.get(key) ?? emptyExecution(),
+      performance: summarizePerformance([]),
+    })
+  }
+  for (const trade of allTrades) {
+    if (!legsMap.has(trade.strategyKey)) {
+      const meta = strategyMetaFor(trade.strategyKey, trade.asset)
+      legsMap.set(trade.strategyKey, {
+        strategyKey: trade.strategyKey,
+        strategyId: meta?.id ?? null,
+        name: meta?.name ?? trade.strategyKey,
+        asset: meta?.asset ?? trade.asset,
+        rule: meta?.rule ?? '',
+        execution: emptyExecution(),
+        performance: summarizePerformance([]),
+      })
+    }
+  }
+  for (const [key, leg] of Array.from(legsMap.entries())) {
+    leg.performance = performanceOf(allTrades.filter((trade) => trade.strategyKey === key))
+  }
+
+  const legs = Array.from(legsMap.values()).sort((left, right) => {
+    const order: Record<StrategyId, number> = { hourly: 0, eth_15m: 1, btc_15m: 2 }
+    const leftOrder = left.strategyId ? order[left.strategyId] : 3
+    const rightOrder = right.strategyId ? order[right.strategyId] : 3
+    return leftOrder - rightOrder || left.strategyKey.localeCompare(right.strategyKey)
+  })
+  const strategies = STRATEGY_GROUPS.map((group) => {
+    const groupLegs = legs.filter((leg) => leg.strategyId === group.id)
+    return {
+      ...group,
+      execution: groupLegs.reduce((sum, leg) => addExecution(sum, leg.execution), emptyExecution()),
+      performance: combinePerformance(groupLegs.map((leg) => leg.performance)),
+    }
+  })
+  const resolvedSlugs = Array.from(resolutions.values()).filter((item) => item.resolved).length
+  return {
+    databasePath: DB_PATH,
+    expiresAtMs: Date.now() + STATS_SNAPSHOT_TTL_MS,
+    builtAt: new Date().toISOString(),
+    allTrades,
+    legs,
+    strategies,
+    resolution: {
+      requestedSlugs: slugs.length,
+      resolvedSlugs,
+      unresolvedSlugs: slugs.length - resolvedSlugs,
+      scopeTradeCount: allTrades.length,
+    },
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const page = parsePositiveInt(searchParams.get('page'), 1, 100_000)
   const pageSize = parsePositiveInt(searchParams.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
+  const refresh = searchParams.get('refresh') === '1'
   // Read-only handle. It never runs DDL and never mutates the order ledger, so
   // statistics refreshes cannot participate in an order transaction.
   const database = new Database(DB_PATH, { readonly: true, fileMustExist: true, timeout: 1_000 })
   try {
-    const execution = queryExecution(database)
-    const orders = querySubmittedOrders(database)
+    const now = Date.now()
+    const snapshot = !refresh && statsSnapshot?.databasePath === DB_PATH
+      && statsSnapshot.expiresAtMs > now
+      ? statsSnapshot
+      : await buildStatsSnapshot(database)
+    statsSnapshot = snapshot
 
-    // Resolve every submitted order's market (the caller batches the Gamma
-    // lookups), so the summary and strategy legs stay global; only the
-    // response's trade list (成交明细) is paginated below.
-    const slugs = Array.from(new Set(orders.map((order) => order.eventSlug).filter(Boolean)))
-    const scopeOrders = orders.filter((order) => slugs.includes(order.eventSlug))
-    const resolutions = slugs.length ? await fetchMarketResolutions(slugs) : new Map<string, MarketResolution>()
-
-    const allTrades = toResolvedTrades(scopeOrders, resolutions)
-
-    const totalTrades = allTrades.length
+    const totalTrades = snapshot.allTrades.length
     const totalPages = Math.max(1, Math.ceil(totalTrades / pageSize))
     // Clamp rather than returning an empty list for an out-of-range page.
     const currentPage = Math.min(page, totalPages)
-    const trades = allTrades.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-    const currentConditions = new Set(trades.map((trade) => trade.conditionId))
-    // Keep pagination bounded: this page receives audit events only for the
-    // markets whose entry attempts are already visible on the page.
-    const reversalEvents = queryReversalEvents(database)
-      .filter((event) => currentConditions.has(event.conditionId))
-
-    const legsMap = new Map<string, LegStats>()
-    for (const key of Array.from(execution.keys())) {
-      const meta = strategyMetaFor(key, '')
-      legsMap.set(key, {
-        strategyKey: key,
-        strategyId: meta?.id ?? null,
-        name: meta?.name ?? key,
-        asset: meta?.asset ?? '—',
-        rule: meta?.rule ?? '',
-        execution: execution.get(key) ?? emptyExecution(),
-        performance: summarizePerformance([]),
-      })
-    }
-    for (const trade of allTrades) {
-      if (!legsMap.has(trade.strategyKey)) {
-        const meta = strategyMetaFor(trade.strategyKey, trade.asset)
-        legsMap.set(trade.strategyKey, {
-          strategyKey: trade.strategyKey,
-          strategyId: meta?.id ?? null,
-          name: meta?.name ?? trade.strategyKey,
-          asset: meta?.asset ?? trade.asset,
-          rule: meta?.rule ?? '',
-          execution: emptyExecution(),
-          performance: summarizePerformance([]),
-        })
-      }
-    }
-    for (const [key, leg] of Array.from(legsMap.entries())) {
-      leg.performance = performanceOf(allTrades.filter((trade) => trade.strategyKey === key))
-    }
-
-    const legs = Array.from(legsMap.values()).sort((left, right) => {
-      const order: Record<StrategyId, number> = { hourly: 0, eth_15m: 1, btc_15m: 2 }
-      const leftOrder = left.strategyId ? order[left.strategyId] : 3
-      const rightOrder = right.strategyId ? order[right.strategyId] : 3
-      return leftOrder - rightOrder || left.strategyKey.localeCompare(right.strategyKey)
-    })
-
-    const strategies = STRATEGY_GROUPS.map((group) => {
-      const groupLegs = legs.filter((leg) => leg.strategyId === group.id)
-      return {
-        ...group,
-        execution: groupLegs.reduce((sum, leg) => addExecution(sum, leg.execution), emptyExecution()),
-        performance: combinePerformance(groupLegs.map((leg) => leg.performance)),
-      }
-    })
-
-    const resolvedSlugs = Array.from(resolutions.values()).filter((item) => item.resolved).length
+    const trades = snapshot.allTrades.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    const reversalFills = queryReversalFills(database, trades.map((trade) => trade.conditionId))
 
     return NextResponse.json({
       success: true,
-      updatedAt: new Date().toISOString(),
+      updatedAt: snapshot.builtAt,
       readOnly: true,
       methodology: {
         // Paper PnL only: fills and fees are not yet reconciled.
@@ -416,20 +435,15 @@ export async function GET(request: Request) {
         fillsReconciled: false,
       },
       pagination: { page: currentPage, pageSize, total: totalTrades, totalPages },
-      resolution: {
-        requestedSlugs: slugs.length,
-        resolvedSlugs,
-        unresolvedSlugs: slugs.length - resolvedSlugs,
-        scopeTradeCount: allTrades.length,
-      },
+      resolution: snapshot.resolution,
       summary: {
-        execution: legs.reduce((sum, leg) => addExecution(sum, leg.execution), emptyExecution()),
-        performance: combinePerformance(legs.map((leg) => leg.performance)),
+        execution: snapshot.legs.reduce((sum, leg) => addExecution(sum, leg.execution), emptyExecution()),
+        performance: combinePerformance(snapshot.legs.map((leg) => leg.performance)),
       },
-      strategies,
-      legs,
+      strategies: snapshot.strategies,
+      legs: snapshot.legs,
       trades,
-      reversalEvents,
+      reversalFills,
     })
   } catch (error) {
     console.error('[CRYPTO-STRATEGIES][STATS] read-only query failed', error)

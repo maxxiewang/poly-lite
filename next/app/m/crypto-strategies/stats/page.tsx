@@ -61,19 +61,16 @@ type Trade = {
   }
 }
 
-type ReversalEvent = {
+type ReversalFill = {
   strategyKey: string
   asset: string
   conditionId: string
   eventSlug: string
   outcome: 'UP' | 'DOWN'
-  eventType: 'reverse_armed' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
   exchangeOrderId: string | null
   exchangeTradeId: string | null
   shares: number | null
   price: number | null
-  minPrice: number | null
-  error: string | null
   createdAt: string
 }
 
@@ -84,7 +81,7 @@ type StatsPayload = {
   summary?: { execution: Execution; performance: Performance }
   legs?: Leg[]
   trades?: Trade[]
-  reversalEvents?: ReversalEvent[]
+  reversalFills?: ReversalFill[]
   error?: string
 }
 
@@ -140,16 +137,8 @@ function SettlementBadge({ trade }: { trade: Trade }) {
   return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-amber-700 dark:text-amber-400"><Circle size={6} fill="currentColor" />待结算</span>
 }
 
-function ReversalEventTag({ eventType }: { eventType: ReversalEvent['eventType'] }) {
-  const labels: Record<ReversalEvent['eventType'], { label: string; tone: string }> = {
-    reverse_armed: { label: '反向平仓触发', tone: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-    sell_submitted: { label: 'SELL 已提交', tone: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
-    sell_fill: { label: 'SELL 已成交', tone: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-    sell_terminal: { label: 'SELL 已结束', tone: 'border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300' },
-    sell_rejected: { label: 'SELL 被拒绝', tone: 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-  }
-  const view = labels[eventType]
-  return <span className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] font-medium ${view.tone}`}>{view.label}</span>
+function ReversalFillTag() {
+  return <span className="inline-flex rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">平仓成交</span>
 }
 
 function StatCard({ label, value, tone }: { label: string; value: string; tone?: string }) {
@@ -207,19 +196,18 @@ function TradeCard({ trade, legName }: { trade: Trade; legName: string }) {
   )
 }
 
-function ReversalEventCard({ event }: { event: ReversalEvent }) {
+function ReversalFillCard({ fill }: { fill: ReversalFill }) {
   return (
-    <article className="bg-amber-50/40 px-3 py-3 dark:bg-amber-950/10">
+    <article className="bg-emerald-50/40 px-3 py-3 dark:bg-emerald-950/10">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><ReversalEventTag eventType={event.eventType} /><div className="mt-1 font-mono text-[10px] tabular-nums text-subtle-foreground">{formatTime(event.createdAt)}</div></div>
-        <span className="inline-flex shrink-0 items-center gap-1"><DirectionSignal outcome={event.outcome} /><span className="font-mono text-[10px] text-muted-foreground">SELL {event.outcome}</span></span>
+        <div className="min-w-0"><ReversalFillTag /><div className="mt-1 font-mono text-[10px] tabular-nums text-subtle-foreground">{formatTime(fill.createdAt)}</div></div>
+        <span className="inline-flex shrink-0 items-center gap-1"><DirectionSignal outcome={fill.outcome} /><span className="font-mono text-[10px] text-muted-foreground">SELL {fill.outcome}</span></span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10px] tabular-nums text-muted-foreground">
-        <span>{event.shares == null ? '份额 —' : `${sharesText(event.shares)} 份`}</span>
-        <span className="text-right">{event.price != null ? `成交 ${price(event.price)}` : event.minPrice != null ? `下限 ${price(event.minPrice)}` : '价格 —'}</span>
+        <span>{fill.shares == null ? '份额未记录' : `${sharesText(fill.shares)} 份`}</span>
+        <span className="text-right">{fill.price == null ? '成交价未记录' : `成交 ${price(fill.price)}`}</span>
       </div>
-      {event.error ? <p className="mt-2 break-words text-[10px] leading-4 text-rose-700 dark:text-rose-400">{event.error}</p> : null}
-      <p className="mt-2 text-[10px] text-subtle-foreground">反向平仓审计，不计入当前胜率或利润估算</p>
+      <p className="mt-2 text-[10px] text-subtle-foreground">User WS 已确认；不计入当前胜率或利润估算</p>
     </article>
   )
 }
@@ -232,11 +220,11 @@ export default function MobileCryptoStrategiesStatsPage() {
   const [legsOpen, setLegsOpen] = useState(false)
   const [openWindows, setOpenWindows] = useState<Set<string>>(() => new Set())
 
-  const load = useCallback(async (targetPage: number = 1) => {
+  const load = useCallback(async (targetPage: number = 1, refresh: boolean = false) => {
     try {
       setError(null)
       setLoading(true)
-      const response = await fetch(`/api/crypto-strategies/stats?page=${targetPage}&pageSize=50`, { cache: 'no-store' })
+      const response = await fetch(`/api/crypto-strategies/stats?page=${targetPage}&pageSize=50${refresh ? '&refresh=1' : ''}`, { cache: 'no-store' })
       const body = (await response.json()) as StatsPayload
       if (!response.ok || !body.success) throw new Error(body.error || '无法读取 Crypto 策略统计')
       setPayload(body)
@@ -264,19 +252,19 @@ export default function MobileCryptoStrategiesStatsPage() {
   const summary = payload?.summary
   const legs = payload?.legs ?? []
   const trades = payload?.trades ?? []
-  const reversalEvents = payload?.reversalEvents ?? []
+  const reversalFills = payload?.reversalFills ?? []
   const pagination = payload?.pagination ?? null
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
   const windows = useMemo(() => buildTradeWindows(trades), [trades])
-  const reversalsByEventSlug = useMemo(() => {
-    const result = new Map<string, ReversalEvent[]>()
-    for (const event of reversalEvents) {
-      const events = result.get(event.eventSlug) ?? []
-      events.push(event)
-      result.set(event.eventSlug, events)
+  const reversalFillsByEventSlug = useMemo(() => {
+    const result = new Map<string, ReversalFill[]>()
+    for (const fill of reversalFills) {
+      const fills = result.get(fill.eventSlug) ?? []
+      fills.push(fill)
+      result.set(fill.eventSlug, fills)
     }
     return result
-  }, [reversalEvents])
+  }, [reversalFills])
   const initializedWindowsPageRef = useRef<number | null>(null)
   useEffect(() => {
     if (windows.length === 0 || initializedWindowsPageRef.current === page) return
@@ -294,7 +282,7 @@ export default function MobileCryptoStrategiesStatsPage() {
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />只读</span>
           <ThemeToggle />
-          <button type="button" onClick={() => void load(page)} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
+          <button type="button" onClick={() => void load(page, true)} disabled={loading} aria-label="刷新统计" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground active:bg-slate-100 dark:active:bg-slate-800 disabled:text-subtle-foreground dark:disabled:text-muted-foreground"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
         </div>
       </header>
 
@@ -324,7 +312,7 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
-          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">入场与平仓审计</h2><p className="mt-0.5 text-[10px] text-muted-foreground">平仓不计入当前胜率或利润估算</p></div></div>
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">入场与平仓成交</h2><p className="mt-0.5 text-[10px] text-muted-foreground">只显示 User WS 已确认的 SELL 成交，不计入当前胜率或利润估算</p></div></div>
           <span className="font-mono text-[10px] text-subtle-foreground">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
         </div>
         {windows.length === 0 ? (
@@ -333,7 +321,7 @@ export default function MobileCryptoStrategiesStatsPage() {
           <div className="divide-y divide-border-muted">
             {windows.map((window) => {
               const open = openWindows.has(window.eventSlug)
-              const reversals = reversalsByEventSlug.get(window.eventSlug) ?? []
+              const reversalFills = reversalFillsByEventSlug.get(window.eventSlug) ?? []
               return (
                 <div key={window.eventSlug}>
                   <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
@@ -343,7 +331,7 @@ export default function MobileCryptoStrategiesStatsPage() {
                     </span>
                         <span className="flex shrink-0 items-center gap-2">
                           <span className="font-mono text-[10px] tabular-nums text-subtle-foreground">
-                        {window.summary.count}单{reversals.length ? <span className="text-amber-700 dark:text-amber-400"> · {reversals.length} 平仓</span> : null} <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
+                        {window.summary.count}单{reversalFills.length ? <span className="text-emerald-700 dark:text-emerald-400"> · {reversalFills.length} 平仓成交</span> : null} <span className={profitTone(window.summary.profitUsd)}>{usd(window.summary.profitUsd)}</span>
                       </span>
                       <ChevronDown size={14} className={'text-muted-foreground transition-transform ' + (open ? 'rotate-180' : '')} />
                     </span>
@@ -359,8 +347,8 @@ export default function MobileCryptoStrategiesStatsPage() {
                           <TradeCard trade={trade} legName={legName(trade.strategyKey)} />
                         </div>
                       ))}
-                      {reversals.length ? <div className="border-t border-dashed border-amber-300/70 px-3 py-2 text-[10px] font-medium tracking-[0.08em] text-amber-800 dark:border-amber-800 dark:text-amber-300">反向平仓审计</div> : null}
-                      {reversals.map((event, index) => <ReversalEventCard key={`${event.eventType}-${event.exchangeTradeId ?? event.exchangeOrderId ?? 'event'}-${event.createdAt}-${index}`} event={event} />)}
+                      {reversalFills.length ? <div className="border-t border-dashed border-emerald-300/70 px-3 py-2 text-[10px] font-medium tracking-[0.08em] text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">反向平仓成交</div> : null}
+                      {reversalFills.map((fill, index) => <ReversalFillCard key={`${fill.exchangeTradeId ?? fill.exchangeOrderId ?? 'fill'}-${fill.createdAt}-${index}`} fill={fill} />)}
                     </div>
                   ) : null}
                 </div>

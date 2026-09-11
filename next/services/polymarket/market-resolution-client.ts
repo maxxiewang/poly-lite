@@ -70,11 +70,20 @@ export function outcomeResolutionFromMarket(market: unknown): MarketOutcomeResol
   return { resolved: true, winningOutcome, outcomes, outcomePrices: prices }
 }
 
-type CacheEntry = { resolution: MarketResolution; at: number }
+type CacheEntry = { resolution: MarketResolution; expiresAt: number }
 const resolutionCache = new Map<string, CacheEntry>()
-// Resolved markets are immutable, but a still-open market resolves later, so a
-// bounded TTL lets the page pick up new resolutions without hammering Gamma.
-const RESOLUTION_CACHE_TTL_MS = 10 * 60_000
+// A resolved binary market is immutable, so retain it for the life of the
+// Worker process. Unresolved markets need a short TTL so the statistics page
+// can pick up their winner shortly after settlement.
+const RESOLVED_CACHE_TTL_MS = Number.POSITIVE_INFINITY
+const UNRESOLVED_CACHE_TTL_MS = 60_000
+
+function cacheResolution(resolution: MarketResolution, now: number) {
+  resolutionCache.set(resolution.eventSlug, {
+    resolution,
+    expiresAt: now + (resolution.resolved ? RESOLVED_CACHE_TTL_MS : UNRESOLVED_CACHE_TTL_MS),
+  })
+}
 
 function toResolution(eventSlug: string, market: unknown): MarketResolution {
   const parsed = outcomeResolutionFromMarket(market)
@@ -141,7 +150,7 @@ export async function fetchMarketResolutions(
   const toFetch: string[] = []
   for (const slug of unique) {
     const cached = resolutionCache.get(slug)
-    if (cached && now - cached.at < RESOLUTION_CACHE_TTL_MS) {
+    if (cached && cached.expiresAt > now) {
       result.set(slug, cached.resolution)
       continue
     }
@@ -180,7 +189,7 @@ export async function fetchMarketResolutions(
           const markets = Array.isArray(record.markets) ? record.markets : []
           const resolution = toResolution(slug, markets[0])
           result.set(slug, resolution)
-          resolutionCache.set(slug, { resolution, at: now })
+          cacheResolution(resolution, now)
         }
         for (const slug of chunk) {
           if (!returned.has(slug)) missing.push(slug)
@@ -199,7 +208,7 @@ export async function fetchMarketResolutions(
     const resolutions = await Promise.all(batch.map((slug) => fetchSingleSlug(slug, fetchImpl, timeoutMs)))
     for (const resolution of resolutions) {
       result.set(resolution.eventSlug, resolution)
-      resolutionCache.set(resolution.eventSlug, { resolution, at: now })
+      cacheResolution(resolution, now)
     }
   }
 

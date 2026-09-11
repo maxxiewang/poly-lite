@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  fetchMarketResolutions,
   outcomeResolutionFromMarket,
   parseOutcomePrices,
   parseOutcomes,
@@ -39,6 +40,24 @@ test('an unresolved or ambiguous market returns null', () => {
   assert.equal(outcomeResolutionFromMarket({ outcomes: '["Up","Down"]', outcomePrices: '["1","1"]' }), null)
   assert.equal(outcomeResolutionFromMarket({ outcomes: '["Up"]', outcomePrices: '["1"]' }), null)
   assert.equal(outcomeResolutionFromMarket(null), null)
+})
+
+test('a resolved market is reused without another Gamma request', async () => {
+  let requestCount = 0
+  const slug = 'cache-test-resolved-market'
+  const fetchImpl = (async () => {
+    requestCount++
+    return new Response(JSON.stringify([
+      { slug, markets: [{ outcomes: '["Up","Down"]', outcomePrices: '["1","0"]' }] },
+    ]), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as typeof fetch
+
+  const first = await fetchMarketResolutions([slug], { fetchImpl })
+  const second = await fetchMarketResolutions([slug], { fetchImpl })
+
+  assert.equal(first.get(slug)?.winningOutcome, 'UP')
+  assert.equal(second.get(slug)?.winningOutcome, 'UP')
+  assert.equal(requestCount, 1)
 })
 
 test('trade shares use the explicit 15m value and fall back to notional / price for hourly', () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Pause, Play, RefreshCw, ShieldAlert } from 'lucide-react'
 
 type RuntimeStatus = 'confirmed' | 'syncing' | 'starting' | 'degraded' | 'failed' | 'stopping' | 'offline' | 'unknown' | 'duplicate' | 'misconfigured'
@@ -32,6 +32,9 @@ type Control = {
 }
 
 type Payload = { success: boolean; controls?: Control[]; writeEnabled?: boolean; error?: string }
+
+const NORMAL_REFRESH_MS = 30_000
+const PENDING_REFRESH_MS = 3_000
 
 const runtimeLabels: Record<Exclude<RuntimeStatus, 'confirmed'>, string> = {
   syncing: '控制变更同步中',
@@ -91,8 +94,11 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState<{ keys: string[]; state: StrategyState; startedAt: number } | null>(null)
+  const loadInFlightRef = useRef(false)
 
   const load = useCallback(async (silent = false) => {
+    if (loadInFlightRef.current) return
+    loadInFlightRef.current = true
     if (!silent) setLoading(true)
     try {
       const response = await fetch('/api/crypto-strategies/controls', { cache: 'no-store' })
@@ -108,15 +114,52 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
       setLoadError(cause instanceof Error ? cause.message : '无法读取策略控制状态')
       setNotice(null)
     } finally {
+      loadInFlightRef.current = false
       if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void load()
-    const timer = setInterval(() => { void load(true) }, 3_000)
-    return () => clearInterval(timer)
   }, [load])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let disposed = false
+
+    const clearScheduledRefresh = () => {
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+    const scheduleRefresh = () => {
+      if (disposed || document.hidden) return
+      clearScheduledRefresh()
+      timer = setTimeout(() => {
+        timer = null
+        void (async () => {
+          await load(true)
+          scheduleRefresh()
+        })()
+      }, pending ? PENDING_REFRESH_MS : NORMAL_REFRESH_MS)
+    }
+    const onVisibilityChange = () => {
+      clearScheduledRefresh()
+      if (!document.hidden) {
+        void load(true)
+        scheduleRefresh()
+      }
+    }
+
+    scheduleRefresh()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      disposed = true
+      clearScheduledRefresh()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [load, pending])
 
   useEffect(() => {
     if (!pending) return
@@ -198,7 +241,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-muted px-4 py-3">
         <div>
           <h2 id="strategy-control-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">策略实盘控制</h2>
-          <p className="mt-1 text-[10px] text-subtle-foreground">状态表示当前实际门禁；右侧按钮表示下一步操作，二者不再混用。</p>
+          <p className="mt-1 text-[10px] text-subtle-foreground">状态表示当前实际门禁；前台常态每 30 秒刷新，启停确认期间每 3 秒刷新。</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-3 font-mono text-[10px] md:flex"><span className="text-emerald-700 dark:text-emerald-400">启用 {summary.running}</span><span className="text-slate-600 dark:text-slate-300">停用 {summary.paused}</span><span className={summary.abnormal ? 'text-rose-700 dark:text-rose-400' : 'text-subtle-foreground'}>未确认 {summary.abnormal}</span></div>
