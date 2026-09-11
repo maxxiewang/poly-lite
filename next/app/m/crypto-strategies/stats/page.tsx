@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Circle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
+import { buildTradeWindows, marketLabel, marketWindowStart, type TradeRole } from '@/services/crypto-strategies/trade-windows'
 
 type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
 
@@ -97,77 +98,6 @@ function profitTone(value: number) {
 
 function polymarketEventHref(eventSlug: string) {
   return 'https://polymarket.com/event/' + eventSlug
-}
-
-function marketLabel(eventSlug: string) {
-  const match = /^(btc|eth)-updown-(\d+)m-(\d{10})$/i.exec(eventSlug)
-  if (!match) return eventSlug
-  return match[1].toUpperCase() + ' ' + match[2] + 'min'
-}
-
-function marketWindowStart(eventSlug: string) {
-  const match = /-(\d{10})$/.exec(eventSlug)
-  if (!match) return null
-  const timestamp = Number(match[1])
-  if (!Number.isSafeInteger(timestamp)) return null
-  return new Date(timestamp * 1_000).toLocaleString('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-}
-
-type TradeRole = 'first' | 'reverse' | 'same'
-
-type WindowTrade = Trade & { role: TradeRole }
-
-type TradeWindowGroup = {
-  eventSlug: string
-  asset: string
-  marketLabel: string
-  windowLabel: string
-  trades: WindowTrade[]
-  summary: { count: number; wins: number; losses: number; profitUsd: number }
-}
-
-function windowTimestampSeconds(eventSlug: string) {
-  const match = /-(\d{10})$/.exec(eventSlug)
-  if (!match) return 0
-  const seconds = Number(match[1])
-  return Number.isSafeInteger(seconds) ? seconds : 0
-}
-
-function buildTradeWindows(trades: readonly Trade[]): TradeWindowGroup[] {
-  const byWindow = new Map<string, Trade[]>()
-  for (const trade of trades) {
-    const list = byWindow.get(trade.eventSlug) ?? []
-    list.push(trade)
-    byWindow.set(trade.eventSlug, list)
-  }
-  return Array.from(byWindow.entries()).map(([eventSlug, raw]) => {
-    const sorted = [...raw].sort((left, right) => (
-      Date.parse(left.submittedAt ?? left.claimedAt ?? '') - Date.parse(right.submittedAt ?? right.claimedAt ?? '')))
-    const trades: WindowTrade[] = sorted.map((trade, index) => ({
-      ...trade,
-      role: index === 0 ? 'first' : (trade.outcome !== sorted[index - 1]!.outcome ? 'reverse' : 'same'),
-    }))
-    return {
-      eventSlug,
-      asset: sorted[0]!.asset,
-      marketLabel: marketLabel(eventSlug),
-      windowLabel: marketWindowStart(eventSlug) ?? eventSlug,
-      trades,
-      summary: {
-        count: sorted.length,
-        wins: sorted.filter((trade) => trade.settlement.won === true).length,
-        losses: sorted.filter((trade) => trade.settlement.won === false).length,
-        profitUsd: sorted.reduce((sum, trade) => sum + (trade.settlement.profitUsd ?? 0), 0),
-      },
-    }
-  }).sort((left, right) => windowTimestampSeconds(right.eventSlug) - windowTimestampSeconds(left.eventSlug))
 }
 
 function RoleTag({ role }: { role: TradeRole }) {
