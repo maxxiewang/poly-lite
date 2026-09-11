@@ -1,0 +1,674 @@
+{
+  "model": "Existing one-minute historical signal proxy; threshold fill; hold all buys to settlement; $1 BUY notional per signal; inherited fee model; no SELLs, slippage, latency, liquidity, failures or compounding.",
+  "interpretation": "Historical ablation only. Neither window is fresh unseen validation. Does not reproduce production ask/fill/reversal semantics.",
+  "results": [
+    {
+      "window": {
+        "start_utc": "2026-07-10T15:39:17Z",
+        "end_utc": "2026-09-08T15:39:17Z"
+      },
+      "max_staleness_seconds": 90,
+      "source_btc_events": 5759,
+      "fully_contained_events": 5759,
+      "excluded_boundary_events": 0,
+      "input_sha256": {
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_events_last_60_days.csv": "c434628e201c01d670f8af5ce5293c24141bdcd9cfd27da3e869d5b48328063f",
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_price_points_last_60_days.csv": "1b34c3cd3333bc84d800e29aa118a8668e6c6beb79adada92f2140c0ca47d809",
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_download_metadata_last_60_days.json": "0db803a36d3c4d8004ed565671f9c5d057f9f453bc3a706a4ed450ed3e94162f"
+      },
+      "final_decisions": {
+        "never_reached_threshold": 5237,
+        "signal": 508,
+        "missing_fresh_price": 14
+      },
+      "paired": {
+        "with_preceding_early": 249,
+        "opposite_to_latest_early": 184,
+        "final_wins_with_preceding_early": 205
+      },
+      "summaries": {
+        "combined_hold_proxy": {
+          "full": {
+            "signals": 2658,
+            "signals_per_day": 44.3,
+            "win_rate": 0.7957110609480813,
+            "net_usd": 584.0753589743817,
+            "net_usd_per_day": 9.734589316239695,
+            "buy_notional_usd": 2658.0,
+            "net_per_buy_dollar": 0.21974242248848072,
+            "settlement_max_drawdown_usd": 8.84791025641016,
+            "one_share_net_usd": 369.92685,
+            "observed_above_cap": 2640
+          },
+          "first_half": {
+            "signals": 1290,
+            "signals_per_day": 43.0,
+            "win_rate": 0.7976744186046512,
+            "net_usd": 284.908192307692,
+            "net_usd_per_day": 9.496939743589733,
+            "buy_notional_usd": 1290.0,
+            "net_per_buy_dollar": 0.2208590638044124,
+            "settlement_max_drawdown_usd": 6.918743589743592,
+            "one_share_net_usd": 181.108125,
+            "observed_above_cap": 1279
+          },
+          "second_half": {
+            "signals": 1368,
+            "signals_per_day": 45.6,
+            "win_rate": 0.793859649122807,
+            "net_usd": 299.1671666666688,
+            "net_usd_per_day": 9.97223888888896,
+            "buy_notional_usd": 1368.0,
+            "net_per_buy_dollar": 0.21868944931774034,
+            "settlement_max_drawdown_usd": 8.847910256410255,
+            "one_share_net_usd": 188.818725,
+            "observed_above_cap": 1361
+          }
+        },
+        "early_only": {
+          "full": {
+            "signals": 2150,
+            "signals_per_day": 35.833333333333336,
+            "win_rate": 0.7837209302325582,
+            "net_usd": 389.6326923077027,
+            "net_usd_per_day": 6.493878205128379,
+            "buy_notional_usd": 2150.0,
+            "net_per_buy_dollar": 0.1812245080500943,
+            "settlement_max_drawdown_usd": 12.290576923076856,
+            "one_share_net_usd": 253.26125000000002,
+            "observed_above_cap": 2135
+          },
+          "first_half": {
+            "signals": 1063,
+            "signals_per_day": 35.43333333333333,
+            "win_rate": 0.7902163687676388,
+            "net_usd": 203.26419230769153,
+            "net_usd_per_day": 6.775473076923051,
+            "buy_notional_usd": 1063.0,
+            "net_per_buy_dollar": 0.1912174904117512,
+            "settlement_max_drawdown_usd": 7.168076923076921,
+            "one_share_net_usd": 132.121725,
+            "observed_above_cap": 1053
+          },
+          "second_half": {
+            "signals": 1087,
+            "signals_per_day": 36.233333333333334,
+            "win_rate": 0.7773689052437902,
+            "net_usd": 186.36849999999887,
+            "net_usd_per_day": 6.212283333333295,
+            "buy_notional_usd": 1087.0,
+            "net_per_buy_dollar": 0.17145216191352242,
+            "settlement_max_drawdown_usd": 12.290576923076921,
+            "one_share_net_usd": 121.139525,
+            "observed_above_cap": 1082
+          }
+        },
+        "fallback_only": {
+          "full": {
+            "signals": 508,
+            "signals_per_day": 8.466666666666667,
+            "win_rate": 0.8464566929133859,
+            "net_usd": 194.44266666666638,
+            "net_usd_per_day": 3.240711111111106,
+            "buy_notional_usd": 508.0,
+            "net_per_buy_dollar": 0.3827611548556425,
+            "settlement_max_drawdown_usd": 4.501333333333328,
+            "one_share_net_usd": 116.6656,
+            "observed_above_cap": 505
+          },
+          "first_half": {
+            "signals": 227,
+            "signals_per_day": 7.566666666666666,
+            "win_rate": 0.8325991189427313,
+            "net_usd": 81.64399999999989,
+            "net_usd_per_day": 2.721466666666663,
+            "buy_notional_usd": 227.0,
+            "net_per_buy_dollar": 0.359665198237885,
+            "settlement_max_drawdown_usd": 4.501333333333328,
+            "one_share_net_usd": 48.986399999999996,
+            "observed_above_cap": 226
+          },
+          "second_half": {
+            "signals": 281,
+            "signals_per_day": 9.366666666666667,
+            "win_rate": 0.8576512455516014,
+            "net_usd": 112.79866666666636,
+            "net_usd_per_day": 3.7599555555555453,
+            "buy_notional_usd": 281.0,
+            "net_per_buy_dollar": 0.4014187425860013,
+            "settlement_max_drawdown_usd": 2.0560000000000116,
+            "one_share_net_usd": 67.6792,
+            "observed_above_cap": 279
+          }
+        }
+      },
+      "early_cohorts": {
+        "early_without_final": {
+          "signals": 1741,
+          "signals_per_day": 29.016666666666666,
+          "win_rate": 0.8408960367604825,
+          "net_usd": 468.6531923077041,
+          "net_usd_per_day": 7.810886538461735,
+          "buy_notional_usd": 1741.0,
+          "net_per_buy_dollar": 0.269186210400749,
+          "settlement_max_drawdown_usd": 4.094576923076929,
+          "one_share_net_usd": 304.624575,
+          "observed_above_cap": 1730
+        },
+        "early_with_final": {
+          "signals": 409,
+          "signals_per_day": 6.816666666666666,
+          "win_rate": 0.5403422982885085,
+          "net_usd": -79.02050000000041,
+          "net_usd_per_day": -1.3170083333333402,
+          "buy_notional_usd": 409.0,
+          "net_per_buy_dollar": -0.1932041564792186,
+          "settlement_max_drawdown_usd": 80.05184615384644,
+          "one_share_net_usd": -51.363324999999996,
+          "observed_above_cap": 405
+        }
+      }
+    },
+    {
+      "window": {
+        "start_utc": "2026-07-10T15:39:17Z",
+        "end_utc": "2026-09-08T15:39:17Z"
+      },
+      "max_staleness_seconds": 60,
+      "source_btc_events": 5759,
+      "fully_contained_events": 5759,
+      "excluded_boundary_events": 0,
+      "input_sha256": {
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_events_last_60_days.csv": "c434628e201c01d670f8af5ce5293c24141bdcd9cfd27da3e869d5b48328063f",
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_price_points_last_60_days.csv": "1b34c3cd3333bc84d800e29aa118a8668e6c6beb79adada92f2140c0ca47d809",
+        "output\\crypto\\15m\\raw\\polymarket_crypto_15m_download_metadata_last_60_days.json": "0db803a36d3c4d8004ed565671f9c5d057f9f453bc3a706a4ed450ed3e94162f"
+      },
+      "final_decisions": {
+        "never_reached_threshold": 5277,
+        "signal": 468,
+        "missing_fresh_price": 14
+      },
+      "paired": {
+        "with_preceding_early": 203,
+        "opposite_to_latest_early": 153,
+        "final_wins_with_preceding_early": 164
+      },
+      "summaries": {
+        "combined_hold_proxy": {
+          "full": {
+            "signals": 2470,
+            "signals_per_day": 41.166666666666664,
+            "win_rate": 0.7955465587044535,
+            "net_usd": 541.308538461556,
+            "net_usd_per_day": 9.021808974359267,
+            "buy_notional_usd": 2470.0,
+            "net_per_buy_dollar": 0.21915325443787695,
+            "settlement_max_drawdown_usd": 8.714910256410178,
+            "one_share_net_usd": 343.15575,
+            "observed_above_cap": 2455
+          },
+          "first_half": {
+            "signals": 1212,
+            "signals_per_day": 40.4,
+            "win_rate": 0.7937293729372937,
+            "net_usd": 259.4975769230754,
+            "net_usd_per_day": 8.64991923076918,
+            "buy_notional_usd": 1212.0,
+            "net_per_buy_dollar": 0.2141069116527025,
+            "settlement_max_drawdown_usd": 6.91874358974359,
+            "one_share_net_usd": 165.16602500000002,
+            "observed_above_cap": 1203
+          },
+          "second_half": {
+            "signals": 1258,
+            "signals_per_day": 41.93333333333333,
+            "win_rate": 0.7972972972972973,
+            "net_usd": 281.81096153846215,
+            "net_usd_per_day": 9.39369871794874,
+            "buy_notional_usd": 1258.0,
+            "net_per_buy_dollar": 0.22401507276507326,
+            "settlement_max_drawdown_usd": 8.714910256410256,
+            "one_share_net_usd": 177.989725,
+            "observed_above_cap": 1252
+          }
+        },
+        "early_only": {
+          "full": {
+            "signals": 2002,
+            "signals_per_day": 33.36666666666667,
+            "win_rate": 0.7852147852147852,
+            "net_usd": 367.4125384615468,
+            "net_usd_per_day": 6.123542307692446,
+            "buy_notional_usd": 2002.0,
+            "net_per_buy_dollar": 0.1835227464842891,
+            "settlement_max_drawdown_usd": 10.241576923076877,
+            "one_share_net_usd": 238.81815000000003,
+            "observed_above_cap": 1990
+          },
+          "first_half": {
+            "signals": 1003,
+            "signals_per_day": 33.43333333333333,
+            "win_rate": 0.7886340977068793,
+            "net_usd": 189.3495769230764,
+            "net_usd_per_day": 6.3116525641025465,
+            "buy_notional_usd": 1003.0,
+            "net_per_buy_dollar": 0.18878322724135235,
+            "settlement_max_drawdown_usd": 7.168076923076921,
+            "one_share_net_usd": 123.07722500000001,
+            "observed_above_cap": 995
+          },
+          "second_half": {
+            "signals": 999,
+            "signals_per_day": 33.3,
+            "win_rate": 0.7817817817817818,
+            "net_usd": 178.06296153846068,
+            "net_usd_per_day": 5.935432051282023,
+            "buy_notional_usd": 999.0,
+            "net_per_buy_dollar": 0.1782412027412019,
+            "settlement_max_drawdown_usd": 10.241576923076922,
+            "one_share_net_usd": 115.740925,
+            "observed_above_cap": 995
+          }
+        },
+        "fallback_only": {
+          "full": {
+            "signals": 468,
+            "signals_per_day": 7.8,
+            "win_rate": 0.8397435897435898,
+            "net_usd": 173.89599999999973,
+            "net_usd_per_day": 2.8982666666666623,
+            "buy_notional_usd": 468.0,
+            "net_per_buy_dollar": 0.371572649572649,
+            "settlement_max_drawdown_usd": 4.50133333333333,
+            "one_share_net_usd": 104.3376,
+            "observed_above_cap": 465
+          },
+          "first_half": {
+            "signals": 209,
+            "signals_per_day": 6.966666666666667,
+            "win_rate": 0.8181818181818182,
+            "net_usd": 70.14799999999991,
+            "net_usd_per_day": 2.3382666666666636,
+            "buy_notional_usd": 209.0,
+            "net_per_buy_dollar": 0.33563636363636323,
+            "settlement_max_drawdown_usd": 4.50133333333333,
+            "one_share_net_usd": 42.0888,
+            "observed_above_cap": 208
+          },
+          "second_half": {
+            "signals": 259,
+            "signals_per_day": 8.633333333333333,
+            "win_rate": 0.8571428571428571,
+            "net_usd": 103.74799999999972,
+            "net_usd_per_day": 3.4582666666666575,
+            "buy_notional_usd": 259.0,
+            "net_per_buy_dollar": 0.40057142857142747,
+            "settlement_max_drawdown_usd": 2.0560000000000116,
+            "one_share_net_usd": 62.248799999999996,
+            "observed_above_cap": 257
+          }
+        }
+      },
+      "early_cohorts": {
+        "early_without_final": {
+          "signals": 1636,
+          "signals_per_day": 27.266666666666666,
+          "win_rate": 0.8361858190709046,
+          "net_usd": 428.53338461539335,
+          "net_usd_per_day": 7.142223076923222,
+          "buy_notional_usd": 1636.0,
+          "net_per_buy_dollar": 0.26193972164755097,
+          "settlement_max_drawdown_usd": 5.122499999999974,
+          "one_share_net_usd": 278.54670000000004,
+          "observed_above_cap": 1628
+        },
+        "early_with_final": {
+          "signals": 366,
+          "signals_per_day": 6.1,
+          "win_rate": 0.5573770491803278,
+          "net_usd": -61.12084615384664,
+          "net_usd_per_day": -1.0186807692307773,
+          "buy_notional_usd": 366.0,
+          "net_per_buy_dollar": -0.16699684741488155,
+          "settlement_max_drawdown_usd": 64.20461538461572,
+          "one_share_net_usd": -39.72855,
+          "observed_above_cap": 362
+        }
+      }
+    },
+    {
+      "window": {
+        "start_utc": "2025-10-28T00:00:00Z",
+        "end_utc": "2025-12-27T00:00:00Z"
+      },
+      "max_staleness_seconds": 90,
+      "source_btc_events": 5747,
+      "fully_contained_events": 5747,
+      "excluded_boundary_events": 0,
+      "input_sha256": {
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_events_last_60_days.csv": "56bad1207813599b92ead9667ab05190950b0c83a39b283fe97391ea6388d89d",
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_price_points_last_60_days.csv": "6f09e6e7f8a24d4ddc5a9fc9ea7a5f145b54cb74e30c4a7b086cfbf922f6b341",
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_download_metadata_last_60_days.json": "7aacc699aacf771d2c964c8abd8cfaf05cceda2dcda231c6786100962f7c1ebf"
+      },
+      "final_decisions": {
+        "never_reached_threshold": 5271,
+        "signal": 458,
+        "missing_fresh_price": 18
+      },
+      "paired": {
+        "with_preceding_early": 218,
+        "opposite_to_latest_early": 145,
+        "final_wins_with_preceding_early": 177
+      },
+      "summaries": {
+        "combined_hold_proxy": {
+          "full": {
+            "signals": 2591,
+            "signals_per_day": 43.18333333333333,
+            "win_rate": 0.7977614820532613,
+            "net_usd": 637.3333333333436,
+            "net_usd_per_day": 10.622222222222394,
+            "buy_notional_usd": 2591.0,
+            "net_per_buy_dollar": 0.24597967322784392,
+            "settlement_max_drawdown_usd": 5.71794871794873,
+            "one_share_net_usd": 405.74999999999994,
+            "observed_above_cap": 2548
+          },
+          "first_half": {
+            "signals": 1289,
+            "signals_per_day": 42.96666666666667,
+            "win_rate": 0.8006206361520558,
+            "net_usd": 323.0512820512855,
+            "net_usd_per_day": 10.768376068376183,
+            "buy_notional_usd": 1289.0,
+            "net_per_buy_dollar": 0.2506216307612766,
+            "settlement_max_drawdown_usd": 5.71794871794873,
+            "one_share_net_usd": 205.54999999999998,
+            "observed_above_cap": 1260
+          },
+          "second_half": {
+            "signals": 1302,
+            "signals_per_day": 43.4,
+            "win_rate": 0.7949308755760369,
+            "net_usd": 314.28205128205553,
+            "net_usd_per_day": 10.476068376068518,
+            "buy_notional_usd": 1302.0,
+            "net_per_buy_dollar": 0.2413840639647124,
+            "settlement_max_drawdown_usd": 4.974358974358971,
+            "one_share_net_usd": 200.2,
+            "observed_above_cap": 1288
+          }
+        },
+        "early_only": {
+          "full": {
+            "signals": 2133,
+            "signals_per_day": 35.55,
+            "win_rate": 0.7923112986404126,
+            "net_usd": 467.0000000000093,
+            "net_usd_per_day": 7.783333333333489,
+            "buy_notional_usd": 2133.0,
+            "net_per_buy_dollar": 0.21894045944679294,
+            "settlement_max_drawdown_usd": 4.846153846153868,
+            "one_share_net_usd": 303.54999999999995,
+            "observed_above_cap": 2099
+          },
+          "first_half": {
+            "signals": 1061,
+            "signals_per_day": 35.36666666666667,
+            "win_rate": 0.7935909519321395,
+            "net_usd": 234.38461538461732,
+            "net_usd_per_day": 7.812820512820577,
+            "buy_notional_usd": 1061.0,
+            "net_per_buy_dollar": 0.22090915681867795,
+            "settlement_max_drawdown_usd": 4.846153846153868,
+            "one_share_net_usd": 152.34999999999997,
+            "observed_above_cap": 1036
+          },
+          "second_half": {
+            "signals": 1072,
+            "signals_per_day": 35.733333333333334,
+            "win_rate": 0.7910447761194029,
+            "net_usd": 232.6153846153868,
+            "net_usd_per_day": 7.753846153846227,
+            "buy_notional_usd": 1072.0,
+            "net_per_buy_dollar": 0.216991963260622,
+            "settlement_max_drawdown_usd": 4.3076923076922995,
+            "one_share_net_usd": 151.2,
+            "observed_above_cap": 1063
+          }
+        },
+        "fallback_only": {
+          "full": {
+            "signals": 458,
+            "signals_per_day": 7.633333333333334,
+            "win_rate": 0.8231441048034934,
+            "net_usd": 170.33333333333283,
+            "net_usd_per_day": 2.8388888888888806,
+            "buy_notional_usd": 458.0,
+            "net_per_buy_dollar": 0.37190684133915464,
+            "settlement_max_drawdown_usd": 3.0,
+            "one_share_net_usd": 102.20000000000002,
+            "observed_above_cap": 449
+          },
+          "first_half": {
+            "signals": 228,
+            "signals_per_day": 7.6,
+            "win_rate": 0.8333333333333334,
+            "net_usd": 88.66666666666677,
+            "net_usd_per_day": 2.955555555555559,
+            "buy_notional_usd": 228.0,
+            "net_per_buy_dollar": 0.38888888888888934,
+            "settlement_max_drawdown_usd": 2.3333333333333357,
+            "one_share_net_usd": 53.2,
+            "observed_above_cap": 224
+          },
+          "second_half": {
+            "signals": 230,
+            "signals_per_day": 7.666666666666667,
+            "win_rate": 0.8130434782608695,
+            "net_usd": 81.66666666666669,
+            "net_usd_per_day": 2.7222222222222228,
+            "buy_notional_usd": 230.0,
+            "net_per_buy_dollar": 0.355072463768116,
+            "settlement_max_drawdown_usd": 3.0,
+            "one_share_net_usd": 49.00000000000001,
+            "observed_above_cap": 225
+          }
+        }
+      },
+      "early_cohorts": {
+        "early_without_final": {
+          "signals": 1754,
+          "signals_per_day": 29.233333333333334,
+          "win_rate": 0.8392246294184721,
+          "net_usd": 510.61538461539334,
+          "net_usd_per_day": 8.510256410256556,
+          "buy_notional_usd": 1754.0,
+          "net_per_buy_dollar": 0.291114814489962,
+          "settlement_max_drawdown_usd": 4.384615384615401,
+          "one_share_net_usd": 331.9,
+          "observed_above_cap": 1728
+        },
+        "early_with_final": {
+          "signals": 379,
+          "signals_per_day": 6.316666666666666,
+          "win_rate": 0.575197889182058,
+          "net_usd": -43.615384615384336,
+          "net_usd_per_day": -0.7269230769230722,
+          "buy_notional_usd": 379.0,
+          "net_per_buy_dollar": -0.11508017048914072,
+          "settlement_max_drawdown_usd": 48.461538461538254,
+          "one_share_net_usd": -28.35000000000001,
+          "observed_above_cap": 371
+        }
+      }
+    },
+    {
+      "window": {
+        "start_utc": "2025-10-28T00:00:00Z",
+        "end_utc": "2025-12-27T00:00:00Z"
+      },
+      "max_staleness_seconds": 60,
+      "source_btc_events": 5747,
+      "fully_contained_events": 5747,
+      "excluded_boundary_events": 0,
+      "input_sha256": {
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_events_last_60_days.csv": "56bad1207813599b92ead9667ab05190950b0c83a39b283fe97391ea6388d89d",
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_price_points_last_60_days.csv": "6f09e6e7f8a24d4ddc5a9fc9ea7a5f145b54cb74e30c4a7b086cfbf922f6b341",
+        "output\\crypto\\15m\\robustness\\seed20260909_20251028_20251227_60d\\raw\\polymarket_crypto_15m_download_metadata_last_60_days.json": "7aacc699aacf771d2c964c8abd8cfaf05cceda2dcda231c6786100962f7c1ebf"
+      },
+      "final_decisions": {
+        "never_reached_threshold": 5284,
+        "signal": 445,
+        "missing_fresh_price": 18
+      },
+      "paired": {
+        "with_preceding_early": 201,
+        "opposite_to_latest_early": 135,
+        "final_wins_with_preceding_early": 161
+      },
+      "summaries": {
+        "combined_hold_proxy": {
+          "full": {
+            "signals": 2497,
+            "signals_per_day": 41.61666666666667,
+            "win_rate": 0.7997597116539847,
+            "net_usd": 622.2307692307795,
+            "net_usd_per_day": 10.370512820512992,
+            "buy_notional_usd": 2497.0,
+            "net_per_buy_dollar": 0.2491913372970683,
+            "settlement_max_drawdown_usd": 5.71794871794873,
+            "one_share_net_usd": 396.2,
+            "observed_above_cap": 2456
+          },
+          "first_half": {
+            "signals": 1240,
+            "signals_per_day": 41.333333333333336,
+            "win_rate": 0.8024193548387096,
+            "net_usd": 314.6153846153879,
+            "net_usd_per_day": 10.487179487179596,
+            "buy_notional_usd": 1240.0,
+            "net_per_buy_dollar": 0.2537220843672483,
+            "settlement_max_drawdown_usd": 5.71794871794873,
+            "one_share_net_usd": 200.14999999999998,
+            "observed_above_cap": 1213
+          },
+          "second_half": {
+            "signals": 1257,
+            "signals_per_day": 41.9,
+            "win_rate": 0.7971360381861575,
+            "net_usd": 307.61538461538845,
+            "net_usd_per_day": 10.25384615384628,
+            "buy_notional_usd": 1257.0,
+            "net_per_buy_dollar": 0.24472186524692796,
+            "settlement_max_drawdown_usd": 3.9230769230769056,
+            "one_share_net_usd": 196.04999999999998,
+            "observed_above_cap": 1243
+          }
+        },
+        "early_only": {
+          "full": {
+            "signals": 2052,
+            "signals_per_day": 34.2,
+            "win_rate": 0.7948343079922028,
+            "net_usd": 457.23076923077815,
+            "net_usd_per_day": 7.620512820512969,
+            "buy_notional_usd": 2052.0,
+            "net_per_buy_dollar": 0.22282201229570087,
+            "settlement_max_drawdown_usd": 6.692307692307693,
+            "one_share_net_usd": 297.19999999999993,
+            "observed_above_cap": 2020
+          },
+          "first_half": {
+            "signals": 1017,
+            "signals_per_day": 33.9,
+            "win_rate": 0.7954768928220256,
+            "net_usd": 227.61538461538638,
+            "net_usd_per_day": 7.5871794871795455,
+            "buy_notional_usd": 1017.0,
+            "net_per_buy_dollar": 0.2238106043415795,
+            "settlement_max_drawdown_usd": 6.692307692307693,
+            "one_share_net_usd": 147.95,
+            "observed_above_cap": 994
+          },
+          "second_half": {
+            "signals": 1035,
+            "signals_per_day": 34.5,
+            "win_rate": 0.7942028985507247,
+            "net_usd": 229.61538461538672,
+            "net_usd_per_day": 7.6538461538462235,
+            "buy_notional_usd": 1035.0,
+            "net_per_buy_dollar": 0.22185061315496302,
+            "settlement_max_drawdown_usd": 3.9230769230769056,
+            "one_share_net_usd": 149.24999999999997,
+            "observed_above_cap": 1026
+          }
+        },
+        "fallback_only": {
+          "full": {
+            "signals": 445,
+            "signals_per_day": 7.416666666666667,
+            "win_rate": 0.8224719101123595,
+            "net_usd": 164.99999999999972,
+            "net_usd_per_day": 2.749999999999995,
+            "buy_notional_usd": 445.0,
+            "net_per_buy_dollar": 0.37078651685393194,
+            "settlement_max_drawdown_usd": 3.0,
+            "one_share_net_usd": 99.00000000000001,
+            "observed_above_cap": 436
+          },
+          "first_half": {
+            "signals": 223,
+            "signals_per_day": 7.433333333333334,
+            "win_rate": 0.8340807174887892,
+            "net_usd": 87.0000000000001,
+            "net_usd_per_day": 2.9000000000000035,
+            "buy_notional_usd": 223.0,
+            "net_per_buy_dollar": 0.3901345291479825,
+            "settlement_max_drawdown_usd": 2.3333333333333357,
+            "one_share_net_usd": 52.2,
+            "observed_above_cap": 219
+          },
+          "second_half": {
+            "signals": 222,
+            "signals_per_day": 7.4,
+            "win_rate": 0.8108108108108109,
+            "net_usd": 77.99999999999996,
+            "net_usd_per_day": 2.5999999999999988,
+            "buy_notional_usd": 222.0,
+            "net_per_buy_dollar": 0.35135135135135115,
+            "settlement_max_drawdown_usd": 3.0,
+            "one_share_net_usd": 46.800000000000004,
+            "observed_above_cap": 217
+          }
+        }
+      },
+      "early_cohorts": {
+        "early_without_final": {
+          "signals": 1690,
+          "signals_per_day": 28.166666666666668,
+          "win_rate": 0.8390532544378698,
+          "net_usd": 491.53846153846985,
+          "net_usd_per_day": 8.19230769230783,
+          "buy_notional_usd": 1690.0,
+          "net_per_buy_dollar": 0.2908511606736508,
+          "settlement_max_drawdown_usd": 4.923076923076934,
+          "one_share_net_usd": 319.49999999999994,
+          "observed_above_cap": 1664
+        },
+        "early_with_final": {
+          "signals": 362,
+          "signals_per_day": 6.033333333333333,
+          "win_rate": 0.5883977900552486,
+          "net_usd": -34.30769230769204,
+          "net_usd_per_day": -0.5717948717948673,
+          "buy_notional_usd": 362.0,
+          "net_per_buy_dollar": -0.09477263068423214,
+          "settlement_max_drawdown_usd": 40.15384615384596,
+          "one_share_net_usd": -22.300000000000008,
+          "observed_above_cap": 356
+        }
+      }
+    }
+  ]
+}
