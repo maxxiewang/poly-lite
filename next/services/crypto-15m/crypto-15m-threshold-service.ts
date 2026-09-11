@@ -359,7 +359,8 @@ export class CryptoFifteenMinuteThresholdService {
     if (!session || this.stopped || !this.config.realOrdersEnabled) return
     const credentials = this.userWsCredentials
     if (!credentials) {
-      this.reportSessionError(session, 'User WS credentials were not resolved during live start')
+      session.lastError = 'User WS credentials were not resolved during live start'
+      this.publish(session)
       return
     }
     this.userSocket?.close()

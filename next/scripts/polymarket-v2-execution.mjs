@@ -74,7 +74,10 @@ export async function deriveOrCreateV2Credentials(client) {
   }
 }
 
-/** Resolve credentials for the authenticated CLOB User WS during worker start-up. */
+/**
+ * Resolve credentials for the authenticated CLOB User WS during worker start-up.
+ * @param {{ environment?: NodeJS.ProcessEnv, createUnauthenticatedClient?: (environment?: NodeJS.ProcessEnv) => Promise<any> }} [options]
+ */
 export async function resolveV2UserWsCredentials({ environment = process.env, createUnauthenticatedClient } = {}) {
   const configured = configuredCredentials(environment)
   if (configured) return userWsCredentials(configured)
