@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import { strategyRuntimeControlRepository } from '@/database/repositories/strategy-runtime-control-repository'
 import { CRYPTO_STRATEGY_CATALOG, type StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
+import { assertSafeToEnable } from '@/services/strategy-control/strategy-control-authorization'
 import { deriveStrategyRuntimeStatus } from '@/services/strategy-control/strategy-control-status'
 
 export const dynamic = 'force-dynamic'
@@ -55,7 +56,11 @@ function controls() {
 
 export async function GET() {
   try {
-    return NextResponse.json({ success: true, controls: controls() })
+    return NextResponse.json({
+      success: true,
+      controls: controls(),
+      writeEnabled: process.env.CRYPTO_STRATEGY_CONTROL_API_ENABLED?.trim().toLowerCase() === 'true',
+    })
   } catch (error) {
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : '无法读取策略控制状态' }, { status: 503 })
   }
@@ -76,6 +81,7 @@ export async function PATCH(request: Request) {
       state?: unknown
       changedBy?: unknown
       reason?: unknown
+      expectedVersions?: unknown
     }
     const strategyKeys = Array.isArray(body.strategyKeys)
       ? body.strategyKeys.filter((key): key is string => typeof key === 'string' && Boolean(key.trim()))
@@ -83,16 +89,26 @@ export async function PATCH(request: Request) {
     const state = body.state as StrategyRuntimeState
     const changedBy = typeof body.changedBy === 'string' ? body.changedBy.trim() : ''
     const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
-    if (!strategyKeys.length || (state !== 'running' && state !== 'paused') || !changedBy || !reason) {
-      return NextResponse.json({ success: false, error: 'strategyKeys、state、changedBy 和 reason 参数无效' }, { status: 400 })
+    const expectedVersions = body.expectedVersions != null && typeof body.expectedVersions === 'object' && !Array.isArray(body.expectedVersions)
+      ? body.expectedVersions as Record<string, unknown>
+      : null
+    const versions = expectedVersions && Object.fromEntries(strategyKeys.map((key) => [key, expectedVersions[key]]))
+    const validVersions = versions != null && Object.values(versions).every((version) => Number.isInteger(version) && (version as number) >= 1)
+    // A stale UI must never block the safer operation. Enabling, on the other
+    // hand, requires the exact version that was observed with the safe-pause
+    // acknowledgement so it cannot race a newer control change.
+    if (!strategyKeys.length || (state !== 'running' && state !== 'paused') || !changedBy || !reason || (state === 'running' && !validVersions)) {
+      return NextResponse.json({ success: false, error: 'strategyKeys、state、changedBy、reason 和 expectedVersions 参数无效' }, { status: 400 })
     }
+    if (state === 'running') assertSafeToEnable(controls(), strategyKeys)
     const updated = strategyRuntimeControlRepository.setStates({
       strategyKeys, state, changedBy, reason, batchId: randomUUID(),
+      expectedVersions: state === 'running' ? versions as Record<string, number> : undefined,
     })
     return NextResponse.json({ success: true, updated, controls: controls() })
   } catch (error) {
     const message = error instanceof Error ? error.message : '策略控制更新失败'
-    const status = /invalid|unknown|无效/i.test(message) ? 400 : 500
+    const status = /version conflict|cannot be enabled/i.test(message) ? 409 : /invalid|unknown|无效/i.test(message) ? 400 : 500
     console.error('[CRYPTO-STRATEGIES][CONTROL] update failed', error)
     return NextResponse.json({ success: false, error: message }, { status })
   }

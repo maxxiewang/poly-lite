@@ -31,7 +31,7 @@ type Control = {
   }
 }
 
-type Payload = { success: boolean; controls?: Control[]; error?: string }
+type Payload = { success: boolean; controls?: Control[]; writeEnabled?: boolean; error?: string }
 
 const runtimeLabels: Record<Exclude<RuntimeStatus, 'confirmed'>, string> = {
   syncing: '控制变更同步中',
@@ -86,6 +86,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
   const [loading, setLoading] = useState(true)
   const [changing, setChanging] = useState(false)
   const [statusAvailable, setStatusAvailable] = useState(false)
+  const [writeEnabled, setWriteEnabled] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -99,9 +100,11 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
       if (!response.ok || !body.success || !body.controls) throw new Error(body.error || '无法读取策略控制状态')
       setControls(body.controls)
       setStatusAvailable(true)
+      setWriteEnabled(body.writeEnabled === true)
       setLoadError(null)
     } catch (cause) {
       setStatusAvailable(false)
+      setWriteEnabled(false)
       setLoadError(cause instanceof Error ? cause.message : '无法读取策略控制状态')
       setNotice(null)
     } finally {
@@ -141,7 +144,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
   }, [controls, pending])
 
   const change = useCallback(async (targets: Control[], nextState: StrategyState) => {
-    if (!targets.length || changing) return
+    if (!targets.length || changing || !writeEnabled) return
     const action = nextState === 'paused' ? '停用' : '启用'
     if (!window.confirm(`${action}策略：${targets.map((item) => item.name).join('、')}？\n\n页面只有收到 Worker 内存状态和版本确认后，才会显示操作生效。已提交交易所的请求不会被撤回。`)) return
     const storedOperator = window.localStorage.getItem('strategy-control-operator')?.trim() || ''
@@ -157,7 +160,13 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
       const response = await fetch('/api/crypto-strategies/controls', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ strategyKeys: targets.map((item) => item.key), state: nextState, changedBy, reason }),
+        body: JSON.stringify({
+          strategyKeys: targets.map((item) => item.key),
+          state: nextState,
+          changedBy,
+          reason,
+          expectedVersions: Object.fromEntries(targets.map((item) => [item.key, item.version])),
+        }),
       })
       const body = await response.json() as Payload
       if (!response.ok || !body.success || !body.controls) throw new Error(body.error || `${action}指令保存失败`)
@@ -169,7 +178,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
     } finally {
       setChanging(false)
     }
-  }, [changing])
+  }, [changing, writeEnabled])
 
   const summary = useMemo(() => ({
     running: statusAvailable ? controls.filter((item) => item.runtime.status === 'confirmed' && item.runtime.effectiveState === 'running').length : 0,
@@ -199,6 +208,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
 
       {error ? <div className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><ShieldAlert size={14} />控制状态异常：{error}</div> : null}
       {notice ? <div className="flex items-center gap-2 border-b border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300"><AlertTriangle size={14} />{notice}</div> : null}
+      {statusAvailable && !writeEnabled ? <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><ShieldAlert size={14} />控制写入未启用：当前为只读状态，页面不会发送启停指令。</div> : null}
 
       <div className="flex flex-wrap gap-3 border-b border-border-muted bg-surface-muted/50 px-4 py-3">
         {groups.map((group) => {
@@ -207,8 +217,8 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
           const pausedMembers = members.filter((item) => item.desiredState === 'paused')
           const canEnable = statusAvailable && pausedMembers.every((item) => item.runtime.status === 'confirmed' && item.runtime.effectiveState === 'paused')
           return <div key={group.key} className="inline-flex shadow-sm">
-            <button type="button" disabled={changing || !runningMembers.length} onClick={() => void change(members, 'paused')} className="inline-flex items-center gap-1.5 border border-rose-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/30"><Pause size={13} />停用{group.name}</button>
-            <button type="button" disabled={changing || !pausedMembers.length || !canEnable} title={!canEnable ? '有策略尚未确认安全停用，禁止批量启用' : undefined} onClick={() => void change(members, 'running')} className="inline-flex items-center gap-1.5 border border-l-0 border-emerald-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"><Play size={13} />启用{group.name}</button>
+            <button type="button" disabled={!writeEnabled || changing || !runningMembers.length} title={!writeEnabled ? '控制写入未启用' : undefined} onClick={() => void change(runningMembers, 'paused')} className="inline-flex items-center gap-1.5 border border-rose-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/30"><Pause size={13} />停用{group.name}</button>
+            <button type="button" disabled={!writeEnabled || changing || !pausedMembers.length || !canEnable} title={!writeEnabled ? '控制写入未启用' : !canEnable ? '有策略尚未确认安全停用，禁止批量启用' : undefined} onClick={() => void change(pausedMembers, 'running')} className="inline-flex items-center gap-1.5 border border-l-0 border-emerald-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"><Play size={13} />启用{group.name}</button>
           </div>
         })}
       </div>
@@ -235,7 +245,7 @@ export function StrategyControlPanel({ compact = false }: { compact?: boolean })
               {control.runtime.lastError ? <p className="mt-1 truncate text-[10px] text-rose-700 dark:text-rose-400" title={control.runtime.lastError}>{control.runtime.lastError}</p> : null}
             </div>
             <div className="flex items-center">
-              <button type="button" disabled={changing || (wantsEnable && !canEnable)} title={wantsEnable && !canEnable ? '必须先由 Worker 确认内存门禁已经停用' : undefined} onClick={() => void change([control], control.desiredState === 'running' ? 'paused' : 'running')} className={`inline-flex min-w-[88px] items-center justify-center gap-1.5 border bg-surface px-3 py-2 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-35 ${control.desiredState === 'running' ? 'border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30' : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30'}`}>{control.desiredState === 'running' ? <><Pause size={14} />停用策略</> : canEnable ? <><Play size={14} />启用策略</> : <><RefreshCw size={14} className="animate-spin" />等待停用</>}</button>
+              <button type="button" disabled={!writeEnabled || changing || (wantsEnable && !canEnable)} title={!writeEnabled ? '控制写入未启用' : wantsEnable && !canEnable ? '必须先由 Worker 确认内存门禁已经停用' : undefined} onClick={() => void change([control], control.desiredState === 'running' ? 'paused' : 'running')} className={`inline-flex min-w-[88px] items-center justify-center gap-1.5 border bg-surface px-3 py-2 text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-35 ${control.desiredState === 'running' ? 'border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950/30' : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30'}`}>{control.desiredState === 'running' ? <><Pause size={14} />停用策略</> : canEnable ? <><Play size={14} />启用策略</> : <><RefreshCw size={14} className="animate-spin" />等待确认</>}</button>
             </div>
           </article>
         })}

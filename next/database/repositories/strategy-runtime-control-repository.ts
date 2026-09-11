@@ -208,6 +208,12 @@ class StrategyRuntimeControlRepository {
     changedBy: string
     reason: string
     batchId: string
+    /**
+     * The Dashboard reads a version together with the displayed Worker state.
+     * Requiring that version at write time prevents a stale page from changing
+     * a strategy after somebody else has changed its desired state.
+     */
+    expectedVersions?: Readonly<Record<string, number>>
   }) {
     this.requireTable()
     const keys = Array.from(new Set(input.strategyKeys))
@@ -225,6 +231,16 @@ class StrategyRuntimeControlRepository {
         batch_id, strategy_key, previous_state, next_state, changed_by, reason, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?)`)
       const now = new Date().toISOString()
+      // Validate the complete batch before its first update. The surrounding
+      // transaction keeps a group operation all-or-nothing.
+      for (const key of keys) {
+        const current = select.get(key) as StrategyRuntimeControlRow | undefined
+        if (!current) throw new Error(`strategy control is not initialized: ${key}`)
+        const expectedVersion = input.expectedVersions?.[key]
+        if (expectedVersion != null && current.version !== expectedVersion) {
+          throw new Error(`strategy control version conflict: expected ${expectedVersion}, current ${current.version}`)
+        }
+      }
       for (const key of keys) {
         const current = select.get(key) as StrategyRuntimeControlRow | undefined
         if (!current) throw new Error(`strategy control is not initialized: ${key}`)
