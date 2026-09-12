@@ -1,0 +1,61 @@
+{
+  "study": "BTC/ETH 15m one-entry-only hold-to-settlement grid",
+  "experiment_key": "btc_eth_first_entry_hold_full_grid_20260913_late_cap90",
+  "generated_at_utc": "2026-09-12T17:41:46.203311+00:00",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "rule": "Each outcome arms below H. The first later up-cross among either outcome is the only BUY for that strategy and market; all later directions are suppressed. The position is held to settlement.",
+  "assumed_entry_model": "One share fills exactly at H.",
+  "observed_entry_model": "Sensitivity only: one share fills at the same one-minute observed crossing price; settlement pays 0 or 1.",
+  "cap_limited_observed_entry_model": "Sensitivity only: the observed-price fill is omitted when it exceeds the signed FAK maxPrice cap.",
+  "historical_data_limit": "One-minute price history; no BBO, depth, latency, FAK fill or partial-fill reconstruction.",
+  "parameters": {
+    "start_minutes": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "threshold_cents": [
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+    ],
+    "max_staleness_seconds": 90,
+    "execution_cap_cents": 90,
+    "event_start_utc": "2026-08-09T15:39:17Z",
+    "event_end_utc": null
+  }
+}

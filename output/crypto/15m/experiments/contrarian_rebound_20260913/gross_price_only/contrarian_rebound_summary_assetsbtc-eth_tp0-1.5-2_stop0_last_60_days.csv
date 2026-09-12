@@ -1,0 +1,7 @@
+asset,high_threshold_cents,max_low_entry_cents,take_profit_multiple,stop_multiple,total_markets,high_crosses,eligible_low_entries,take_profit_exits,stop_exits,settled,win_count,net_pnl_usd,haircut_20c_net_pnl_usd,net_pnl_usd_per_day,haircut_20c_net_pnl_usd_per_day,negative_markets,worst_market_pnl_usd
+BTC,70,30,0.0,0.0,5759,1624,1144,0,0,1144,185,2.233,2.233,0.0372,0.0372,959,-0.3
+ETH,75,25,0.0,0.0,5758,1181,803,0,0,803,81,-14.4165,-14.4165,-0.2403,-0.2403,722,-0.25
+BTC,70,30,1.5,0.0,5759,1624,1144,192,0,952,185,-50.8752,-86.0577,-0.8479,-1.4343,875,-0.3
+ETH,75,25,1.5,0.0,5758,1181,803,71,0,732,81,-40.9865,-51.939,-0.6831,-0.8656,692,-0.25
+BTC,70,30,2.0,0.0,5759,1624,1144,152,0,992,185,-38.918,-67.858,-0.6486,-1.131,906,-0.3
+ETH,75,25,2.0,0.0,5758,1181,803,60,0,743,81,-33.5465,-43.6665,-0.5591,-0.7278,697,-0.25

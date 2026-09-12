@@ -22,6 +22,10 @@ node_modules/
 /output/crypto/grid/**/polymarket_crypto_hourly_threshold_grid_last_*.csv
 /output/crypto/15m/raw/
 /output/crypto/15m/grid/*_signals_last_*.csv
+# Per-signal action dumps scale with grid size and can reach 100+ MB, past
+# GitHub's hard limit; commit the summary/metadata siblings instead. Use
+# `git add -f` for a small dump that is genuinely worth committing.
+/output/crypto/15m/experiments/**/*_actions_*.csv
 
 # 数据库文件
 *.db

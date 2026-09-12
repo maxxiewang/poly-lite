@@ -1,0 +1,47 @@
+{
+  "study": "BTC/ETH 15m contrarian low-side rebound grid",
+  "experiment_key": "btc_eth_contrarian_rebound_20260913",
+  "generated_at_utc": "2026-09-12T17:02:53.463168+00:00",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "BTC",
+    "ETH"
+  ],
+  "asset_rules": {
+    "BTC": {
+      "start_minute": 12.0,
+      "high_threshold_cents": 70,
+      "max_low_entry_cents": 30
+    },
+    "ETH": {
+      "start_minute": 13.0,
+      "high_threshold_cents": 75,
+      "max_low_entry_cents": 25
+    }
+  },
+  "rule": "On the normal high-side first up-cross, buy its opposite only if it is no more than the configured low-price cap. Sell at the first rebound target or stop; otherwise settle.",
+  "entry_model": "BUY fills at the observed one-minute low-side price for one share.",
+  "exit_models": {
+    "barrier": "Target or stop barrier is filled exactly when observed; settlement pays 0 or 1.",
+    "haircut_20c": "SELL receives max(1c, barrier - 20c); sensitivity only."
+  },
+  "historical_data_limit": "One-minute price history; no BBO, depth, latency, order queue, FAK fill, or partial-fill reconstruction.",
+  "parameters": {
+    "take_profit_multiples": [
+      1.25,
+      1.5,
+      2.0,
+      2.5
+    ],
+    "stop_multiples": [
+      0.0,
+      0.5,
+      0.7,
+      0.8
+    ],
+    "max_staleness_seconds": 90
+  }
+}
