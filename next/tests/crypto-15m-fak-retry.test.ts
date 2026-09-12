@@ -215,6 +215,27 @@ test('the paused-by-default BTC 12m/70c runtime uses its own attempt identity an
   assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .70 }])
 })
 
+test('the paused-by-default ETH 12m/65c runtime signs only its 65c cap', async t => {
+  const market = { asset: 'ETH' as const, eventSlug: 'eth-12m-65c', conditionId: 'eth-12m-65c', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const engine = new CryptoFifteenMinuteBidirectionalReversalEngine(market, { startMinute: 12, targetPrice: .65, maxSnapshotQuoteAgeMs: 5_000 })
+  engine.updateAsk('DOWN', .64, 720_000); engine.updateAsk('UP', .36, 720_000); engine.advance(720_000)
+  engine.updateAsk('DOWN', .65, 720_100)
+  const entry = engine.advance(720_100)[0]!
+  const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
+  const submissions: unknown[] = []
+  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  const service = new CryptoFifteenMinuteThresholdService({
+    asset: 'ETH', strategyKey: 'crypto_15m_eth_12m_65c_bidirectional_v1', strategyMode: 'bidirectional_reversal', bidirectionalStartMinute: 12,
+    takeoverMinutes: [12], targetPrice: .65, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+  }, {
+    now: () => 720_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
+    submitOrder: async input => { submissions.push(input); return { orderId: 'eth-12m-65c-down' } },
+  })
+  await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
+  assert.deepEqual(submissions, [{ tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .65 }])
+})
+
 test('the authenticated User WS trade schema credits only a known strategy order', () => {
   const market = { asset: 'BTC' as const, eventSlug: 'user-ws', conditionId: 'user-ws', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
