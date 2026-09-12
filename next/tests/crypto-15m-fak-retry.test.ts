@@ -192,7 +192,7 @@ test('the legacy final-minute 60c signal uses its configured 90c signed FAK cap'
   assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
 })
 
-test('the paused-by-default BTC 13m/67c single-entry hold runtime uses its own attempt identity and signed cap', async t => {
+test('the paused-by-default BTC 13m/67c single-entry hold runtime signs only its fixed 5c tolerance', async t => {
   const market = { asset: 'BTC' as const, eventSlug: 'btc-13m-67c', conditionId: 'btc-13m-67c', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteSingleEntryHoldEngine(market, { startMinute: 13, targetPrice: .67, maxSnapshotQuoteAgeMs: 5_000 })
   engine.updateAsk('UP', .66, 780_000); engine.updateAsk('DOWN', .34, 780_000); engine.advance(780_000)
@@ -205,7 +205,7 @@ test('the paused-by-default BTC 13m/67c single-entry hold runtime uses its own a
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'BTC', strategyKey: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 13,
-    takeoverMinutes: [13], targetPrice: .67, buyMaxPrice: .90, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+    takeoverMinutes: [13], targetPrice: .67, buyMaxPrice: .72, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
   }, {
     now: () => 780_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'btc-13m-67c-up' } },
@@ -213,11 +213,11 @@ test('the paused-by-default BTC 13m/67c single-entry hold runtime uses its own a
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
   assert.match(claims[0]?.attemptKey ?? '', /^crypto_15m_btc_13m_67c_single_entry_hold_v2:/)
   assert.equal(claims[0]?.maxPrice, .67)
-  assert.equal(claims[0]?.executionMaxPrice, .90)
-  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
+  assert.equal(claims[0]?.executionMaxPrice, .72)
+  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .72 }])
 })
 
-test('the paused-by-default ETH 14m/68c single-entry hold runtime waits for 14m and signs its 90c cap', async t => {
+test('the paused-by-default ETH 14m/68c single-entry hold runtime waits for 14m and signs only its fixed 5c tolerance', async t => {
   const market = { asset: 'ETH' as const, eventSlug: 'eth-14m-68c', conditionId: 'eth-14m-68c', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteSingleEntryHoldEngine(market, { startMinute: 14, targetPrice: .68, maxSnapshotQuoteAgeMs: 5_000 })
   engine.updateAsk('DOWN', .67, 840_000); engine.updateAsk('UP', .33, 840_000)
@@ -230,13 +230,13 @@ test('the paused-by-default ETH 14m/68c single-entry hold runtime waits for 14m 
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'ETH', strategyKey: 'crypto_15m_eth_14m_68c_single_entry_hold_v3', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 14,
-    takeoverMinutes: [14], targetPrice: .68, buyMaxPrice: .90, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+    takeoverMinutes: [14], targetPrice: .68, buyMaxPrice: .73, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
   }, {
     now: () => 840_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'eth-14m-68c-down' } },
   })
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
-  assert.deepEqual(submissions, [{ tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
+  assert.deepEqual(submissions, [{ tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .73 }])
 })
 
 test('a single-entry hold BUY never invokes the reversal SELL controller', async t => {

@@ -66,11 +66,15 @@ const singleEntryHoldWorker = new CryptoFifteenMinuteThresholdService({
   reversalSellSlippage: .20,
   orderAmountUsd: numberEnv('CRYPTO_15M_BTC_13M67_ORDER_AMOUNT_USD', 1.10),
   maxSpendUsd: numberEnv('CRYPTO_15M_BTC_13M67_MAX_SPEND_USD', 1.10),
-  buyMaxPrice: numberEnv('CRYPTO_15M_BTC_13M67_BUY_MAX_PRICE', .90),
+  // This hold-to-settlement candidate may cross quickly; allow only the
+  // authorized 5c execution tolerance above its 67c signal, never a 90c
+  // sweep. Keep this in code rather than a deploy-time override.
+  buyMaxPrice: .72,
   realOrdersEnabled: true,
   retryOnRejectedEnabled: booleanEnv('CRYPTO_15M_BTC_13M67_RETRY_ON_REJECTED_ENABLED', false),
   retryMinPrice: numberEnv('CRYPTO_15M_BTC_13M67_RETRY_MIN_PRICE', .50),
-  retryMaxPrice: numberEnv('CRYPTO_15M_BTC_13M67_RETRY_MAX_PRICE', .90),
+  // A bounded zero-match retry may not widen the initial +5c risk limit.
+  retryMaxPrice: .72,
 }, {
   onStatus: createStatusLogger(),
   isStrategyRunning: (key) => strategyGate.isRunning(key),
