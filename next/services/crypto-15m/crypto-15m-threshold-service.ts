@@ -44,6 +44,8 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   /** Total all-in USD budget for one BUY FAK, including fees. */
   orderAmountUsd: number
   maxSpendUsd: number
+  /** Signed BUY FAK ceiling. The signal threshold remains in targetPrice. */
+  buyMaxPrice: number
   realOrdersEnabled: boolean
   /** One bounded retry after a definite CLOB rejection, never after uncertainty. */
   retryOnRejectedEnabled: boolean
@@ -179,7 +181,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60, reversalSellSlippage: .20, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000, strategyMode: 'additive_checkpoints', bidirectionalStartMinute: 12 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60, reversalSellSlippage: .20, orderAmountUsd: 1.10, maxSpendUsd: 1.10, buyMaxPrice: .75, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000, strategyMode: 'additive_checkpoints', bidirectionalStartMinute: 12 }
 }
 
 /**
@@ -216,7 +218,10 @@ export class CryptoFifteenMinuteThresholdService {
   private stopped = true
 
   constructor(config: Partial<CryptoFifteenMinuteThresholdServiceConfig> = {}, dependencies: ServiceDependencies = {}) {
-    this.config = { ...defaultConfig(), ...config }
+    const defaults = defaultConfig()
+    // Callers that have not opted into a wider execution ceiling keep their
+    // existing behaviour: the signed ceiling remains the signal threshold.
+    this.config = { ...defaults, ...config, buyMaxPrice: config.buyMaxPrice ?? config.targetPrice ?? defaults.buyMaxPrice }
     this.fetchImpl = dependencies.fetchImpl ?? fetch
     this.now = dependencies.now ?? Date.now
     this.submitOrder = dependencies.submitOrder ?? placePolymarketFakOrder
@@ -236,6 +241,8 @@ export class CryptoFifteenMinuteThresholdService {
       && (!Number.isInteger(this.config.bidirectionalStartMinute) || this.config.bidirectionalStartMinute < 1 || this.config.bidirectionalStartMinute >= 15)) throw new Error('invalid bidirectionalStartMinute')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
+    if (!Number.isFinite(this.config.buyMaxPrice) || this.config.buyMaxPrice <= 0 || this.config.buyMaxPrice >= 1
+      || this.config.buyMaxPrice < Math.max(this.config.targetPrice, this.config.finalMinuteTargetPrice)) throw new Error('invalid buy max price')
     if (!Number.isFinite(this.config.reversalSellSlippage) || this.config.reversalSellSlippage < 0 || this.config.reversalSellSlippage >= 1) throw new Error('invalid reversal sell slippage')
     if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
     if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
@@ -529,8 +536,10 @@ export class CryptoFifteenMinuteThresholdService {
       monitorKey: entry.monitorKey, checkpointMinute: entry.takeoverMinute,
       windowStartAt: new Date(market.windowStartMs).toISOString(), windowEndAt: new Date(market.windowEndMs).toISOString(),
       snapshots: session.engine.currentSnapshots, entry,
-      requestedShares: this.config.orderAmountUsd / entry.targetPrice,
-      requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice,
+      requestedShares: this.config.orderAmountUsd / this.config.buyMaxPrice,
+      requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd,
+      // Preserve signal and execution constraints independently for audit.
+      maxPrice: entry.targetPrice, executionMaxPrice: this.config.buyMaxPrice,
     }
   }
   private completeEntry(session: RuntimeSession, entry: FifteenMinuteSignalEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
@@ -584,7 +593,7 @@ export class CryptoFifteenMinuteThresholdService {
       // It follows the durable claim and eligibility gate: a duplicated or
       // blocked signal can never liquidate a real strategy position.
       session.reversal?.reverseForEntry(entry.outcome)
-      const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: entry.targetPrice }
+      const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: this.config.buyMaxPrice }
       try {
         accepted = await this.submitOrder(orderInput)
       } catch (firstAttemptError) {

@@ -169,7 +169,7 @@ test('an additive event submits a later opposite-direction threshold signal', as
   ])
 })
 
-test('the final-minute reversal entry keeps its independent 60c signed FAK cap', async t => {
+test('the legacy final-minute 60c signal uses its configured 90c signed FAK cap', async t => {
   const market = { asset: 'BTC' as const, eventSlug: 'final-reversal', conditionId: 'final-reversal', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteAdditiveThresholdEngine(market, {
     takeoverMinutes: [10, 11, 12, 13], targetPrice: .65, finalMinuteTargetPrice: .60,
@@ -179,7 +179,7 @@ test('the final-minute reversal entry keeps its independent 60c signed FAK cap',
   const submissions: unknown[] = []
   t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
-  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, finalMinuteTargetPrice: .60, realOrdersEnabled: true }, {
+  const service = new CryptoFifteenMinuteThresholdService({ asset: 'BTC', targetPrice: .65, finalMinuteTargetPrice: .60, buyMaxPrice: .90, realOrdersEnabled: true }, {
     now: () => 840_100, onStatus: () => {}, isTradingAllowed: async () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'submitted' } },
   })
@@ -189,7 +189,7 @@ test('the final-minute reversal entry keeps its independent 60c signed FAK cap',
   const entry = engine.advance(840_100)[0]!
   assert.equal(entry.monitorKey, 'final_reversal_14m')
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
-  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .60 }])
+  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
 })
 
 test('the paused-by-default BTC 12m/70c runtime uses its own attempt identity and signed cap', async t => {
@@ -199,23 +199,25 @@ test('the paused-by-default BTC 12m/70c runtime uses its own attempt identity an
   engine.updateAsk('UP', .70, 720_100)
   const entry = engine.advance(720_100)[0]!
   const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
-  const claims: Array<{ attemptKey?: string }> = []
+  const claims: Array<{ attemptKey?: string; maxPrice?: number; executionMaxPrice?: number }> = []
   const submissions: unknown[] = []
-  t.mock.method(repository, 'claimAttempt', (input: { attemptKey: string }) => { claims.push(input); return { claimed: true } })
+  t.mock.method(repository, 'claimAttempt', (input: { attemptKey: string; maxPrice: number; executionMaxPrice: number }) => { claims.push(input); return { claimed: true } })
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'BTC', strategyKey: 'crypto_15m_btc_12m_70c_bidirectional_v1', strategyMode: 'bidirectional_reversal', bidirectionalStartMinute: 12,
-    takeoverMinutes: [12], targetPrice: .70, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+    takeoverMinutes: [12], targetPrice: .70, buyMaxPrice: .90, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
   }, {
     now: () => 720_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'btc-12m-70c-up' } },
   })
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
   assert.match(claims[0]?.attemptKey ?? '', /^crypto_15m_btc_12m_70c_bidirectional_v1:/)
-  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .70 }])
+  assert.equal(claims[0]?.maxPrice, .70)
+  assert.equal(claims[0]?.executionMaxPrice, .90)
+  assert.deepEqual(submissions, [{ tokenId: 'up', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
 })
 
-test('the paused-by-default ETH 13m/75c runtime waits for 13m and signs only its 75c cap', async t => {
+test('the paused-by-default ETH 13m/75c runtime waits for 13m and signs its 90c cap', async t => {
   const market = { asset: 'ETH' as const, eventSlug: 'eth-13m-75c', conditionId: 'eth-13m-75c', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
   const engine = new CryptoFifteenMinuteBidirectionalReversalEngine(market, { startMinute: 13, targetPrice: .75, maxSnapshotQuoteAgeMs: 5_000 })
   engine.updateAsk('DOWN', .74, 720_000); engine.updateAsk('UP', .26, 720_000)
@@ -229,13 +231,13 @@ test('the paused-by-default ETH 13m/75c runtime waits for 13m and signs only its
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'ETH', strategyKey: 'crypto_15m_eth_13m_75c_bidirectional_v2', strategyMode: 'bidirectional_reversal', bidirectionalStartMinute: 13,
-    takeoverMinutes: [13], targetPrice: .75, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+    takeoverMinutes: [13], targetPrice: .75, buyMaxPrice: .90, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
   }, {
     now: () => 780_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
     submitOrder: async input => { submissions.push(input); return { orderId: 'eth-13m-75c-down' } },
   })
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
-  assert.deepEqual(submissions, [{ tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .75 }])
+  assert.deepEqual(submissions, [{ tokenId: 'down', amount: 1.10, maxSpend: 1.10, maxPrice: .90 }])
 })
 
 test('the authenticated User WS trade schema credits only a known strategy order', () => {

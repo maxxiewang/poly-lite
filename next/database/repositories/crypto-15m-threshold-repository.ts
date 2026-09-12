@@ -17,6 +17,9 @@ export type ClaimCryptoFifteenMinuteOrderInput = {
   requestedShares: number
   requestedNotionalUsd: number
   maxSpendUsd: number
+  /** Signed BUY cap; absent only for pre-existing historical records. */
+  executionMaxPrice?: number
+  /** Immutable signal threshold. */
   maxPrice: number
 }
 
@@ -66,6 +69,7 @@ class CryptoFifteenMinuteThresholdRepository {
         requested_notional_usd REAL NOT NULL,
         max_spend_usd REAL NOT NULL,
         max_price REAL NOT NULL,
+        execution_max_price REAL,
         status TEXT NOT NULL CHECK (status IN ('claimed','submitted','rejected')),
         exchange_order_id TEXT UNIQUE,
         response_json TEXT,
@@ -78,6 +82,9 @@ class CryptoFifteenMinuteThresholdRepository {
     const columns = database.prepare('PRAGMA table_info(crypto_15m_threshold_orders)').all() as Array<{ name?: string }>
     if (!columns.some((column) => column.name === 'strategy_key')) {
       database.exec("ALTER TABLE crypto_15m_threshold_orders ADD COLUMN strategy_key TEXT NOT NULL DEFAULT 'legacy_15m_threshold'")
+    }
+    if (!columns.some((column) => column.name === 'execution_max_price')) {
+      database.exec('ALTER TABLE crypto_15m_threshold_orders ADD COLUMN execution_max_price REAL')
     }
     const legacyTable = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='crypto_15m_eth_threshold_orders'").get() as { name?: string } | undefined
     if (legacyTable?.name) {
@@ -114,6 +121,7 @@ class CryptoFifteenMinuteThresholdRepository {
         requested_notional_usd REAL NOT NULL,
         max_spend_usd REAL NOT NULL,
         max_price REAL NOT NULL,
+        execution_max_price REAL,
         status TEXT NOT NULL CHECK (status IN ('claimed','submitted','rejected','suppressed_duplicate','suppressed_opposite','uncertain')),
         exchange_order_id TEXT UNIQUE,
         response_json TEXT,
@@ -128,6 +136,9 @@ class CryptoFifteenMinuteThresholdRepository {
         ON crypto_15m_threshold_order_attempts(strategy_key, window_start_at, asset);
     `)
     const attemptColumns = database.prepare('PRAGMA table_info(crypto_15m_threshold_order_attempts)').all() as Array<{ name?: string }>
+    if (!attemptColumns.some((column) => column.name === 'execution_max_price')) {
+      database.exec('ALTER TABLE crypto_15m_threshold_order_attempts ADD COLUMN execution_max_price REAL')
+    }
     if (!attemptColumns.some((column) => column.name === 'retry_price')) {
       database.exec('ALTER TABLE crypto_15m_threshold_order_attempts ADD COLUMN retry_price REAL')
     }
@@ -170,12 +181,12 @@ class CryptoFifteenMinuteThresholdRepository {
     const result = getDatabase().prepare(`INSERT INTO crypto_15m_threshold_orders (
       condition_id, asset, strategy_key, event_slug, token_id, outcome, window_start_at, window_end_at,
       snapshots_json, entry_json, requested_shares, requested_notional_usd, max_spend_usd,
-      max_price, status, claimed_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
+      max_price, execution_max_price, status, claimed_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
     ON CONFLICT(condition_id) DO NOTHING`).run(
       input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.tokenId, input.outcome, input.windowStartAt, input.windowEndAt,
       json(input.snapshots), json(input.entry), input.requestedShares, input.requestedNotionalUsd,
-      input.maxSpendUsd, input.maxPrice, now, now,
+      input.maxSpendUsd, input.maxPrice, input.executionMaxPrice ?? input.maxPrice, now, now,
     )
     return { claimed: result.changes === 1 }
   }
@@ -210,12 +221,12 @@ class CryptoFifteenMinuteThresholdRepository {
     const result = getDatabase().prepare(`INSERT INTO crypto_15m_threshold_order_attempts (
       attempt_key, condition_id, asset, strategy_key, event_slug, monitor_key, checkpoint_minute,
       token_id, outcome, window_start_at, window_end_at, snapshots_json, entry_json,
-      requested_shares, requested_notional_usd, max_spend_usd, max_price, status, claimed_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
+      requested_shares, requested_notional_usd, max_spend_usd, max_price, execution_max_price, status, claimed_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
     ON CONFLICT(attempt_key) DO NOTHING`).run(
       input.attemptKey, input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.monitorKey, input.checkpointMinute,
       input.tokenId, input.outcome, input.windowStartAt, input.windowEndAt, json(input.snapshots), json(input.entry),
-      input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, now, now,
+      input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, input.executionMaxPrice ?? input.maxPrice, now, now,
     )
     return { claimed: result.changes === 1 }
   }
@@ -226,12 +237,12 @@ class CryptoFifteenMinuteThresholdRepository {
     return getDatabase().prepare(`INSERT INTO crypto_15m_threshold_order_attempts (
       attempt_key, condition_id, asset, strategy_key, event_slug, monitor_key, checkpoint_minute,
       token_id, outcome, window_start_at, window_end_at, snapshots_json, entry_json,
-      requested_shares, requested_notional_usd, max_spend_usd, max_price, status, error, claimed_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      requested_shares, requested_notional_usd, max_spend_usd, max_price, execution_max_price, status, error, claimed_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(attempt_key) DO NOTHING`).run(
       input.attemptKey, input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.monitorKey, input.checkpointMinute,
       input.tokenId, input.outcome, input.windowStartAt, input.windowEndAt, json(input.snapshots), json(input.entry),
-      input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, status, error, now, now,
+      input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, input.executionMaxPrice ?? input.maxPrice, status, error, now, now,
     ).changes === 1
   }
 

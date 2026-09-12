@@ -212,6 +212,7 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
     if (!keyExpr) continue
     const sharesExpr = hasColumn(database, table, 'requested_shares') ? 'requested_shares' : 'NULL'
     const retryExpr = hasColumn(database, table, 'retry_price') ? 'retry_price' : 'NULL'
+    const executionMaxExpr = hasColumn(database, table, 'execution_max_price') ? 'execution_max_price' : 'NULL'
     const monitorExpr = hasColumn(database, table, 'monitor_key') ? 'monitor_key' : 'NULL'
     const checkpointExpr = hasColumn(database, table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
     // `attempt_key` is stable for the modern ledgers.  Historical ledgers do
@@ -222,7 +223,7 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
       '${table}:' || ${recordIdExpr} AS record_id,
       ${keyExpr} AS strategy_key, asset, condition_id, event_slug, outcome,
       requested_notional_usd, max_price, exchange_order_id, claimed_at, submitted_at,
-      ${sharesExpr} AS requested_shares, ${retryExpr} AS retry_price,
+      ${sharesExpr} AS requested_shares, ${executionMaxExpr} AS execution_max_price, ${retryExpr} AS retry_price,
       ${monitorExpr} AS monitor_key, ${checkpointExpr} AS checkpoint_minute
       FROM ${table}
       WHERE status = 'submitted'`)
@@ -230,7 +231,7 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
       record_id: string; strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
       requested_notional_usd: number; max_price: number; exchange_order_id: string | null
       claimed_at: string | null; submitted_at: string | null
-      requested_shares: number | null; retry_price: number | null; monitor_key: string | null; checkpoint_minute: number | null
+      requested_shares: number | null; execution_max_price: number | null; retry_price: number | null; monitor_key: string | null; checkpoint_minute: number | null
     }>
     for (const row of tableRows) {
       rows.push({
@@ -242,7 +243,10 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
         outcome: row.outcome === 'DOWN' ? 'DOWN' : 'UP',
         requestedShares: row.requested_shares,
         requestedNotionalUsd: row.requested_notional_usd,
-        entryPrice: row.max_price,
+        // Actual fills remain User-WS truth; where an entry price must be
+        // estimated, use the signed retry price, then the signed initial cap,
+        // rather than misreporting the lower signal threshold as execution.
+        entryPrice: row.retry_price ?? row.execution_max_price ?? row.max_price,
         retryPrice: row.retry_price,
         monitorKey: row.monitor_key,
         checkpointMinute: row.checkpoint_minute,
