@@ -80,12 +80,17 @@ export type CryptoFifteenMinuteSessionStatus = {
   lastEntry: FifteenMinuteThresholdEntry | null
   lastError: string | null
   strategyRunning: boolean
+  executionReady?: boolean
+  userFeedHealthy?: boolean
+  reconciliationRequired?: boolean
 }
 
 type ServiceDependencies = {
+  createWebSocket?: (url: string) => WebSocket
   fetchImpl?: typeof fetch
   now?: () => number
-  submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) => Promise<unknown>
+  submitOrder?: (input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }, guard?: { conditionId: string; deadlineMs: number; beforeSubmit: () => void }) => Promise<unknown>
+  isUserFeedHealthy?: () => boolean
   submitSell?: (input: { tokenId: string; shares: number; minPrice: number }) => Promise<unknown>
   warmExecution?: (input: { conditionId: string }) => Promise<unknown>
   resolveUserWsCredentials?: () => Promise<{ apiKey: string; secret: string; passphrase: string }>
@@ -97,6 +102,9 @@ type ServiceDependencies = {
   onReadyToTrade?: () => void
 }
 type RuntimeSession = {
+  keepForFills?: boolean
+  executionReady?: boolean
+  reconciliationRequired?: boolean
   engine: FifteenMinuteSignalEngine
   lastError: string | null
   lastEntry: FifteenMinuteSignalEntry | null
@@ -206,6 +214,8 @@ export class CryptoFifteenMinuteThresholdService {
   private readonly onStatus: NonNullable<ServiceDependencies['onStatus']>
   private readonly isStrategyRunning: NonNullable<ServiceDependencies['isStrategyRunning']>
   private readonly onReadyToTrade: NonNullable<ServiceDependencies['onReadyToTrade']>
+  private readonly createWebSocket: (url: string) => WebSocket
+  private readonly isUserFeedHealthy: () => boolean
   private session: RuntimeSession | null = null
   private activeWindowStartMs: number | null = null
   private pulseTimer: NodeJS.Timeout | null = null
@@ -218,6 +228,11 @@ export class CryptoFifteenMinuteThresholdService {
   private preparing = false
   private pulsing = false
   private stopped = true
+  private readonly holdSessions = new Map<string, RuntimeSession>()
+  private userFeedLastPongMs = 0
+  private startupSuppressedWindow: number | null = null
+  private readonly pendingHoldSeals = new Map<string, ReturnType<CryptoFifteenMinuteThresholdService['attemptInput']>>()
+  private readonly pendingHoldEvents = new Map<string, Parameters<typeof cryptoFifteenMinuteThresholdRepository.recordReversalEvent>[0]>()
 
   constructor(config: Partial<CryptoFifteenMinuteThresholdServiceConfig> = {}, dependencies: ServiceDependencies = {}) {
     const defaults = defaultConfig()
@@ -235,6 +250,9 @@ export class CryptoFifteenMinuteThresholdService {
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
     this.onReadyToTrade = dependencies.onReadyToTrade ?? (() => {})
+    this.createWebSocket = dependencies.createWebSocket ?? (url => new WebSocket(url))
+    this.isUserFeedHealthy = dependencies.isUserFeedHealthy ?? (() => this.userSocket?.readyState === WebSocket.OPEN
+      && this.userFeedLastPongMs > 0 && this.now() - this.userFeedLastPongMs <= 30_000)
     const firstSignalMinute = this.config.strategyMode !== 'additive_checkpoints'
       ? this.config.bidirectionalStartMinute : this.config.takeoverMinutes[0]!
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= firstSignalMinute) throw new Error('prewarmMinute must precede the first takeover')
@@ -270,6 +288,11 @@ export class CryptoFifteenMinuteThresholdService {
     if (!this.stopped) return
     if (this.config.realOrdersEnabled && !this.userWsCredentials) throw new Error('live execution was not preflighted')
     this.stopped = false
+    if (this.config.strategyMode === 'single_entry_hold' && minuteOfWindow(this.now()) >= this.config.bidirectionalStartMinute) {
+      // We cannot reconstruct crossings missed before this process started,
+      // including a suppression whose database write failed before a restart.
+      this.startupSuppressedWindow = currentWindowStart(this.now())
+    }
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
   }
@@ -283,18 +306,35 @@ export class CryptoFifteenMinuteThresholdService {
     this.socket?.close(); this.socket = null
     this.userSocket?.close(); this.userSocket = null
   }
-  getStatuses() { return this.session ? [this.statusFor(this.session)] : [] }
+  getStatuses() {
+    if (this.config.strategyMode === 'single_entry_hold') return Array.from(this.holdSessions.values(), session => this.statusFor(session))
+    return this.session ? [this.statusFor(this.session)] : []
+  }
 
   async pulse() {
     if (this.stopped || this.pulsing) return
     if (this.config.realOrdersEnabled) this.tradingEligibility?.refreshInBackground()
     this.pulsing = true
     try {
+      for (const [key, input] of Array.from(this.pendingHoldSeals)) {
+        try {
+          cryptoFifteenMinuteThresholdRepository.sealSingleEntryHoldMarket(input)
+          this.pendingHoldSeals.delete(key)
+        } catch { /* Entry remains disabled until suppression is durable. */ }
+      }
+      for (const [key, input] of Array.from(this.pendingHoldEvents)) {
+        try {
+          if (cryptoFifteenMinuteThresholdRepository.recordReversalEvent(input)) this.pendingHoldEvents.delete(key)
+        } catch { /* Keep final fill evidence for the next background pulse. */ }
+      }
       const nowMs = this.now(); const windowStartMs = currentWindowStart(nowMs)
       if (this.activeWindowStartMs !== windowStartMs) {
+        if (this.config.strategyMode === 'single_entry_hold' && this.session && !this.session.keepForFills && !this.session.processingEntries) {
+          this.holdSessions.delete(this.session.engine.market.conditionId)
+        }
         this.activeWindowStartMs = windowStartMs; this.session = null
         this.socket?.close(); this.socket = null
-        this.userSocket?.close(); this.userSocket = null
+        if (this.config.strategyMode !== 'single_entry_hold') { this.userSocket?.close(); this.userSocket = null }
       }
       if (minuteOfWindow(nowMs) >= this.config.prewarmMinute && !this.session && !this.preparing) await this.prepareCurrentWindow(windowStartMs)
       if (!this.session) return
@@ -329,6 +369,7 @@ export class CryptoFifteenMinuteThresholdService {
         reversal: null as unknown as CryptoFifteenMinuteReversalController,
       } as RuntimeSession
       session.reversal = new CryptoFifteenMinuteReversalController({
+        requireConfirmedTrades: this.config.strategyMode === 'single_entry_hold',
         market, sellSlippage: this.config.reversalSellSlippage,
         getBestBid: (outcome) => bestBids[outcome],
         submitSell: ({ tokenId, shares, minPrice }) => this.submitSell({ tokenId, shares, minPrice }),
@@ -352,6 +393,20 @@ export class CryptoFifteenMinuteThresholdService {
           timer.unref?.()
         },
         onEvent: (event: ReversalAuditEvent) => {
+          if (this.config.strategyMode === 'single_entry_hold') {
+            const input = {
+              asset: market.asset, strategyKey: this.config.strategyKey, conditionId: market.conditionId,
+              eventSlug: market.eventSlug, tokenId: event.tokenId, outcome: event.outcome,
+              eventType: event.type, orderId: event.orderId, tradeId: event.tradeId,
+              shares: event.shares, price: event.price, minPrice: event.minPrice, error: event.error,
+            }
+            const key = `${market.conditionId}:${event.type}:${event.orderId}:${event.tradeId}`
+            this.pendingHoldEvents.set(key, input)
+            try {
+              if (cryptoFifteenMinuteThresholdRepository.recordReversalEvent(input)) this.pendingHoldEvents.delete(key)
+            } catch { /* Preserve the evidence in memory and retry in pulse. */ }
+            return
+          }
           // Local audit is intentionally best-effort; User WS remains the
           // position truth and no SQLite failure may delay a SELL FAK.
           try {
@@ -372,11 +427,15 @@ export class CryptoFifteenMinuteThresholdService {
         },
       })
       this.session = session
+      if (this.config.strategyMode === 'single_entry_hold') this.holdSessions.set(market.conditionId, session)
       await this.hydrateBooks(session)
       // V2 metadata/authentication warm-up is deliberately outside the entry
       // path. It is a no-op unless its explicit environment flag is enabled.
       if (this.config.realOrdersEnabled) {
-        void this.warmExecution({ conditionId: market.conditionId }).catch((error) => {
+        if (this.config.strategyMode === 'single_entry_hold') {
+          await this.warmExecution({ conditionId: market.conditionId })
+          session.executionReady = true
+        } else void this.warmExecution({ conditionId: market.conditionId }).catch((error) => {
           if (this.session !== session) return
           session.lastError = `v2 execution warm-up failed: ${errorMessage(error)}`
           this.publish(session)
@@ -385,7 +444,13 @@ export class CryptoFifteenMinuteThresholdService {
       this.connectMarketFeed()
       if (this.config.realOrdersEnabled) this.connectUserFeed()
       this.publish(session)
-    } catch (error) { console.error(`[CRYPTO-15M-${this.config.asset}] preparation failed`, error) } finally { this.preparing = false }
+    } catch (error) {
+      if (this.config.strategyMode === 'single_entry_hold' && this.session?.engine.market.windowStartMs === windowStartMs) {
+        this.holdSessions.delete(this.session.engine.market.conditionId)
+        this.session = null
+      }
+      console.error(`[CRYPTO-15M-${this.config.asset}] preparation failed`, error)
+    } finally { this.preparing = false }
   }
 
   private async discoverMarket(windowStartMs: number) {
@@ -396,12 +461,14 @@ export class CryptoFifteenMinuteThresholdService {
   }
   private async hydrateBooks(session: RuntimeSession) { await Promise.all([this.hydrateBook(session, 'UP', session.engine.market.upTokenId), this.hydrateBook(session, 'DOWN', session.engine.market.downTokenId)]) }
   private async hydrateBook(session: RuntimeSession, outcome: CryptoFifteenMinuteOutcome, tokenId: string) {
+    const requestedAt = this.now()
     const response = await this.fetchImpl(`${CLOB_BOOK_API}?token_id=${encodeURIComponent(tokenId)}`)
     if (!response.ok) throw new Error(`${this.config.asset} ${outcome} book returned HTTP ${response.status}`)
     const payload: unknown = await response.json()
     const record = payload && typeof payload === 'object' ? payload as { asks?: unknown; bids?: unknown } : null
+    if (this.config.strategyMode === 'single_entry_hold' && (session.engine.getQuote(outcome).updatedAtMs ?? -Infinity) > requestedAt) return
     session.bestBids[outcome] = extractBestBid(record?.bids)
-    session.engine.updateAsk(outcome, extractBestAsk(record?.asks), this.now())
+    session.engine.updateAsk(outcome, extractBestAsk(record?.asks), this.config.strategyMode === 'single_entry_hold' ? requestedAt : this.now())
   }
   private async refreshCheckpointBooks(session: RuntimeSession, nowMs: number) {
     const checkpointAtMs = session.engine.nextTakeoverAtMsList.find((value) => !session.refreshedCheckpointAtMs.has(value)
@@ -412,47 +479,79 @@ export class CryptoFifteenMinuteThresholdService {
   private connectMarketFeed() {
     const session = this.session; if (!session || this.stopped) return
     const ids = [session.engine.market.upTokenId, session.engine.market.downTokenId]
-    this.socket?.close(); const socket = new WebSocket(CLOB_MARKET_WS); this.socket = socket
+    this.socket?.close(); const socket = this.createWebSocket(CLOB_MARKET_WS); this.socket = socket
     socket.on('open', () => { if (this.socket === socket && !this.stopped) socket.send(JSON.stringify({ assets_ids: ids, type: 'market' })) })
-    socket.on('message', (data) => this.handleWsMessage(data.toString()))
+    socket.on('message', (data) => { if (this.socket === socket && !this.stopped) this.handleWsMessage(data.toString()) })
     socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB websocket error`, error))
     socket.on('close', () => { if (this.socket === socket && !this.stopped) this.reconnectTimer = setTimeout(() => this.connectMarketFeed(), 5_000) })
   }
   private connectUserFeed() {
     const session = this.session
-    if (!session || this.stopped || !this.config.realOrdersEnabled) return
+    const hold = this.config.strategyMode === 'single_entry_hold'
+    if ((!session && !(hold && this.holdSessions.size)) || this.stopped || !this.config.realOrdersEnabled) return
     const credentials = this.userWsCredentials
     if (!credentials) {
-      session.lastError = 'User WS credentials were not resolved during live start'
-      this.publish(session)
+      if (session) { session.lastError = 'User WS credentials were not resolved during live start'; this.publish(session) }
       return
     }
+    if (hold && this.userSocket && (this.userSocket.readyState === WebSocket.OPEN || this.userSocket.readyState === WebSocket.CONNECTING)) {
+      if (this.userSocket.readyState === WebSocket.OPEN) this.userSocket.send(JSON.stringify({ operation: 'subscribe', markets: Array.from(this.holdSessions.keys()) }))
+      return
+    }
+    this.userFeedLastPongMs = 0
     this.userSocket?.close()
     if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
-    const socket = new WebSocket(CLOB_USER_WS)
+    const socket = this.createWebSocket(CLOB_USER_WS)
     this.userSocket = socket
     socket.on('open', () => {
-      if (this.userSocket !== socket || this.stopped || this.session !== session) return
+      if (this.userSocket !== socket || this.stopped || (!hold && this.session !== session)) return
       socket.send(JSON.stringify({ type: 'user', auth: credentials }))
-      socket.send(JSON.stringify({ operation: 'subscribe', markets: [session.engine.market.conditionId] }))
+      socket.send(JSON.stringify({ operation: 'subscribe', markets: hold ? Array.from(this.holdSessions.keys()) : [session!.engine.market.conditionId] }))
+      if (hold) socket.send('PING')
+      const connectedAtMs = this.now()
       this.userHeartbeatTimer = setInterval(() => {
         if (this.userSocket !== socket) return
+        if (hold && this.now() - (this.userFeedLastPongMs || connectedAtMs) > 30_000) { socket.terminate(); return }
         // A close can race the interval tick. send() is then a no-op for our
         // state machine; the close handler reconnects the authenticated feed.
         try { socket.send('PING') } catch { /* socket is closing */ }
       }, 10_000)
     })
-    socket.on('message', (data) => this.handleUserWsMessage(session, data.toString()))
+    socket.on('message', (data) => {
+      if (this.userSocket !== socket || this.stopped) return
+      const raw = data.toString()
+      if (raw === 'PONG') { this.userFeedLastPongMs = this.now(); return }
+      if (hold) {
+        try {
+          const error = JSON.parse(raw)
+          if (error && typeof error === 'object' && !Array.isArray(error) && (error.error || error.event_type === 'error' || error.type === 'error')) {
+            this.userFeedLastPongMs = 0
+            socket.terminate()
+            return
+          }
+        } catch { /* Ignore malformed messages; they cannot establish readiness. */ }
+        for (const retained of Array.from(this.holdSessions.values())) this.handleUserWsMessage(retained, raw)
+      } else this.handleUserWsMessage(session!, raw)
+    })
     socket.on('error', (error) => console.error(`[CRYPTO-15M-${this.config.asset}] CLOB user websocket error`, error))
     socket.on('close', () => {
       if (this.userSocket !== socket) return
+      this.userFeedLastPongMs = 0
+      if (hold) {
+        for (const retained of Array.from(this.holdSessions.values())) {
+          if (!retained.lastEntry) continue
+          retained.reconciliationRequired = true
+          retained.lastError = 'User WS disconnected; missed fills require reconciliation'
+          this.publish(retained)
+        }
+      }
       if (this.userHeartbeatTimer) clearInterval(this.userHeartbeatTimer)
       this.userHeartbeatTimer = null
-      if (!this.stopped && this.session === session) this.userReconnectTimer = setTimeout(() => this.connectUserFeed(), 2_000)
+      if (!this.stopped && (hold || this.session === session)) this.userReconnectTimer = setTimeout(() => this.connectUserFeed(), 2_000)
     })
   }
   private handleUserWsMessage(session: RuntimeSession, raw: string) {
-    if (this.session !== session) return
+    if (this.session !== session && !(this.config.strategyMode === 'single_entry_hold' && this.holdSessions.get(session.engine.market.conditionId) === session)) return
     let payload: unknown
     try { payload = JSON.parse(raw) } catch { return }
     for (const message of Array.isArray(payload) ? payload : [payload]) {
@@ -463,6 +562,9 @@ export class CryptoFifteenMinuteThresholdService {
       const tokenId = String(record.asset_id ?? record.assetId ?? '')
       if (!tokenId) continue
       if (eventType === 'trade') {
+        // A hold BUY FAK is a taker order. Do not credit another order's maker
+        // quantity or treat MATCHED/MINED/FAILED as a final successful fill.
+        if (this.config.strategyMode === 'single_entry_hold' && String(record.status ?? '').toUpperCase() !== 'CONFIRMED') continue
         const shares = normalizeUserShares(record.size)
         const side = String(record.side ?? '').toUpperCase()
         const tradeId = String(record.id ?? '')
@@ -473,8 +575,12 @@ export class CryptoFifteenMinuteThresholdService {
           ...makerOrders.map((value) => value && typeof value === 'object' ? (value as Record<string, unknown>).order_id : null),
         ])
         if (!tradeId || shares == null || (side !== 'BUY' && side !== 'SELL')) continue
-        const fill: UserTradeFill = { tradeId, orderIds, tokenId, side, shares, price: numberValue(record.price) }
+        const fill: UserTradeFill = {
+          tradeId, orderIds: this.config.strategyMode === 'single_entry_hold' ? uniqueStrings([record.taker_order_id]) : orderIds,
+          tokenId, side, shares, price: numberValue(record.price), status: String(record.status ?? '').toUpperCase(),
+        }
         session.reversal.ingestTrade(fill)
+        if (this.config.strategyMode === 'single_entry_hold') this.publish(session)
       } else if (eventType === 'order') {
         const orderId = String(record.id ?? '')
         if (!orderId) continue
@@ -488,28 +594,34 @@ export class CryptoFifteenMinuteThresholdService {
   }
   private handleWsMessage(raw: string) {
     let payload: unknown; try { payload = JSON.parse(raw) } catch { return }
+    const hold = this.config.strategyMode === 'single_entry_hold'
     for (const message of Array.isArray(payload) ? payload : [payload]) {
       if (!message || typeof message !== 'object') continue
       const record = message as Record<string, unknown>; const type = String(record.event_type ?? record.type ?? '')
-      if (type === 'book' || Array.isArray(record.asks)) this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks), extractBestBid(record.bids))
-      else if (type === 'best_bid_ask') this.updateTokenQuote(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask), numberValue(record.best_bid))
+      const at = hold ? numberValue(record.timestamp) : this.now()
+      if (hold && (at == null || at > this.now() || this.now() - at > this.config.maxSnapshotQuoteAgeMs)) continue
+      const update = (token: string, ask: number | null, bid: number | null) => this.updateTokenQuote(token, ask, bid, at!, hold)
+      if (type === 'book' || Array.isArray(record.asks)) update(String(record.asset_id ?? record.assetId ?? ''), extractBestAsk(record.asks), extractBestBid(record.bids))
+      else if (type === 'best_bid_ask') update(String(record.asset_id ?? record.assetId ?? ''), numberValue(record.best_ask), numberValue(record.best_bid))
       else if (type === 'price_change') for (const change of (Array.isArray(record.price_changes) ? record.price_changes : Array.isArray(record.changes) ? record.changes : [])) {
         if (change && typeof change === 'object') {
           const item = change as Record<string, unknown>
           const ask = numberValue(item.best_ask); const bid = numberValue(item.best_bid)
-          if (ask != null || bid != null) this.updateTokenQuote(String(item.asset_id ?? item.assetId ?? ''), ask, bid)
+          if (ask != null || bid != null) update(String(item.asset_id ?? item.assetId ?? ''), ask, bid)
         }
       }
+      // Apply both sides of a coalesced event before choosing its first side.
+      if (hold && this.session) this.advance(this.session, this.now())
     }
   }
-  private updateTokenQuote(tokenId: string, ask: number | null, bid: number | null) {
+  private updateTokenQuote(tokenId: string, ask: number | null, bid: number | null, updatedAtMs = this.now(), deferAdvance = false) {
     const session = this.session; if (!session || !tokenId) return
     const market = session.engine.market
-    if (tokenId === market.upTokenId) { session.engine.updateAsk('UP', ask, this.now()); if (bid != null) session.bestBids.UP = bid }
-    else if (tokenId === market.downTokenId) { session.engine.updateAsk('DOWN', ask, this.now()); if (bid != null) session.bestBids.DOWN = bid }
+    if (tokenId === market.upTokenId) { session.engine.updateAsk('UP', ask, updatedAtMs); if (bid != null) session.bestBids.UP = bid }
+    else if (tokenId === market.downTokenId) { session.engine.updateAsk('DOWN', ask, updatedAtMs); if (bid != null) session.bestBids.DOWN = bid }
     else return
     session.reversal.onBestBidChanged()
-    this.advance(session, this.now())
+    if (!deferAdvance) this.advance(session, this.now())
   }
   private advance(session: RuntimeSession, nowMs: number) {
     const entries = session.engine.advance(nowMs)
@@ -562,6 +674,7 @@ export class CryptoFifteenMinuteThresholdService {
       try {
         cryptoFifteenMinuteThresholdRepository.sealSingleEntryHoldMarket(input)
       } catch (error) {
+        this.pendingHoldSeals.set(input.conditionId, input)
         console.error(`[CRYPTO-15M-${this.config.asset}] single-entry suppression seal failed`, error)
       }
     }
@@ -582,6 +695,11 @@ export class CryptoFifteenMinuteThresholdService {
     try {
       if (!this.config.realOrdersEnabled) {
         this.completeEntry(session, entry, 'paper_entry')
+        return
+      }
+      if (this.config.strategyMode === 'single_entry_hold' && (this.startupSuppressedWindow === session.engine.market.windowStartMs
+        || this.pendingHoldSeals.size > 0 || this.pendingHoldEvents.size > 0 || !session.executionReady || !this.isUserFeedHealthy())) {
+        this.suppressEntry(session, entry, 'hold_entry_not_ready: startup crossing history, execution warm-up, User WS, or suppression persistence unavailable')
         return
       }
       if (!this.isStrategyRunning(this.config.strategyKey)) {
@@ -621,8 +739,19 @@ export class CryptoFifteenMinuteThresholdService {
       // independently authorized reversal semantics.
       if (this.config.strategyMode !== 'single_entry_hold') session.reversal?.reverseForEntry(entry.outcome)
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: this.config.buyMaxPrice }
+      const guard = this.config.strategyMode === 'single_entry_hold' ? {
+        conditionId: market.conditionId, deadlineMs: market.windowEndMs,
+        beforeSubmit: () => {
+          if (this.now() >= market.windowEndMs) throw new Error('hold BUY blocked: market window ended')
+          if (!session.executionReady || !this.isUserFeedHealthy() || this.pendingHoldSeals.size > 0
+            || this.pendingHoldEvents.size > 0
+            || !this.isStrategyRunning(this.config.strategyKey)) throw new Error('hold BUY blocked: execution, User WS or strategy gate is not ready')
+        },
+      } : undefined
       try {
-        accepted = await this.submitOrder(orderInput)
+        guard?.beforeSubmit()
+        if (guard) session.keepForFills = true
+        accepted = await this.submitOrder(orderInput, guard)
       } catch (firstAttemptError) {
         if (!this.config.retryOnRejectedEnabled || !isDefinitiveCLOBRejection(firstAttemptError) || this.now() >= market.windowEndMs) throw firstAttemptError
         let retryAsk: number | null
@@ -649,23 +778,32 @@ export class CryptoFifteenMinuteThresholdService {
         session.lastError = `initial CLOB rejection; retrying once at fresh best ask ${(confirmedRetryAsk * 100).toFixed(2)}c`
         this.publish(session)
         try {
-          accepted = await this.submitOrder(retryInput)
+          guard?.beforeSubmit()
+          accepted = await this.submitOrder(retryInput, guard)
           session.lastError = null
         } catch (retryError) {
           throw new Error(`initial CLOB rejection at maxPrice=${orderInput.maxPrice}; immediate retry failed at maxPrice=${retryInput.maxPrice}: ${errorMessage(retryError)}`)
         }
       }
       const exchangeOrderId = extractOrderId(accepted)
+      // Hold entries must remain attributable even if final audit persistence
+      // throws after the exchange has accepted the BUY. Registering also replays
+      // any User WS trades that arrived before the POST response.
+      if (this.config.strategyMode === 'single_entry_hold') session.reversal?.registerBuyOrder(exchangeOrderId, entry.tokenId)
       if (!cryptoFifteenMinuteThresholdRepository.markAttemptSubmitted(input.attemptKey, accepted, exchangeOrderId)) {
         session.lastError = 'FAK accepted, but audit finalisation failed; manual reconciliation required'
       }
-      session.reversal?.registerBuyOrder(exchangeOrderId, entry.tokenId)
+      if (this.config.strategyMode !== 'single_entry_hold') session.reversal?.registerBuyOrder(exchangeOrderId, entry.tokenId)
       this.completeEntry(session, entry, 'order_submitted')
     } catch (error) {
       session.lastError = error instanceof Error ? error.message : String(error)
       if (claimed && accepted === undefined) {
-        if (isDefinitiveCLOBRejection(error)) cryptoFifteenMinuteThresholdRepository.markAttemptRejected(input.attemptKey, session.lastError)
-        else cryptoFifteenMinuteThresholdRepository.markAttemptUncertain(input.attemptKey, session.lastError)
+        try {
+          if (isDefinitiveCLOBRejection(error)) cryptoFifteenMinuteThresholdRepository.markAttemptRejected(input.attemptKey, session.lastError)
+          else cryptoFifteenMinuteThresholdRepository.markAttemptUncertain(input.attemptKey, session.lastError)
+        } catch (auditError) {
+          session.lastError += `; audit failed: ${errorMessage(auditError)}`
+        }
       }
       this.completeEntry(session, entry, accepted === undefined ? 'order_rejected' : 'order_submitted')
     } finally { this.publish(session) }
@@ -693,6 +831,11 @@ export class CryptoFifteenMinuteThresholdService {
       upBid: bestBids.UP, downBid: bestBids.DOWN, reversalPositions,
       lastEntry: session.lastEntry ? { ...session.lastEntry } : null, lastError: session.lastError,
       strategyRunning: this.isStrategyRunning(this.config.strategyKey),
+      ...(this.config.strategyMode === 'single_entry_hold' ? {
+        executionReady: session.executionReady === true,
+        userFeedHealthy: this.isUserFeedHealthy(),
+        reconciliationRequired: session.reconciliationRequired === true,
+      } : {}),
     }
   }
   private publish(session: RuntimeSession) { this.onStatus(this.statusFor(session)) }

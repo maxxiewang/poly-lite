@@ -147,3 +147,38 @@ test('signature type parser preserves proxy wallets and rejects unknown values',
   assert.equal(signatureTypeFromEnv('EOA'), 0)
   assert.throws(() => signatureTypeFromEnv('not-a-wallet'))
 })
+
+test('guarded hold BUY requires warm metadata, rechecks deadline after signing, and performs one POST', async t => {
+  for (const scenario of ['cold', 'expired', 'signing-expired', 'success', 'post-error']) {
+    await t.test(scenario, async t => {
+      let now = 1000
+      let posts = 0
+      let signs = 0
+      t.mock.method(Date, 'now', () => now)
+      const execution = createPriceCappedV2Execution({ createClient: async () => ({
+        getClobMarketInfo: async () => ({}), getVersion: async () => 2,
+        createAndPostMarketOrder: async () => assert.fail('hold must not use implicit SDK retry'),
+        createMarketOrder: async (request: any) => {
+          signs++
+          assert.equal(request.price, .72)
+          assert.equal(request.userUSDCBalance, 1.1)
+          if (scenario === 'signing-expired') now = 2000
+          return { signed: true }
+        },
+        postOrder: async (...args: any[]) => {
+          posts++
+          assert.deepEqual(args, [{ signed: true }, 'FAK', false, false])
+          if (scenario === 'post-error') throw new Error('synthetic timeout')
+          return { success: true, orderID: 'accepted', status: 'matched' }
+        },
+      }) })
+      if (scenario !== 'cold') await execution.warm({ conditionId: 'market' })
+      if (scenario === 'expired') now = 2000
+      const attempt = execution.placeBuy({ tokenId: 'up', amount: 1.1, maxSpend: 1.1, maxPrice: .72, deadlineMs: 2000, conditionId: 'market' })
+      if (scenario === 'success') assert.equal((await attempt).orderId, 'accepted')
+      else await assert.rejects(attempt)
+      assert.equal(posts, scenario === 'success' || scenario === 'post-error' ? 1 : 0)
+      assert.equal(signs, scenario === 'cold' || scenario === 'expired' ? 0 : 1)
+    })
+  }
+})

@@ -23,7 +23,7 @@ function requireLiveOptIn() {
 function createStatusLogger() {
   const lastByCondition = new Map<string, string>()
   return (status: CryptoFifteenMinuteSessionStatus) => {
-    const signature = JSON.stringify({ strategyRunning: status.strategyRunning, engineStatus: status.engineStatus, snapshots: status.snapshots, reversalPositions: status.reversalPositions, lastEntry: status.lastEntry, lastError: status.lastError })
+    const signature = JSON.stringify({ strategyRunning: status.strategyRunning, executionReady: status.executionReady, userFeedHealthy: status.userFeedHealthy, reconciliationRequired: status.reconciliationRequired, engineStatus: status.engineStatus, snapshots: status.snapshots, reversalPositions: status.reversalPositions, lastEntry: status.lastEntry, lastError: status.lastError })
     const statusKey = `${status.strategyKey}:${status.conditionId}`
     if (lastByCondition.get(statusKey) === signature) return
     lastByCondition.set(statusKey, signature)

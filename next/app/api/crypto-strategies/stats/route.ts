@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import path from 'path'
 import { NextResponse } from 'next/server'
+import { holdEntryEvidence, isSingleEntryHoldStrategy, type HoldEntryEvidence } from '@/services/crypto-strategies/hold-entry-evidence'
 
 import { fetchMarketResolutions, type MarketResolution } from '@/services/polymarket/market-resolution-client'
 import {
@@ -120,7 +121,8 @@ type SubmittedOrderRow = {
 }
 
 type TradeRow = SubmittedOrderRow & {
-  shares: number
+  shares: number | null
+  fillBasis: HoldEntryEvidence['basis'] | 'legacy_estimate'
   settlement: {
     resolved: boolean
     winningOutcome: 'UP' | 'DOWN' | null
@@ -293,13 +295,16 @@ function queryPositionFills(database: Database.Database, conditionIds: readonly 
       strategy_key, asset, condition_id, event_slug, outcome, event_type,
       exchange_order_id, exchange_trade_id, shares, price, created_at
       FROM ${table}
-      WHERE event_type IN ('buy_fill', 'sell_fill') AND condition_id IN (${placeholders})`)
+      WHERE event_type IN ('buy_fill', 'buy_fill_confirmed', 'sell_fill') AND condition_id IN (${placeholders})`)
       .all(...uniqueConditions) as Array<{
         strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
         event_type: string
         exchange_order_id: string | null; exchange_trade_id: string | null; shares: number | null; price: number | null; created_at: string
       }>
     for (const row of rows) {
+      // Old hold buy_fill rows did not distinguish MATCHED from FAILED.
+      // Preserve them as audit history, never upgrade them into final fills.
+      if (isSingleEntryHoldStrategy(row.strategy_key) && row.event_type === 'buy_fill') continue
       fills.push({
         strategyKey: row.strategy_key,
         asset: row.asset,
@@ -311,7 +316,7 @@ function queryPositionFills(database: Database.Database, conditionIds: readonly 
         shares: row.shares,
         price: row.price,
         createdAt: row.created_at,
-        side: row.event_type === 'buy_fill' ? 'BUY' : 'SELL',
+        side: row.event_type === 'buy_fill' || row.event_type === 'buy_fill_confirmed' ? 'BUY' : 'SELL',
       })
     }
   }
@@ -350,6 +355,8 @@ function validShares(value: number | null): value is number {
 }
 
 function filledEntryLots(order: SubmittedOrderRow, fills: readonly PositionFillRow[]): PositionLot[] {
+  const hold = holdEntryEvidence(order, fills)
+  if (hold) return hold.lots
   const matchingFills = (order.exchangeOrderId == null
     ? []
     : fills.filter((fill) => fill.side === 'BUY' && fill.exchangeOrderId === order.exchangeOrderId))
@@ -379,8 +386,9 @@ function toResolvedTrades(
   resolutions: ReadonlyMap<string, MarketResolution>,
   fills: readonly PositionFillRow[],
 ): TradeRow[] {
-  const trades = orders.map((order) => {
-    const shares = tradeShares(order.requestedShares, order.requestedNotionalUsd, order.entryPrice)
+  const trades: TradeRow[] = orders.map((order) => {
+    const hold = holdEntryEvidence(order, fills)
+    const shares = hold ? hold.shares : tradeShares(order.requestedShares, order.requestedNotionalUsd, order.entryPrice)
     const resolution = resolutions.get(order.eventSlug)
     let winningOutcome: TradeRow['settlement']['winningOutcome'] = null
     if (resolution?.resolved && resolution.winningOutcome) {
@@ -389,6 +397,7 @@ function toResolvedTrades(
     return {
       ...order,
       shares,
+      fillBasis: hold?.basis ?? 'legacy_estimate',
       settlement: {
         resolved: resolution?.resolved ?? false,
         winningOutcome,
@@ -556,7 +565,10 @@ export async function GET(request: Request) {
         // assumption. Confirmed reverse SELLs are matched FIFO and no longer
         // redeemed a second time at market settlement.
         profitBasis: 'strategy_position_cashflow',
-        fillsReconciled: true,
+        // User WS audit lacks final trade status and completeness evidence.
+        // Recorded-fill estimates must not claim exchange reconciliation.
+        fillsReconciled: false,
+        feesIncluded: false,
       },
       pagination: { page: currentPage, pageSize, total: totalTrades, totalPages },
       resolution: snapshot.resolution,

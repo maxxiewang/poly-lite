@@ -55,7 +55,8 @@ type Trade = {
   exchangeOrderId: string | null
   claimedAt: string | null
   submittedAt: string | null
-  shares: number
+  shares: number | null
+  fillBasis?: 'missing_fills' | 'incomplete_fills' | 'recorded_fills' | 'legacy_estimate'
   settlement: {
     resolved: boolean
     winningOutcome: 'UP' | 'DOWN' | null
@@ -138,6 +139,9 @@ function DirectionSignal({ outcome }: { outcome: string }) {
 }
 
 function SettlementBadge({ trade }: { trade: Trade }) {
+  if (trade.fillBasis === 'missing_fills' || trade.fillBasis === 'incomplete_fills') {
+    return <span className="text-[11px] text-amber-700 dark:text-amber-400">成交待核对</span>
+  }
   const { settlement } = trade
   if (settlement.won === true) {
     return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />盈</span>
@@ -228,7 +232,7 @@ export function CryptoStrategiesStatsClient() {
         <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border pb-5">
           <div className="flex items-baseline gap-4">
             <h1 className="text-lg font-semibold tracking-[-0.025em] text-foreground">Crypto 统计分析</h1>
-            <span className="hidden text-xs text-muted-foreground lg:inline">策略盈亏 · 仓位现金流估算</span>
+            <span className="text-xs text-muted-foreground">盈亏为估算，未扣手续费；成交未完整核对</span>
           </div>
           <div className="flex items-center gap-4 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground"><ShieldCheck size={13} className="text-teal-700 dark:text-teal-400" />只读</span>
@@ -359,7 +363,9 @@ export function CryptoStrategiesStatsClient() {
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{formatTime(trade.submittedAt ?? trade.claimedAt)}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><div className="font-mono text-[11px] text-muted-foreground">{trade.checkpointMinute != null ? trade.checkpointMinute + 'm' : '—'}</div><div className="mt-0.5 text-[10px] text-subtle-foreground">{legName(trade.strategyKey)}</div></td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><span className="inline-flex items-center gap-1.5"><DirectionSignal outcome={trade.outcome} /><span className="font-mono text-[11px]">{trade.outcome}</span></span></td>
-                                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{trade.requestedShares == null ? trade.requestedNotionalUsd.toFixed(2) : `${sharesText(trade.requestedShares)} 份`}</td>
+                                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{trade.fillBasis && trade.fillBasis !== 'legacy_estimate'
+                                  ? <><div>请求 ${trade.requestedNotionalUsd.toFixed(2)}</div><div className="text-subtle-foreground">{trade.shares == null ? '成交份额未知' : `已记录 ${sharesText(trade.shares)} 份`}</div></>
+                                  : trade.requestedShares == null ? trade.requestedNotionalUsd.toFixed(2) : `${sharesText(trade.requestedShares)} 份`}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{price(trade.entryPrice)}{trade.retryPrice != null ? <span className="text-subtle-foreground"> → {price(trade.retryPrice)}</span> : null}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5">{trade.settlement.winningOutcome ? <DirectionSignal outcome={trade.settlement.winningOutcome} /> : <span className="text-xs text-subtle-foreground">待结算</span>}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><SettlementBadge trade={trade} /></td>

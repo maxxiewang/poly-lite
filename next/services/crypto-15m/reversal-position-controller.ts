@@ -3,6 +3,7 @@ import type { CryptoFifteenMinuteMarket, CryptoFifteenMinuteOutcome } from './th
 const EPSILON = 1e-7
 
 export type UserTradeFill = {
+  status?: string
   tradeId: string
   orderIds: readonly string[]
   tokenId: string
@@ -35,7 +36,7 @@ export type ReversalSellRequest = {
 }
 
 export type ReversalAuditEvent = {
-  type: 'reverse_armed' | 'buy_fill' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
+  type: 'reverse_armed' | 'buy_fill' | 'buy_fill_confirmed' | 'sell_submitted' | 'sell_fill' | 'sell_terminal' | 'sell_rejected'
   tokenId: string
   outcome: CryptoFifteenMinuteOutcome
   orderId?: string | null
@@ -54,6 +55,8 @@ type PendingSell = {
 }
 
 export type CryptoFifteenMinuteReversalControllerOptions = {
+  /** Hold strategies credit only final successful User WS trade events. */
+  requireConfirmedTrades?: boolean
   market: CryptoFifteenMinuteMarket
   /** Signed lower price limit: best bid minus this many dollars. */
   sellSlippage: number
@@ -134,6 +137,7 @@ export class CryptoFifteenMinuteReversalController {
   }
 
   ingestTrade(fill: UserTradeFill) {
+    if (this.options.requireConfirmedTrades && fill.status !== 'CONFIRMED') return
     if (!fill.tradeId || this.processedTrades.has(fill.tradeId) || !finiteShares(fill.shares)) return
     const orderId = fill.orderIds.find((candidate) => this.buyOrders.has(candidate) || this.sellOrders.has(candidate))
     if (!orderId) {
@@ -149,7 +153,7 @@ export class CryptoFifteenMinuteReversalController {
       if (fill.side !== 'BUY' || fill.tokenId !== tokenId) return
       const position = this.positionForToken(tokenId)
       position.confirmedShares += fill.shares
-      this.emitEvent({ type: 'buy_fill', tokenId, outcome: position.outcome, orderId, tradeId: fill.tradeId, shares: fill.shares, price: fill.price })
+      this.emitEvent({ type: this.options.requireConfirmedTrades ? 'buy_fill_confirmed' : 'buy_fill', tokenId, outcome: position.outcome, orderId, tradeId: fill.tradeId, shares: fill.shares, price: fill.price })
       this.emit()
       if (position.reverseActive) void this.scheduleSweep()
       return

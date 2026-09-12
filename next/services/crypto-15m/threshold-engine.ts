@@ -584,13 +584,17 @@ export class CryptoFifteenMinuteSingleEntryHoldEngine {
   updateAsk(outcome: CryptoFifteenMinuteOutcome, ask: number | null, updatedAtMs: number) {
     if (!Number.isFinite(updatedAtMs)) throw new Error('updatedAtMs must be finite')
     const quote = this.quotes[outcome]
+    if (quote.updatedAtMs != null && updatedAtMs < quote.updatedAtMs) return
+    if (quote.updatedAtMs != null && updatedAtMs - quote.updatedAtMs > this.config.maxSnapshotQuoteAgeMs) this.armed.delete(outcome)
     quote.previousAsk = quote.ask
     quote.ask = validAsk(ask) ? ask : null
     quote.updatedAtMs = updatedAtMs
   }
 
   advance(nowMs: number): FifteenMinuteSingleEntryHoldEntry[] {
-    if (!Number.isFinite(nowMs) || this.sealed || this.status === 'expired') return []
+    // Claim ownership is terminal for signal generation, including while the
+    // asynchronous BUY is pending. Completion must retain the original entry.
+    if (!Number.isFinite(nowMs) || this.claimed || this.sealed || this.status === 'expired') return []
     if (nowMs >= this.market.windowEndMs) {
       this.status = 'expired'
       return []
@@ -601,7 +605,11 @@ export class CryptoFifteenMinuteSingleEntryHoldEngine {
     const candidates: Array<{ outcome: CryptoFifteenMinuteOutcome; quote: Quote }> = []
     for (const outcome of ['UP', 'DOWN'] as const) {
       const quote = this.quotes[outcome]
-      if (!validAsk(quote.ask) || quote.updatedAtMs == null || quote.updatedAtMs < this.startAtMs()) continue
+      if (!validAsk(quote.ask) || quote.updatedAtMs == null || quote.updatedAtMs < this.startAtMs()
+        || quote.updatedAtMs > nowMs || nowMs - quote.updatedAtMs > this.config.maxSnapshotQuoteAgeMs) {
+        this.armed.delete(outcome)
+        continue
+      }
       if (quote.ask < this.config.targetPrice) {
         this.armed.add(outcome)
         this.status = 'armed'

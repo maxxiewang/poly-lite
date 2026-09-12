@@ -10,6 +10,8 @@ const CLOB_HOST = 'https://clob.polymarket.com'
  *   getClobMarketInfo: (conditionId: string) => Promise<unknown>,
  *   getVersion: () => Promise<unknown>,
  *   createAndPostMarketOrder: (...args: any[]) => Promise<any>,
+ *   createMarketOrder?: (...args: any[]) => Promise<any>,
+ *   postOrder?: (...args: any[]) => Promise<any>,
  * }} V2ExecutionClient
  */
 
@@ -150,6 +152,7 @@ async function createV2Client(environment = process.env) {
  * @param {{ environment?: NodeJS.ProcessEnv, createClient?: (environment?: NodeJS.ProcessEnv) => Promise<V2ExecutionClient> }} options
  */
 export function createPriceCappedV2Execution({ environment = process.env, createClient = createV2Client } = {}) {
+  const warmedConditions = new Map()
   let clientPromise = null
   let userWsCredentialsPromise = null
 
@@ -184,14 +187,16 @@ export function createPriceCappedV2Execution({ environment = process.env, create
     async warm({ conditionId }) {
       if (!conditionId || typeof conditionId !== 'string') throw new Error('conditionId is required')
       const client = await getClient()
-      await Promise.all([
+      const [, version] = await Promise.all([
         client.getClobMarketInfo(conditionId),
         client.getVersion(),
       ])
+      warmedConditions.set(conditionId, version)
       return { executionAdapter: 'clob-client-v2', conditionId, warmed: true }
     },
 
-    async placeBuy({ tokenId, amount, maxSpend, maxPrice }) {
+    /** @param {{ tokenId: string, amount: number, maxSpend: number, maxPrice: number, deadlineMs?: number, conditionId?: string }} input */
+    async placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       for (const [name, value] of Object.entries({ amount, maxSpend, maxPrice })) {
         if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be positive`)
@@ -200,7 +205,11 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       if (maxPrice >= 1) throw new Error('maxPrice must be between 0 and 1')
 
       const client = await getClient()
-      const response = await client.createAndPostMarketOrder({
+      if (deadlineMs !== undefined) {
+        if (!Number.isFinite(deadlineMs) || Date.now() >= deadlineMs) throw new Error('hold BUY blocked: market window ended')
+        if (!conditionId || !warmedConditions.has(conditionId)) throw new Error('hold BUY blocked: execution daemon has not warmed this market')
+      }
+      const request = {
         tokenID: tokenId,
         side: Side.BUY,
         // This is the signed CLOB cap. Supplying it prevents v2 from reading
@@ -211,7 +220,16 @@ export function createPriceCappedV2Execution({ environment = process.env, create
         // when amount plus calculated fees would exceed this budget.
         userUSDCBalance: maxSpend,
         orderType: OrderType.FAK,
-      }, undefined, OrderType.FAK)
+      }
+      let response
+      if (deadlineMs !== undefined) {
+        if (!client.createMarketOrder || !client.postOrder) throw new Error('guarded hold BUY requires V2 signing and posting methods')
+        const signed = await client.createMarketOrder(request, { version: warmedConditions.get(conditionId) })
+        if (Date.now() >= deadlineMs) throw new Error('hold BUY blocked: market window ended during signing')
+        // One POST only: do not use the SDK convenience method's implicit
+        // version-update retry for a market whose one-entry claim is consumed.
+        response = await client.postOrder(signed, OrderType.FAK, false, false)
+      } else response = await client.createAndPostMarketOrder(request, undefined, OrderType.FAK)
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
 

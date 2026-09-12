@@ -2,7 +2,8 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 
-type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK' }
+type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK'; deadlineMs?: number; conditionId?: string }
+type BuyGuard = { deadlineMs: number; conditionId: string; beforeSubmit: () => void }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
 type UserWsCredentialsRequest = { action: 'user-ws-credentials' }
 type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
@@ -13,7 +14,7 @@ type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: st
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
 type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
 type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
-type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
+type PendingOrder = { id: number; input: DaemonOrderRequest; beforeSubmit?: () => void; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
 class PolymarketFakOrderClient {
@@ -24,9 +25,9 @@ class PolymarketFakOrderClient {
   private inFlight: PendingOrder | null = null
   private queue: PendingOrder[] = []
 
-  place(input: Omit<FakOrderRequest, 'orderType'>) {
+  place(input: Omit<FakOrderRequest, 'orderType'>, guard?: BuyGuard) {
     return new Promise<unknown>((resolve, reject) => {
-      this.queue.push({ id: this.nextId++, input: { ...input, orderType: 'FAK' }, resolve, reject })
+      this.queue.push({ id: this.nextId++, input: { ...input, orderType: 'FAK', ...(guard ? { deadlineMs: guard.deadlineMs, conditionId: guard.conditionId } : {}) }, beforeSubmit: guard?.beforeSubmit, resolve, reject })
       this.process()
     })
   }
@@ -147,6 +148,11 @@ class PolymarketFakOrderClient {
     if (this.inFlight || !this.queue.length) return
     const pending = this.queue.shift()
     if (!pending) return
+    try { pending.beforeSubmit?.() } catch (error) {
+      pending.reject(error instanceof Error ? error : new Error(String(error)))
+      queueMicrotask(() => this.process())
+      return
+    }
     const child = this.ensureChild()
     this.inFlight = pending
     child.stdin.write(`${JSON.stringify({ id: pending.id, input: pending.input })}\n`, (error) => {
@@ -170,10 +176,13 @@ function manualTradingBlocked(tokenId: string) {
     : null
 }
 
-export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }) {
+export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number; maxPrice: number }, guard?: BuyGuard) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
-  return fakOrderClient.place(input)
+  // Manual control may access SQLite. Recheck the memory gate after that I/O,
+  // and again when this request actually leaves the parent queue.
+  try { guard?.beforeSubmit() } catch (error) { return Promise.reject(error) }
+  return fakOrderClient.place(input, guard)
 }
 
 /**
