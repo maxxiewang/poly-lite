@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-const KEY = 'crypto_15m_btc_65c_v3_final_reversal'
+const KEY = 'crypto_15m_btc_13m_67c_single_entry_hold_v2'
 const WORKER = 'crypto-15m-btc-threshold-live'
 
 function controlRequest(expectedVersion: number) {

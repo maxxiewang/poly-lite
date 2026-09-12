@@ -555,6 +555,16 @@ export class CryptoFifteenMinuteThresholdService {
   }
   private suppressEntry(session: RuntimeSession, entry: FifteenMinuteSignalEntry, reason: string) {
     const input = this.attemptInput(session, entry)
+    // A suppressed first signal is still consumed by this strategy. Without a
+    // durable marker, a Worker restart followed by re-enable could turn a
+    // later opposite crossing into an impermissible replacement entry.
+    if (this.config.strategyMode === 'single_entry_hold') {
+      try {
+        cryptoFifteenMinuteThresholdRepository.sealSingleEntryHoldMarket(input)
+      } catch (error) {
+        console.error(`[CRYPTO-15M-${this.config.asset}] single-entry suppression seal failed`, error)
+      }
+    }
     try {
       strategyRuntimeControlRepository.recordSuppression({
         eventKey: input.attemptKey, strategyKey: this.config.strategyKey, conditionId: entry.conditionId,
@@ -579,9 +589,14 @@ export class CryptoFifteenMinuteThresholdService {
         return
       }
       const market = session.engine.market
-      if (!cryptoFifteenMinuteThresholdRepository.claimAttempt(input).claimed) {
+      const claim = this.config.strategyMode === 'single_entry_hold'
+        ? cryptoFifteenMinuteThresholdRepository.claimSingleEntryHoldAttempt(input)
+        : cryptoFifteenMinuteThresholdRepository.claimAttempt(input)
+      if (!claim.claimed) {
         this.completeEntry(session, entry, 'order_rejected')
-        session.lastError = `duplicate signal claim blocked: ${input.attemptKey}`
+        session.lastError = this.config.strategyMode === 'single_entry_hold'
+          ? `single-entry market claim blocked: ${input.strategyKey}:${input.conditionId}`
+          : `duplicate signal claim blocked: ${input.attemptKey}`
         return
       }
       claimed = true

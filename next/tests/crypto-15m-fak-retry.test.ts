@@ -201,7 +201,7 @@ test('the paused-by-default BTC 13m/67c single-entry hold runtime signs only its
   const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
   const claims: Array<{ attemptKey?: string; maxPrice?: number; executionMaxPrice?: number }> = []
   const submissions: unknown[] = []
-  t.mock.method(repository, 'claimAttempt', (input: { attemptKey: string; maxPrice: number; executionMaxPrice: number }) => { claims.push(input); return { claimed: true } })
+  t.mock.method(repository, 'claimSingleEntryHoldAttempt', (input: { attemptKey: string; maxPrice: number; executionMaxPrice: number }) => { claims.push(input); return { claimed: true } })
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'BTC', strategyKey: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 13,
@@ -226,7 +226,7 @@ test('the paused-by-default ETH 14m/68c single-entry hold runtime waits for 14m 
   const entry = engine.advance(840_100)[0]!
   const session = { engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false }
   const submissions: unknown[] = []
-  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'claimSingleEntryHoldAttempt', () => ({ claimed: true }))
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'ETH', strategyKey: 'crypto_15m_eth_14m_68c_single_entry_hold_v3', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 14,
@@ -255,7 +255,7 @@ test('a single-entry hold BUY never invokes the reversal SELL controller', async
       snapshot: () => [],
     },
   }
-  t.mock.method(repository, 'claimAttempt', () => ({ claimed: true }))
+  t.mock.method(repository, 'claimSingleEntryHoldAttempt', () => ({ claimed: true }))
   t.mock.method(repository, 'markAttemptSubmitted', () => true)
   const service = new CryptoFifteenMinuteThresholdService({
     asset: 'BTC', strategyKey: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 13,
@@ -266,6 +266,44 @@ test('a single-entry hold BUY never invokes the reversal SELL controller', async
   })
   await (service as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(session, entry)
   assert.equal(reverseCalls, 0)
+})
+
+test('a restarted or duplicate single-entry worker cannot submit a second market entry', async t => {
+  const market = { asset: 'BTC' as const, eventSlug: 'durable-single-entry', conditionId: 'durable-single-entry', upTokenId: 'up', downTokenId: 'down', windowStartMs: 0, windowEndMs: 900_000 }
+  const makeEngineWithEntry = (outcome: 'UP' | 'DOWN') => {
+    const engine = new CryptoFifteenMinuteSingleEntryHoldEngine(market, { startMinute: 13, targetPrice: .67, maxSnapshotQuoteAgeMs: 5_000 })
+    engine.updateAsk(outcome, .66, 780_000)
+    engine.updateAsk(outcome === 'UP' ? 'DOWN' : 'UP', .34, 780_000)
+    engine.advance(780_000)
+    engine.updateAsk(outcome, .67, 780_100)
+    return { engine, entry: engine.advance(780_100)[0]! }
+  }
+  const first = makeEngineWithEntry('UP')
+  const second = makeEngineWithEntry('DOWN')
+  const locks = new Set<string>()
+  const submissions: unknown[] = []
+  t.mock.method(repository, 'claimSingleEntryHoldAttempt', (input: { strategyKey: string; conditionId: string }) => {
+    const key = `${input.strategyKey}:${input.conditionId}`
+    if (locks.has(key)) return { claimed: false }
+    locks.add(key)
+    return { claimed: true }
+  })
+  t.mock.method(repository, 'markAttemptSubmitted', () => true)
+  const createService = () => new CryptoFifteenMinuteThresholdService({
+    asset: 'BTC', strategyKey: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', strategyMode: 'single_entry_hold', bidirectionalStartMinute: 13,
+    takeoverMinutes: [13], targetPrice: .67, buyMaxPrice: .72, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: true,
+  }, {
+    now: () => 780_100, onStatus: () => {}, isTradingAllowed: async () => true, isStrategyRunning: () => true,
+    submitOrder: async input => { submissions.push(input); return { orderId: `buy-${submissions.length}` } },
+  })
+  const sessionFor = (engine: CryptoFifteenMinuteSingleEntryHoldEngine, entry: FifteenMinuteThresholdEntry) => ({
+    engine, lastError: null, lastEntry: entry, refreshedCheckpointAtMs: new Set<number>(), pendingEntries: [], processingEntries: false,
+  })
+  const firstService = createService()
+  const secondService = createService()
+  await (firstService as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(sessionFor(first.engine, first.entry), first.entry)
+  await (secondService as unknown as { handleEntry: (session: unknown, entry: unknown) => Promise<void> }).handleEntry(sessionFor(second.engine, second.entry), second.entry)
+  assert.equal(submissions.length, 1)
 })
 
 test('the authenticated User WS trade schema credits only a known strategy order', () => {

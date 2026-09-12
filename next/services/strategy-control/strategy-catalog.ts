@@ -13,16 +13,8 @@ export type StrategyDefinition = {
 
 export const CRYPTO_STRATEGY_CATALOG = [
   {
-    key: 'crypto_15m_btc_65c_v3_final_reversal', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
-    asset: 'BTC', name: 'BTC 15m', rule: '10--13m / 65c + 14:00--15:00 / 60c', initialState: 'running',
-  },
-  {
     key: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
     asset: 'BTC', name: 'BTC 15m 13m/67c first-entry hold', rule: '13:00--15:00 / 67c first ordered crossing; hold to settlement', initialState: 'paused',
-  },
-  {
-    key: 'crypto_15m_eth_75c_v3_final_reversal', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
-    asset: 'ETH', name: 'ETH 15m', rule: '10--13m / 75c + 14:00--15:00 / 60c', initialState: 'running',
   },
   {
     key: 'crypto_15m_eth_14m_68c_single_entry_hold_v3', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',

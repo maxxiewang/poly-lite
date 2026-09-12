@@ -11,17 +11,21 @@ function logger(status: CryptoFifteenMinuteSessionStatus) {
 
 const worker = new CryptoFifteenMinuteThresholdService({
   asset: 'ETH',
-  strategyKey: 'crypto_15m_eth_75c_v3_final_reversal',
-  prewarmMinute: numberEnv('CRYPTO_15M_ETH_PREWARM_MINUTE', 9),
-  targetPrice: numberEnv('CRYPTO_15M_ETH_TARGET_PRICE', .75),
-  finalMinuteTargetPrice: numberEnv('CRYPTO_15M_ETH_FINAL_MINUTE_TARGET_PRICE', .60),
-  reversalSellSlippage: numberEnv('CRYPTO_15M_ETH_REVERSAL_SELL_SLIPPAGE', .20),
-  orderAmountUsd: numberEnv('CRYPTO_15M_ETH_ORDER_AMOUNT_USD', 1.10),
-  maxSpendUsd: numberEnv('CRYPTO_15M_ETH_MAX_SPEND_USD', 1.10),
+  strategyKey: 'crypto_15m_eth_14m_68c_single_entry_hold_v3',
+  strategyMode: 'single_entry_hold',
+  bidirectionalStartMinute: 14,
+  prewarmMinute: numberEnv('CRYPTO_15M_ETH_14M68_PREWARM_MINUTE', 9),
+  takeoverMinutes: [14],
+  targetPrice: .68,
+  finalMinuteTargetPrice: .60,
+  reversalSellSlippage: .20,
+  orderAmountUsd: numberEnv('CRYPTO_15M_ETH_14M68_ORDER_AMOUNT_USD', 1.10),
+  maxSpendUsd: numberEnv('CRYPTO_15M_ETH_14M68_MAX_SPEND_USD', 1.10),
+  buyMaxPrice: .73,
   realOrdersEnabled: false,
 }, { onStatus: logger })
 
-async function main() { await worker.start(); console.log('[CRYPTO-15M-ETH] dry-run worker started') }
+async function main() { await worker.start(); console.log('[CRYPTO-15M-ETH] 14m/68c single-entry-hold dry-run worker started') }
 function shutdown(signal: string) { worker.stop(); console.log(`[CRYPTO-15M-ETH] worker stopped (${signal})`); process.exit(0) }
 process.on('SIGINT', () => shutdown('SIGINT'))
 process.on('SIGTERM', () => shutdown('SIGTERM'))

@@ -134,6 +134,19 @@ class CryptoFifteenMinuteThresholdRepository {
         ON crypto_15m_threshold_order_attempts(condition_id, strategy_key, status, claimed_at);
       CREATE INDEX IF NOT EXISTS idx_crypto_15m_attempts_strategy_window
         ON crypto_15m_threshold_order_attempts(strategy_key, window_start_at, asset);
+
+      -- A one-entry-hold strategy has a market-wide budget of exactly one
+      -- attempt.  Its normal attempt identity includes outcome and crossing
+      -- time, which is correct for additive/reversal legs but cannot protect
+      -- this rule across a process restart or duplicate Worker instance.
+      CREATE TABLE IF NOT EXISTS crypto_15m_single_entry_hold_claims (
+        strategy_key TEXT NOT NULL,
+        condition_id TEXT NOT NULL,
+        attempt_key TEXT NOT NULL UNIQUE,
+        state TEXT NOT NULL CHECK (state IN ('claimed', 'control_suppressed')),
+        claimed_at TEXT NOT NULL,
+        PRIMARY KEY (strategy_key, condition_id)
+      );
     `)
     const attemptColumns = database.prepare('PRAGMA table_info(crypto_15m_threshold_order_attempts)').all() as Array<{ name?: string }>
     if (!attemptColumns.some((column) => column.name === 'execution_max_price')) {
@@ -229,6 +242,49 @@ class CryptoFifteenMinuteThresholdRepository {
       input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, input.executionMaxPrice ?? input.maxPrice, now, now,
     )
     return { claimed: result.changes === 1 }
+  }
+
+  /**
+   * Atomically consumes a one-entry-hold market budget before creating the
+   * ordinary crossing audit row.  Unlike `claimAttempt`, this survives a
+   * Worker restart and rejects a later opposite-direction crossing from a
+   * duplicate process.
+   */
+  claimSingleEntryHoldAttempt(input: ClaimCryptoFifteenMinuteAttemptInput) {
+    this.ensureTable()
+    const database = getDatabase()
+    const now = new Date().toISOString()
+    const claimed = database.transaction(() => {
+      const lock = database.prepare(`INSERT INTO crypto_15m_single_entry_hold_claims (
+        strategy_key, condition_id, attempt_key, state, claimed_at
+      ) VALUES (?, ?, ?, 'claimed', ?)
+      ON CONFLICT(strategy_key, condition_id) DO NOTHING`)
+        .run(input.strategyKey, input.conditionId, input.attemptKey, now)
+      if (lock.changes !== 1) return false
+      const attempt = database.prepare(`INSERT INTO crypto_15m_threshold_order_attempts (
+        attempt_key, condition_id, asset, strategy_key, event_slug, monitor_key, checkpoint_minute,
+        token_id, outcome, window_start_at, window_end_at, snapshots_json, entry_json,
+        requested_shares, requested_notional_usd, max_spend_usd, max_price, execution_max_price, status, claimed_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
+      ON CONFLICT(attempt_key) DO NOTHING`).run(
+        input.attemptKey, input.conditionId, input.asset, input.strategyKey, input.eventSlug, input.monitorKey, input.checkpointMinute,
+        input.tokenId, input.outcome, input.windowStartAt, input.windowEndAt, json(input.snapshots), json(input.entry),
+        input.requestedShares, input.requestedNotionalUsd, input.maxSpendUsd, input.maxPrice, input.executionMaxPrice ?? input.maxPrice, now, now,
+      )
+      return attempt.changes === 1
+    })()
+    return { claimed }
+  }
+
+  /** A paused first signal must also remain consumed after a Worker restart. */
+  sealSingleEntryHoldMarket(input: Pick<ClaimCryptoFifteenMinuteAttemptInput, 'strategyKey' | 'conditionId' | 'attemptKey'>) {
+    this.ensureTable()
+    const result = getDatabase().prepare(`INSERT INTO crypto_15m_single_entry_hold_claims (
+      strategy_key, condition_id, attempt_key, state, claimed_at
+    ) VALUES (?, ?, ?, 'control_suppressed', ?)
+    ON CONFLICT(strategy_key, condition_id) DO NOTHING`)
+      .run(input.strategyKey, input.conditionId, input.attemptKey, new Date().toISOString())
+    return { sealed: result.changes === 1 }
   }
 
   recordSuppressedAttempt(input: ClaimCryptoFifteenMinuteAttemptInput, status: 'suppressed_duplicate' | 'suppressed_opposite', error: string) {

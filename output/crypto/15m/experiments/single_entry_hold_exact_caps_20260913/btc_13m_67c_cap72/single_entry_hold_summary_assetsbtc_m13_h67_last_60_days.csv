@@ -1,0 +1,2 @@
+asset,start_minute,threshold_cents,total_markets,entries,wins,hit_rate,mean_entry_elapsed_minutes,mean_observed_entry_cents,assumed_threshold_net_pnl_usd,observed_entry_net_pnl_usd,observed_entry_net_pnl_usd_per_day,cap_limited_entries,cap_limited_observed_net_pnl_usd,cap_limited_observed_net_pnl_usd_per_day,negative_observed_entry_markets
+BTC,13,67,5759,1059,909,0.858357,13.6986,83.9604,183.0799,10.5541,0.1759,161,18.3799,0.3063,150

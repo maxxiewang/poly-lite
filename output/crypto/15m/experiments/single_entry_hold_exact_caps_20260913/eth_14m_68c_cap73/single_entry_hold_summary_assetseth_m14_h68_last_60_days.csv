@@ -1,0 +1,2 @@
+asset,start_minute,threshold_cents,total_markets,entries,wins,hit_rate,mean_entry_elapsed_minutes,mean_observed_entry_cents,assumed_threshold_net_pnl_usd,observed_entry_net_pnl_usd,observed_entry_net_pnl_usd_per_day,cap_limited_entries,cap_limited_observed_net_pnl_usd,cap_limited_observed_net_pnl_usd_per_day,negative_observed_entry_markets
+ETH,14,68,5758,556,516,0.928058,14.1831,87.5204,129.451,25.4659,0.4244,52,4.6629,0.0777,40
