@@ -38,6 +38,7 @@ type Leg = {
 }
 
 type Trade = {
+  recordId: string
   strategyKey: string
   strategyId: StrategyId | null
   asset: string
@@ -138,10 +139,10 @@ function DirectionSignal({ outcome }: { outcome: string }) {
 function SettlementBadge({ trade }: { trade: Trade }) {
   const { settlement } = trade
   if (settlement.won === true) {
-    return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />胜</span>
+    return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />盈</span>
   }
   if (settlement.won === false) {
-    return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700 dark:text-rose-400"><Circle size={6} fill="currentColor" />负</span>
+    return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700 dark:text-rose-400"><Circle size={6} fill="currentColor" />亏</span>
   }
   return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-amber-700 dark:text-amber-400"><Circle size={6} fill="currentColor" />待结算</span>
 }
@@ -226,7 +227,7 @@ export function CryptoStrategiesStatsClient() {
         <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border pb-5">
           <div className="flex items-baseline gap-4">
             <h1 className="text-lg font-semibold tracking-[-0.025em] text-foreground">Crypto 统计分析</h1>
-            <span className="hidden text-xs text-muted-foreground lg:inline">策略胜率 · 利润估算</span>
+            <span className="hidden text-xs text-muted-foreground lg:inline">策略盈亏 · 仓位现金流估算</span>
           </div>
           <div className="flex items-center gap-4 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground"><ShieldCheck size={13} className="text-teal-700 dark:text-teal-400" />只读</span>
@@ -241,8 +242,8 @@ export function CryptoStrategiesStatsClient() {
 
         {summary ? (
           <section className="mt-5 grid grid-cols-2 border border-border bg-surface sm:grid-cols-4" aria-label="统计概览">
-            <Metric label="总利润（估算）" value={usd(summary.performance.totalProfitUsd)} tone={profitTone(summary.performance.totalProfitUsd)} />
-            <Metric label="总胜率" value={percent(summary.performance.winRate)} />
+            <Metric label="总盈亏（估算）" value={usd(summary.performance.totalProfitUsd)} tone={profitTone(summary.performance.totalProfitUsd)} />
+            <Metric label="盈利笔占比" value={percent(summary.performance.winRate)} />
             <Metric label="已结算" value={`${summary.performance.settled} 笔`} />
             <Metric label="已提交" value={`${summary.execution.submitted} 笔`} />
           </section>
@@ -304,7 +305,7 @@ export function CryptoStrategiesStatsClient() {
               <BarChart3 size={18} className="text-subtle-foreground" />
               <div>
                 <h2 id="trades-title" className="font-semibold text-foreground">入场与平仓成交</h2>
-                <p className="mt-1 text-xs text-muted-foreground">入场按时间段分组；仅显示 User WS 已确认的反向 SELL 成交，不计入当前胜率或利润估算。</p>
+                <p className="mt-1 text-xs text-muted-foreground">入场按时间段分组；User WS 已确认的反向 SELL 会按 FIFO 计入所属策略仓位，避免已卖份额重复按最终结果赎回。</p>
               </div>
             </div>
             <span className="hidden whitespace-nowrap font-mono text-[11px] text-subtle-foreground md:inline">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
@@ -346,13 +347,13 @@ export function CryptoStrategiesStatsClient() {
                               <th className="whitespace-nowrap px-3 py-2 font-medium">金额 / 份额</th>
                               <th className="whitespace-nowrap px-3 py-2 font-medium">入场价</th>
                               <th className="px-3 py-2 font-medium">结算方向</th>
-                              <th className="px-3 py-2 font-medium">胜负</th>
-                              <th className="whitespace-nowrap px-3 py-2 text-right font-medium">利润（估算）</th>
+                              <th className="px-3 py-2 font-medium">盈亏</th>
+                              <th className="whitespace-nowrap px-3 py-2 text-right font-medium">盈亏（估算）</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border-muted">
                             {window.trades.map((trade) => (
-                              <tr key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`} className="text-muted-foreground transition-colors hover:bg-teal-50/35 dark:hover:bg-teal-950/30">
+                              <tr key={trade.recordId} className="text-muted-foreground transition-colors hover:bg-teal-50/35 dark:hover:bg-teal-950/30">
                                 <td className="whitespace-nowrap px-4 py-2.5"><RoleTag role={trade.role} /></td>
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{formatTime(trade.submittedAt ?? trade.claimedAt)}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><div className="font-mono text-[11px] text-muted-foreground">{trade.checkpointMinute != null ? trade.checkpointMinute + 'm' : '—'}</div><div className="mt-0.5 text-[10px] text-subtle-foreground">{legName(trade.strategyKey)}</div></td>
@@ -373,8 +374,8 @@ export function CryptoStrategiesStatsClient() {
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{fill.shares == null ? '份额未记录' : `${sharesText(fill.shares)} 份`}</td>
                                 <td className="px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{fill.price == null ? '成交价未记录' : `成交 ${price(fill.price)}`}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5 text-xs text-subtle-foreground">不适用</td>
-                                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-subtle-foreground">不适用</td>
-                                <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] text-subtle-foreground">不计入估算</td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-subtle-foreground">已计入</td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] text-subtle-foreground">计入所属入场</td>
                               </tr>
                             ))}
                           </tbody>
@@ -397,7 +398,7 @@ export function CryptoStrategiesStatsClient() {
           ) : null}
         </section>
 
-        <footer className="flex justify-end py-3 font-mono text-[10px] tracking-[0.1em] text-subtle-foreground">进入页面与手动刷新时读取 · 成交与手续费尚未对账</footer>
+        <footer className="flex justify-end py-3 font-mono text-[10px] tracking-[0.1em] text-subtle-foreground">进入页面与手动刷新时读取 · 已确认反向 SELL 已对账，手续费尚未纳入</footer>
       </div>
     </PCLayout>
   )

@@ -26,7 +26,9 @@ type StrategyDefinition = {
 type AuditRow = {
   auditKey: string
   strategyId: StrategyDefinition['id']
+  strategyKey: string | null
   strategyName: string
+  strategyRule: string
   asset: string
   conditionId: string
   eventSlug: string
@@ -43,6 +45,54 @@ type AuditRow = {
   updatedAt: string
   monitorKey: string | null
   checkpointMinute: number | null
+}
+
+type AuditStrategyPresentation = Pick<AuditRow, 'strategyName' | 'strategyRule'>
+
+// The dashboard's three top-level groups correspond to Workers, whereas an
+// audit row belongs to one concrete strategy key.  Keep the latter explicit:
+// a 12m/70¢ candidate must never be presented as the legacy 10--13m additive
+// leg just because both run in the BTC 15m Worker.
+const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = {
+  crypto_15m_btc_65c_v3_final_reversal: {
+    strategyName: 'BTC 15 分钟叠加策略',
+    strategyRule: '10–13m / 65¢；14:00–15:00 首次反转 / 60¢',
+  },
+  crypto_15m_eth_75c_v3_final_reversal: {
+    strategyName: 'ETH 15 分钟叠加策略',
+    strategyRule: '10–13m / 75¢；14:00–15:00 首次反转 / 60¢',
+  },
+  crypto_15m_btc_65c_v2_additive: { strategyName: 'BTC 15 分钟叠加策略 v2', strategyRule: '10–14m / 65¢' },
+  crypto_15m_btc_65c_v1: { strategyName: 'BTC 15 分钟策略 v1', strategyRule: '10–14m / 65¢' },
+  crypto_15m_eth_75c_v2_additive: { strategyName: 'ETH 15 分钟叠加策略 v2', strategyRule: '10–14m / 75¢' },
+  crypto_15m_eth_75c_v1: { strategyName: 'ETH 15 分钟策略 v1', strategyRule: '10–14m / 75¢' },
+  crypto_15m_btc_12m_70c_bidirectional_v1: {
+    strategyName: 'BTC 15 分钟双向反转策略',
+    strategyRule: '12:00 起 / 70¢；各方向先低于阈值后首次触及/上穿各一笔',
+  },
+  crypto_15m_eth_12m_65c_bidirectional_v1: {
+    strategyName: 'ETH 15 分钟双向反转策略',
+    strategyRule: '12:00 起 / 65¢；各方向先低于阈值后首次触及/上穿各一笔',
+  },
+  btc_50m_80c: { strategyName: 'BTC Hourly 50m', strategyRule: '50m / 80¢' },
+  btc_53m_80c: { strategyName: 'BTC Hourly 53m', strategyRule: '53m / 80¢' },
+  btc_55m_80c_fallback: { strategyName: 'BTC Hourly 55m 兜底', strategyRule: '55m 起首次 crossing / 80¢' },
+  eth_47m_80c: { strategyName: 'ETH Hourly 47m', strategyRule: '47m / 80¢' },
+  eth_53m_80c: { strategyName: 'ETH Hourly 53m', strategyRule: '53m / 80¢' },
+  eth_56m_70c_fallback: { strategyName: 'ETH Hourly 56m 兜底', strategyRule: '56m 起首次 crossing / 70¢' },
+}
+
+function auditStrategyPresentation(strategyKey: string | null, fallback: StrategyDefinition): AuditStrategyPresentation {
+  if (strategyKey == null) {
+    return {
+      strategyName: `${fallback.asset} 历史订单（策略键缺失）`,
+      strategyRule: '历史记录未保存 strategy_key，无法可靠还原具体策略腿',
+    }
+  }
+  return AUDIT_STRATEGY_PRESENTATIONS[strategyKey] ?? {
+    strategyName: strategyKey,
+    strategyRule: '未登记策略键，规则无法由审计安全还原',
+  }
 }
 
 const STRATEGIES: StrategyDefinition[] = [
@@ -114,23 +164,25 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
   const shares = source.table === 'crypto_15m_threshold_orders' || source.table === 'crypto_15m_threshold_order_attempts' ? 'requested_shares' : 'NULL'
   const attemptTable = hasColumn(database, source.table, 'attempt_key')
   const auditKey = attemptTable ? 'attempt_key' : 'condition_id'
+  const strategyKey = hasStrategyKey ? 'strategy_key' : 'NULL'
   const monitorKey = hasColumn(database, source.table, 'monitor_key') ? 'monitor_key'
     : hasColumn(database, source.table, 'strategy_key') ? 'strategy_key' : 'NULL'
   const checkpointMinute = hasColumn(database, source.table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
   const retryPrice = hasColumn(database, source.table, 'retry_price') ? 'retry_price' : 'NULL'
   const rows = database.prepare(`SELECT
-    ${auditKey} AS audit_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
+    ${auditKey} AS audit_key, ${strategyKey} AS strategy_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
     requested_notional_usd, max_price, ${retryPrice} AS retry_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
     FROM ${source.table} ${where}
     ORDER BY claimed_at DESC LIMIT 20`).all(...parameters) as Array<{
-      audit_key: string; asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']; monitor_key: string | null; checkpoint_minute: number | null
+      audit_key: string; strategy_key: string | null; asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']; monitor_key: string | null; checkpoint_minute: number | null
       requested_shares: number | null; requested_notional_usd: number; max_price: number; retry_price: number | null
       exchange_order_id: string | null; error: string | null; claimed_at: string; submitted_at: string | null; updated_at: string
     }>
   return {
     summary,
     orders: rows.map((row) => ({
-      auditKey: `${source.table}:${row.audit_key}`, strategyId: strategy.id, strategyName: strategy.name, asset: row.asset,
+      ...auditStrategyPresentation(row.strategy_key, strategy),
+      auditKey: `${source.table}:${row.audit_key}`, strategyId: strategy.id, strategyKey: row.strategy_key, asset: row.asset,
       conditionId: row.condition_id, eventSlug: row.event_slug, outcome: row.outcome, status: row.status,
       requestedShares: row.requested_shares, requestedNotionalUsd: row.requested_notional_usd,
       maxPrice: row.max_price, retryPrice: row.retry_price, exchangeOrderId: row.exchange_order_id, error: row.error,

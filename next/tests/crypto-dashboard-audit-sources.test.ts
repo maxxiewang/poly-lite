@@ -58,7 +58,7 @@ function createFixtureDatabase() {
     VALUES (?,?,?,?,?,?,11,'t','UP','w','w','{}','{}',1.5,1.1,1.1,?,?,?,?)`)
   // A legacy-key attempt and the current-key attempt for the same asset must both surface.
   insertAttempt.run('a-eth-v2', 'c-eth-v2', 'ETH', 'crypto_15m_eth_75c_v2_additive', 'slug-eth-v2', 'monitor', 0.75, 'submitted', '2026-09-10T15:00:00.000Z', '2026-09-10T15:00:00.000Z')
-  insertAttempt.run('a-btc-v3', 'c-btc-v3', 'BTC', 'crypto_15m_btc_65c_v3_final_reversal', 'slug-btc-v3', 'monitor', 0.65, 'submitted', '2026-09-10T15:05:00.000Z', '2026-09-10T15:05:00.000Z')
+  insertAttempt.run('a-btc-12m70', 'c-btc-12m70', 'BTC', 'crypto_15m_btc_12m_70c_bidirectional_v1', 'slug-btc-12m70', 'bidirectional_reversal_12m', 0.70, 'submitted', '2026-09-10T15:05:00.000Z', '2026-09-10T15:05:00.000Z')
   // Legacy `orders` table row (pre-additive) for ETH.
   database.prepare(`INSERT INTO crypto_15m_threshold_orders
     (condition_id, asset, strategy_key, event_slug, token_id, outcome, window_start_at, window_end_at,
@@ -83,7 +83,7 @@ test('dashboard newest-order audit includes every 15m key and both 15m tables', 
   try {
     const { GET } = await import('../app/api/crypto-strategies/dashboard/route')
     const body = await (await GET()).json() as {
-      orders: Array<{ auditKey: string; strategyId: string; asset: string }>
+      orders: Array<{ auditKey: string; strategyId: string; strategyKey: string | null; strategyName: string; strategyRule: string; asset: string }>
       strategies: Array<{ id: string; summary: { submitted: number } }>
     }
     const byKey = new Map(body.orders.map((order) => [order.auditKey, order]))
@@ -92,7 +92,10 @@ test('dashboard newest-order audit includes every 15m key and both 15m tables', 
     assert.deepEqual(body.orders.map((order) => order.strategyId), ['btc_15m', 'eth_15m', 'eth_15m', 'hourly', 'hourly'])
     assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-eth-v2')?.strategyId, 'eth_15m')
     assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-eth-v2')?.asset, 'ETH')
-    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-v3')?.strategyId, 'btc_15m')
+    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyId, 'btc_15m')
+    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyKey, 'crypto_15m_btc_12m_70c_bidirectional_v1')
+    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyName, 'BTC 15 分钟双向反转策略')
+    assert.match(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyRule ?? '', /12:00 起 \/ 70¢/)
     assert.equal(byKey.get('crypto_15m_threshold_orders:c-eth-legacy')?.strategyId, 'eth_15m')
     assert.equal(byKey.get('crypto_hourly_threshold_order_attempts:h1')?.strategyId, 'hourly')
     assert.equal(byKey.get('crypto_hourly_threshold_orders:c-hourly-legacy')?.strategyId, 'hourly')

@@ -38,6 +38,7 @@ type Leg = {
 }
 
 type Trade = {
+  recordId: string
   strategyKey: string
   strategyId: StrategyId | null
   asset: string
@@ -132,8 +133,8 @@ function DirectionSignal({ outcome }: { outcome: string }) {
 }
 
 function SettlementBadge({ trade }: { trade: Trade }) {
-  if (trade.settlement.won === true) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />胜</span>
-  if (trade.settlement.won === false) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700 dark:text-rose-400"><Circle size={6} fill="currentColor" />负</span>
+  if (trade.settlement.won === true) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><Circle size={6} fill="currentColor" />盈</span>
+  if (trade.settlement.won === false) return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-rose-700 dark:text-rose-400"><Circle size={6} fill="currentColor" />亏</span>
   return <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-amber-700 dark:text-amber-400"><Circle size={6} fill="currentColor" />待结算</span>
 }
 
@@ -207,7 +208,7 @@ function ReversalFillCard({ fill }: { fill: ReversalFill }) {
         <span>{fill.shares == null ? '份额未记录' : `${sharesText(fill.shares)} 份`}</span>
         <span className="text-right">{fill.price == null ? '成交价未记录' : `成交 ${price(fill.price)}`}</span>
       </div>
-      <p className="mt-2 text-[10px] text-subtle-foreground">User WS 已确认；不计入当前胜率或利润估算</p>
+      <p className="mt-2 text-[10px] text-subtle-foreground">User WS 已确认；已按 FIFO 计入对应策略仓位的现金流</p>
     </article>
   )
 }
@@ -277,7 +278,7 @@ export default function MobileCryptoStrategiesStatsPage() {
       <header className="flex items-center justify-between border-b border-border pb-3">
         <div>
           <h1 className="text-base font-semibold tracking-[-0.025em] text-foreground">Crypto 统计分析</h1>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">策略胜率 · 利润估算</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">策略盈亏 · 仓位现金流估算</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><ShieldCheck size={12} className="text-teal-700 dark:text-teal-400" />只读</span>
@@ -290,8 +291,8 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       {summary ? (
         <section className="mt-3 grid grid-cols-2 gap-2" aria-label="统计概览">
-          <StatCard label="总利润（估算）" value={usd(summary.performance.totalProfitUsd)} tone={profitTone(summary.performance.totalProfitUsd)} />
-          <StatCard label="总胜率" value={percent(summary.performance.winRate)} />
+          <StatCard label="总盈亏（估算）" value={usd(summary.performance.totalProfitUsd)} tone={profitTone(summary.performance.totalProfitUsd)} />
+          <StatCard label="盈利笔占比" value={percent(summary.performance.winRate)} />
           <StatCard label="已结算" value={`${summary.performance.settled} 笔`} />
           <StatCard label="已提交" value={`${summary.execution.submitted} 笔`} />
         </section>
@@ -312,7 +313,7 @@ export default function MobileCryptoStrategiesStatsPage() {
 
       <section className="mt-3 border border-border bg-surface" aria-labelledby="mobile-trades-title">
         <div className="flex items-center justify-between border-b border-border-muted px-3 py-3">
-          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">入场与平仓成交</h2><p className="mt-0.5 text-[10px] text-muted-foreground">只显示 User WS 已确认的 SELL 成交，不计入当前胜率或利润估算</p></div></div>
+          <div className="flex items-center gap-2"><BarChart3 size={14} className="text-teal-700 dark:text-teal-400" /><div><h2 id="mobile-trades-title" className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">入场与平仓成交</h2><p className="mt-0.5 text-[10px] text-muted-foreground">仅显示 User WS 已确认的 SELL；其成交会按 FIFO 计入所属策略仓位</p></div></div>
           <span className="font-mono text-[10px] text-subtle-foreground">{pagination ? `共 ${pagination.total} 笔` : `最近 ${trades.length} 笔`}</span>
         </div>
         {windows.length === 0 ? (
@@ -339,7 +340,7 @@ export default function MobileCryptoStrategiesStatsPage() {
                   {open ? (
                     <div className="divide-y divide-border-muted border-t border-border-muted">
                       {window.trades.map((trade) => (
-                        <div key={`${trade.strategyKey}-${trade.conditionId}-${trade.submittedAt ?? trade.claimedAt ?? ''}`}>
+                        <div key={trade.recordId}>
                           <div className="flex items-center gap-1.5 px-3 pt-2.5">
                             <RoleTag role={trade.role} />
                             {trade.checkpointMinute != null ? <span className="font-mono text-[10px] text-muted-foreground">{trade.checkpointMinute}m</span> : null}

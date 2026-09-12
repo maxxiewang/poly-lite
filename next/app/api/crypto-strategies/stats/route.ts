@@ -6,11 +6,15 @@ import { fetchMarketResolutions, type MarketResolution } from '@/services/polyma
 import {
   combinePerformance,
   summarizePerformance,
-  tradeProfitUsd,
   tradeShares,
   type PerformanceSummary,
   type ResolvedTrade,
 } from '@/services/crypto-strategies/performance'
+import {
+  settlePositionLots,
+  type PositionLot,
+  type PositionSellFill,
+} from '@/services/crypto-strategies/position-performance'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -50,6 +54,8 @@ const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
   crypto_15m_btc_65c_v3_final_reversal: { id: 'btc_15m', name: 'BTC 15m 叠加 v3', asset: 'BTC', rule: '10–13m / 65¢ + 14–15m 首次反转 / 60¢' },
   crypto_15m_btc_65c_v2_additive: { id: 'btc_15m', name: 'BTC 15m 叠加 v2', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_65c_v1: { id: 'btc_15m', name: 'BTC 15m v1', asset: 'BTC', rule: '10–14m / 65¢' },
+  crypto_15m_btc_12m_70c_bidirectional_v1: { id: 'btc_15m', name: 'BTC 15m 双向反转 v1', asset: 'BTC', rule: '12m 起 / 70¢ 双向首次 crossing' },
+  crypto_15m_eth_12m_65c_bidirectional_v1: { id: 'eth_15m', name: 'ETH 15m 双向反转 v1', asset: 'ETH', rule: '12m 起 / 65¢ 双向首次 crossing' },
 }
 
 function strategyMetaFor(key: string, asset: string): StrategyKeyMeta | null {
@@ -93,6 +99,7 @@ type ExecutionCounts = {
 }
 
 type SubmittedOrderRow = {
+  recordId: string
   strategyKey: string
   asset: string
   conditionId: string
@@ -119,7 +126,7 @@ type TradeRow = SubmittedOrderRow & {
   }
 }
 
-/** User-WS-confirmed reverse SELL fill; never an entry or estimated PnL. */
+/** User-WS-confirmed reverse SELL fill, also shown beside its strategy entries. */
 type ReversalFillRow = {
   strategyKey: string
   asset: string
@@ -131,6 +138,10 @@ type ReversalFillRow = {
   shares: number | null
   price: number | null
   createdAt: string
+}
+
+type PositionFillRow = ReversalFillRow & {
+  side: 'BUY' | 'SELL'
 }
 
 type LegStats = {
@@ -202,7 +213,12 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
     const retryExpr = hasColumn(database, table, 'retry_price') ? 'retry_price' : 'NULL'
     const monitorExpr = hasColumn(database, table, 'monitor_key') ? 'monitor_key' : 'NULL'
     const checkpointExpr = hasColumn(database, table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
+    // `attempt_key` is stable for the modern ledgers.  Historical ledgers do
+    // not have it, so rowid is used only to distinguish two old records in the
+    // read-only statistics response.
+    const recordIdExpr = hasColumn(database, table, 'attempt_key') ? 'attempt_key' : 'rowid'
     const statement = database.prepare(`SELECT
+      '${table}:' || ${recordIdExpr} AS record_id,
       ${keyExpr} AS strategy_key, asset, condition_id, event_slug, outcome,
       requested_notional_usd, max_price, exchange_order_id, claimed_at, submitted_at,
       ${sharesExpr} AS requested_shares, ${retryExpr} AS retry_price,
@@ -210,13 +226,14 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
       FROM ${table}
       WHERE status = 'submitted'`)
     const tableRows = statement.all() as Array<{
-      strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
+      record_id: string; strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
       requested_notional_usd: number; max_price: number; exchange_order_id: string | null
       claimed_at: string | null; submitted_at: string | null
       requested_shares: number | null; retry_price: number | null; monitor_key: string | null; checkpoint_minute: number | null
     }>
     for (const row of tableRows) {
       rows.push({
+        recordId: row.record_id,
         strategyKey: row.strategy_key,
         asset: row.asset,
         conditionId: row.condition_id,
@@ -252,7 +269,7 @@ type StatsSnapshot = {
 
 let statsSnapshot: StatsSnapshot | null = null
 
-function queryReversalFills(database: Database.Database, conditionIds: readonly string[]): ReversalFillRow[] {
+function queryPositionFills(database: Database.Database, conditionIds: readonly string[]): PositionFillRow[] {
   const uniqueConditions = Array.from(new Set(conditionIds.filter(Boolean)))
   if (!uniqueConditions.length) return []
   const tables = ['crypto_hourly_reversal_events', 'crypto_15m_reversal_events'] as const
@@ -260,18 +277,19 @@ function queryReversalFills(database: Database.Database, conditionIds: readonly 
     'strategy_key', 'asset', 'condition_id', 'event_slug', 'outcome', 'event_type',
     'exchange_order_id', 'exchange_trade_id', 'shares', 'price', 'created_at',
   ]
-  const fills: ReversalFillRow[] = []
+  const fills: PositionFillRow[] = []
   const placeholders = uniqueConditions.map(() => '?').join(', ')
   for (const table of tables) {
     // Historical databases may predate reverse-liquidation audit.
     if (!tableExists(database, table) || !requiredColumns.every((column) => hasColumn(database, table, column))) continue
     const rows = database.prepare(`SELECT
-      strategy_key, asset, condition_id, event_slug, outcome,
+      strategy_key, asset, condition_id, event_slug, outcome, event_type,
       exchange_order_id, exchange_trade_id, shares, price, created_at
       FROM ${table}
-      WHERE event_type = 'sell_fill' AND condition_id IN (${placeholders})`)
+      WHERE event_type IN ('buy_fill', 'sell_fill') AND condition_id IN (${placeholders})`)
       .all(...uniqueConditions) as Array<{
         strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
+        event_type: string
         exchange_order_id: string | null; exchange_trade_id: string | null; shares: number | null; price: number | null; created_at: string
       }>
     for (const row of rows) {
@@ -286,21 +304,80 @@ function queryReversalFills(database: Database.Database, conditionIds: readonly 
         shares: row.shares,
         price: row.price,
         createdAt: row.created_at,
+        side: row.event_type === 'buy_fill' ? 'BUY' : 'SELL',
       })
     }
   }
-  return fills.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
+  // The same User-WS trade must not be counted twice if an audit retry ever
+  // produced duplicate rows.  A missing exchange trade id cannot be safely
+  // deduplicated, so it remains visible and causes conservative reconciliation
+  // below if it cannot be matched.
+  const seenTradeIds = new Set<string>()
+  return fills
+    .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
+    .filter((fill) => {
+      if (!fill.exchangeTradeId) return true
+      const key = `${fill.strategyKey}:${fill.conditionId}:${fill.exchangeTradeId}`
+      if (seenTradeIds.has(key)) return false
+      seenTradeIds.add(key)
+      return true
+    })
 }
 
-function toResolvedTrades(orders: readonly SubmittedOrderRow[], resolutions: ReadonlyMap<string, MarketResolution>): TradeRow[] {
-  return orders.map((order) => {
+function queryReversalFills(
+  database: Database.Database,
+  positions: readonly Pick<SubmittedOrderRow, 'strategyKey' | 'conditionId'>[],
+): ReversalFillRow[] {
+  const allowedPositions = new Set(positions.map((position) => positionGroupKey(position.strategyKey, position.conditionId)))
+  return queryPositionFills(database, positions.map((position) => position.conditionId))
+    .filter((fill) => fill.side === 'SELL' && allowedPositions.has(positionGroupKey(fill.strategyKey, fill.conditionId)))
+    .map(({ side: _side, ...fill }) => fill)
+}
+
+function positionGroupKey(strategyKey: string, conditionId: string) {
+  return `${strategyKey}\u0000${conditionId}`
+}
+
+function validShares(value: number | null): value is number {
+  return value != null && Number.isFinite(value) && value > 0
+}
+
+function filledEntryLots(order: SubmittedOrderRow, fills: readonly PositionFillRow[]): PositionLot[] {
+  const matchingFills = (order.exchangeOrderId == null
+    ? []
+    : fills.filter((fill) => fill.side === 'BUY' && fill.exchangeOrderId === order.exchangeOrderId))
+    .filter((fill): fill is PositionFillRow & { shares: number } => validShares(fill.shares))
+  if (matchingFills.length > 0) {
+    return matchingFills.map((fill) => ({
+      tradeId: order.recordId,
+      outcome: order.outcome,
+      shares: fill.shares,
+      // Older audit rows can lack a BUY fill price.  Preserve the existing
+      // threshold assumption for that buy rather than inventing a price.
+      costUsd: fill.shares * (fill.price != null && Number.isFinite(fill.price) ? fill.price : order.entryPrice),
+      occurredAt: fill.createdAt,
+    }))
+  }
+  return [{
+    tradeId: order.recordId,
+    outcome: order.outcome,
+    shares: tradeShares(order.requestedShares, order.requestedNotionalUsd, order.entryPrice),
+    costUsd: order.requestedNotionalUsd,
+    occurredAt: order.submittedAt ?? order.claimedAt,
+  }]
+}
+
+function toResolvedTrades(
+  orders: readonly SubmittedOrderRow[],
+  resolutions: ReadonlyMap<string, MarketResolution>,
+  fills: readonly PositionFillRow[],
+): TradeRow[] {
+  const trades = orders.map((order) => {
     const shares = tradeShares(order.requestedShares, order.requestedNotionalUsd, order.entryPrice)
     const resolution = resolutions.get(order.eventSlug)
     let winningOutcome: TradeRow['settlement']['winningOutcome'] = null
-    let won: boolean | null = null
     if (resolution?.resolved && resolution.winningOutcome) {
       winningOutcome = resolution.winningOutcome
-      won = order.outcome === resolution.winningOutcome
     }
     return {
       ...order,
@@ -308,11 +385,45 @@ function toResolvedTrades(orders: readonly SubmittedOrderRow[], resolutions: Rea
       settlement: {
         resolved: resolution?.resolved ?? false,
         winningOutcome,
-        won,
-        profitUsd: tradeProfitUsd(shares, order.requestedNotionalUsd, won),
+        won: null,
+        profitUsd: null,
       },
     }
   })
+
+  const tradesByPosition = new Map<string, TradeRow[]>()
+  for (const trade of trades) {
+    const key = positionGroupKey(trade.strategyKey, trade.conditionId)
+    const group = tradesByPosition.get(key) ?? []
+    group.push(trade)
+    tradesByPosition.set(key, group)
+  }
+  const fillsByPosition = new Map<string, PositionFillRow[]>()
+  for (const fill of fills) {
+    const key = positionGroupKey(fill.strategyKey, fill.conditionId)
+    const group = fillsByPosition.get(key) ?? []
+    group.push(fill)
+    fillsByPosition.set(key, group)
+  }
+
+  tradesByPosition.forEach((group, key) => {
+    const winningOutcome = group[0]?.settlement.winningOutcome ?? null
+    if (winningOutcome == null) return
+    const positionFills = fillsByPosition.get(key) ?? []
+    const lots = group.flatMap((trade) => filledEntryLots(trade, positionFills))
+    const sells: PositionSellFill[] = positionFills
+      .filter((fill) => fill.side === 'SELL')
+      .map((fill) => ({ outcome: fill.outcome, shares: fill.shares ?? 0, price: fill.price, occurredAt: fill.createdAt }))
+    const settlements = settlePositionLots(lots, sells, winningOutcome)
+    for (const trade of group) {
+      const profitUsd = settlements.get(trade.recordId)?.profitUsd ?? null
+      trade.settlement.profitUsd = profitUsd
+      // This is a realised/settlement PnL classification, not a prediction of
+      // whether the entry's original outcome ultimately won the market.
+      trade.settlement.won = profitUsd == null ? null : profitUsd >= 0
+    }
+  })
+  return trades
 }
 
 function performanceOf(trades: readonly TradeRow[]): PerformanceSummary {
@@ -338,7 +449,11 @@ async function buildStatsSnapshot(database: Database.Database): Promise<StatsSna
   // repeating while the ledger has not changed.
   const slugs = Array.from(new Set(orders.map((order) => order.eventSlug).filter(Boolean)))
   const resolutions = slugs.length ? await fetchMarketResolutions(slugs) : new Map<string, MarketResolution>()
-  const allTrades = toResolvedTrades(orders, resolutions)
+  // Only User-WS-confirmed fills from the same strategy key and condition are
+  // used by `toResolvedTrades`; manual and other-strategy positions never
+  // enter this accounting path.
+  const positionFills = queryPositionFills(database, orders.map((order) => order.conditionId))
+  const allTrades = toResolvedTrades(orders, resolutions, positionFills)
 
   const legsMap = new Map<string, LegStats>()
   for (const key of Array.from(execution.keys())) {
@@ -423,16 +538,18 @@ export async function GET(request: Request) {
     // Clamp rather than returning an empty list for an out-of-range page.
     const currentPage = Math.min(page, totalPages)
     const trades = snapshot.allTrades.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-    const reversalFills = queryReversalFills(database, trades.map((trade) => trade.conditionId))
+    const reversalFills = queryReversalFills(database, trades)
 
     return NextResponse.json({
       success: true,
       updatedAt: snapshot.builtAt,
       readOnly: true,
       methodology: {
-        // Paper PnL only: fills and fees are not yet reconciled.
-        profitBasis: 'assumed_fill_at_threshold',
-        fillsReconciled: false,
+        // BUYs without a recorded User-WS price keep the legacy threshold
+        // assumption. Confirmed reverse SELLs are matched FIFO and no longer
+        // redeemed a second time at market settlement.
+        profitBasis: 'strategy_position_cashflow',
+        fillsReconciled: true,
       },
       pagination: { page: currentPage, pageSize, total: totalTrades, totalPages },
       resolution: snapshot.resolution,
