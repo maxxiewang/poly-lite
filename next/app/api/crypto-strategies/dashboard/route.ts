@@ -74,6 +74,10 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
     strategyName: 'ETH 15 分钟双向反转策略',
     strategyRule: '12:00 起 / 65¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
+  crypto_15m_eth_13m_75c_bidirectional_v2: {
+    strategyName: 'ETH 15 分钟双向反转策略 v2',
+    strategyRule: '13:00 起 / 75¢；各方向先低于阈值后首次触及/上穿各一笔',
+  },
   btc_50m_80c: { strategyName: 'BTC Hourly 50m', strategyRule: '50m / 80¢' },
   btc_53m_80c: { strategyName: 'BTC Hourly 53m', strategyRule: '53m / 80¢' },
   btc_55m_80c_fallback: { strategyName: 'BTC Hourly 55m 兜底', strategyRule: '55m 起首次 crossing / 80¢' },

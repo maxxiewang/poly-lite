@@ -1,0 +1,3 @@
+asset,window_start_minute,window_end_minute,threshold_cents,total_markets,markets_with_entry,buy_count,two_direction_markets,sell_count,ambiguous_ties,unmarked_closes,settlement_only_net_pnl_usd,observed_exit_net_pnl_usd,haircut_20c_exit_net_pnl_usd,observed_exit_net_pnl_usd_per_day,haircut_20c_exit_net_pnl_usd_per_day
+BTC,13.5,15,70,5759,624,624,0,0,0,0,106.0272,106.0272,106.0272,1.7671,1.7671
+ALL,13.5,15,70,5759,624,624,0,0,0,0,106.0272,106.0272,106.0272,1.7671,1.7671

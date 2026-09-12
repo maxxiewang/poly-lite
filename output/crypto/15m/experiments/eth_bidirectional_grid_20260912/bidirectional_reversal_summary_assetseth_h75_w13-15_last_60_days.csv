@@ -1,0 +1,3 @@
+asset,window_start_minute,window_end_minute,threshold_cents,total_markets,markets_with_entry,buy_count,two_direction_markets,sell_count,ambiguous_ties,unmarked_closes,settlement_only_net_pnl_usd,observed_exit_net_pnl_usd,haircut_20c_exit_net_pnl_usd,observed_exit_net_pnl_usd_per_day,haircut_20c_exit_net_pnl_usd_per_day
+ETH,13.0,15.0,75,5758,1172,1201,29,29,0,0,191.6175,177.649,174.146,2.9608,2.9024
+ALL,13.0,15.0,75,5758,1172,1201,29,29,0,0,191.6175,177.649,174.146,2.9608,2.9024

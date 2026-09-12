@@ -23,7 +23,11 @@ test('strategy controls seed existing production behavior and persist audited ch
   repository.ensureTable()
   const seeded = repository.list()
   assert.equal(seeded.length, CRYPTO_STRATEGY_CATALOG.length)
-  assert.ok(seeded.every((row) => row.state === 'running' && row.version === 1))
+  for (const strategy of CRYPTO_STRATEGY_CATALOG) {
+    const row = seeded.find((candidate) => candidate.strategy_key === strategy.key)
+    assert.equal(row?.state, strategy.initialState)
+    assert.equal(row?.version, 1)
+  }
 
   const key = 'btc_50m_80c'
   const paused = repository.setState({

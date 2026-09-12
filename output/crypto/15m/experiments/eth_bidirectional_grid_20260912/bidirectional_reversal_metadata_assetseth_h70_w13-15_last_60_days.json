@@ -1,0 +1,21 @@
+{
+  "study": "Two-direction, one-entry-per-direction 15m reversal sensitivity replay",
+  "experiment_key": "eth_bidirectional_grid_20260912_m13_h70",
+  "generated_at_utc": "2026-09-12T06:06:43.141047+00:00",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assets": [
+    "ETH"
+  ],
+  "rule": "From the start minute, each direction arms below H and buys on its first later up-cross. Each direction is consumed after one buy. The first opposite-direction buy closes the prior direction.",
+  "ambiguous_tie_policy": "When both directions first cross in the same one-minute timestamp, neither order is simulated.",
+  "entry_model": "Every BUY fills exactly at H for one share; fees follow 0.07*p*(1-p) when enabled.",
+  "exit_models": {
+    "observed": "Close at historical observed price; optimistic mark only.",
+    "haircut_20c": "Close at max(1c, observed price - 20c); sensitivity only, assumes a full fill."
+  },
+  "historical_data_limit": "One-minute price history; no historical bid, ask, depth, latency, FAK fill, or partial-fill reconstruction.",
+  "max_staleness_seconds": 90
+}
