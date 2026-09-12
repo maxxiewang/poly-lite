@@ -94,7 +94,7 @@ test('dashboard newest-order audit includes every 15m key and both 15m tables', 
     assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-eth-v2')?.asset, 'ETH')
     assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyId, 'btc_15m')
     assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyKey, 'crypto_15m_btc_12m_70c_bidirectional_v1')
-    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyName, 'BTC 15 分钟双向反转策略')
+    assert.equal(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyName, 'BTC 15m 12m/70c reversal')
     assert.match(byKey.get('crypto_15m_threshold_order_attempts:a-btc-12m70')?.strategyRule ?? '', /12:00 起 \/ 70¢/)
     assert.equal(byKey.get('crypto_15m_threshold_orders:c-eth-legacy')?.strategyId, 'eth_15m')
     assert.equal(byKey.get('crypto_hourly_threshold_order_attempts:h1')?.strategyId, 'hourly')

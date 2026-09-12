@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Circle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
+import { CryptoAssetMark } from '@/components/crypto/CryptoAssetMark'
 import { buildTradeWindows, type TradeRole } from '@/services/crypto-strategies/trade-windows'
 
 type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
@@ -322,7 +323,7 @@ export function CryptoStrategiesStatsClient() {
                     <div className="flex items-stretch">
                       <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-muted dark:hover:bg-slate-800">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
+                          <span className="inline-flex whitespace-nowrap items-center gap-1.5 font-mono text-xs font-semibold text-foreground"><CryptoAssetMark asset={window.asset} />{window.marketLabel}</span>
                           <span className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">{window.windowLabel}</span>
                         </span>
                         <span className="flex shrink-0 items-center gap-3">

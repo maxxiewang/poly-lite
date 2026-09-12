@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight, Circle, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
+import { CryptoAssetMark } from '@/components/crypto/CryptoAssetMark'
 import { buildTradeWindows, marketLabel, marketWindowStart, type TradeRole } from '@/services/crypto-strategies/trade-windows'
 
 type StrategyId = 'hourly' | 'eth_15m' | 'btc_15m'
@@ -178,6 +179,7 @@ function TradeCard({ trade, legName }: { trade: Trade; legName: string }) {
     <article className="px-3 py-3">
       <div className="flex items-start justify-between gap-3">
         <a href={polymarketEventHref(trade.eventSlug)} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-foreground active:text-teal-800 dark:text-teal-400 dark:active:text-teal-400" title={'在 Polymarket 打开 ' + trade.eventSlug}>
+          <CryptoAssetMark asset={trade.asset} />
           <span className="truncate">{marketLabel(trade.eventSlug)}</span>
           <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
         </a>
@@ -327,7 +329,7 @@ export default function MobileCryptoStrategiesStatsPage() {
                 <div key={window.eventSlug}>
                   <button type="button" onClick={() => toggleWindow(window.eventSlug)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left active:bg-surface-muted dark:active:bg-slate-800">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{window.marketLabel}</span>
+                      <span className="inline-flex whitespace-nowrap items-center gap-1.5 font-mono text-xs font-semibold text-foreground"><CryptoAssetMark asset={window.asset} />{window.marketLabel}</span>
                       <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">{window.windowLabel}</span>
                     </span>
                         <span className="flex shrink-0 items-center gap-2">

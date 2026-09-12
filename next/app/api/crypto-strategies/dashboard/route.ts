@@ -69,15 +69,15 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
   crypto_15m_eth_75c_v2_additive: { strategyName: 'ETH 15 分钟叠加策略 v2', strategyRule: '10–14m / 75¢' },
   crypto_15m_eth_75c_v1: { strategyName: 'ETH 15 分钟策略 v1', strategyRule: '10–14m / 75¢' },
   crypto_15m_btc_12m_70c_bidirectional_v1: {
-    strategyName: 'BTC 15 分钟双向反转策略',
+    strategyName: 'BTC 15m 12m/70c reversal',
     strategyRule: '12:00 起 / 70¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
   crypto_15m_eth_12m_65c_bidirectional_v1: {
-    strategyName: 'ETH 15 分钟双向反转策略',
+    strategyName: 'ETH 15m 12m/65c reversal',
     strategyRule: '12:00 起 / 65¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
   crypto_15m_eth_13m_75c_bidirectional_v2: {
-    strategyName: 'ETH 15 分钟双向反转策略 v2',
+    strategyName: 'ETH 15m 13m/75c reversal',
     strategyRule: '13:00 起 / 75¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
   btc_50m_80c: { strategyName: 'BTC Hourly 50m', strategyRule: '50m / 80¢' },
