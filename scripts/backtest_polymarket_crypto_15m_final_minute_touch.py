@@ -10,6 +10,10 @@ produces at most one order.
 
 This is a one-minute CLOB quote-history proxy. Each signal assumes a fill at H
 and applies the existing historical fee model; it is not fill reconstruction.
+The optional strict mode requires an observed price below H after the window
+opens, so an outcome merely touching H at the opening boundary cannot enter.
+The optional rearm mode instead retains the fresh opening state and allows an
+outcome that falls below H later in the window to arm for its first up-cross.
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ SUMMARY_FIELDS = [
 DECISION_FIELDS = [*fixed.SIGNAL_FIELDS, "window_end_minute", "entry_mode", "initial_price_cents", "previous_price_cents"]
 
 
-def base_row(event: dict[str, str], start_minute: int, end_minute: int, threshold_cents: int) -> dict[str, Any]:
+def base_row(event: dict[str, str], start_minute: float, end_minute: float, threshold_cents: int) -> dict[str, Any]:
     return {
         **fixed.base_row(event, start_minute, threshold_cents),
         "window_end_minute": end_minute,
@@ -49,7 +53,9 @@ def base_row(event: dict[str, str], start_minute: int, end_minute: int, threshol
 
 def replay_event(
     event: dict[str, str], histories: dict[tuple[str, str, str], list[tuple[int, float]]],
-    start_minute: int, end_minute: int, threshold_cents: int, max_staleness_seconds: int,
+    start_minute: float, end_minute: float, threshold_cents: int, max_staleness_seconds: int,
+    *, entry_requires_below_after_window_start: bool = False,
+    rearm_after_window_start: bool = False,
 ) -> dict[str, Any]:
     row = base_row(event, start_minute, end_minute, threshold_cents)
     if event.get("status") != "ready" or not event.get("winning_outcome"):
@@ -77,14 +83,25 @@ def replay_event(
 
     initial_prices = {outcome: point[1] for outcome, point in current.items()}
     exact = sorted(outcome for outcome, price in initial_prices.items() if price == threshold)
-    if exact:
+    if exact and not entry_requires_below_after_window_start:
         return signal_row(
             row, event, event_start, threshold_cents, exact[0], window_start, threshold,
             threshold, threshold, "at_window_start_touch",
         )
 
-    eligible = {outcome for outcome, price in initial_prices.items() if price < threshold}
-    if not eligible:
+    # The strict candidate matches the proposed "below H, then first up-cross"
+    # semantics within this window.  A quote from before the opening boundary
+    # does not arm it, and an outcome that first falls below H later in the
+    # window can arm and subsequently enter.  Keep the legacy fixed-at-start
+    # behavior as the default for reproducibility of prior studies.
+    if entry_requires_below_after_window_start:
+        eligible = {
+            outcome for outcome, point in current.items()
+            if point[0] >= window_start and point[1] < threshold
+        }
+    else:
+        eligible = {outcome for outcome, price in initial_prices.items() if price < threshold}
+    if not eligible and not entry_requires_below_after_window_start:
         row.update({
             "status": "start_at_or_above_threshold",
             "initial_price_cents": "/".join(f"{outcome}:{price * 100:.4f}" for outcome, price in sorted(initial_prices.items())),
@@ -100,6 +117,8 @@ def replay_event(
         candidates: list[tuple[str, float, float]] = []
         for outcome, price in updates[timestamp]:
             previous_price = current[outcome][1]
+            if (entry_requires_below_after_window_start or rearm_after_window_start) and price < threshold:
+                eligible.add(outcome)
             if outcome in eligible and previous_price < threshold <= price:
                 candidates.append((outcome, price, previous_price))
             current[outcome] = (timestamp, price)
@@ -145,7 +164,7 @@ def signal_row(
     return row
 
 
-def summarize(rows: list[dict[str, Any]], *, asset: str, start_minute: int, end_minute: int,
+def summarize(rows: list[dict[str, Any]], *, asset: str, start_minute: float, end_minute: float,
               threshold_cents: int, days: int) -> dict[str, Any]:
     counts = Counter(str(row["status"]) for row in rows)
     signals = [row for row in rows if row["status"] == "signal"]
@@ -182,12 +201,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("output/crypto/15m/raw"))
     parser.add_argument("--output-dir", type=Path, default=Path("output/crypto/15m/final_minute_touch"))
+    parser.add_argument(
+        "--experiment-key", default="crypto_15m_final_reversal_standalone_phase_1",
+        help="Offline experiment identifier written to output metadata; never a production strategy key.",
+    )
     parser.add_argument("--days", type=int, default=60)
     parser.add_argument("--assets", type=fixed.parse_assets, default=["BTC", "ETH"])
     parser.add_argument("--threshold-cents", default="60,65,75,80,85")
-    parser.add_argument("--window-start-minute", type=int, default=14)
-    parser.add_argument("--window-end-minute", type=int, default=15)
+    parser.add_argument("--window-start-minute", type=float, default=14)
+    parser.add_argument("--window-end-minute", type=float, default=15)
     parser.add_argument("--max-staleness-seconds", type=int, default=90)
+    parser.add_argument(
+        "--entry-requires-below-after-window-start", action="store_true",
+        help="Require an observed price below H after the window opens before an up-cross may enter.",
+    )
+    parser.add_argument(
+        "--rearm-after-window-start", action="store_true",
+        help="Allow an outcome that falls below H later in the window to arm for its first later up-cross.",
+    )
     args = parser.parse_args()
     thresholds = fixed.parse_int_grid(args.threshold_cents, name="--threshold-cents", lower=1, upper=99)
     if args.days < 1 or not 1 <= args.window_start_minute < args.window_end_minute <= 15 or args.max_staleness_seconds < 0:
@@ -207,6 +238,8 @@ def main() -> int:
             decisions.append(replay_event(
                 event, histories, args.window_start_minute, args.window_end_minute,
                 threshold, args.max_staleness_seconds,
+                entry_requires_below_after_window_start=args.entry_requires_below_after_window_start,
+                rearm_after_window_start=args.rearm_after_window_start,
             ))
 
     summary: list[dict[str, Any]] = []
@@ -218,8 +251,14 @@ def main() -> int:
                                      end_minute=args.window_end_minute, threshold_cents=threshold,
                                      days=args.days))
 
+    strict_label = "_strict-after-low" if args.entry_requires_below_after_window_start else ""
+    rearm_label = "_rearm" if args.rearm_after_window_start else ""
+    def format_window_minute(value: float) -> str:
+        return f"{value:g}".replace(".", "p")
+
     label = (f"assets{'-'.join(args.assets).lower()}_h{'-'.join(map(str, thresholds))}_"
-             f"w{args.window_start_minute}-{args.window_end_minute}_last_{args.days}_days")
+             f"w{format_window_minute(args.window_start_minute)}-{format_window_minute(args.window_end_minute)}_last_{args.days}_days")
+    label = f"{label}{strict_label}{rearm_label}"
     args.output_dir.mkdir(parents=True, exist_ok=True)
     signals = [row for row in decisions if row["status"] == "signal"]
     signals_path = args.output_dir / f"polymarket_crypto_15m_final_minute_touch_signals_{label}.csv"
@@ -231,10 +270,29 @@ def main() -> int:
     fixed.write_csv(summary_path, SUMMARY_FIELDS, summary)
     metadata_output_path.write_text(json.dumps({
         "study": "Standalone 15m final-minute threshold-touch replay",
+        "experiment_key": args.experiment_key,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "input_window": metadata.get("window"), "assets": args.assets,
         "threshold_cents": thresholds,
         "window": {"start_minute": args.window_start_minute, "end_minute": args.window_end_minute},
-        "policy": "At 14:00 an outcome exactly at H enters. Outcomes below H may first up-cross H before 15:00; outcomes already above H at 14:00 are not new touches. First eligible touch across UP/DOWN wins; one entry per event/threshold.",
+        "policy": (
+            "An outcome below H at the window start may enter on its first up-cross before the window ends; "
+            "outcomes already above H at the window start are not new touches. "
+            "First eligible touch across UP/DOWN wins; one entry per event/threshold. "
+            + (
+                "An opening-boundary touch does not enter: a below-H observation after the window opens is required, "
+                "and a later below-H observation can arm an outcome for its first subsequent up-cross."
+                if args.entry_requires_below_after_window_start
+                else (
+                    "The fresh opening state can arm an outcome, and a later below-H observation can rearm it "
+                    "for its first subsequent up-cross."
+                    if args.rearm_after_window_start
+                    else "An outcome exactly at H at the window start enters immediately."
+                )
+            )
+        ),
+        "entry_requires_below_after_window_start": args.entry_requires_below_after_window_start,
+        "rearm_after_window_start": args.rearm_after_window_start,
         "assumed_entry": "Each signal fills at exactly H; no slippage, failure, or depth model.",
         "fee_model": "0.07 * p * (1-p) USDC/share at fixed H when Gamma marks fees enabled.",
         "historical_data_limit": "One-minute quote-history observations; not executable bid/ask or fill reconstruction.",
