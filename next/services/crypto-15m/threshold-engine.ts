@@ -220,7 +220,7 @@ export type FifteenMinuteAdditiveEntry = FifteenMinuteThresholdEntry & {
 }
 
 export type FifteenMinuteAdditiveSnapshot = FifteenMinuteSnapshot & {
-  monitorKey: FifteenMinuteAdditiveEntry['monitorKey'] | `bidirectional_reversal_${number}m`
+  monitorKey: FifteenMinuteAdditiveEntry['monitorKey'] | `bidirectional_reversal_${number}m` | `single_entry_hold_${number}m`
 }
 
 type AdditiveMonitorEngine = Pick<CryptoFifteenMinuteThresholdEngine,
@@ -527,6 +527,130 @@ export class CryptoFifteenMinuteBidirectionalReversalEngine {
     this.capturedSnapshot = true
     this.snapshots = [{
       monitorKey: `bidirectional_reversal_${this.config.startMinute}m`, takeoverMinute: this.config.startMinute,
+      checkpointAtMs: startAtMs, observedAtMs: nowMs, favouriteAsk: Math.max(up.ask, down.ask), upAsk: up.ask, downAsk: down.ask,
+      decision: up.ask < this.config.targetPrice || down.ask < this.config.targetPrice ? 'armed' : 'skipped',
+    }]
+    if (up.updatedAtMs >= startAtMs && up.ask < this.config.targetPrice) this.armed.add('UP')
+    if (down.updatedAtMs >= startAtMs && down.ask < this.config.targetPrice) this.armed.add('DOWN')
+    if (this.armed.size) this.status = 'armed'
+  }
+}
+
+/**
+ * A market-level, one-entry-only leg.  Each outcome can arm independently
+ * below H from `startMinute`, but the first ordered up-cross across either
+ * outcome claims the entire market.  Completing that claim is terminal even
+ * after a zero-match rejection or a paused-control suppression: a later
+ * opposite-direction signal must never become a replacement BUY or SELL.
+ */
+export type FifteenMinuteSingleEntryHoldConfig = {
+  startMinute: number
+  targetPrice: number
+  maxSnapshotQuoteAgeMs: number
+}
+
+export type FifteenMinuteSingleEntryHoldEntry = FifteenMinuteThresholdEntry & {
+  monitorKey: `single_entry_hold_${number}m`
+}
+
+export class CryptoFifteenMinuteSingleEntryHoldEngine {
+  private readonly quotes: Record<CryptoFifteenMinuteOutcome, Quote> = {
+    UP: { ask: null, previousAsk: null, updatedAtMs: null },
+    DOWN: { ask: null, previousAsk: null, updatedAtMs: null },
+  }
+  private readonly armed = new Set<CryptoFifteenMinuteOutcome>()
+  private claimed: FifteenMinuteSingleEntryHoldEntry | null = null
+  private sealed = false
+  private status: FifteenMinuteThresholdStatus = 'waiting_takeover'
+  private capturedSnapshot = false
+  private snapshots: FifteenMinuteAdditiveSnapshot[] = []
+
+  constructor(readonly market: CryptoFifteenMinuteMarket, readonly config: FifteenMinuteSingleEntryHoldConfig) {
+    if (market.windowEndMs - market.windowStartMs !== 15 * 60_000) throw new Error('market window must be 15 minutes')
+    if (!Number.isFinite(config.targetPrice) || config.targetPrice <= 0 || config.targetPrice >= 1) throw new Error('targetPrice must be between 0 and 1')
+    if (!Number.isInteger(config.startMinute) || config.startMinute < 1 || config.startMinute >= 15) throw new Error('startMinute must be an integer between 1 and 14')
+    if (!Number.isFinite(config.maxSnapshotQuoteAgeMs) || config.maxSnapshotQuoteAgeMs < 0) throw new Error('maxSnapshotQuoteAgeMs must be non-negative')
+  }
+
+  get currentStatus() { return this.status }
+  get currentSnapshots() { return this.snapshots.map((snapshot) => ({ ...snapshot })) }
+  get nextTakeoverAtMs() { return this.status === 'waiting_takeover' ? this.startAtMs() : null }
+  get nextTakeoverAtMsList() { return this.nextTakeoverAtMs == null ? [] : [this.nextTakeoverAtMs] }
+  getQuote(outcome: CryptoFifteenMinuteOutcome) {
+    const quote = this.quotes[outcome]
+    return { ask: quote.ask, updatedAtMs: quote.updatedAtMs }
+  }
+
+  updateAsk(outcome: CryptoFifteenMinuteOutcome, ask: number | null, updatedAtMs: number) {
+    if (!Number.isFinite(updatedAtMs)) throw new Error('updatedAtMs must be finite')
+    const quote = this.quotes[outcome]
+    quote.previousAsk = quote.ask
+    quote.ask = validAsk(ask) ? ask : null
+    quote.updatedAtMs = updatedAtMs
+  }
+
+  advance(nowMs: number): FifteenMinuteSingleEntryHoldEntry[] {
+    if (!Number.isFinite(nowMs) || this.sealed || this.status === 'expired') return []
+    if (nowMs >= this.market.windowEndMs) {
+      this.status = 'expired'
+      return []
+    }
+    if (nowMs < this.startAtMs()) return []
+    this.captureStartSnapshot(nowMs)
+
+    const candidates: Array<{ outcome: CryptoFifteenMinuteOutcome; quote: Quote }> = []
+    for (const outcome of ['UP', 'DOWN'] as const) {
+      const quote = this.quotes[outcome]
+      if (!validAsk(quote.ask) || quote.updatedAtMs == null || quote.updatedAtMs < this.startAtMs()) continue
+      if (quote.ask < this.config.targetPrice) {
+        this.armed.add(outcome)
+        this.status = 'armed'
+        continue
+      }
+      if (this.armed.has(outcome) && quote.ask >= this.config.targetPrice) candidates.push({ outcome, quote })
+    }
+    if (!candidates.length) return []
+    candidates.sort((left, right) => (left.quote.updatedAtMs ?? Number.MAX_SAFE_INTEGER) - (right.quote.updatedAtMs ?? Number.MAX_SAFE_INTEGER))
+    const firstAt = candidates[0]!.quote.updatedAtMs!
+    const simultaneous = candidates.filter(({ quote }) => quote.updatedAtMs === firstAt)
+    if (simultaneous.length > 1) {
+      // Do not invent a side where a coalesced feed snapshot cannot establish
+      // which crossing happened first. A fresh below-H observation is needed.
+      for (const { outcome } of simultaneous) this.armed.delete(outcome)
+      return []
+    }
+    const { outcome, quote } = candidates[0]!
+    const entry: FifteenMinuteSingleEntryHoldEntry = {
+      asset: this.market.asset, eventSlug: this.market.eventSlug, conditionId: this.market.conditionId,
+      outcome, tokenId: outcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
+      targetPrice: this.config.targetPrice, observedAsk: quote.ask!, crossedAtMs: quote.updatedAtMs!,
+      takeoverMinute: this.config.startMinute, monitorKey: `single_entry_hold_${this.config.startMinute}m`,
+    }
+    this.claimed = entry
+    this.status = 'entry_claimed'
+    return [{ ...entry }]
+  }
+
+  completeEntry(entry: FifteenMinuteSingleEntryHoldEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
+    if (!this.claimed || this.claimed.outcome !== entry.outcome || this.claimed.crossedAtMs !== entry.crossedAtMs) {
+      throw new Error('cannot complete unclaimed single-entry hold')
+    }
+    this.armed.clear()
+    this.sealed = true
+    this.status = status
+  }
+
+  private startAtMs() { return this.market.windowStartMs + this.config.startMinute * 60_000 }
+  private captureStartSnapshot(nowMs: number) {
+    if (this.capturedSnapshot) return
+    const up = this.quotes.UP
+    const down = this.quotes.DOWN
+    const startAtMs = this.startAtMs()
+    if (!validAsk(up.ask) || !validAsk(down.ask) || up.updatedAtMs == null || down.updatedAtMs == null
+      || up.updatedAtMs < startAtMs - this.config.maxSnapshotQuoteAgeMs || down.updatedAtMs < startAtMs - this.config.maxSnapshotQuoteAgeMs) return
+    this.capturedSnapshot = true
+    this.snapshots = [{
+      monitorKey: `single_entry_hold_${this.config.startMinute}m`, takeoverMinute: this.config.startMinute,
       checkpointAtMs: startAtMs, observedAtMs: nowMs, favouriteAsk: Math.max(up.ask, down.ask), upAsk: up.ask, downAsk: down.ask,
       decision: up.ask < this.config.targetPrice || down.ask < this.config.targetPrice ? 'armed' : 'skipped',
     }]

@@ -55,8 +55,10 @@ const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
   crypto_15m_btc_65c_v2_additive: { id: 'btc_15m', name: 'BTC 15m 叠加 v2', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_65c_v1: { id: 'btc_15m', name: 'BTC 15m v1', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_12m_70c_bidirectional_v1: { id: 'btc_15m', name: 'BTC 15m 12m/70c reversal', asset: 'BTC', rule: '12m 起 / 70¢ 双向首次 crossing' },
+  crypto_15m_btc_13m_67c_single_entry_hold_v2: { id: 'btc_15m', name: 'BTC 15m 13m/67c first-entry hold', asset: 'BTC', rule: '13m 起 / 67¢ 最先有效 crossing 一笔，持有至结算' },
   crypto_15m_eth_12m_65c_bidirectional_v1: { id: 'eth_15m', name: 'ETH 15m 12m/65c reversal', asset: 'ETH', rule: '12m 起 / 65¢ 双向首次 crossing' },
   crypto_15m_eth_13m_75c_bidirectional_v2: { id: 'eth_15m', name: 'ETH 15m 13m/75c reversal', asset: 'ETH', rule: '13m 起 / 75¢ 双向首次 crossing' },
+  crypto_15m_eth_14m_68c_single_entry_hold_v3: { id: 'eth_15m', name: 'ETH 15m 14m/68c first-entry hold', asset: 'ETH', rule: '14m 起 / 68¢ 最先有效 crossing 一笔，持有至结算' },
 }
 
 function strategyMetaFor(key: string, asset: string): StrategyKeyMeta | null {

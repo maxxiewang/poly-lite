@@ -17,16 +17,16 @@ export const CRYPTO_STRATEGY_CATALOG = [
     asset: 'BTC', name: 'BTC 15m', rule: '10--13m / 65c + 14:00--15:00 / 60c', initialState: 'running',
   },
   {
-    key: 'crypto_15m_btc_12m_70c_bidirectional_v1', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
-    asset: 'BTC', name: 'BTC 15m 12m/70c reversal', rule: '12:00--15:00 / 70c two-direction first crossing', initialState: 'paused',
+    key: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
+    asset: 'BTC', name: 'BTC 15m 13m/67c first-entry hold', rule: '13:00--15:00 / 67c first ordered crossing; hold to settlement', initialState: 'paused',
   },
   {
     key: 'crypto_15m_eth_75c_v3_final_reversal', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
     asset: 'ETH', name: 'ETH 15m', rule: '10--13m / 75c + 14:00--15:00 / 60c', initialState: 'running',
   },
   {
-    key: 'crypto_15m_eth_13m_75c_bidirectional_v2', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
-    asset: 'ETH', name: 'ETH 15m 13m/75c reversal', rule: '13:00--15:00 / 75c two-direction first crossing', initialState: 'paused',
+    key: 'crypto_15m_eth_14m_68c_single_entry_hold_v3', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
+    asset: 'ETH', name: 'ETH 15m 14m/68c first-entry hold', rule: '14:00--15:00 / 68c first ordered crossing; hold to settlement', initialState: 'paused',
   },
   {
     key: 'btc_50m_80c', group: 'crypto_hourly', worker: 'crypto-hourly-threshold-live', asset: 'BTC',

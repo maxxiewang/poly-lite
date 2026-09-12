@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteBidirectionalReversalEngine, CryptoFifteenMinuteFinalMinuteReversalEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
+import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteBidirectionalReversalEngine, CryptoFifteenMinuteFinalMinuteReversalEngine, CryptoFifteenMinuteSingleEntryHoldEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
 import { selectCryptoFifteenMinuteMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
 
 const START = Date.UTC(2026, 8, 8, 14, 0, 0)
@@ -213,4 +213,42 @@ test('the 12m bidirectional leg fails closed for a coalesced two-direction cross
   subject.updateAsk('UP', .70, START + 12 * MINUTE + 100)
   subject.updateAsk('DOWN', .70, START + 12 * MINUTE + 100)
   assert.deepEqual(subject.advance(START + 12 * MINUTE + 100), [])
+})
+
+test('a single-entry hold locks the market after the first ordered crossing and never reverses', () => {
+  const subject = new CryptoFifteenMinuteSingleEntryHoldEngine({ ...market(), asset: 'BTC' }, {
+    startMinute: 13, targetPrice: .67, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .66, START + 13 * MINUTE)
+  subject.updateAsk('DOWN', .34, START + 13 * MINUTE)
+  assert.deepEqual(subject.advance(START + 13 * MINUTE), [])
+
+  subject.updateAsk('UP', .67, START + 13 * MINUTE + 100)
+  const first = subject.advance(START + 13 * MINUTE + 100)
+  assert.equal(first.length, 1)
+  assert.equal(first[0]?.outcome, 'UP')
+  assert.equal(first[0]?.monitorKey, 'single_entry_hold_13m')
+  subject.completeEntry(first[0]!, 'order_submitted')
+
+  subject.updateAsk('DOWN', .66, START + 13 * MINUTE + 200)
+  subject.advance(START + 13 * MINUTE + 200)
+  subject.updateAsk('DOWN', .67, START + 13 * MINUTE + 300)
+  assert.deepEqual(subject.advance(START + 13 * MINUTE + 300), [])
+  assert.equal(subject.currentStatus, 'order_submitted')
+})
+
+test('a suppressed single-entry hold remains locked rather than replaying a later side', () => {
+  const subject = new CryptoFifteenMinuteSingleEntryHoldEngine(market(), {
+    startMinute: 14, targetPrice: .68, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .67, START + 14 * MINUTE)
+  subject.updateAsk('DOWN', .33, START + 14 * MINUTE)
+  subject.advance(START + 14 * MINUTE)
+  subject.updateAsk('UP', .68, START + 14 * MINUTE + 100)
+  const first = subject.advance(START + 14 * MINUTE + 100)[0]!
+  subject.completeEntry(first, 'control_suppressed')
+  subject.updateAsk('DOWN', .67, START + 14 * MINUTE + 200)
+  subject.updateAsk('DOWN', .68, START + 14 * MINUTE + 300)
+  assert.deepEqual(subject.advance(START + 14 * MINUTE + 300), [])
+  assert.equal(subject.currentStatus, 'control_suppressed')
 })

@@ -8,6 +8,7 @@ import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibili
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
   CryptoFifteenMinuteBidirectionalReversalEngine,
+  CryptoFifteenMinuteSingleEntryHoldEngine,
   type CryptoFifteenMinuteAsset,
   type CryptoFifteenMinuteMarket,
   type CryptoFifteenMinuteOutcome,
@@ -16,6 +17,7 @@ import {
   type FifteenMinuteAdditiveEntry,
   type FifteenMinuteAdditiveSnapshot,
   type FifteenMinuteBidirectionalReversalEntry,
+  type FifteenMinuteSingleEntryHoldEntry,
 } from './threshold-engine'
 import { CryptoFifteenMinuteReversalController, type ReversalAuditEvent, type ReversalPosition, type UserOrderUpdate, type UserTradeFill } from './reversal-position-controller'
 
@@ -54,9 +56,9 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   pulseIntervalMs: number
   maxSnapshotDelayMs: number
   maxSnapshotQuoteAgeMs: number
-  /** Legacy 10--13m checkpoints plus final 14m reversal, or the new two-direction leg. */
-  strategyMode: 'additive_checkpoints' | 'bidirectional_reversal'
-  /** Required for the bidirectional reversal mode; ignored by legacy checkpoints. */
+  /** Legacy checkpoints, the historical two-direction reversal, or one BUY held to settlement. */
+  strategyMode: 'additive_checkpoints' | 'bidirectional_reversal' | 'single_entry_hold'
+  /** Required for either independent-start strategy mode; ignored by legacy checkpoints. */
   bidirectionalStartMinute: number
 }
 
@@ -105,7 +107,7 @@ type RuntimeSession = {
   reversal: CryptoFifteenMinuteReversalController
 }
 
-type FifteenMinuteSignalEntry = FifteenMinuteAdditiveEntry | FifteenMinuteBidirectionalReversalEntry
+type FifteenMinuteSignalEntry = FifteenMinuteAdditiveEntry | FifteenMinuteBidirectionalReversalEntry | FifteenMinuteSingleEntryHoldEntry
 type FifteenMinuteSignalEngine = Pick<CryptoFifteenMinuteAdditiveThresholdEngine,
   'market' | 'currentStatus' | 'currentSnapshots' | 'nextTakeoverAtMsList' | 'getQuote' | 'updateAsk'> & {
   advance(nowMs: number): FifteenMinuteSignalEntry[]
@@ -233,11 +235,11 @@ export class CryptoFifteenMinuteThresholdService {
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
     this.onReadyToTrade = dependencies.onReadyToTrade ?? (() => {})
-    const firstSignalMinute = this.config.strategyMode === 'bidirectional_reversal'
+    const firstSignalMinute = this.config.strategyMode !== 'additive_checkpoints'
       ? this.config.bidirectionalStartMinute : this.config.takeoverMinutes[0]!
     if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= firstSignalMinute) throw new Error('prewarmMinute must precede the first takeover')
-    if (this.config.strategyMode !== 'additive_checkpoints' && this.config.strategyMode !== 'bidirectional_reversal') throw new Error('invalid strategyMode')
-    if (this.config.strategyMode === 'bidirectional_reversal'
+    if (this.config.strategyMode !== 'additive_checkpoints' && this.config.strategyMode !== 'bidirectional_reversal' && this.config.strategyMode !== 'single_entry_hold') throw new Error('invalid strategyMode')
+    if (this.config.strategyMode !== 'additive_checkpoints'
       && (!Number.isInteger(this.config.bidirectionalStartMinute) || this.config.bidirectionalStartMinute < 1 || this.config.bidirectionalStartMinute >= 15)) throw new Error('invalid bidirectionalStartMinute')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
@@ -313,6 +315,12 @@ export class CryptoFifteenMinuteThresholdService {
             targetPrice: this.config.targetPrice,
             maxSnapshotQuoteAgeMs: this.config.maxSnapshotQuoteAgeMs,
           })
+        : this.config.strategyMode === 'single_entry_hold'
+          ? new CryptoFifteenMinuteSingleEntryHoldEngine(market, {
+              startMinute: this.config.bidirectionalStartMinute,
+              targetPrice: this.config.targetPrice,
+              maxSnapshotQuoteAgeMs: this.config.maxSnapshotQuoteAgeMs,
+            })
         : new CryptoFifteenMinuteAdditiveThresholdEngine(market, this.config)
       const session = {
         engine,
@@ -525,7 +533,7 @@ export class CryptoFifteenMinuteThresholdService {
   private attemptKey(entry: FifteenMinuteSignalEntry) {
     // New independent strategies must never collide with a legacy attempt in
     // the same market, even if their crossing happens to share a timestamp.
-    const prefix = this.config.strategyMode === 'bidirectional_reversal' ? `${this.config.strategyKey}:` : ''
+    const prefix = this.config.strategyMode !== 'additive_checkpoints' ? `${this.config.strategyKey}:` : ''
     return `${prefix}${entry.conditionId}:${entry.outcome}:${entry.crossedAtMs}:${entry.targetPrice.toFixed(6)}`
   }
   private attemptInput(session: RuntimeSession, entry: FifteenMinuteSignalEntry) {
@@ -592,7 +600,11 @@ export class CryptoFifteenMinuteThresholdService {
       // liquidation, so the new-direction BUY keeps the original fast path.
       // It follows the durable claim and eligibility gate: a duplicated or
       // blocked signal can never liquidate a real strategy position.
-      session.reversal?.reverseForEntry(entry.outcome)
+      // A single-entry hold strategy never liquidates or reverses: it has one
+      // market-level BUY claim and carries only its User-WS-confirmed fill to
+      // settlement. Legacy and historical bidirectional modes retain their
+      // independently authorized reversal semantics.
+      if (this.config.strategyMode !== 'single_entry_hold') session.reversal?.reverseForEntry(entry.outcome)
       const orderInput = { tokenId: entry.tokenId, amount: this.config.orderAmountUsd, maxSpend: this.config.maxSpendUsd, maxPrice: this.config.buyMaxPrice }
       try {
         accepted = await this.submitOrder(orderInput)

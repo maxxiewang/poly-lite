@@ -72,6 +72,10 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
     strategyName: 'BTC 15m 12m/70c reversal',
     strategyRule: '12:00 起 / 70¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
+  crypto_15m_btc_13m_67c_single_entry_hold_v2: {
+    strategyName: 'BTC 15m 13m/67c first-entry hold',
+    strategyRule: '13:00 起 / 67¢；全市场最先发生的有效 crossing 仅一笔，持有至结算',
+  },
   crypto_15m_eth_12m_65c_bidirectional_v1: {
     strategyName: 'ETH 15m 12m/65c reversal',
     strategyRule: '12:00 起 / 65¢；各方向先低于阈值后首次触及/上穿各一笔',
@@ -79,6 +83,10 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
   crypto_15m_eth_13m_75c_bidirectional_v2: {
     strategyName: 'ETH 15m 13m/75c reversal',
     strategyRule: '13:00 起 / 75¢；各方向先低于阈值后首次触及/上穿各一笔',
+  },
+  crypto_15m_eth_14m_68c_single_entry_hold_v3: {
+    strategyName: 'ETH 15m 14m/68c first-entry hold',
+    strategyRule: '14:00 起 / 68¢；全市场最先发生的有效 crossing 仅一笔，持有至结算',
   },
   btc_50m_80c: { strategyName: 'BTC Hourly 50m', strategyRule: '50m / 80¢' },
   btc_53m_80c: { strategyName: 'BTC Hourly 53m', strategyRule: '53m / 80¢' },
