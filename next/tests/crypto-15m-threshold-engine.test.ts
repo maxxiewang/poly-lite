@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteFinalMinuteReversalEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
+import { CryptoFifteenMinuteAdditiveThresholdEngine, CryptoFifteenMinuteBidirectionalReversalEngine, CryptoFifteenMinuteFinalMinuteReversalEngine, CryptoFifteenMinuteThresholdEngine, type CryptoFifteenMinuteMarket } from '../services/crypto-15m/threshold-engine'
 import { selectCryptoFifteenMinuteMarket } from '../services/crypto-15m/crypto-15m-threshold-service'
 
 const START = Date.UTC(2026, 8, 8, 14, 0, 0)
@@ -173,4 +173,44 @@ test('the additive strategy exposes the final leg as a distinct 60c monitor, not
     takeoverMinutes: [10, 11, 12, 13, 14], targetPrice: .75, finalMinuteTargetPrice: .60,
     maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000,
   }), /between 1 and 13/)
+})
+
+test('the 12m bidirectional leg independently consumes UP and DOWN, without allowing a second UP', () => {
+  const subject = new CryptoFifteenMinuteBidirectionalReversalEngine({ ...market(), asset: 'BTC' }, {
+    startMinute: 12, targetPrice: .70, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .69, START + 12 * MINUTE)
+  subject.updateAsk('DOWN', .31, START + 12 * MINUTE)
+  assert.deepEqual(subject.advance(START + 12 * MINUTE), [])
+
+  subject.updateAsk('UP', .70, START + 12 * MINUTE + 100)
+  const up = subject.advance(START + 12 * MINUTE + 100)
+  assert.equal(up.length, 1)
+  assert.equal(up[0]?.outcome, 'UP')
+  assert.equal(up[0]?.monitorKey, 'bidirectional_reversal_12m')
+  subject.completeEntry(up[0]!, 'order_submitted')
+
+  subject.updateAsk('UP', .65, START + 12 * MINUTE + 200)
+  subject.advance(START + 12 * MINUTE + 200)
+  subject.updateAsk('UP', .70, START + 12 * MINUTE + 300)
+  assert.deepEqual(subject.advance(START + 12 * MINUTE + 300), [])
+
+  subject.updateAsk('DOWN', .69, START + 12 * MINUTE + 400)
+  subject.advance(START + 12 * MINUTE + 400)
+  subject.updateAsk('DOWN', .70, START + 12 * MINUTE + 500)
+  const down = subject.advance(START + 12 * MINUTE + 500)
+  assert.equal(down.length, 1)
+  assert.equal(down[0]?.outcome, 'DOWN')
+})
+
+test('the 12m bidirectional leg fails closed for a coalesced two-direction crossing', () => {
+  const subject = new CryptoFifteenMinuteBidirectionalReversalEngine(market(), {
+    startMinute: 12, targetPrice: .70, maxSnapshotQuoteAgeMs: 5_000,
+  })
+  subject.updateAsk('UP', .69, START + 12 * MINUTE)
+  subject.updateAsk('DOWN', .69, START + 12 * MINUTE)
+  subject.advance(START + 12 * MINUTE)
+  subject.updateAsk('UP', .70, START + 12 * MINUTE + 100)
+  subject.updateAsk('DOWN', .70, START + 12 * MINUTE + 100)
+  assert.deepEqual(subject.advance(START + 12 * MINUTE + 100), [])
 })

@@ -17,6 +17,10 @@ export const CRYPTO_STRATEGY_CATALOG = [
     asset: 'BTC', name: 'BTC 15m', rule: '10--13m / 65c + 14:00--15:00 / 60c', initialState: 'running',
   },
   {
+    key: 'crypto_15m_btc_12m_70c_bidirectional_v1', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
+    asset: 'BTC', name: 'BTC 15m 12m/70c reversal', rule: '12:00--15:00 / 70c two-direction first crossing', initialState: 'paused',
+  },
+  {
     key: 'crypto_15m_eth_75c_v3_final_reversal', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
     asset: 'ETH', name: 'ETH 15m', rule: '10--13m / 75c + 14:00--15:00 / 60c', initialState: 'running',
   },

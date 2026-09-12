@@ -7,6 +7,7 @@ import { isDefinitiveCLOBRejection, isRetryAskInRange } from '@/services/polymar
 import { TradingEligibilityCache } from '@/services/polymarket/trading-eligibility-cache'
 import {
   CryptoFifteenMinuteAdditiveThresholdEngine,
+  CryptoFifteenMinuteBidirectionalReversalEngine,
   type CryptoFifteenMinuteAsset,
   type CryptoFifteenMinuteMarket,
   type CryptoFifteenMinuteOutcome,
@@ -14,6 +15,7 @@ import {
   type FifteenMinuteThresholdStatus,
   type FifteenMinuteAdditiveEntry,
   type FifteenMinuteAdditiveSnapshot,
+  type FifteenMinuteBidirectionalReversalEntry,
 } from './threshold-engine'
 import { CryptoFifteenMinuteReversalController, type ReversalAuditEvent, type ReversalPosition, type UserOrderUpdate, type UserTradeFill } from './reversal-position-controller'
 
@@ -50,6 +52,10 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   pulseIntervalMs: number
   maxSnapshotDelayMs: number
   maxSnapshotQuoteAgeMs: number
+  /** Legacy 10--13m checkpoints plus final 14m reversal, or the new two-direction leg. */
+  strategyMode: 'additive_checkpoints' | 'bidirectional_reversal'
+  /** Required for the bidirectional reversal mode; ignored by legacy checkpoints. */
+  bidirectionalStartMinute: number
 }
 
 export type CryptoFifteenMinuteSessionStatus = {
@@ -87,14 +93,21 @@ type ServiceDependencies = {
   onReadyToTrade?: () => void
 }
 type RuntimeSession = {
-  engine: CryptoFifteenMinuteAdditiveThresholdEngine
+  engine: FifteenMinuteSignalEngine
   lastError: string | null
-  lastEntry: FifteenMinuteAdditiveEntry | null
+  lastEntry: FifteenMinuteSignalEntry | null
   refreshedCheckpointAtMs: Set<number>
-  pendingEntries: FifteenMinuteAdditiveEntry[]
+  pendingEntries: FifteenMinuteSignalEntry[]
   processingEntries: boolean
   bestBids: Record<CryptoFifteenMinuteOutcome, number | null>
   reversal: CryptoFifteenMinuteReversalController
+}
+
+type FifteenMinuteSignalEntry = FifteenMinuteAdditiveEntry | FifteenMinuteBidirectionalReversalEntry
+type FifteenMinuteSignalEngine = Pick<CryptoFifteenMinuteAdditiveThresholdEngine,
+  'market' | 'currentStatus' | 'currentSnapshots' | 'nextTakeoverAtMsList' | 'getQuote' | 'updateAsk'> & {
+  advance(nowMs: number): FifteenMinuteSignalEntry[]
+  completeEntry(entry: FifteenMinuteSignalEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed'): void
 }
 
 const truthy = (value: unknown) => value === true || String(value).toLowerCase() === 'true'
@@ -166,7 +179,7 @@ export function selectCryptoFifteenMinuteMarket(asset: CryptoFifteenMinuteAsset,
 }
 
 function defaultConfig(): CryptoFifteenMinuteThresholdServiceConfig {
-  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60, reversalSellSlippage: .20, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000 }
+  return { asset: 'ETH', strategyKey: 'crypto_15m_eth_75c_v3_final_reversal', prewarmMinute: 9, takeoverMinutes: [10, 11, 12, 13], targetPrice: .75, finalMinuteTargetPrice: .60, reversalSellSlippage: .20, orderAmountUsd: 1.10, maxSpendUsd: 1.10, realOrdersEnabled: false, retryOnRejectedEnabled: false, retryMinPrice: .50, retryMaxPrice: .80, pulseIntervalMs: 1_000, maxSnapshotDelayMs: 5_000, maxSnapshotQuoteAgeMs: 5_000, strategyMode: 'additive_checkpoints', bidirectionalStartMinute: 12 }
 }
 
 /**
@@ -215,7 +228,12 @@ export class CryptoFifteenMinuteThresholdService {
     this.onStatus = dependencies.onStatus ?? ((status) => console.log(`[CRYPTO-15M-${status.asset}]`, status))
     this.isStrategyRunning = dependencies.isStrategyRunning ?? (() => true)
     this.onReadyToTrade = dependencies.onReadyToTrade ?? (() => {})
-    if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= this.config.takeoverMinutes[0]!) throw new Error('prewarmMinute must precede the first takeover')
+    const firstSignalMinute = this.config.strategyMode === 'bidirectional_reversal'
+      ? this.config.bidirectionalStartMinute : this.config.takeoverMinutes[0]!
+    if (this.config.prewarmMinute < 1 || this.config.prewarmMinute >= firstSignalMinute) throw new Error('prewarmMinute must precede the first takeover')
+    if (this.config.strategyMode !== 'additive_checkpoints' && this.config.strategyMode !== 'bidirectional_reversal') throw new Error('invalid strategyMode')
+    if (this.config.strategyMode === 'bidirectional_reversal'
+      && (!Number.isInteger(this.config.bidirectionalStartMinute) || this.config.bidirectionalStartMinute < 1 || this.config.bidirectionalStartMinute >= 15)) throw new Error('invalid bidirectionalStartMinute')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
     if (!Number.isFinite(this.config.reversalSellSlippage) || this.config.reversalSellSlippage < 0 || this.config.reversalSellSlippage >= 1) throw new Error('invalid reversal sell slippage')
@@ -226,9 +244,22 @@ export class CryptoFifteenMinuteThresholdService {
 
   async start() {
     if (!this.stopped) return
-    if (this.config.realOrdersEnabled) this.userWsCredentials = await this.resolveUserWsCredentials()
-    if (this.config.realOrdersEnabled) await this.tradingEligibility?.preflight()
+    await this.preflightExecution()
     if (this.config.realOrdersEnabled) this.onReadyToTrade()
+    await this.startAfterReady()
+  }
+
+  /** Complete credential and eligibility checks without permitting a pulse. */
+  async preflightExecution() {
+    if (!this.config.realOrdersEnabled) return
+    if (!this.userWsCredentials) this.userWsCredentials = await this.resolveUserWsCredentials()
+    await this.tradingEligibility?.preflight()
+  }
+
+  /** Start only after the Worker has persisted its shared ready acknowledgement. */
+  async startAfterReady() {
+    if (!this.stopped) return
+    if (this.config.realOrdersEnabled && !this.userWsCredentials) throw new Error('live execution was not preflighted')
     this.stopped = false
     await this.pulse()
     this.pulseTimer = setInterval(() => { void this.pulse() }, this.config.pulseIntervalMs)
@@ -269,8 +300,15 @@ export class CryptoFifteenMinuteThresholdService {
       const market = await this.discoverMarket(windowStartMs)
       if (!market || this.session) return
       const bestBids: RuntimeSession['bestBids'] = { UP: null, DOWN: null }
+      const engine: FifteenMinuteSignalEngine = this.config.strategyMode === 'bidirectional_reversal'
+        ? new CryptoFifteenMinuteBidirectionalReversalEngine(market, {
+            startMinute: this.config.bidirectionalStartMinute,
+            targetPrice: this.config.targetPrice,
+            maxSnapshotQuoteAgeMs: this.config.maxSnapshotQuoteAgeMs,
+          })
+        : new CryptoFifteenMinuteAdditiveThresholdEngine(market, this.config)
       const session = {
-        engine: new CryptoFifteenMinuteAdditiveThresholdEngine(market, this.config),
+        engine,
         lastEntry: null, lastError: null, refreshedCheckpointAtMs: new Set(),
         pendingEntries: [], processingEntries: false, bestBids,
         reversal: null as unknown as CryptoFifteenMinuteReversalController,
@@ -477,10 +515,13 @@ export class CryptoFifteenMinuteThresholdService {
       }
     } finally { session.processingEntries = false; this.publish(session) }
   }
-  private attemptKey(entry: FifteenMinuteAdditiveEntry) {
-    return `${entry.conditionId}:${entry.outcome}:${entry.crossedAtMs}:${entry.targetPrice.toFixed(6)}`
+  private attemptKey(entry: FifteenMinuteSignalEntry) {
+    // New independent strategies must never collide with a legacy attempt in
+    // the same market, even if their crossing happens to share a timestamp.
+    const prefix = this.config.strategyMode === 'bidirectional_reversal' ? `${this.config.strategyKey}:` : ''
+    return `${prefix}${entry.conditionId}:${entry.outcome}:${entry.crossedAtMs}:${entry.targetPrice.toFixed(6)}`
   }
-  private attemptInput(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry) {
+  private attemptInput(session: RuntimeSession, entry: FifteenMinuteSignalEntry) {
     const market = session.engine.market
     return {
       attemptKey: this.attemptKey(entry), asset: market.asset, strategyKey: this.config.strategyKey,
@@ -492,10 +533,10 @@ export class CryptoFifteenMinuteThresholdService {
       requestedNotionalUsd: this.config.orderAmountUsd, maxSpendUsd: this.config.maxSpendUsd, maxPrice: entry.targetPrice,
     }
   }
-  private completeEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
+  private completeEntry(session: RuntimeSession, entry: FifteenMinuteSignalEntry, status: 'paper_entry' | 'order_submitted' | 'order_rejected' | 'control_suppressed') {
     session.engine.completeEntry(entry, status)
   }
-  private suppressEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry, reason: string) {
+  private suppressEntry(session: RuntimeSession, entry: FifteenMinuteSignalEntry, reason: string) {
     const input = this.attemptInput(session, entry)
     try {
       strategyRuntimeControlRepository.recordSuppression({
@@ -508,7 +549,7 @@ export class CryptoFifteenMinuteThresholdService {
     session.lastError = reason
     this.completeEntry(session, entry, 'control_suppressed')
   }
-  private async handleEntry(session: RuntimeSession, entry: FifteenMinuteAdditiveEntry) {
+  private async handleEntry(session: RuntimeSession, entry: FifteenMinuteSignalEntry) {
     let claimed = false; let accepted: unknown = undefined
     const input = this.attemptInput(session, entry)
     try {
