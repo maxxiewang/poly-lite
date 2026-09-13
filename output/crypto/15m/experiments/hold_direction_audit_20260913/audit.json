@@ -1,0 +1,347 @@
+{
+  "experiment_key": "research_hold_direction_audit_20260913_v1",
+  "generated_at_utc": "2026-09-13T02:37:18.675743+00:00",
+  "input_window": {
+    "start_utc": "2026-07-10T15:39:17Z",
+    "end_utc": "2026-09-08T15:39:17Z"
+  },
+  "assumptions": [
+    "Offline public historical files only; no production DB, environment, account or order access.",
+    "One share per signal; settlement 0/1; fee 0.07*p*(1-p) where events say fees enabled.",
+    "Observed prices are one-minute price history, not asks or guaranteed fills; no latency, spread, depth, partial fills or rebates.",
+    "Reverse uses the opposite token's latest observation at or before the ORIGINAL forward signal. Exact-time subset is reported separately.",
+    "Forward-cap subset is defined by original price <=72c BTC / <=73c ETH; it is not a simulated reverse execution cap.",
+    "Fixed-total-budget 1.10 is a mathematical sensitivity including fees, not SDK amount semantics or live PnL.",
+    "Temporal splits reuse selected parameters and are not independent validation after parameter selection.",
+    "Wilson intervals assume independent Bernoulli trials; market clustering and parameter selection invalidate treating these as robust confidence bounds."
+  ],
+  "input_sha256": {
+    "polymarket_crypto_15m_events_last_60_days.csv": "c434628e201c01d670f8af5ce5293c24141bdcd9cfd27da3e869d5b48328063f",
+    "polymarket_crypto_15m_price_points_last_60_days.csv": "1b34c3cd3333bc84d800e29aa118a8668e6c6beb79adada92f2140c0ca47d809",
+    "polymarket_crypto_15m_download_metadata_last_60_days.json": "0db803a36d3c4d8004ed565671f9c5d057f9f453bc3a706a4ed450ed3e94162f"
+  },
+  "strategies": {
+    "BTC": {
+      "parameters": {
+        "start_minute": 13,
+        "threshold_cents": 67,
+        "forward_execution_cap_cents": 72
+      },
+      "saved_replay_exactly_reproduced": true,
+      "all_signals": {
+        "signals": 1059,
+        "wins": 909,
+        "hit_rate": 0.8583569405099151,
+        "wilson_95_iid_only": [
+          0.836059,
+          0.878064
+        ],
+        "mean_observed_price_cents": 83.96038715769613,
+        "threshold_assumed_pnl_usd_one_share": 183.07985700000074,
+        "observed_pnl_usd_one_share": 10.554068000000017,
+        "observed_cost_including_fee_usd": 898.4461632725005,
+        "observed_roi": 0.011747023284687285,
+        "observed_pnl_per_signal_cents": 0.9966069877242699,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": 19.493605446428447,
+        "active_utc_days": 61,
+        "negative_active_utc_days": 25,
+        "max_consecutive_losing_signals": 4
+      },
+      "forward_cap_eligible": {
+        "signals": 161,
+        "wins": 133,
+        "hit_rate": 0.8260869565217391,
+        "wilson_95_iid_only": [
+          0.760129,
+          0.876847
+        ],
+        "mean_observed_price_cents": 69.71614906832296,
+        "threshold_assumed_pnl_usd_one_share": 22.638203000000054,
+        "observed_pnl_usd_one_share": 18.379896000000006,
+        "observed_cost_including_fee_usd": 114.62013773499999,
+        "observed_roi": 0.16035485878139533,
+        "observed_pnl_per_signal_cents": 11.416084472049693,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": 28.536512391864033,
+        "active_utc_days": 56,
+        "negative_active_utc_days": 16,
+        "max_consecutive_losing_signals": 2
+      },
+      "forward_cap_excluded": {
+        "signals": 898,
+        "wins": 776,
+        "hit_rate": 0.8641425389755011,
+        "wilson_95_iid_only": [
+          0.840175,
+          0.885008
+        ],
+        "mean_observed_price_cents": 86.51419821826288,
+        "threshold_assumed_pnl_usd_one_share": 160.44165400000009,
+        "observed_pnl_usd_one_share": -7.825827999999997,
+        "observed_cost_including_fee_usd": 783.8260255375005,
+        "observed_roi": -0.009984139011757764,
+        "observed_pnl_per_signal_cents": -0.871473051224944,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": -9.042906945435485,
+        "active_utc_days": 61,
+        "negative_active_utc_days": 31,
+        "max_consecutive_losing_signals": 4
+      },
+      "no_post_start_below_observation": {
+        "all": 519,
+        "cap_eligible": 112
+      },
+      "pre_start_arming_example": {
+        "event_slug": "btc-updown-15m-1783734300",
+        "outcome": "Down",
+        "signal_window_start_utc": "2026-07-11T01:58:00+00:00",
+        "arming_observation_utc": "2026-07-11T01:57:04+00:00",
+        "arming_observed_cents": 18.5,
+        "entry_time_utc": "2026-07-11T01:58:05+00:00",
+        "entry_observed_cents": 70.5
+      },
+      "reverse_same_timestamp_only": {
+        "signals": 360,
+        "forward_observed_net_usd_one_share": -15.550024310000001,
+        "opposite_observed_net_usd_one_share": 9.450525557499997,
+        "opposite_wins": 70,
+        "mean_opposite_observed_cents": 15.94125000000001,
+        "max_opposite_age_seconds": 0
+      },
+      "reverse_latest_at_or_before_90s": {
+        "signals": 1059,
+        "forward_observed_net_usd_one_share": 10.553836727500025,
+        "opposite_observed_net_usd_one_share": -154.49174692499963,
+        "opposite_wins": 150,
+        "mean_opposite_observed_cents": 27.658451369216195,
+        "max_opposite_age_seconds": 77
+      },
+      "reverse_same_timestamp_forward_cap_subset": {
+        "signals": 47,
+        "forward_observed_net_usd_one_share": 1.5649218675000005,
+        "opposite_observed_net_usd_one_share": -2.948908382499998,
+        "opposite_wins": 12,
+        "mean_opposite_observed_cents": 30.32872340425532,
+        "max_opposite_age_seconds": 0
+      },
+      "forward_cap_temporal_splits": {
+        "first_20d": {
+          "signals": 55,
+          "wins": 47,
+          "hit_rate": 0.8545454545454545,
+          "wilson_95_iid_only": [
+            0.738391,
+            0.924407
+          ],
+          "mean_observed_price_cents": 69.5909090909091,
+          "threshold_assumed_pnl_usd_one_share": 9.298764999999998,
+          "observed_pnl_usd_one_share": 7.911075000000006,
+          "observed_cost_including_fee_usd": 39.08893725,
+          "observed_roi": 0.2023865460808865,
+          "observed_pnl_per_signal_cents": 14.383772727272737,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 12.224593198489234,
+          "active_utc_days": 19,
+          "negative_active_utc_days": 5,
+          "max_consecutive_losing_signals": 2
+        },
+        "middle_20d": {
+          "signals": 53,
+          "wins": 44,
+          "hit_rate": 0.8301886792452831,
+          "wilson_95_iid_only": [
+            0.707747,
+            0.908001
+          ],
+          "mean_observed_price_cents": 69.75,
+          "threshold_assumed_pnl_usd_one_share": 7.669719000000002,
+          "observed_pnl_usd_one_share": 6.250496000000004,
+          "observed_cost_including_fee_usd": 37.749514852500006,
+          "observed_roi": 0.165578180922928,
+          "observed_pnl_per_signal_cents": 11.793388679245291,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 9.60888013541045,
+          "active_utc_days": 20,
+          "negative_active_utc_days": 6,
+          "max_consecutive_losing_signals": 2
+        },
+        "last_20d": {
+          "signals": 53,
+          "wins": 42,
+          "hit_rate": 0.7924528301886793,
+          "wilson_95_iid_only": [
+            0.665423,
+            0.879954
+          ],
+          "mean_observed_price_cents": 69.81226415094342,
+          "threshold_assumed_pnl_usd_one_share": 5.669719000000004,
+          "observed_pnl_usd_one_share": 4.218324999999999,
+          "observed_cost_including_fee_usd": 37.78168563249999,
+          "observed_roi": 0.1116499946834393,
+          "observed_pnl_per_signal_cents": 7.959103773584904,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 6.703039057964349,
+          "active_utc_days": 18,
+          "negative_active_utc_days": 5,
+          "max_consecutive_losing_signals": 1
+        }
+      }
+    },
+    "ETH": {
+      "parameters": {
+        "start_minute": 14,
+        "threshold_cents": 68,
+        "forward_execution_cap_cents": 73
+      },
+      "saved_replay_exactly_reproduced": true,
+      "all_signals": {
+        "signals": 556,
+        "wins": 516,
+        "hit_rate": 0.9280575539568345,
+        "wilson_95_iid_only": [
+          0.903516,
+          0.946725
+        ],
+        "mean_observed_price_cents": 87.5204136690648,
+        "threshold_assumed_pnl_usd_one_share": 129.45100799999912,
+        "observed_pnl_usd_one_share": 25.465868000000004,
+        "observed_cost_including_fee_usd": 490.53423176249953,
+        "observed_roi": 0.051914558355082824,
+        "observed_pnl_per_signal_cents": 4.580192086330936,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": 33.57102398745789,
+        "active_utc_days": 61,
+        "negative_active_utc_days": 12,
+        "max_consecutive_losing_signals": 2
+      },
+      "forward_cap_eligible": {
+        "signals": 52,
+        "wins": 42,
+        "hit_rate": 0.8076923076923077,
+        "wilson_95_iid_only": [
+          0.681011,
+          0.89204
+        ],
+        "mean_observed_price_cents": 70.34326923076925,
+        "threshold_assumed_pnl_usd_one_share": 5.847936000000002,
+        "observed_pnl_usd_one_share": 4.662864,
+        "observed_cost_including_fee_usd": 37.33714300750001,
+        "observed_roi": 0.1248853989461207,
+        "observed_pnl_per_signal_cents": 8.967046153846153,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": 7.147259559321887,
+        "active_utc_days": 37,
+        "negative_active_utc_days": 9,
+        "max_consecutive_losing_signals": 2
+      },
+      "forward_cap_excluded": {
+        "signals": 504,
+        "wins": 474,
+        "hit_rate": 0.9404761904761905,
+        "wilson_95_iid_only": [
+          0.916298,
+          0.95799
+        ],
+        "mean_observed_price_cents": 89.29265873015878,
+        "threshold_assumed_pnl_usd_one_share": 123.60307199999922,
+        "observed_pnl_usd_one_share": 20.80300400000001,
+        "observed_cost_including_fee_usd": 453.1970887549995,
+        "observed_roi": 0.04590277500932097,
+        "observed_pnl_per_signal_cents": 4.127580158730161,
+        "fixed_total_budget_1_10_sensitivity_pnl_usd": 26.42376442813601,
+        "active_utc_days": 61,
+        "negative_active_utc_days": 14,
+        "max_consecutive_losing_signals": 1
+      },
+      "no_post_start_below_observation": {
+        "all": 556,
+        "cap_eligible": 52
+      },
+      "pre_start_arming_example": {
+        "event_slug": "eth-updown-15m-1783887300",
+        "outcome": "Up",
+        "signal_window_start_utc": "2026-07-12T20:29:00+00:00",
+        "arming_observation_utc": "2026-07-12T20:28:03+00:00",
+        "arming_observed_cents": 16.5,
+        "entry_time_utc": "2026-07-12T20:29:05+00:00",
+        "entry_observed_cents": 70.5
+      },
+      "reverse_same_timestamp_only": {
+        "signals": 181,
+        "forward_observed_net_usd_one_share": 11.172154287500002,
+        "opposite_observed_net_usd_one_share": -13.81787568000001,
+        "opposite_wins": 12,
+        "mean_opposite_observed_cents": 13.5060773480663,
+        "max_opposite_age_seconds": 0
+      },
+      "reverse_latest_at_or_before_90s": {
+        "signals": 556,
+        "forward_observed_net_usd_one_share": 25.46576823750008,
+        "opposite_observed_net_usd_one_share": -111.06619924249998,
+        "opposite_wins": 40,
+        "mean_opposite_observed_cents": 26.183363309352526,
+        "max_opposite_age_seconds": 79
+      },
+      "reverse_same_timestamp_forward_cap_subset": {
+        "signals": 21,
+        "forward_observed_net_usd_one_share": 1.9284192500000006,
+        "opposite_observed_net_usd_one_share": -2.5245875,
+        "opposite_wins": 4,
+        "mean_opposite_observed_cents": 29.619047619047613,
+        "max_opposite_age_seconds": 0
+      },
+      "forward_cap_temporal_splits": {
+        "first_20d": {
+          "signals": 20,
+          "wins": 15,
+          "hit_rate": 0.75,
+          "wilson_95_iid_only": [
+            0.531299,
+            0.888138
+          ],
+          "mean_observed_price_cents": 70.14750000000001,
+          "threshold_assumed_pnl_usd_one_share": 1.095359999999999,
+          "observed_pnl_usd_one_share": 0.6775740000000003,
+          "observed_cost_including_fee_usd": 14.322429332500006,
+          "observed_roi": 0.04730859439204708,
+          "observed_pnl_per_signal_cents": 3.3878700000000017,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 1.023011594080557,
+          "active_utc_days": 13,
+          "negative_active_utc_days": 4,
+          "max_consecutive_losing_signals": 2
+        },
+        "middle_20d": {
+          "signals": 19,
+          "wins": 16,
+          "hit_rate": 0.8421052631578947,
+          "wilson_95_iid_only": [
+            0.624345,
+            0.944795
+          ],
+          "mean_observed_price_cents": 70.62631578947367,
+          "threshold_assumed_pnl_usd_one_share": 2.7905919999999997,
+          "observed_pnl_usd_one_share": 2.3053700000000004,
+          "observed_cost_including_fee_usd": 13.694632175000002,
+          "observed_roi": 0.16834114056809268,
+          "observed_pnl_per_signal_cents": 12.133526315789476,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 3.4787548385910934,
+          "active_utc_days": 15,
+          "negative_active_utc_days": 3,
+          "max_consecutive_losing_signals": 2
+        },
+        "last_20d": {
+          "signals": 13,
+          "wins": 11,
+          "hit_rate": 0.8461538461538461,
+          "wilson_95_iid_only": [
+            0.577654,
+            0.956742
+          ],
+          "mean_observed_price_cents": 70.23076923076924,
+          "threshold_assumed_pnl_usd_one_share": 1.9619839999999995,
+          "observed_pnl_usd_one_share": 1.67992,
+          "observed_cost_including_fee_usd": 9.320081499999999,
+          "observed_roi": 0.180247350841299,
+          "observed_pnl_per_signal_cents": 12.92246153846154,
+          "fixed_total_budget_1_10_sensitivity_pnl_usd": 2.645493126650237,
+          "active_utc_days": 10,
+          "negative_active_utc_days": 2,
+          "max_consecutive_losing_signals": 1
+        }
+      }
+    }
+  }
+}

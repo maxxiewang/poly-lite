@@ -57,6 +57,11 @@ export type FifteenMinuteSnapshot = {
 }
 
 export type FifteenMinuteThresholdEntry = {
+  /** Present for opposite-hold entries; outcome/tokenId identify the BUY. */
+  signalOutcome?: CryptoFifteenMinuteOutcome
+  signalTokenId?: string
+  signalObservedAsk?: number
+  executionObservedAsk?: number | null
   asset: CryptoFifteenMinuteAsset
   eventSlug: string
   conditionId: string
@@ -544,6 +549,7 @@ export class CryptoFifteenMinuteBidirectionalReversalEngine {
  * opposite-direction signal must never become a replacement BUY or SELL.
  */
 export type FifteenMinuteSingleEntryHoldConfig = {
+  entrySide?: 'signal' | 'opposite'
   startMinute: number
   targetPrice: number
   maxSnapshotQuoteAgeMs: number
@@ -566,6 +572,7 @@ export class CryptoFifteenMinuteSingleEntryHoldEngine {
   private snapshots: FifteenMinuteAdditiveSnapshot[] = []
 
   constructor(readonly market: CryptoFifteenMinuteMarket, readonly config: FifteenMinuteSingleEntryHoldConfig) {
+    if (config.entrySide != null && config.entrySide !== 'signal' && config.entrySide !== 'opposite') throw new Error('invalid hold entry side')
     if (market.windowEndMs - market.windowStartMs !== 15 * 60_000) throw new Error('market window must be 15 minutes')
     if (!Number.isFinite(config.targetPrice) || config.targetPrice <= 0 || config.targetPrice >= 1) throw new Error('targetPrice must be between 0 and 1')
     if (!Number.isInteger(config.startMinute) || config.startMinute < 1 || config.startMinute >= 15) throw new Error('startMinute must be an integer between 1 and 14')
@@ -628,11 +635,19 @@ export class CryptoFifteenMinuteSingleEntryHoldEngine {
       return []
     }
     const { outcome, quote } = candidates[0]!
+    const buyOutcome = this.config.entrySide === 'opposite' ? (outcome === 'UP' ? 'DOWN' : 'UP') : outcome
+    const executionQuote = this.quotes[buyOutcome]
     const entry: FifteenMinuteSingleEntryHoldEntry = {
       asset: this.market.asset, eventSlug: this.market.eventSlug, conditionId: this.market.conditionId,
-      outcome, tokenId: outcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
+      outcome: buyOutcome, tokenId: buyOutcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
       targetPrice: this.config.targetPrice, observedAsk: quote.ask!, crossedAtMs: quote.updatedAtMs!,
       takeoverMinute: this.config.startMinute, monitorKey: `single_entry_hold_${this.config.startMinute}m`,
+      ...(this.config.entrySide === 'opposite' ? {
+        signalOutcome: outcome, signalTokenId: outcome === 'UP' ? this.market.upTokenId : this.market.downTokenId,
+        signalObservedAsk: quote.ask!,
+        executionObservedAsk: executionQuote.updatedAtMs != null && executionQuote.updatedAtMs <= nowMs
+          && nowMs - executionQuote.updatedAtMs <= this.config.maxSnapshotQuoteAgeMs ? executionQuote.ask : null,
+      } : {}),
     }
     this.claimed = entry
     this.status = 'entry_claimed'

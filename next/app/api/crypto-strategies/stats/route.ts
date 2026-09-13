@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import path from 'path'
 import { NextResponse } from 'next/server'
+import { entrySignalEvidence } from '@/services/crypto-strategies/entry-signal-evidence'
 import { holdEntryEvidence, isSingleEntryHoldStrategy, type HoldEntryEvidence } from '@/services/crypto-strategies/hold-entry-evidence'
 
 import { fetchMarketResolutions, type MarketResolution } from '@/services/polymarket/market-resolution-client'
@@ -35,13 +36,15 @@ type StrategyGroup = {
 
 const STRATEGY_GROUPS: StrategyGroup[] = [
   { id: 'hourly', name: '每小时阈值策略', asset: 'BTC + ETH', rule: 'BTC 50+53m / ETH 47+53m / 80¢' },
-  { id: 'eth_15m', name: 'ETH 15 分钟叠加策略', asset: 'ETH', rule: '10–13m / 75¢ + 14–15m 首次反转 / 60¢' },
-  { id: 'btc_15m', name: 'BTC 15 分钟叠加策略', asset: 'BTC', rule: '10–13m / 65¢ + 14–15m 首次反转 / 60¢' },
+  { id: 'eth_15m', name: 'ETH 15 分钟（含历史策略）', asset: 'ETH', rule: '当前：14m/68¢触发，买另一方向≤37¢；历史策略分别列示' },
+  { id: 'btc_15m', name: 'BTC 15 分钟（含历史策略）', asset: 'BTC', rule: '当前：13m/67¢触发，买另一方向≤38¢；历史策略分别列示' },
 ]
 
 type StrategyKeyMeta = { id: StrategyId; name: string; asset: string; rule: string }
 
 const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
+  crypto_15m_btc_13m_67c_opposite_hold_v1: { id: 'btc_15m', name: 'BTC 15m 13m/67c opposite-entry hold', asset: 'BTC', rule: '13m起67¢首次crossing，买另一方向≤38¢，持有至结算' },
+  crypto_15m_eth_14m_68c_opposite_hold_v1: { id: 'eth_15m', name: 'ETH 15m 14m/68c opposite-entry hold', asset: 'ETH', rule: '14m起68¢首次crossing，买另一方向≤37¢，持有至结算' },
   btc_50m_80c: { id: 'hourly', name: 'BTC 50m / 80¢', asset: 'BTC', rule: '每小时 50m 快照 / 80¢' },
   btc_53m_80c: { id: 'hourly', name: 'BTC 53m / 80¢', asset: 'BTC', rule: '每小时 53m 快照 / 80¢' },
   eth_47m_80c: { id: 'hourly', name: 'ETH 47m / 80¢', asset: 'ETH', rule: '每小时 47m 快照 / 80¢' },
@@ -56,10 +59,10 @@ const STRATEGY_KEY_META: Record<string, StrategyKeyMeta> = {
   crypto_15m_btc_65c_v2_additive: { id: 'btc_15m', name: 'BTC 15m 叠加 v2', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_65c_v1: { id: 'btc_15m', name: 'BTC 15m v1', asset: 'BTC', rule: '10–14m / 65¢' },
   crypto_15m_btc_12m_70c_bidirectional_v1: { id: 'btc_15m', name: 'BTC 15m 12m/70c reversal', asset: 'BTC', rule: '12m 起 / 70¢ 双向首次 crossing' },
-  crypto_15m_btc_13m_67c_single_entry_hold_v2: { id: 'btc_15m', name: 'BTC 15m 13m/67c first-entry hold', asset: 'BTC', rule: '13m 起 / 67¢ 最先有效 crossing 一笔，持有至结算' },
+  crypto_15m_btc_13m_67c_single_entry_hold_v2: { id: 'btc_15m', name: 'BTC 15m 13m/67c first-entry hold（已退役）', asset: 'BTC', rule: '13m 起 / 67¢ 最先有效 crossing 一笔，持有至结算' },
   crypto_15m_eth_12m_65c_bidirectional_v1: { id: 'eth_15m', name: 'ETH 15m 12m/65c reversal', asset: 'ETH', rule: '12m 起 / 65¢ 双向首次 crossing' },
   crypto_15m_eth_13m_75c_bidirectional_v2: { id: 'eth_15m', name: 'ETH 15m 13m/75c reversal', asset: 'ETH', rule: '13m 起 / 75¢ 双向首次 crossing' },
-  crypto_15m_eth_14m_68c_single_entry_hold_v3: { id: 'eth_15m', name: 'ETH 15m 14m/68c first-entry hold', asset: 'ETH', rule: '14m 起 / 68¢ 最先有效 crossing 一笔，持有至结算' },
+  crypto_15m_eth_14m_68c_single_entry_hold_v3: { id: 'eth_15m', name: 'ETH 15m 14m/68c first-entry hold（已退役）', asset: 'ETH', rule: '14m 起 / 68¢ 最先有效 crossing 一笔，持有至结算' },
 }
 
 function strategyMetaFor(key: string, asset: string): StrategyKeyMeta | null {
@@ -103,6 +106,8 @@ type ExecutionCounts = {
 }
 
 type SubmittedOrderRow = {
+  signalOutcome: 'UP' | 'DOWN' | null
+  signalObservedAsk: number | null
   recordId: string
   strategyKey: string
   asset: string
@@ -217,6 +222,7 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
     const sharesExpr = hasColumn(database, table, 'requested_shares') ? 'requested_shares' : 'NULL'
     const retryExpr = hasColumn(database, table, 'retry_price') ? 'retry_price' : 'NULL'
     const executionMaxExpr = hasColumn(database, table, 'execution_max_price') ? 'execution_max_price' : 'NULL'
+    const entryJsonExpr = hasColumn(database, table, 'entry_json') ? 'entry_json' : 'NULL'
     const monitorExpr = hasColumn(database, table, 'monitor_key') ? 'monitor_key' : 'NULL'
     const checkpointExpr = hasColumn(database, table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
     // `attempt_key` is stable for the modern ledgers.  Historical ledgers do
@@ -228,17 +234,19 @@ function querySubmittedOrders(database: Database.Database): SubmittedOrderRow[] 
       ${keyExpr} AS strategy_key, asset, condition_id, event_slug, outcome,
       requested_notional_usd, max_price, exchange_order_id, claimed_at, submitted_at,
       ${sharesExpr} AS requested_shares, ${executionMaxExpr} AS execution_max_price, ${retryExpr} AS retry_price,
-      ${monitorExpr} AS monitor_key, ${checkpointExpr} AS checkpoint_minute
+      ${monitorExpr} AS monitor_key, ${checkpointExpr} AS checkpoint_minute, ${entryJsonExpr} AS entry_json
       FROM ${table}
       WHERE status = 'submitted'`)
     const tableRows = statement.all() as Array<{
       record_id: string; strategy_key: string; asset: string; condition_id: string; event_slug: string; outcome: string
       requested_notional_usd: number; max_price: number; exchange_order_id: string | null
       claimed_at: string | null; submitted_at: string | null
+      entry_json: string | null
       requested_shares: number | null; execution_max_price: number | null; retry_price: number | null; monitor_key: string | null; checkpoint_minute: number | null
     }>
     for (const row of tableRows) {
       rows.push({
+        ...entrySignalEvidence(row.entry_json),
         recordId: row.record_id,
         strategyKey: row.strategy_key,
         asset: row.asset,

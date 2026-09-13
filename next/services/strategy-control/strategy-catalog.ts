@@ -1,5 +1,15 @@
 export type StrategyRuntimeState = 'running' | 'paused'
 
+export const RETIRED_HOLD_KEYS = {
+  BTC: 'crypto_15m_btc_13m_67c_single_entry_hold_v2',
+  ETH: 'crypto_15m_eth_14m_68c_single_entry_hold_v3',
+} as const
+
+/** Retired keys stay pauseable during rolling replacement, never enableable. */
+export function strategyControlWriteAllowed(key: string, state: StrategyRuntimeState) {
+  return strategyDefinition(key) != null || (state === 'paused' && Object.values(RETIRED_HOLD_KEYS).some(retired => retired === key))
+}
+
 export type StrategyDefinition = {
   key: string
   group: 'crypto_15m' | 'crypto_hourly'
@@ -13,12 +23,12 @@ export type StrategyDefinition = {
 
 export const CRYPTO_STRATEGY_CATALOG = [
   {
-    key: 'crypto_15m_btc_13m_67c_single_entry_hold_v2', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
-    asset: 'BTC', name: 'BTC 15m 13m/67c first-entry hold', rule: '13:00--15:00 / 67c first ordered crossing; hold to settlement', initialState: 'paused',
+    key: 'crypto_15m_btc_13m_67c_opposite_hold_v1', group: 'crypto_15m', worker: 'crypto-15m-btc-threshold-live',
+    asset: 'BTC', name: 'BTC 15m 13m/67c opposite-entry hold', rule: '13:00--15:00 / 67c first crossing; BUY opposite outcome capped at 38c; hold to settlement', initialState: 'paused',
   },
   {
-    key: 'crypto_15m_eth_14m_68c_single_entry_hold_v3', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
-    asset: 'ETH', name: 'ETH 15m 14m/68c first-entry hold', rule: '14:00--15:00 / 68c first ordered crossing; hold to settlement', initialState: 'paused',
+    key: 'crypto_15m_eth_14m_68c_opposite_hold_v1', group: 'crypto_15m', worker: 'crypto-15m-eth-threshold-live',
+    asset: 'ETH', name: 'ETH 15m 14m/68c opposite-entry hold', rule: '14:00--15:00 / 68c first crossing; BUY opposite outcome capped at 37c; hold to settlement', initialState: 'paused',
   },
   {
     key: 'btc_50m_80c', group: 'crypto_hourly', worker: 'crypto-hourly-threshold-live', asset: 'BTC',

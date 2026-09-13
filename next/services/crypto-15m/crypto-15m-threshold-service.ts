@@ -58,6 +58,8 @@ export type CryptoFifteenMinuteThresholdServiceConfig = {
   maxSnapshotQuoteAgeMs: number
   /** Legacy checkpoints, the historical two-direction reversal, or one BUY held to settlement. */
   strategyMode: 'additive_checkpoints' | 'bidirectional_reversal' | 'single_entry_hold'
+  /** Signal semantics are unchanged; only the selected BUY token is inverted. */
+  holdEntrySide?: 'signal' | 'opposite'
   /** Required for either independent-start strategy mode; ignored by legacy checkpoints. */
   bidirectionalStartMinute: number
 }
@@ -261,8 +263,11 @@ export class CryptoFifteenMinuteThresholdService {
       && (!Number.isInteger(this.config.bidirectionalStartMinute) || this.config.bidirectionalStartMinute < 1 || this.config.bidirectionalStartMinute >= 15)) throw new Error('invalid bidirectionalStartMinute')
     if (!Number.isFinite(this.config.orderAmountUsd) || this.config.orderAmountUsd <= 0
       || !Number.isFinite(this.config.maxSpendUsd) || this.config.maxSpendUsd < this.config.orderAmountUsd) throw new Error('invalid order amount/max spend')
+    if (this.config.holdEntrySide != null && this.config.holdEntrySide !== 'signal' && this.config.holdEntrySide !== 'opposite') throw new Error('invalid hold entry side')
+    if (this.config.holdEntrySide === 'opposite' && this.config.strategyMode !== 'single_entry_hold') throw new Error('opposite entry requires single_entry_hold')
+    const minimumBuyCap = this.config.holdEntrySide === 'opposite' ? 1 - this.config.targetPrice : Math.max(this.config.targetPrice, this.config.finalMinuteTargetPrice)
     if (!Number.isFinite(this.config.buyMaxPrice) || this.config.buyMaxPrice <= 0 || this.config.buyMaxPrice >= 1
-      || this.config.buyMaxPrice < Math.max(this.config.targetPrice, this.config.finalMinuteTargetPrice)) throw new Error('invalid buy max price')
+      || this.config.buyMaxPrice < minimumBuyCap) throw new Error('invalid buy max price')
     if (!Number.isFinite(this.config.reversalSellSlippage) || this.config.reversalSellSlippage < 0 || this.config.reversalSellSlippage >= 1) throw new Error('invalid reversal sell slippage')
     if (!this.config.strategyKey.trim()) throw new Error('strategyKey is required')
     if (!Number.isFinite(this.config.retryMinPrice) || !Number.isFinite(this.config.retryMaxPrice)
@@ -357,6 +362,7 @@ export class CryptoFifteenMinuteThresholdService {
           })
         : this.config.strategyMode === 'single_entry_hold'
           ? new CryptoFifteenMinuteSingleEntryHoldEngine(market, {
+              entrySide: this.config.holdEntrySide,
               startMinute: this.config.bidirectionalStartMinute,
               targetPrice: this.config.targetPrice,
               maxSnapshotQuoteAgeMs: this.config.maxSnapshotQuoteAgeMs,

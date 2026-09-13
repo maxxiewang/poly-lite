@@ -2,6 +2,7 @@ import Database from 'better-sqlite3'
 import { stat } from 'fs/promises'
 import path from 'path'
 import { NextResponse } from 'next/server'
+import { entrySignalEvidence } from '@/services/crypto-strategies/entry-signal-evidence'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -56,6 +57,14 @@ type AuditStrategyPresentation = Pick<AuditRow, 'strategyName' | 'strategyRule'>
 // a 12m/70¢ candidate must never be presented as the legacy 10--13m additive
 // leg just because both run in the BTC 15m Worker.
 const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = {
+  crypto_15m_btc_13m_67c_opposite_hold_v1: {
+    strategyName: 'BTC 15m 13m/67c opposite-entry hold',
+    strategyRule: '13m起首次67¢ crossing；买另一方向，上限38¢，一笔持有至结算',
+  },
+  crypto_15m_eth_14m_68c_opposite_hold_v1: {
+    strategyName: 'ETH 15m 14m/68c opposite-entry hold',
+    strategyRule: '14m起首次68¢ crossing；买另一方向，上限37¢，一笔持有至结算',
+  },
   crypto_15m_btc_65c_v3_final_reversal: {
     strategyName: 'BTC 15 分钟叠加策略',
     strategyRule: '10–13m / 65¢；14:00–15:00 首次反转 / 60¢',
@@ -73,7 +82,7 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
     strategyRule: '12:00 起 / 70¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
   crypto_15m_btc_13m_67c_single_entry_hold_v2: {
-    strategyName: 'BTC 15m 13m/67c first-entry hold',
+    strategyName: 'BTC 15m 13m/67c first-entry hold（已退役）',
     strategyRule: '13:00 起 / 67¢；全市场最先发生的有效 crossing 仅一笔，持有至结算',
   },
   crypto_15m_eth_12m_65c_bidirectional_v1: {
@@ -85,7 +94,7 @@ const AUDIT_STRATEGY_PRESENTATIONS: Record<string, AuditStrategyPresentation> = 
     strategyRule: '13:00 起 / 75¢；各方向先低于阈值后首次触及/上穿各一笔',
   },
   crypto_15m_eth_14m_68c_single_entry_hold_v3: {
-    strategyName: 'ETH 15m 14m/68c first-entry hold',
+    strategyName: 'ETH 15m 14m/68c first-entry hold（已退役）',
     strategyRule: '14:00 起 / 68¢；全市场最先发生的有效 crossing 仅一笔，持有至结算',
   },
   btc_50m_80c: { strategyName: 'BTC Hourly 50m', strategyRule: '50m / 80¢' },
@@ -119,7 +128,7 @@ const STRATEGIES: StrategyDefinition[] = [
     sources: [{ table: 'crypto_hourly_threshold_order_attempts' }, { table: 'crypto_hourly_threshold_orders' }], logFile: 'crypto-hourly-threshold-live.log',
   },
   {
-    id: 'eth_15m', name: 'ETH 15m additive threshold', asset: 'ETH', rule: '10–13m independent checkpoints / 75¢ + 14:00–15:00 first reversal / 60¢',
+    id: 'eth_15m', name: 'ETH 15m opposite-entry hold', asset: 'ETH', rule: '14m / 68¢ signal → opposite BUY ≤37¢; hold to settlement',
     // Filter by asset, not by a hardcoded strategy key: the worker has shipped
     // v1/v2/v3 keys over time, and pinning one key silently dropped every other
     // version from the audit list (leaving only Hourly rows). Both tables are
@@ -130,7 +139,7 @@ const STRATEGIES: StrategyDefinition[] = [
     ], logFile: 'crypto-15m-eth-threshold-live.log',
   },
   {
-    id: 'btc_15m', name: 'BTC 15m additive threshold', asset: 'BTC', rule: '10–13m independent checkpoints / 65¢ + 14:00–15:00 first reversal / 60¢',
+    id: 'btc_15m', name: 'BTC 15m opposite-entry hold', asset: 'BTC', rule: '13m / 67¢ signal → opposite BUY ≤38¢; hold to settlement',
     sources: [
       { table: 'crypto_15m_threshold_order_attempts', asset: 'BTC' },
       { table: 'crypto_15m_threshold_orders', asset: 'BTC' },
@@ -184,18 +193,21 @@ function queryAuditSource(database: Database.Database, strategy: StrategyDefinit
   const checkpointMinute = hasColumn(database, source.table, 'checkpoint_minute') ? 'checkpoint_minute' : 'NULL'
   const retryPrice = hasColumn(database, source.table, 'retry_price') ? 'retry_price' : 'NULL'
   const executionMaxPrice = hasColumn(database, source.table, 'execution_max_price') ? 'execution_max_price' : 'NULL'
+  const entryJson = hasColumn(database, source.table, 'entry_json') ? 'entry_json' : 'NULL'
   const rows = database.prepare(`SELECT
     ${auditKey} AS audit_key, ${strategyKey} AS strategy_key, asset, condition_id, event_slug, outcome, status, ${monitorKey} AS monitor_key, ${checkpointMinute} AS checkpoint_minute, ${shares} AS requested_shares,
-    requested_notional_usd, max_price, ${executionMaxPrice} AS execution_max_price, ${retryPrice} AS retry_price, exchange_order_id, error, claimed_at, submitted_at, updated_at
+    requested_notional_usd, max_price, ${executionMaxPrice} AS execution_max_price, ${retryPrice} AS retry_price, exchange_order_id, error, claimed_at, submitted_at, updated_at, ${entryJson} AS entry_json
     FROM ${source.table} ${where}
     ORDER BY claimed_at DESC LIMIT 20`).all(...parameters) as Array<{
       audit_key: string; strategy_key: string | null; asset: string; condition_id: string; event_slug: string; outcome: string; status: AuditRow['status']; monitor_key: string | null; checkpoint_minute: number | null
       requested_shares: number | null; requested_notional_usd: number; max_price: number; execution_max_price: number | null; retry_price: number | null
       exchange_order_id: string | null; error: string | null; claimed_at: string; submitted_at: string | null; updated_at: string
+      entry_json: string | null
     }>
   return {
     summary,
     orders: rows.map((row) => ({
+      ...entrySignalEvidence(row.entry_json),
       ...auditStrategyPresentation(row.strategy_key, strategy),
       auditKey: `${source.table}:${row.audit_key}`, strategyId: strategy.id, strategyKey: row.strategy_key, asset: row.asset,
       conditionId: row.condition_id, eventSlug: row.event_slug, outcome: row.outcome, status: row.status,

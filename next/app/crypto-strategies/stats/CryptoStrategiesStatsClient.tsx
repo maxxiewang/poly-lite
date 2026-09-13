@@ -39,6 +39,8 @@ type Leg = {
 }
 
 type Trade = {
+  signalOutcome?: 'UP' | 'DOWN' | null
+  signalObservedAsk?: number | null
   recordId: string
   strategyKey: string
   strategyId: StrategyId | null
@@ -362,7 +364,7 @@ export function CryptoStrategiesStatsClient() {
                                 <td className="whitespace-nowrap px-4 py-2.5"><RoleTag role={trade.role} /></td>
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{formatTime(trade.submittedAt ?? trade.claimedAt)}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><div className="font-mono text-[11px] text-muted-foreground">{trade.checkpointMinute != null ? trade.checkpointMinute + 'm' : '—'}</div><div className="mt-0.5 text-[10px] text-subtle-foreground">{legName(trade.strategyKey)}</div></td>
-                                <td className="whitespace-nowrap px-3 py-2.5"><span className="inline-flex items-center gap-1.5"><DirectionSignal outcome={trade.outcome} /><span className="font-mono text-[11px]">{trade.outcome}</span></span></td>
+                                <td className="whitespace-nowrap px-3 py-2.5"><span className="inline-flex items-center gap-1.5"><DirectionSignal outcome={trade.outcome} /><span className="font-mono text-[11px]">{trade.outcome}</span></span>{trade.signalOutcome ? <div className="mt-1 text-[10px] text-subtle-foreground">由 {trade.signalOutcome}{trade.signalObservedAsk == null ? '' : ` ${price(trade.signalObservedAsk)}`} 触发</div> : null}</td>
                                 <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">{trade.fillBasis && trade.fillBasis !== 'legacy_estimate'
                                   ? <><div>请求 ${trade.requestedNotionalUsd.toFixed(2)}</div><div className="text-subtle-foreground">{trade.shares == null ? '成交份额未知' : `已记录 ${sharesText(trade.shares)} 份`}</div></>
                                   : trade.requestedShares == null ? trade.requestedNotionalUsd.toFixed(2) : `${sharesText(trade.requestedShares)} 份`}</td>

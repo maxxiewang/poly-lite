@@ -1,6 +1,6 @@
 import getDatabase from '../db'
 
-import { CRYPTO_STRATEGY_CATALOG, strategyDefinition, type StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
+import { CRYPTO_STRATEGY_CATALOG, strategyControlWriteAllowed, type StrategyRuntimeState } from '@/services/strategy-control/strategy-catalog'
 
 export type StrategyRuntimeControlRow = {
   strategy_key: string
@@ -175,7 +175,7 @@ class StrategyRuntimeControlRepository {
     batchId?: string | null
   }) {
     this.requireTable()
-    if (!strategyDefinition(input.strategyKey)) throw new Error(`unknown strategy key: ${input.strategyKey}`)
+    if (!strategyControlWriteAllowed(input.strategyKey, input.state)) throw new Error(`unknown or retired strategy key: ${input.strategyKey}`)
     if (input.state !== 'running' && input.state !== 'paused') throw new Error('invalid strategy state')
     const changedBy = input.changedBy.trim()
     const reason = input.reason.trim()
@@ -217,7 +217,7 @@ class StrategyRuntimeControlRepository {
   }) {
     this.requireTable()
     const keys = Array.from(new Set(input.strategyKeys))
-    if (!keys.length || keys.some((key) => !strategyDefinition(key))) throw new Error('one or more strategy keys are invalid')
+    if (!keys.length || keys.some((key) => !strategyControlWriteAllowed(key, input.state))) throw new Error('one or more strategy keys are invalid or retired')
     if (input.state !== 'running' && input.state !== 'paused') throw new Error('invalid strategy state')
     const changedBy = input.changedBy.trim()
     const reason = input.reason.trim()

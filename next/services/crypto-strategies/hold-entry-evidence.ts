@@ -1,6 +1,8 @@
 import type { PositionLot } from './position-performance'
 
 const HOLD_KEYS = new Set([
+  'crypto_15m_btc_13m_67c_opposite_hold_v1',
+  'crypto_15m_eth_14m_68c_opposite_hold_v1',
   'crypto_15m_btc_13m_67c_single_entry_hold_v2',
   'crypto_15m_eth_14m_68c_single_entry_hold_v3',
 ])
