@@ -1,0 +1,183 @@
+{
+  "date": "2026-09-12",
+  "timezone": "Asia/Shanghai",
+  "window": "[08:00,18:00)",
+  "result": [
+    {
+      "bracket": "21°C or below",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "21°C or below",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "22°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "22°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "23°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "23°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "24°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "24°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "25°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "25°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 93
+    },
+    {
+      "bracket": "26°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "26°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 94
+    },
+    {
+      "bracket": "27°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "27°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "28°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "28°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "29°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "29°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 95
+    },
+    {
+      "bracket": "30°C",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 91
+    },
+    {
+      "bracket": "30°C",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 92
+    },
+    {
+      "bracket": "31°C or higher",
+      "outcome": "Yes",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 94
+    },
+    {
+      "bracket": "31°C or higher",
+      "outcome": "No",
+      "points": 600,
+      "minutes": 600,
+      "missingMinutes": 0,
+      "maxGapSeconds": 94
+    }
+  ]
+}

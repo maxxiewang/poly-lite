@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-09-13T10:58:44.027608+00:00",
+  "unique_events": 13257,
+  "daily_temperature_events": 12753,
+  "cities": 56,
+  "city_kind_groups": 107,
+  "markets": 134148,
+  "excluded_other_weather_events": 504,
+  "station_change_rows": 197,
+  "missing_icao_events": 332,
+  "inconsistent_events": 0,
+  "tag_counts": {
+    "keyset_103040": 11419,
+    "keyset_weather": 13257
+  },
+  "daily_tag_not_in_weather": []
+}
