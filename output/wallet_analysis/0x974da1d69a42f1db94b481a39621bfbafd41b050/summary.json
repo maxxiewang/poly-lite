@@ -1,0 +1,253 @@
+{
+  "generated_at_utc": "2026-09-13T04:06:52.748095+00:00",
+  "wallet": "0x974da1d69a42f1db94b481a39621bfbafd41b050",
+  "scope": "Public Data API v2 activity only; no cancelled/unfilled orders and no causal BTC-price inference.",
+  "all_activity_records": 3730,
+  "all_normalized_records": 3730,
+  "activity_types": {
+    "TRADE": 3602,
+    "REDEEM": 99,
+    "MAKER_REBATE": 14,
+    "TAKER_REBATE": 15
+  },
+  "trade_records": 3602,
+  "traded_markets": 133,
+  "btc_15m_trade_records": 1073,
+  "btc_15m_markets": 46,
+  "records_without_slug_window_time": 2529,
+  "sides_and_outcomes": {
+    "BUY Down": 1652,
+    "BUY Up": 1944,
+    "BUY No": 6
+  },
+  "top_traded_markets": [
+    {
+      "title": "Bitcoin Up or Down - September 12, 9:15AM-9:30AM ET",
+      "slug": "btc-updown-15m-1789218900",
+      "trade_count": 65,
+      "notional_usdc": 25522.49
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 9:30AM-9:45AM ET",
+      "slug": "btc-updown-15m-1789219800",
+      "trade_count": 102,
+      "notional_usdc": 19843.48
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 9:00AM-9:15AM ET",
+      "slug": "btc-updown-15m-1789218000",
+      "trade_count": 59,
+      "notional_usdc": 18403.01
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 8:45AM-9:00AM ET",
+      "slug": "btc-updown-15m-1789217100",
+      "trade_count": 40,
+      "notional_usdc": 9579.71
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 11:15PM-11:30PM ET",
+      "slug": "btc-updown-15m-1789269300",
+      "trade_count": 24,
+      "notional_usdc": 7689.4
+    },
+    {
+      "title": "Bitcoin Up or Down - September 10, 11:00PM-11:15PM ET",
+      "slug": "btc-updown-15m-1789095600",
+      "trade_count": 9,
+      "notional_usdc": 7012.43
+    },
+    {
+      "title": "Bitcoin Up or Down - August 18, 12:40PM-12:45PM ET",
+      "slug": "btc-updown-5m-1787071200",
+      "trade_count": 85,
+      "notional_usdc": 6773.16
+    },
+    {
+      "title": "Bitcoin Up or Down - September 11, 5:15AM-5:20AM ET",
+      "slug": "btc-updown-5m-1789118100",
+      "trade_count": 7,
+      "notional_usdc": 6441.79
+    },
+    {
+      "title": "Bitcoin Up or Down - August 28, 8:40PM-8:45PM ET",
+      "slug": "btc-updown-5m-1787964000",
+      "trade_count": 116,
+      "notional_usdc": 5968.3
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 5:30AM-5:45AM ET",
+      "slug": "btc-updown-15m-1789205400",
+      "trade_count": 178,
+      "notional_usdc": 5860.53
+    },
+    {
+      "title": "Bitcoin Up or Down - August 23, 10:20AM-10:25AM ET",
+      "slug": "btc-updown-5m-1787494800",
+      "trade_count": 102,
+      "notional_usdc": 5788.29
+    },
+    {
+      "title": "Bitcoin Up or Down - August 28, 8:55AM-9:00AM ET",
+      "slug": "btc-updown-5m-1787921700",
+      "trade_count": 135,
+      "notional_usdc": 5512.88
+    },
+    {
+      "title": "Bitcoin Up or Down - September 11, 6:20PM-6:25PM ET",
+      "slug": "btc-updown-5m-1789165200",
+      "trade_count": 5,
+      "notional_usdc": 5232.57
+    },
+    {
+      "title": "Bitcoin Up or Down - September 5, 12:45AM-12:50AM ET",
+      "slug": "btc-updown-5m-1788583500",
+      "trade_count": 4,
+      "notional_usdc": 5116.3
+    },
+    {
+      "title": "Bitcoin Up or Down - August 29, 7:25AM-7:30AM ET",
+      "slug": "btc-updown-5m-1788002700",
+      "trade_count": 44,
+      "notional_usdc": 4951.07
+    },
+    {
+      "title": "Bitcoin Up or Down - August 18, 11:55AM-12:00PM ET",
+      "slug": "btc-updown-5m-1787068500",
+      "trade_count": 148,
+      "notional_usdc": 4859.47
+    },
+    {
+      "title": "Bitcoin Up or Down - September 11, 5:30AM-5:35AM ET",
+      "slug": "btc-updown-5m-1789119000",
+      "trade_count": 6,
+      "notional_usdc": 4728.53
+    },
+    {
+      "title": "Bitcoin Up or Down - August 18, 12:45PM-12:50PM ET",
+      "slug": "btc-updown-5m-1787071500",
+      "trade_count": 213,
+      "notional_usdc": 4700.12
+    },
+    {
+      "title": "Bitcoin Up or Down - August 29, 6:30PM-6:35PM ET",
+      "slug": "btc-updown-5m-1788042600",
+      "trade_count": 52,
+      "notional_usdc": 4678.75
+    },
+    {
+      "title": "Bitcoin Up or Down - September 12, 4:00AM-4:05AM ET",
+      "slug": "btc-updown-5m-1789200000",
+      "trade_count": 42,
+      "notional_usdc": 4549.97
+    }
+  ],
+  "price": {
+    "median": 0.5,
+    "p25": 0.05,
+    "p75": 0.6
+  },
+  "notional_usdc": {
+    "total": 304987.18,
+    "median": 5.77
+  },
+  "trade_minutes": {
+    "0": 109,
+    "1": 90,
+    "2": 12,
+    "3": 45,
+    "4": 2,
+    "5": 14,
+    "6": 42,
+    "7": 15,
+    "8": 44,
+    "9": 33,
+    "10": 70,
+    "11": 66,
+    "12": 112,
+    "13": 268,
+    "14": 151
+  },
+  "buy_price_patterns_by_minute": [
+    {
+      "minute": 0,
+      "buy_count": 109,
+      "median_buy_price": 0.65
+    },
+    {
+      "minute": 1,
+      "buy_count": 90,
+      "median_buy_price": 0.5943
+    },
+    {
+      "minute": 2,
+      "buy_count": 12,
+      "median_buy_price": 0.5896
+    },
+    {
+      "minute": 3,
+      "buy_count": 45,
+      "median_buy_price": 0.4
+    },
+    {
+      "minute": 4,
+      "buy_count": 2,
+      "median_buy_price": 0.4642
+    },
+    {
+      "minute": 5,
+      "buy_count": 14,
+      "median_buy_price": 0.497
+    },
+    {
+      "minute": 6,
+      "buy_count": 42,
+      "median_buy_price": 0.46
+    },
+    {
+      "minute": 7,
+      "buy_count": 15,
+      "median_buy_price": 0.25
+    },
+    {
+      "minute": 8,
+      "buy_count": 44,
+      "median_buy_price": 0.4
+    },
+    {
+      "minute": 9,
+      "buy_count": 33,
+      "median_buy_price": 0.05
+    },
+    {
+      "minute": 10,
+      "buy_count": 70,
+      "median_buy_price": 0.16
+    },
+    {
+      "minute": 11,
+      "buy_count": 66,
+      "median_buy_price": 0.6
+    },
+    {
+      "minute": 12,
+      "buy_count": 112,
+      "median_buy_price": 0.3
+    },
+    {
+      "minute": 13,
+      "buy_count": 268,
+      "median_buy_price": 0.6
+    },
+    {
+      "minute": 14,
+      "buy_count": 151,
+      "median_buy_price": 0.07
+    }
+  ],
+  "interpretation": [
+    "A concentration in particular minute buckets is a candidate timing rule, not proof of a signal.",
+    "Buy-price bands show the probability thresholds the wallet accepts; compare them against your own market-price history before changing a strategy.",
+    "Trades only show executions. Resting, cancelled, and rejected orders are not observable from this public wallet feed."
+  ]
+}
