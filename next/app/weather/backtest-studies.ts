@@ -1,0 +1,89 @@
+export type BacktestGridPoint = {
+  checkpoint_local: string
+  threshold_cents: number
+  checkpoint_days: number
+  signals: number
+  wins: number
+  hit_rate: number | null
+  mean_display_price_cents: number | null
+  mean_proxy_pnl_cents: number | null
+  total_stake_proxy_pnl_usd: number | null
+  mean_stake_proxy_pnl_usd: number | null
+  checkpoint_entries: number
+  later_entries: number
+}
+
+export type WeatherBacktestStudy = {
+  study: string
+  rule: string
+  price_basis: string
+  analysis_population: { method: string; market_dates: number }
+  stake_basis: string
+  grid: BacktestGridPoint[]
+  selected_by_full_sample_stake_proxy_pnl: BacktestGridPoint
+  selection_note: string
+  market_date_range: { start: string; end: string }
+  fidelity_minutes: number
+  max_staleness_minutes: number
+}
+
+// A city appears here only after a complete, locally archived, settled-market
+// replay has produced its descriptive full-sample JSON report.
+export const WEATHER_BACKTEST_FILES: Record<number, string> = {
+  22: 'polymarket_madrid_5m_threshold_60_85_full_archive.summary.json',
+}
+
+export function hasWeatherBacktest(cityId: number) {
+  return Object.prototype.hasOwnProperty.call(WEATHER_BACKTEST_FILES, cityId)
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function optionalFiniteNumber(value: unknown): value is number | null {
+  return value === null || isFiniteNumber(value)
+}
+
+function isGridPoint(value: unknown): value is BacktestGridPoint {
+  if (!value || typeof value !== 'object') return false
+  const point = value as Record<string, unknown>
+  return typeof point.checkpoint_local === 'string'
+    && isFiniteNumber(point.threshold_cents)
+    && isFiniteNumber(point.checkpoint_days)
+    && isFiniteNumber(point.signals)
+    && isFiniteNumber(point.wins)
+    && optionalFiniteNumber(point.hit_rate)
+    && optionalFiniteNumber(point.mean_display_price_cents)
+    && optionalFiniteNumber(point.mean_proxy_pnl_cents)
+    && optionalFiniteNumber(point.total_stake_proxy_pnl_usd)
+    && optionalFiniteNumber(point.mean_stake_proxy_pnl_usd)
+    && isFiniteNumber(point.checkpoint_entries)
+    && isFiniteNumber(point.later_entries)
+}
+
+export function parseWeatherBacktestStudy(value: unknown): WeatherBacktestStudy | null {
+  if (!value || typeof value !== 'object') return null
+  const study = value as Record<string, unknown>
+  const population = study.analysis_population as Record<string, unknown> | undefined
+  const dateRange = study.market_date_range as Record<string, unknown> | undefined
+  if (
+    typeof study.study !== 'string'
+    || typeof study.rule !== 'string'
+    || typeof study.price_basis !== 'string'
+    || typeof study.stake_basis !== 'string'
+    || typeof study.selection_note !== 'string'
+    || !population
+    || typeof population.method !== 'string'
+    || !isFiniteNumber(population.market_dates)
+    || !dateRange
+    || typeof dateRange.start !== 'string'
+    || typeof dateRange.end !== 'string'
+    || !isFiniteNumber(study.fidelity_minutes)
+    || !isFiniteNumber(study.max_staleness_minutes)
+    || !Array.isArray(study.grid)
+    || !study.grid.every(isGridPoint)
+    || !isGridPoint(study.selected_by_full_sample_stake_proxy_pnl)
+  ) return null
+  return study as WeatherBacktestStudy
+}
