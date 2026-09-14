@@ -100,8 +100,8 @@ export function WeatherBacktestDialog({ city, onClose }: { city: WeatherCity; on
 }
 
 function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { study: WeatherBacktestStudy; metric: Metric; onMetricChange: (metric: Metric) => void; selected: BacktestGridPoint; onSelect: (key: string) => void }) {
-  const times = useMemo(() => [...new Set(study.grid.map((point) => point.checkpoint_local))], [study])
-  const thresholds = useMemo(() => [...new Set(study.grid.map((point) => point.threshold_cents))].sort((left, right) => right - left), [study])
+  const times = useMemo(() => Array.from(new Set(study.grid.map((point) => point.checkpoint_local))), [study])
+  const thresholds = useMemo(() => Array.from(new Set(study.grid.map((point) => point.threshold_cents))).sort((left, right) => right - left), [study])
   const points = useMemo(() => new Map(study.grid.map((point) => [`${point.checkpoint_local}/${point.threshold_cents}`, point])), [study])
   const selectedMetric = METRICS.find((item) => item.id === metric)!
 
