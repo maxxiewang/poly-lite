@@ -278,6 +278,100 @@ def process_event(
     return rows
 
 
+def process_archived_event(
+    metadata: list[dict[str, str]], histories: dict[str, list[dict[str, Any]]], hours: list[int],
+    thresholds: list[int], zone: ZoneInfo, max_age: int,
+) -> list[dict[str, Any]]:
+    """Replay one event from the local full-history CSV archive, with no API calls."""
+    event = {"slug": metadata[0]["event_slug"]}
+    market_day = date.fromisoformat(metadata[0]["market_date"])
+    checkpoints = [datetime.combine(market_day, time(hour), tzinfo=zone) for hour in hours]
+    rows = [base_row(event, checkpoint, threshold) for checkpoint in checkpoints for threshold in thresholds]
+    winners = [item for item in metadata if item.get("is_winner") == "true"]
+    if len(winners) != 1:
+        for row in rows:
+            row["status"] = "no_unique_final_winner"
+        return rows
+    winner_token, winner_title = winners[0]["yes_token"], winners[0]["bucket_title"]
+    trade_end = parse_time(metadata[0].get("event_end_utc"))
+    trade_start = parse_time(metadata[0].get("event_start_utc"))
+    if trade_end is None or trade_start is None:
+        for row in rows:
+            row["status"] = "archive_time_missing"
+        return rows
+    panel = [
+        {
+            "token": item["yes_token"], "title": item["bucket_title"],
+            "bucket_order": float(item["bucket_threshold"]) if item.get("bucket_threshold") else None,
+            "start_ts": trade_start,
+        }
+        for item in metadata
+    ]
+    if not any(histories.values()):
+        for row in rows:
+            row["status"] = "price_history_empty"
+        return rows
+    for checkpoint in checkpoints:
+        checkpoint_ts = int(checkpoint.timestamp())
+        group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
+        if checkpoint_ts >= trade_end:
+            for row in group:
+                row["status"] = "market_ended_before_checkpoint"
+            continue
+        ranked = panel_at(panel, histories, checkpoint_ts, max_age)
+        if not ranked:
+            for row in group:
+                row["status"] = "no_fresh_panel_at_checkpoint"
+            continue
+        for row in group:
+            threshold = float(row["threshold_cents"]) / 100
+            if float(ranked[0]["price"]) >= threshold:
+                fill_signal(row, ranked, checkpoint_ts, checkpoint_ts, winner_token, winner_title, zone, "checkpoint")
+                continue
+            delayed = first_signal_after(panel, histories, checkpoint_ts, trade_end, threshold, max_age)
+            if delayed is None:
+                row["status"] = "no_signal_before_end"
+            else:
+                entry_ts, entry_ranked = delayed
+                fill_signal(row, entry_ranked, entry_ts, entry_ts, winner_token, winner_title, zone, "later_first_reach")
+    return rows
+
+
+def replay_archive(
+    markets_path: Path, prices_path: Path, hours: list[int], thresholds: list[int], zone: ZoneInfo, max_age: int,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Stream an ordered raw-price archive without loading millions of points at once."""
+    metadata_by_day: dict[str, list[dict[str, str]]] = defaultdict(list)
+    city = ""
+    with markets_path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            metadata_by_day[row["market_date"]].append(row)
+            city = city or row.get("city", "")
+    output: list[dict[str, Any]] = []
+    current_day = ""
+    histories: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    def flush() -> None:
+        nonlocal histories
+        if current_day and current_day in metadata_by_day:
+            output.extend(process_archived_event(metadata_by_day[current_day], histories, hours, thresholds, zone, max_age))
+        histories = defaultdict(list)
+
+    with prices_path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            day = row["market_date"]
+            if current_day and day != current_day:
+                flush()
+            current_day = day
+            histories[row["yes_token"]].append({"t": row["timestamp"], "p": row["price"]})
+    flush()
+    seen_days = {row["market_date"] for row in output}
+    for day, metadata in metadata_by_day.items():
+        if day not in seen_days:
+            output.extend(process_archived_event(metadata, {}, hours, thresholds, zone, max_age))
+    return city, output
+
+
 def mean_or_none(rows: list[dict[str, Any]], key: str) -> float | None:
     return round(statistics.fmean(float(row[key]) for row in rows), 4) if rows else None
 
@@ -355,6 +449,8 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--city", required=True)
+    parser.add_argument("--market-archive", type=Path, help="Local full market metadata CSV; requires --price-archive")
+    parser.add_argument("--price-archive", type=Path, help="Local full price-history CSV; requires --market-archive")
     parser.add_argument("--days", type=int, default=180)
     parser.add_argument("--start-date", type=date.fromisoformat)
     parser.add_argument("--end-date", type=date.fromisoformat)
@@ -373,6 +469,8 @@ def main() -> int:
         parser.error("days and fidelity must be positive; staleness must be non-negative")
     if not 0 < args.train_fraction < 1 or args.min_train_signals < 1:
         parser.error("train fraction must be in (0, 1); min-train-signals must be positive")
+    if bool(args.market_archive) != bool(args.price_archive):
+        parser.error("--market-archive and --price-archive must be supplied together")
     hours = parse_ints(args.hours, name="hours", minimum=0, maximum=23)
     thresholds = parse_ints(args.thresholds_cents, name="thresholds-cents", minimum=1, maximum=100)
     try:
@@ -386,13 +484,19 @@ def main() -> int:
     city_slug = re.sub(r"\s+", "_", args.city.strip().casefold())
     output = args.output or Path(f"output/weather/polymarket_{city_slug}_hybrid_threshold_grid_last_{args.days}_days.csv")
     summary_output = args.summary_output or output.with_suffix(".summary.json")
-    client = ApiClient(request_delay=args.request_delay)
-    rows: list[dict[str, Any]] = []
-    events = discover_city_events(client, args.city, start, end)
-    for index, event in enumerate(events, start=1):
-        market_day = market_date_from_slug(event)
-        print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
-        rows.extend(process_event(client, event, hours, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
+    client: ApiClient | None = None
+    if args.market_archive and args.price_archive:
+        archive_city, rows = replay_archive(args.market_archive, args.price_archive, hours, thresholds, zone, args.max_staleness_minutes * 60)
+        if archive_city.casefold() != args.city.casefold():
+            parser.error(f"archive city {archive_city!r} does not match --city {args.city!r}")
+    else:
+        client = ApiClient(request_delay=args.request_delay)
+        rows = []
+        events = discover_city_events(client, args.city, start, end)
+        for index, event in enumerate(events, start=1):
+            market_day = market_date_from_slug(event)
+            print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
+            rows.extend(process_event(client, event, hours, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
     rows.sort(key=lambda row: (row["market_date"], row["checkpoint_local"], int(row["threshold_cents"])))
     report = summarize(rows, args.city, args.train_fraction, args.min_train_signals)
     report["market_date_range"] = {"start": start.isoformat(), "end": end.isoformat()}
@@ -403,7 +507,9 @@ def main() -> int:
     summary_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "detail_output": str(output.resolve()), "summary_output": str(summary_output.resolve()),
-        "api_requests": client.requests, "api_retries": client.retries, "selected": report["selected_by_train_proxy_pnl"],
+        "api_requests": client.requests if client else 0, "api_retries": client.retries if client else 0,
+        "data_source": "local_full_archive" if args.market_archive else "Polymarket public APIs",
+        "selected": report["selected_by_train_proxy_pnl"],
     }, ensure_ascii=False, indent=2))
     return 0
 
