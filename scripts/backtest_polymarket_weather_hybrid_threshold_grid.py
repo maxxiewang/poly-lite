@@ -15,6 +15,7 @@ display-price proxy.  It is not historical executable ask/VWAP data.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 import csv
 import json
 import math
@@ -73,6 +74,21 @@ def parse_ints(value: str, *, name: str, minimum: int, maximum: int) -> list[int
     return values
 
 
+def parse_checkpoint_times(value: str) -> list[time]:
+    values: list[time] = []
+    for raw in value.split(","):
+        try:
+            parsed = time.fromisoformat(raw.strip())
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError("checkpoint times must be HH:MM, comma-separated") from exc
+        if parsed.second or parsed.microsecond:
+            raise argparse.ArgumentTypeError("checkpoint times must be whole minutes")
+        values.append(parsed)
+    if not values:
+        raise argparse.ArgumentTypeError("at least one checkpoint time is required")
+    return sorted(set(values))
+
+
 def final_winner(markets: list[dict[str, Any]]) -> dict[str, Any] | None:
     settled: list[tuple[dict[str, Any], float]] = []
     for market in markets:
@@ -129,11 +145,11 @@ def panel_at(
     return rank_favourite(panel, latest, timestamp, max_age)
 
 
-def first_signal_after(
+def first_signals_after(
     panel: list[dict[str, Any]], histories: dict[str, list[dict[str, Any]]], start_ts: int,
-    end_ts: int, threshold: float, max_age: int,
-) -> tuple[int, list[dict[str, Any]]] | None:
-    """Find the first *later* fresh-panel favourite at threshold or above."""
+    end_ts: int, thresholds: list[float], max_age: int,
+) -> dict[float, tuple[int, list[dict[str, Any]]] | None]:
+    """Find every threshold's first later signal in one price-series scan."""
     updates: dict[int, list[tuple[str, float]]] = defaultdict(list)
     latest: dict[str, tuple[int, float]] = {}
     for item in panel:
@@ -151,13 +167,28 @@ def first_signal_after(
                     latest[token] = (point_ts, price)
             elif start_ts < point_ts <= end_ts:
                 updates[point_ts].append((token, price))
+    signals: dict[float, tuple[int, list[dict[str, Any]]] | None] = {threshold: None for threshold in thresholds}
+    remaining = set(thresholds)
     for timestamp in sorted(updates):
         for token, price in updates[timestamp]:
             latest[token] = (timestamp, price)
         ranked = rank_favourite(panel, latest, timestamp, max_age)
-        if ranked and float(ranked[0]["price"]) >= threshold:
-            return timestamp, ranked
-    return None
+        if ranked:
+            price = float(ranked[0]["price"])
+            for threshold in [item for item in remaining if price >= item]:
+                signals[threshold] = (timestamp, ranked)
+                remaining.remove(threshold)
+            if not remaining:
+                break
+    return signals
+
+
+def first_signal_after(
+    panel: list[dict[str, Any]], histories: dict[str, list[dict[str, Any]]], start_ts: int,
+    end_ts: int, threshold: float, max_age: int,
+) -> tuple[int, list[dict[str, Any]]] | None:
+    """Compatibility wrapper for a one-threshold replay."""
+    return first_signals_after(panel, histories, start_ts, end_ts, [threshold], max_age)[threshold]
 
 
 def base_row(event: dict[str, Any], checkpoint: datetime, threshold_cents: int) -> dict[str, Any]:
@@ -195,13 +226,13 @@ def fill_signal(
 
 
 def process_event(
-    client: ApiClient, event: dict[str, Any], hours: list[int], thresholds: list[int], zone: ZoneInfo,
+    client: ApiClient, event: dict[str, Any], checkpoint_times: list[time], thresholds: list[int], zone: ZoneInfo,
     fidelity: int, max_age: int,
 ) -> list[dict[str, Any]]:
     market_day = market_date_from_slug(event)
     if market_day is None:
         return []
-    checkpoints = [datetime.combine(market_day, time(hour), tzinfo=zone) for hour in hours]
+    checkpoints = [datetime.combine(market_day, clock, tzinfo=zone) for clock in checkpoint_times]
     rows = [base_row(event, checkpoint, threshold) for checkpoint in checkpoints for threshold in thresholds]
     markets = [market for market in event.get("markets", []) if isinstance(market, dict)]
     winner = final_winner(markets)
@@ -264,12 +295,14 @@ def process_event(
             for row in group:
                 row["status"] = "no_fresh_panel_at_checkpoint"
             continue
+        waiting_thresholds = sorted({float(row["threshold_cents"]) / 100 for row in group if float(ranked[0]["price"]) < float(row["threshold_cents"]) / 100})
+        delayed_by_threshold = first_signals_after(panel, histories, checkpoint_ts, trade_end, waiting_thresholds, max_age) if waiting_thresholds else {}
         for row in group:
             threshold = float(row["threshold_cents"]) / 100
             if float(ranked[0]["price"]) >= threshold:
                 fill_signal(row, ranked, checkpoint_ts, checkpoint_ts, winner_token, winner_title, zone, "checkpoint")
                 continue
-            delayed = first_signal_after(panel, histories, checkpoint_ts, trade_end, threshold, max_age)
+            delayed = delayed_by_threshold[threshold]
             if delayed is None:
                 row["status"] = "no_signal_before_end"
             else:
@@ -278,14 +311,61 @@ def process_event(
     return rows
 
 
+def archived_states(
+    panel: list[dict[str, Any]], histories: dict[str, list[dict[str, Any]]], checkpoints: list[datetime],
+    thresholds: list[float], trade_end: int, max_age: int,
+) -> tuple[dict[int, list[dict[str, Any]] | None], dict[float, tuple[list[int], list[list[dict[str, Any]]]]]]:
+    """Build all checkpoint states and all delayed crossings in one event scan."""
+    updates: dict[int, list[tuple[str, float]]] = defaultdict(list)
+    for item in panel:
+        for point in histories.get(str(item["token"]), []):
+            try:
+                timestamp, price = int(point["t"]), float(point["p"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if 0 <= price <= 1 and timestamp <= trade_end:
+                updates[timestamp].append((str(item["token"]), price))
+    ordered = sorted(updates)
+    latest: dict[str, tuple[int, float]] = {}
+    snapshots: dict[int, list[dict[str, Any]] | None] = {}
+    cursor = 0
+    for checkpoint in sorted(int(item.timestamp()) for item in checkpoints):
+        while cursor < len(ordered) and ordered[cursor] <= checkpoint:
+            timestamp = ordered[cursor]
+            for token, price in updates[timestamp]:
+                latest[token] = (timestamp, price)
+            cursor += 1
+        snapshots[checkpoint] = rank_favourite(panel, latest, checkpoint, max_age)
+
+    signals: dict[float, tuple[list[int], list[list[dict[str, Any]]]]] = {
+        threshold: ([], []) for threshold in thresholds
+    }
+    latest = {}
+    first_checkpoint = min(int(item.timestamp()) for item in checkpoints)
+    for timestamp in ordered:
+        for token, price in updates[timestamp]:
+            latest[token] = (timestamp, price)
+        if timestamp < first_checkpoint:
+            continue
+        ranked = rank_favourite(panel, latest, timestamp, max_age)
+        if not ranked:
+            continue
+        price = float(ranked[0]["price"])
+        for threshold in thresholds:
+            if price >= threshold:
+                signals[threshold][0].append(timestamp)
+                signals[threshold][1].append(ranked)
+    return snapshots, signals
+
+
 def process_archived_event(
-    metadata: list[dict[str, str]], histories: dict[str, list[dict[str, Any]]], hours: list[int],
+    metadata: list[dict[str, str]], histories: dict[str, list[dict[str, Any]]], checkpoint_times: list[time],
     thresholds: list[int], zone: ZoneInfo, max_age: int,
 ) -> list[dict[str, Any]]:
     """Replay one event from the local full-history CSV archive, with no API calls."""
     event = {"slug": metadata[0]["event_slug"]}
     market_day = date.fromisoformat(metadata[0]["market_date"])
-    checkpoints = [datetime.combine(market_day, time(hour), tzinfo=zone) for hour in hours]
+    checkpoints = [datetime.combine(market_day, clock, tzinfo=zone) for clock in checkpoint_times]
     rows = [base_row(event, checkpoint, threshold) for checkpoint in checkpoints for threshold in thresholds]
     winners = [item for item in metadata if item.get("is_winner") == "true"]
     if len(winners) != 1:
@@ -311,6 +391,8 @@ def process_archived_event(
         for row in rows:
             row["status"] = "price_history_empty"
         return rows
+    threshold_values = [float(threshold) / 100 for threshold in thresholds]
+    snapshots, signals = archived_states(panel, histories, checkpoints, threshold_values, trade_end, max_age)
     for checkpoint in checkpoints:
         checkpoint_ts = int(checkpoint.timestamp())
         group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
@@ -318,7 +400,7 @@ def process_archived_event(
             for row in group:
                 row["status"] = "market_ended_before_checkpoint"
             continue
-        ranked = panel_at(panel, histories, checkpoint_ts, max_age)
+        ranked = snapshots[checkpoint_ts]
         if not ranked:
             for row in group:
                 row["status"] = "no_fresh_panel_at_checkpoint"
@@ -328,17 +410,18 @@ def process_archived_event(
             if float(ranked[0]["price"]) >= threshold:
                 fill_signal(row, ranked, checkpoint_ts, checkpoint_ts, winner_token, winner_title, zone, "checkpoint")
                 continue
-            delayed = first_signal_after(panel, histories, checkpoint_ts, trade_end, threshold, max_age)
-            if delayed is None:
+            signal_times, signal_ranks = signals[threshold]
+            signal_index = bisect_right(signal_times, checkpoint_ts)
+            if signal_index >= len(signal_times):
                 row["status"] = "no_signal_before_end"
             else:
-                entry_ts, entry_ranked = delayed
+                entry_ts, entry_ranked = signal_times[signal_index], signal_ranks[signal_index]
                 fill_signal(row, entry_ranked, entry_ts, entry_ts, winner_token, winner_title, zone, "later_first_reach")
     return rows
 
 
 def replay_archive(
-    markets_path: Path, prices_path: Path, hours: list[int], thresholds: list[int], zone: ZoneInfo, max_age: int,
+    markets_path: Path, prices_path: Path, checkpoint_times: list[time], thresholds: list[int], zone: ZoneInfo, max_age: int,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Stream an ordered raw-price archive without loading millions of points at once."""
     metadata_by_day: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -354,7 +437,7 @@ def replay_archive(
     def flush() -> None:
         nonlocal histories
         if current_day and current_day in metadata_by_day:
-            output.extend(process_archived_event(metadata_by_day[current_day], histories, hours, thresholds, zone, max_age))
+            output.extend(process_archived_event(metadata_by_day[current_day], histories, checkpoint_times, thresholds, zone, max_age))
         histories = defaultdict(list)
 
     with prices_path.open(encoding="utf-8", newline="") as handle:
@@ -368,7 +451,7 @@ def replay_archive(
     seen_days = {row["market_date"] for row in output}
     for day, metadata in metadata_by_day.items():
         if day not in seen_days:
-            output.extend(process_archived_event(metadata, {}, hours, thresholds, zone, max_age))
+            output.extend(process_archived_event(metadata, {}, checkpoint_times, thresholds, zone, max_age))
     return city, output
 
 
@@ -390,23 +473,23 @@ def stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def candidate_key(row: dict[str, Any]) -> tuple[int, int]:
-    return int(row["checkpoint_local"][11:13]), int(row["threshold_cents"])
+def candidate_key(row: dict[str, Any]) -> tuple[str, int]:
+    return row["checkpoint_local"][11:16], int(row["threshold_cents"])
 
 
 def summarize(rows: list[dict[str, Any]], city: str, train_fraction: float, min_train_signals: int) -> dict[str, Any]:
-    by_rule: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
+    by_rule: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         by_rule[candidate_key(row)].append(row)
     dates = sorted({row["market_date"] for row in rows if row["market_date"]})
     split_count = math.floor(len(dates) * train_fraction)
     split_date = dates[split_count - 1] if split_count else None
     results: list[dict[str, Any]] = []
-    for (hour, threshold), group in sorted(by_rule.items()):
+    for (checkpoint, threshold), group in sorted(by_rule.items()):
         train = [row for row in group if split_date and row["market_date"] <= split_date]
         test = [row for row in group if split_date and row["market_date"] > split_date]
         results.append({
-            "checkpoint_local": f"{hour:02d}:00", "threshold_cents": threshold,
+            "checkpoint_local": checkpoint, "threshold_cents": threshold,
             "all": stats(group), "train": stats(train), "test": stats(test),
         })
     candidates = [
@@ -419,7 +502,8 @@ def summarize(rows: list[dict[str, Any]], city: str, train_fraction: float, min_
             candidates,
             key=lambda row: (
                 float(row["train"]["mean_proxy_pnl_cents"]), int(row["train"]["signals"]),
-                -int(row["threshold_cents"]), -int(row["checkpoint_local"][:2]),
+                -int(row["threshold_cents"]),
+                -(int(row["checkpoint_local"][:2]) * 60 + int(row["checkpoint_local"][3:5])),
             ),
         )
     return {
@@ -455,6 +539,7 @@ def main() -> int:
     parser.add_argument("--start-date", type=date.fromisoformat)
     parser.add_argument("--end-date", type=date.fromisoformat)
     parser.add_argument("--hours", default="10,11,12,13,14")
+    parser.add_argument("--checkpoint-times", help="Optional HH:MM list; replaces --hours, e.g. 12:45,12:50,13:00")
     parser.add_argument("--thresholds-cents", default="65,70,75,80")
     parser.add_argument("--timezone", default="Asia/Shanghai")
     parser.add_argument("--fidelity", type=int, default=1)
@@ -471,7 +556,9 @@ def main() -> int:
         parser.error("train fraction must be in (0, 1); min-train-signals must be positive")
     if bool(args.market_archive) != bool(args.price_archive):
         parser.error("--market-archive and --price-archive must be supplied together")
-    hours = parse_ints(args.hours, name="hours", minimum=0, maximum=23)
+    checkpoint_times = parse_checkpoint_times(args.checkpoint_times) if args.checkpoint_times else [
+        time(hour) for hour in parse_ints(args.hours, name="hours", minimum=0, maximum=23)
+    ]
     thresholds = parse_ints(args.thresholds_cents, name="thresholds-cents", minimum=1, maximum=100)
     try:
         zone = ZoneInfo(args.timezone)
@@ -486,7 +573,7 @@ def main() -> int:
     summary_output = args.summary_output or output.with_suffix(".summary.json")
     client: ApiClient | None = None
     if args.market_archive and args.price_archive:
-        archive_city, rows = replay_archive(args.market_archive, args.price_archive, hours, thresholds, zone, args.max_staleness_minutes * 60)
+        archive_city, rows = replay_archive(args.market_archive, args.price_archive, checkpoint_times, thresholds, zone, args.max_staleness_minutes * 60)
         if archive_city.casefold() != args.city.casefold():
             parser.error(f"archive city {archive_city!r} does not match --city {args.city!r}")
     else:
@@ -496,7 +583,7 @@ def main() -> int:
         for index, event in enumerate(events, start=1):
             market_day = market_date_from_slug(event)
             print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
-            rows.extend(process_event(client, event, hours, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
+            rows.extend(process_event(client, event, checkpoint_times, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
     rows.sort(key=lambda row: (row["market_date"], row["checkpoint_local"], int(row["threshold_cents"])))
     report = summarize(rows, args.city, args.train_fraction, args.min_train_signals)
     report["market_date_range"] = {"start": start.isoformat(), "end": end.isoformat()}
