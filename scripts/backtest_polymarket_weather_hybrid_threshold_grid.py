@@ -574,7 +574,7 @@ def main() -> int:
         parser.error("--market-archive and --price-archive must be supplied together")
     checkpoint_times = parse_checkpoint_times(args.checkpoint_times) if args.checkpoint_times else (
         [time(hour) for hour in parse_ints(args.hours, name="hours", minimum=0, maximum=23)] if args.hours else
-        [time(hour, minute) for hour in range(10, 18) for minute in range(0, 60, 5)]
+        [time(hour, minute) for hour in range(10, 17) for minute in range(0, 60, 5)] + [time(17)]
     )
     thresholds = parse_ints(args.thresholds_cents, name="thresholds-cents", minimum=1, maximum=100)
     try:

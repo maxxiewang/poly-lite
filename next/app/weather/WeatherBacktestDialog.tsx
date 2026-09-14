@@ -119,13 +119,13 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
       <div className="border-b border-border px-3 py-2 sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{selected.checkpoint_local} / ≥{selected.threshold_cents}¢</span>
+            <span className="font-mono text-base font-semibold tabular-nums text-foreground">{selected.checkpoint_local} / ≥{selected.threshold_cents}¢</span>
             <StatusPill tone="ok">全样本最优</StatusPill>
-            <span className={`font-mono text-sm font-semibold tabular-nums ${selectedPnl != null && selectedPnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-700 dark:text-rose-400'}`}>{formatPnl(selectedPnl)}</span>
-            <span className="text-[11px] text-subtle-foreground">累计固定 1 USD 价格序列代理收益</span>
+            <span className={`font-mono text-base font-semibold tabular-nums ${selectedPnl != null && selectedPnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-700 dark:text-rose-400'}`}>{formatPnl(selectedPnl)}</span>
+            <span className="text-[13px] text-subtle-foreground">累计固定 1 USD 价格序列代理收益</span>
           </div>
           <div className="flex items-center rounded-sm border border-border" role="group" aria-label="热力图指标">
-            {METRICS.map((item) => <button key={item.id} type="button" onClick={() => onMetricChange(item.id)} aria-pressed={metric === item.id} title={item.label} className={`border-r border-border px-2 py-0.5 text-[11px] font-medium last:border-r-0 ${metric === item.id ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950' : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground'}`}>{item.short}</button>)}
+            {METRICS.map((item) => <button key={item.id} type="button" onClick={() => onMetricChange(item.id)} aria-pressed={metric === item.id} title={item.label} className={`border-r border-border px-2 py-0.5 text-[13px] font-medium last:border-r-0 ${metric === item.id ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950' : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground'}`}>{item.short}</button>)}
           </div>
         </div>
         <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-0.5">
@@ -146,7 +146,7 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
           <div className="min-w-max">
             <div className="flex gap-1.5">
               <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }}>
-                {thresholds.map((threshold) => <div key={threshold} className="flex items-center justify-end pr-1 font-mono text-[10px] tabular-nums text-subtle-foreground" style={{ height: CELL_SIZE, marginBottom: 2 }}>{threshold}</div>)}
+                {thresholds.map((threshold) => <div key={threshold} className="flex items-center justify-end pr-1 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ height: CELL_SIZE, marginBottom: 2 }}>{threshold}</div>)}
               </div>
               <div className="shrink-0" style={{ width: times.length * CELL_PITCH }}>
                 {thresholds.map((threshold) => (
@@ -165,13 +165,13 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
               <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }} />
               <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: 14 }}>
                 {times.map((time, index) => index % 6 === 0
-                  ? <span key={time} className="absolute top-0 font-mono text-[10px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH }}>{time}</span>
+                  ? <span key={time} className="absolute top-0 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH }}>{time}</span>
                   : null)}
               </div>
             </div>
           </div>
         </div>
-        <p className="mt-1 font-mono text-[10px] leading-4 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。</p>
+        <p className="mt-1 font-mono text-[11px] leading-5 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。</p>
       </section>
 
       <section className="px-3 py-2 sm:px-4">
@@ -179,7 +179,7 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
           <span>数据范围</span>
           <span className="text-right">描述性统计</span>
         </TableHeader>
-        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{study.market_date_range.start} 至 {study.market_date_range.end} · {study.analysis_population.market_dates} 个已结算市场日 · 1 分钟价格粒度 · 最长陈旧 {study.max_staleness_minutes} 分钟。{study.price_basis}</p>
+        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{study.market_date_range.start} 至 {study.market_date_range.end} · {study.analysis_population.market_dates} 个已结算市场日 · 1 分钟价格粒度 · 最长陈旧 {study.max_staleness_minutes} 分钟。{study.price_basis}</p>
       </section>
     </div>
   )

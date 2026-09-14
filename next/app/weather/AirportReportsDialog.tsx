@@ -73,7 +73,7 @@ export function AirportReportsDialog({
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className={`border-b-2 px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] ${active ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-400' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+              className={`border-b-2 px-2 py-2 font-mono text-[13px] font-semibold uppercase tracking-[0.1em] ${active ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-400' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
             >
               {item.label}{count == null ? '' : ` ${count}`}
             </button>
@@ -95,24 +95,24 @@ function MetarList({ rows, unit }: { rows: MetarRow[]; unit: 'C' | 'F' }) {
           <article key={`${row.observedAtUtc}-${row.rawText}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-mono text-xs font-semibold tabular-nums text-foreground">{row.observedAtLocal}</span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{row.observedAtLocal}</span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
               </div>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">气温 <span className="font-semibold text-foreground">{row.tempC == null ? '--' : `${row.tempC}°C`}</span> · 露点 <span className="font-semibold text-foreground">{row.dewpointC == null ? '--' : `${row.dewpointC}°C`}</span></span>
+              <span className="font-mono text-[13px] tabular-nums text-muted-foreground">气温 <span className="font-semibold text-foreground">{row.tempC == null ? '--' : `${row.tempC}°C`}</span> · 露点 <span className="font-semibold text-foreground">{row.dewpointC == null ? '--' : `${row.dewpointC}°C`}</span></span>
             </div>
-            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[11px] leading-5 text-slate-100">{row.rawText}</pre>
+            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[13px] leading-5 text-slate-100">{row.rawText}</pre>
             <dl className="divide-y divide-border-muted bg-surface">
               {translation.items.map((item) => (
                 <div key={item.label} className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)_minmax(0,200px)]">
-                  <dt className="text-[11px] font-semibold text-muted-foreground">{item.label}</dt>
-                  <dd className="text-xs leading-5 text-foreground">{item.value}</dd>
-                  <dd className="break-all font-mono text-[10px] leading-5 text-subtle-foreground sm:text-right">{item.raw}</dd>
+                  <dt className="text-[13px] font-semibold text-muted-foreground">{item.label}</dt>
+                  <dd className="text-sm leading-5 text-foreground">{item.value}</dd>
+                  <dd className="break-all font-mono text-[11px] leading-5 text-subtle-foreground sm:text-right">{item.raw}</dd>
                 </div>
               ))}
               {translation.remarks ? (
                 <div className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)]">
-                  <dt className="text-[11px] font-semibold text-muted-foreground">备注 RMK</dt>
-                  <dd className="break-all font-mono text-[10px] leading-5 text-subtle-foreground">{translation.remarks}</dd>
+                  <dt className="text-[13px] font-semibold text-muted-foreground">备注 RMK</dt>
+                  <dd className="break-all font-mono text-[11px] leading-5 text-subtle-foreground">{translation.remarks}</dd>
                 </div>
               ) : null}
             </dl>
@@ -135,24 +135,24 @@ function TafList({ reports, error, city, unit }: { reports: TafReport[] | null; 
           <article key={report.id}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
-                {report.mostRecent ? <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-teal-700 dark:text-teal-400">当前版本</span> : null}
+                <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
+                {report.mostRecent ? <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-teal-700 dark:text-teal-400">当前版本</span> : null}
               </div>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">签发 <span className="text-foreground">{translation.issuedLabel}</span> · 有效期 <span className="text-foreground">{translation.validLabel}</span></span>
+              <span className="font-mono text-[13px] tabular-nums text-muted-foreground">签发 <span className="text-foreground">{translation.issuedLabel}</span> · 有效期 <span className="text-foreground">{translation.validLabel}</span></span>
             </div>
-            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[11px] leading-5 text-slate-100">{report.rawTaf}</pre>
+            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[13px] leading-5 text-slate-100">{report.rawTaf}</pre>
             <dl className="divide-y divide-border-muted">
               {translation.groups.map((group, index) => (
                 <div key={`${group.label}-${index}`} className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)]">
-                  <dt className="flex flex-wrap items-baseline gap-x-2 text-[11px] font-semibold text-foreground">{group.label}<span className="font-mono text-[10px] font-normal tabular-nums text-subtle-foreground">{group.timeLabel}</span></dt>
-                  <dd className="text-xs leading-5 text-muted-foreground">{group.summary}</dd>
+                  <dt className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold text-foreground">{group.label}<span className="font-mono text-[11px] font-normal tabular-nums text-subtle-foreground">{group.timeLabel}</span></dt>
+                  <dd className="text-sm leading-5 text-muted-foreground">{group.summary}</dd>
                 </div>
               ))}
             </dl>
           </article>
         )
       })}
-      <p className="px-3 py-2 font-mono text-[10px] leading-4 text-subtle-foreground">公开 AviationWeather 接口仅返回当前可用 TAF；原系统的入库历史版本不再依赖。</p>
+      <p className="px-3 py-2 font-mono text-[11px] leading-5 text-subtle-foreground">公开 AviationWeather 接口仅返回当前可用 TAF；原系统的入库历史版本不再依赖。</p>
     </div>
   )
 }

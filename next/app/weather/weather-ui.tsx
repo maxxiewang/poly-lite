@@ -9,7 +9,7 @@ export function TableHeader({ children, className = '' }: { children: ReactNode;
   return (
     <div
       role="row"
-      className={`grid items-center gap-2 border-b border-border-muted bg-surface-muted px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-subtle-foreground ${className}`}
+      className={`grid items-center gap-2 border-b border-border-muted bg-surface-muted px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-subtle-foreground ${className}`}
     >
       {children}
     </div>
@@ -29,8 +29,8 @@ export function TableRow({ children, className = '' }: { children: ReactNode; cl
 export function DetailRow({ label, value, valueClassName = 'text-foreground' }: { label: string; value: ReactNode; valueClassName?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className={`font-mono text-xs font-medium tabular-nums ${valueClassName}`}>{value}</dd>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className={`font-mono text-sm font-medium tabular-nums ${valueClassName}`}>{value}</dd>
     </div>
   )
 }
@@ -44,7 +44,7 @@ export function StatusPill({ children, tone = 'neutral' }: { children: ReactNode
     danger: 'border-rose-400/60 text-rose-700 dark:text-rose-400',
   } as const
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] ${tones[tone]}`}>
       {children}
     </span>
   )
@@ -54,8 +54,8 @@ export function StatusPill({ children, tone = 'neutral' }: { children: ReactNode
 export function SectionTitle({ title, meta, className = '' }: { title: ReactNode; meta?: ReactNode; className?: string }) {
   return (
     <div className={`mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 ${className}`}>
-      <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
-      {meta ? <span className="font-mono text-[11px] tabular-nums text-subtle-foreground">{meta}</span> : null}
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+      {meta ? <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">{meta}</span> : null}
     </div>
   )
 }
@@ -89,9 +89,9 @@ export function ReportDrawer({
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
-              {subtitle ? <span className="text-xs text-muted-foreground">{subtitle}</span> : null}
+              {subtitle ? <span className="text-sm text-muted-foreground">{subtitle}</span> : null}
             </div>
-            {meta ? <p className="mt-1 font-mono text-[11px] leading-4 text-subtle-foreground">{meta}</p> : null}
+            {meta ? <p className="mt-1 font-mono text-[13px] leading-5 text-subtle-foreground">{meta}</p> : null}
           </div>
           <button
             type="button"
@@ -115,6 +115,6 @@ export function ConsoleMessage({ text, tone = 'muted' }: { text: ReactNode; tone
     warn: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
     danger: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300',
   } as const
-  if (tone === 'muted') return <p className="px-3 py-8 text-center font-mono text-xs text-muted-foreground sm:px-4">{text}</p>
-  return <p className={`m-3 flex items-start gap-2 rounded-sm border px-2.5 py-2 text-xs leading-5 sm:m-4 ${tones[tone]}`}>{text}</p>
+  if (tone === 'muted') return <p className="px-3 py-8 text-center font-mono text-sm text-muted-foreground sm:px-4">{text}</p>
+  return <p className={`m-3 flex items-start gap-2 rounded-sm border px-2.5 py-2 text-sm leading-5 sm:m-4 ${tones[tone]}`}>{text}</p>
 }
