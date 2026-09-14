@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
 
@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 
-type AviationMetarRecord = { reportTime?: string; rawOb?: string }
+type AviationMetarRecord = { icaoId?: string; reportTime?: string; rawOb?: string }
 type GammaMarket = {
   id?: string
   question?: string
@@ -69,57 +69,149 @@ function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
   return Array.isArray(raw) ? { yesPrice: numberOrNull(raw[0]), noPrice: numberOrNull(raw[1]) } : { yesPrice: null, noPrice: null }
 }
 
-function temperatureSortKey(label: string, fallback: number) {
-  const number = label.match(/-?\d+(?:\.\d+)?/)?.[0]
-  if (!number) return [Number.MAX_SAFE_INTEGER, fallback] as const
-  return [Number(number), fallback] as const
+type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
+type MarketResult = { event: GammaEvent | null; error: string | null }
+type WeatherCard = ReturnType<typeof makeCityCard>
+type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; markets: string }; cards: WeatherCard[] }
+type TimedCache<T> = { fetchedAt: number; value: T }
+
+const METAR_FRESH_TTL_MS = 60_000
+const METAR_STALE_TTL_MS = 20 * 60_000
+const MARKET_FRESH_TTL_MS = 45_000
+const DASHBOARD_FRESH_TTL_MS = 20_000
+const METAR_BATCH_SIZE = 20
+const MARKET_CONCURRENCY = 6
+
+const runtimeState = globalThis as typeof globalThis & {
+  __weatherDashboardMetarCache?: Map<string, TimedCache<MetarRow[]>>
+  __weatherDashboardMarketCache?: Map<string, TimedCache<MarketResult>>
+  __weatherDashboardSnapshot?: TimedCache<DashboardSnapshot>
+  __weatherDashboardInFlight?: Promise<DashboardSnapshot>
+}
+const metarCache = runtimeState.__weatherDashboardMetarCache ?? new Map<string, TimedCache<MetarRow[]>>()
+const marketCache = runtimeState.__weatherDashboardMarketCache ?? new Map<string, TimedCache<MarketResult>>()
+runtimeState.__weatherDashboardMetarCache = metarCache
+runtimeState.__weatherDashboardMarketCache = marketCache
+
+function cacheValue<T>(entry: TimedCache<T> | undefined, maxAgeMs: number) {
+  return entry && Date.now() - entry.fetchedAt <= maxAgeMs ? entry.value : null
 }
 
-async function getCityData(city: WeatherCity) {
+function airportCode(record: AviationMetarRecord) {
+  return record.icaoId?.trim().toUpperCase()
+    || record.rawOb?.match(/^(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?([A-Z0-9]{4})\b/i)?.[1]?.toUpperCase()
+    || null
+}
+
+function metarRowsForCity(payload: AviationMetarRecord[], city: WeatherCity) {
+  const date = localDate(new Date(), city.timezone)
+  return payload
+    .filter((record) => airportCode(record) === city.airportCode)
+    .map((record) => {
+      const observedAt = new Date(record.reportTime || '')
+      if (Number.isNaN(observedAt.getTime()) || !record.rawOb) return null
+      const parts = localParts(observedAt, city.timezone)
+      return {
+        observedAtUtc: observedAt.toISOString(),
+        observedAtLocal: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`,
+        localDate: `${parts.year}-${parts.month}-${parts.day}`,
+        ...parseTemperature(record.rawOb),
+        rawText: record.rawOb,
+      }
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .filter((row) => row.localDate === date)
+    .sort((left, right) => right.observedAtUtc.localeCompare(left.observedAtUtc))
+    .map(({ localDate: _localDate, ...row }) => row)
+}
+
+async function fetchMetarBatch(cities: WeatherCity[]) {
+  let lastError: unknown = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const ids = cities.map((city) => city.airportCode).join(',')
+      const response = await fetch(`${AVIATION_METAR_URL}?ids=${encodeURIComponent(ids)}&format=json&hours=24`, {
+        cache: 'no-store', signal: AbortSignal.timeout(8_000),
+      })
+      if (!response.ok) throw new Error(`AviationWeather ${response.status}`)
+      return await response.json() as AviationMetarRecord[]
+    } catch (error) {
+      lastError = error
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350))
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('AviationWeather unavailable')
+}
+
+async function loadMetarRows() {
+  const rows = new Map<number, MetarRow[]>()
+  const errors = new Map<number, string>()
+  const pending: WeatherCity[] = []
+  for (const city of weatherCities) {
+    const cached = cacheValue(metarCache.get(city.airportCode), METAR_FRESH_TTL_MS)
+    if (cached) rows.set(city.id, cached)
+    else pending.push(city)
+  }
+  const groups = Array.from({ length: Math.ceil(pending.length / METAR_BATCH_SIZE) }, (_, index) => pending.slice(index * METAR_BATCH_SIZE, (index + 1) * METAR_BATCH_SIZE))
+  await Promise.all(groups.map(async (group) => {
+    try {
+      const payload = await fetchMetarBatch(group)
+      for (const city of group) {
+        const cityRows = metarRowsForCity(payload, city)
+        metarCache.set(city.airportCode, { fetchedAt: Date.now(), value: cityRows })
+        rows.set(city.id, cityRows)
+      }
+    } catch {
+      for (const city of group) {
+        const stale = cacheValue(metarCache.get(city.airportCode), METAR_STALE_TTL_MS)
+        if (stale) rows.set(city.id, stale)
+        else {
+          rows.set(city.id, [])
+          errors.set(city.id, 'METAR 暂不可用')
+        }
+      }
+    }
+  }))
+  return { rows, errors }
+}
+
+async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<MarketResult> {
+  const now = new Date()
+  const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
+  const cached = cacheValue(marketCache.get(slug), MARKET_FRESH_TTL_MS)
+  if (cached) return cached
+  try {
+    const response = await fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, {
+      cache: 'no-store', signal,
+    })
+    if (!response.ok) throw new Error(`Gamma ${response.status}`)
+    const value = { event: (await response.json() as GammaEvent[])[0] ?? null, error: null }
+    marketCache.set(slug, { fetchedAt: Date.now(), value })
+    return value
+  } catch {
+    return { event: null, error: '盘口暂不可用' }
+  }
+}
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, mapper: (item: T) => Promise<R>) {
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++
+      results[index] = await mapper(items[index])
+    }
+  }))
+  return results
+}
+
+function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult) {
   const now = new Date()
   const date = localDate(now, city.timezone)
   const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
   const eventHref = `https://polymarket.com/event/${slug}`
-
-  const [metarResult, eventResult] = await Promise.allSettled([
-    fetch(`${AVIATION_METAR_URL}?ids=${city.airportCode}&format=json&hours=24`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8_000),
-    }).then(async (response) => {
-      if (!response.ok) throw new Error(`AviationWeather ${response.status}`)
-      return response.json() as Promise<AviationMetarRecord[]>
-    }),
-    fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8_000),
-    }).then(async (response) => {
-      if (!response.ok) throw new Error(`Gamma ${response.status}`)
-      return response.json() as Promise<GammaEvent[]>
-    }),
-  ])
-
-  const errors: string[] = []
-  const metarRows = metarResult.status === 'fulfilled'
-    ? metarResult.value.map((record) => {
-        const observedAt = new Date(record.reportTime || '')
-        if (Number.isNaN(observedAt.getTime()) || !record.rawOb) return null
-        const parts = localParts(observedAt, city.timezone)
-        return {
-          observedAtUtc: observedAt.toISOString(),
-          observedAtLocal: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`,
-          localDate: `${parts.year}-${parts.month}-${parts.day}`,
-          ...parseTemperature(record.rawOb),
-          rawText: record.rawOb,
-        }
-      }).filter((row): row is NonNullable<typeof row> => Boolean(row)).filter((row) => row.localDate === date)
-        .sort((left, right) => right.observedAtUtc.localeCompare(left.observedAtUtc))
-        .map(({ localDate: _localDate, ...row }) => row)
-    : []
-  if (metarResult.status === 'rejected') errors.push('METAR 暂不可用')
-
-  const event = eventResult.status === 'fulfilled' ? eventResult.value[0] : undefined
-  if (eventResult.status === 'rejected') errors.push('盘口暂不可用')
-  if (!event && eventResult.status === 'fulfilled') errors.push('当地日期暂无 Polymarket 天气市场')
+  const errors = [metarError, marketResult.error, !marketResult.error && !marketResult.event ? '当地日期暂无 Polymarket 天气市场' : null].filter((item): item is string => Boolean(item))
+  const event = marketResult.event
   const markets = (event?.markets ?? [])
     .filter((market) => market.active && !market.closed && !market.archived)
     .map((market, index) => ({
@@ -132,22 +224,46 @@ async function getCityData(city: WeatherCity) {
       updatedAt: market.updatedAt || event?.updatedAt || null,
       index,
     }))
-    .sort((left, right) => {
-      const [leftTemperature, leftIndex] = temperatureSortKey(left.label, left.index)
-      const [rightTemperature, rightIndex] = temperatureSortKey(right.label, right.index)
-      return leftTemperature - rightTemperature || leftIndex - rightIndex
-    })
+    // Keep the focus-weather ranking: highest displayed Yes price first, then
+    // volume and liquidity. Only the three strongest displayed outcomes are
+    // part of the lightweight homepage.
+    .sort((left, right) =>
+      (right.yesPrice ?? -1) - (left.yesPrice ?? -1)
+      || (right.volume ?? -1) - (left.volume ?? -1)
+      || (right.liquidity ?? -1) - (left.liquidity ?? -1)
+      || left.index - right.index,
+    )
+    .slice(0, 3)
     .map(({ index: _index, ...market }) => market)
 
   return { city, date, eventHref, eventTitle: event?.title || null, metarRows, markets, errors }
 }
 
-export async function GET() {
-  const cards = await Promise.all(weatherCities.map(getCityData))
-  return NextResponse.json({
+async function buildDashboard(): Promise<DashboardSnapshot> {
+  const marketController = new AbortController()
+  const marketTimeout = setTimeout(() => marketController.abort(), 10_000)
+  const metarTask = loadMetarRows()
+  const marketTask = mapWithConcurrency(weatherCities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
+  const [{ rows, errors }, markets] = await Promise.all([metarTask, marketTask]).finally(() => clearTimeout(marketTimeout))
+  return {
     success: true,
     generatedAt: new Date().toISOString(),
     source: { metar: 'AviationWeather.gov', markets: 'Polymarket Gamma API' },
-    cards,
-  })
+    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index])),
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
+  const cached = forceRefresh ? null : cacheValue(runtimeState.__weatherDashboardSnapshot, DASHBOARD_FRESH_TTL_MS)
+  if (cached) return NextResponse.json(cached)
+  if (!runtimeState.__weatherDashboardInFlight) {
+    runtimeState.__weatherDashboardInFlight = buildDashboard()
+      .then((snapshot) => {
+        runtimeState.__weatherDashboardSnapshot = { fetchedAt: Date.now(), value: snapshot }
+        return snapshot
+      })
+      .finally(() => { runtimeState.__weatherDashboardInFlight = undefined })
+  }
+  return NextResponse.json(await runtimeState.__weatherDashboardInFlight)
 }

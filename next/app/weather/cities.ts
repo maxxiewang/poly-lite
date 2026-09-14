@@ -3,23 +3,67 @@ export type WeatherCity = {
   nameCn: string
   nameEn: string
   country: string
+  region: 'asia' | 'europe' | 'america'
   timezone: string
   airportName: string
   airportCode: string
 }
 
-// The homepage intentionally keeps a small, actively-used set of cities.  This
-// is application configuration, rather than a copy of the removed
-// weather_cities production table.
+// This is the former focus-weather city universe, expressed as application
+// configuration rather than a copy of the removed weather_cities production
+// table. Region follows the former page's Asia / Europe / America grouping.
 export const weatherCities: WeatherCity[] = [
-  { id: 4, nameCn: '北京', nameEn: 'Beijing', country: '中国', timezone: 'Asia/Shanghai', airportName: '北京首都国际机场', airportCode: 'ZBAA' },
-  { id: 5, nameCn: '成都', nameEn: 'Chengdu', country: '中国', timezone: 'Asia/Shanghai', airportName: '成都双流国际机场', airportCode: 'ZUUU' },
-  { id: 6, nameCn: '重庆', nameEn: 'Chongqing', country: '中国', timezone: 'Asia/Shanghai', airportName: '重庆江北国际机场', airportCode: 'ZUCK' },
-  { id: 7, nameCn: '上海', nameEn: 'Shanghai', country: '中国', timezone: 'Asia/Shanghai', airportName: '上海浦东国际机场', airportCode: 'ZSPD' },
-  { id: 8, nameCn: '深圳', nameEn: 'Shenzhen', country: '中国', timezone: 'Asia/Shanghai', airportName: '深圳宝安国际机场', airportCode: 'ZGSZ' },
-  { id: 48, nameCn: '广州', nameEn: 'Guangzhou', country: '中国', timezone: 'Asia/Shanghai', airportName: '广州白云国际机场', airportCode: 'ZGGG' },
-  { id: 10, nameCn: '武汉', nameEn: 'Wuhan', country: '中国', timezone: 'Asia/Shanghai', airportName: '武汉天河国际机场', airportCode: 'ZHHH' },
-  { id: 49, nameCn: '青岛', nameEn: 'Qingdao', country: '中国', timezone: 'Asia/Shanghai', airportName: '青岛胶东国际机场', airportCode: 'ZSQD' },
-  { id: 2, nameCn: '首尔', nameEn: 'Seoul', country: '韩国', timezone: 'Asia/Seoul', airportName: '仁川国际机场', airportCode: 'RKSI' },
-  { id: 39, nameCn: '釜山', nameEn: 'Busan', country: '韩国', timezone: 'Asia/Seoul', airportName: '金海国际机场', airportCode: 'RKPK' },
+  { id: 1, nameCn: '惠灵顿', nameEn: 'Wellington', country: '新西兰', region: 'asia', timezone: 'Pacific/Auckland', airportName: 'Wellington International Airport', airportCode: 'NZWN' },
+  { id: 2, nameCn: '首尔', nameEn: 'Seoul', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Incheon International Airport', airportCode: 'RKSI' },
+  { id: 3, nameCn: '东京', nameEn: 'Tokyo', country: '日本', region: 'asia', timezone: 'Asia/Tokyo', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT' },
+  { id: 39, nameCn: '釜山', nameEn: 'Busan', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Gimhae International Airport', airportCode: 'RKPK' },
+  { id: 4, nameCn: '北京', nameEn: 'Beijing', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Beijing Capital Airport', airportCode: 'ZBAA' },
+  { id: 52, nameCn: '济南', nameEn: 'Jinan', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Jinan Yaoqiang International Airport', airportCode: 'ZSJN' },
+  { id: 53, nameCn: '郑州', nameEn: 'Zhengzhou', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Zhengzhou Xinzheng International Airport', airportCode: 'ZHCC' },
+  { id: 5, nameCn: '成都', nameEn: 'Chengdu', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Chengdu Shuangliu International Airport', airportCode: 'ZUUU' },
+  { id: 6, nameCn: '重庆', nameEn: 'Chongqing', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Chongqing Jiangbei International Airport', airportCode: 'ZUCK' },
+  { id: 7, nameCn: '上海', nameEn: 'Shanghai', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Shanghai Pudong International Airport', airportCode: 'ZSPD' },
+  { id: 8, nameCn: '深圳', nameEn: 'Shenzhen', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: "Shenzhen Bao'an International Airport", airportCode: 'ZGSZ' },
+  { id: 48, nameCn: '广州', nameEn: 'Guangzhou', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Guangzhou Baiyun International Airport', airportCode: 'ZGGG' },
+  { id: 9, nameCn: '台北', nameEn: 'Taipei', country: '中国', region: 'asia', timezone: 'Asia/Taipei', airportName: 'Taipei Songshan Airport', airportCode: 'RCSS' },
+  { id: 10, nameCn: '武汉', nameEn: 'Wuhan', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Wuhan Tianhe International Airport', airportCode: 'ZHHH' },
+  { id: 49, nameCn: '青岛', nameEn: 'Qingdao', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Qingdao Jiaodong International Airport', airportCode: 'ZSQD' },
+  { id: 11, nameCn: '香港', nameEn: 'Hong Kong', country: '中国香港', region: 'asia', timezone: 'Asia/Hong_Kong', airportName: 'Hong Kong International Airport', airportCode: 'VHHH' },
+  { id: 12, nameCn: '新加坡', nameEn: 'Singapore', country: '新加坡', region: 'asia', timezone: 'Asia/Singapore', airportName: 'Singapore Changi Airport', airportCode: 'WSSS' },
+  { id: 40, nameCn: '吉隆坡', nameEn: 'Kuala Lumpur', country: '马来西亚', region: 'asia', timezone: 'Asia/Kuala_Lumpur', airportName: 'Kuala Lumpur International Airport', airportCode: 'WMKK' },
+  { id: 50, nameCn: '马尼拉', nameEn: 'Manila', country: '菲律宾', region: 'asia', timezone: 'Asia/Manila', airportName: 'Ninoy Aquino International Airport', airportCode: 'RPLL' },
+  { id: 51, nameCn: '卡拉奇', nameEn: 'Karachi', country: '巴基斯坦', region: 'asia', timezone: 'Asia/Karachi', airportName: 'Jinnah International Airport', airportCode: 'OPKC' },
+
+  { id: 13, nameCn: '勒克瑙', nameEn: 'Lucknow', country: '印度', region: 'europe', timezone: 'Asia/Kolkata', airportName: 'Lucknow Airport', airportCode: 'VILK' },
+  { id: 14, nameCn: '莫斯科', nameEn: 'Moscow', country: '俄罗斯', region: 'europe', timezone: 'Europe/Moscow', airportName: 'Moscow Vnukovo Airport', airportCode: 'UUWW' },
+  { id: 15, nameCn: '安卡拉', nameEn: 'Ankara', country: '土耳其', region: 'europe', timezone: 'Europe/Istanbul', airportName: 'Ankara Esenboga Airport', airportCode: 'LTAC' },
+  { id: 16, nameCn: '伊斯坦布尔', nameEn: 'Istanbul', country: '土耳其', region: 'europe', timezone: 'Europe/Istanbul', airportName: 'Istanbul Airport', airportCode: 'LTFM' },
+  { id: 42, nameCn: '吉达', nameEn: 'Jeddah', country: '沙特阿拉伯', region: 'europe', timezone: 'Asia/Riyadh', airportName: 'King Abdulaziz International Airport', airportCode: 'OEJN' },
+  { id: 17, nameCn: '特拉维夫', nameEn: 'Tel Aviv', country: '以色列', region: 'europe', timezone: 'Asia/Jerusalem', airportName: 'Ben Gurion Airport', airportCode: 'LLBG' },
+  { id: 43, nameCn: '赫尔辛基', nameEn: 'Helsinki', country: '芬兰', region: 'europe', timezone: 'Europe/Helsinki', airportName: 'Helsinki Airport', airportCode: 'EFHK' },
+  { id: 44, nameCn: '开普敦', nameEn: 'Cape Town', country: '南非', region: 'europe', timezone: 'Africa/Johannesburg', airportName: 'Cape Town International Airport', airportCode: 'FACT' },
+  { id: 18, nameCn: '华沙', nameEn: 'Warsaw', country: '波兰', region: 'europe', timezone: 'Europe/Warsaw', airportName: 'Warsaw Chopin Airport', airportCode: 'EPWA' },
+  { id: 19, nameCn: '巴黎', nameEn: 'Paris', country: '法国', region: 'europe', timezone: 'Europe/Paris', airportName: 'Paris-Le Bourget Airport', airportCode: 'LFPB' },
+  { id: 20, nameCn: '米兰', nameEn: 'Milan', country: '意大利', region: 'europe', timezone: 'Europe/Rome', airportName: 'Milano Malpensa Airport', airportCode: 'LIMC' },
+  { id: 21, nameCn: '慕尼黑', nameEn: 'Munich', country: '德国', region: 'europe', timezone: 'Europe/Berlin', airportName: 'Munich Airport', airportCode: 'EDDM' },
+  { id: 22, nameCn: '马德里', nameEn: 'Madrid', country: '西班牙', region: 'europe', timezone: 'Europe/Madrid', airportName: 'Adolfo Suarez Madrid-Barajas Airport', airportCode: 'LEMD' },
+  { id: 45, nameCn: '阿姆斯特丹', nameEn: 'Amsterdam', country: '荷兰', region: 'europe', timezone: 'Europe/Amsterdam', airportName: 'Amsterdam Airport Schiphol', airportCode: 'EHAM' },
+  { id: 23, nameCn: '伦敦', nameEn: 'London', country: '英国', region: 'europe', timezone: 'Europe/London', airportName: 'London City Airport', airportCode: 'EGLC' },
+
+  { id: 24, nameCn: '布宜诺斯艾利斯', nameEn: 'Buenos Aires', country: '阿根廷', region: 'america', timezone: 'America/Argentina/Buenos_Aires', airportName: 'Ezeiza International Airport', airportCode: 'SAEZ' },
+  { id: 25, nameCn: '圣保罗', nameEn: 'Sao Paulo', country: '巴西', region: 'america', timezone: 'America/Sao_Paulo', airportName: 'Sao Paulo-Guarulhos International Airport', airportCode: 'SBGR' },
+  { id: 26, nameCn: '多伦多', nameEn: 'Toronto', country: '加拿大', region: 'america', timezone: 'America/Toronto', airportName: 'Toronto Pearson Airport', airportCode: 'CYYZ' },
+  { id: 27, nameCn: '纽约', nameEn: 'NYC', country: '美国', region: 'america', timezone: 'America/New_York', airportName: 'LaGuardia Airport', airportCode: 'KLGA' },
+  { id: 28, nameCn: '迈阿密', nameEn: 'Miami', country: '美国', region: 'america', timezone: 'America/New_York', airportName: 'Miami International Airport', airportCode: 'KMIA' },
+  { id: 47, nameCn: '巴拿马城', nameEn: 'Panama City', country: '巴拿马', region: 'america', timezone: 'America/Panama', airportName: 'Marcos A. Gelabert International Airport', airportCode: 'MPMG' },
+  { id: 29, nameCn: '亚特兰大', nameEn: 'Atlanta', country: '美国', region: 'america', timezone: 'America/New_York', airportName: 'Hartsfield-Jackson Atlanta International Airport', airportCode: 'KATL' },
+  { id: 30, nameCn: '芝加哥', nameEn: 'Chicago', country: '美国', region: 'america', timezone: 'America/Chicago', airportName: "Chicago O'Hare International Airport", airportCode: 'KORD' },
+  { id: 31, nameCn: '奥斯汀', nameEn: 'Austin', country: '美国', region: 'america', timezone: 'America/Chicago', airportName: 'Austin-Bergstrom International Airport', airportCode: 'KAUS' },
+  { id: 32, nameCn: '达拉斯', nameEn: 'Dallas', country: '美国', region: 'america', timezone: 'America/Chicago', airportName: 'Dallas Love Field', airportCode: 'KDAL' },
+  { id: 33, nameCn: '休斯顿', nameEn: 'Houston', country: '美国', region: 'america', timezone: 'America/Chicago', airportName: 'William P. Hobby Airport', airportCode: 'KHOU' },
+  { id: 34, nameCn: '墨西哥城', nameEn: 'Mexico City', country: '墨西哥', region: 'america', timezone: 'America/Mexico_City', airportName: 'Mexico City International Airport', airportCode: 'MMMX' },
+  { id: 35, nameCn: '丹佛', nameEn: 'Denver', country: '美国', region: 'america', timezone: 'America/Denver', airportName: 'Buckley Space Force Base', airportCode: 'KBKF' },
+  { id: 36, nameCn: '洛杉矶', nameEn: 'Los Angeles', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'Los Angeles International Airport', airportCode: 'KLAX' },
+  { id: 37, nameCn: '旧金山', nameEn: 'San Francisco', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'San Francisco International Airport', airportCode: 'KSFO' },
+  { id: 38, nameCn: '西雅图', nameEn: 'Seattle', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'Seattle-Tacoma International Airport', airportCode: 'KSEA' },
 ]
