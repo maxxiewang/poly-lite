@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Validate a pre-specified city's intraday hybrid high-consensus rule.
+
+At each local checkpoint T, take one trade at most:
+
+* if the current favourite's displayed YES price is at least H, enter it at T;
+* otherwise, monitor until the event's declared ``endDate`` and enter the
+  first later fully-fresh panel state whose current favourite is at least H.
+
+This is deliberately different from an all-day "first ever reaches H" rule:
+an earlier crossing does not disqualify the day.  Price history is only a
+display-price proxy.  It is not historical executable ask/VWAP data.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import re
+import statistics
+import sys
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from export_polymarket_temperature_reversals import (  # noqa: E402
+    ApiClient,
+    discover_city_events,
+    fetch_price_batch,
+    market_threshold,
+    yes_data,
+)
+from generate_polymarket_weather_city_starts import market_date_from_slug  # noqa: E402
+
+
+DETAIL_FIELDS = [
+    "market_date", "checkpoint_local", "threshold_cents", "entry_kind",
+    "entry_decision_local", "entry_price_observed_local", "selected_bucket",
+    "selected_price_cents", "runner_up_bucket", "runner_up_price_cents",
+    "favourite_lead_cents", "winning_bucket", "won", "proxy_pnl_cents",
+    "event_slug", "status",
+]
+
+
+def parse_time(value: Any) -> int | None:
+    if not value:
+        return None
+    raw = str(value).replace("Z", "+00:00")
+    match = re.match(r"^(.*\.)(\d+)([+-]\d{2}:\d{2})$", raw)
+    if match:
+        raw = f"{match.group(1)}{match.group(2)[:6].ljust(6, '0')}{match.group(3)}"
+    try:
+        return int(datetime.fromisoformat(raw).timestamp())
+    except ValueError:
+        return None
+
+
+def parse_ints(value: str, *, name: str, minimum: int, maximum: int) -> list[int]:
+    try:
+        values = sorted({int(item.strip()) for item in value.split(",") if item.strip()})
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{name} must be comma-separated integers") from exc
+    if not values or any(item < minimum or item > maximum for item in values):
+        raise argparse.ArgumentTypeError(f"{name} must be between {minimum} and {maximum}")
+    return values
+
+
+def final_winner(markets: list[dict[str, Any]]) -> dict[str, Any] | None:
+    settled: list[tuple[dict[str, Any], float]] = []
+    for market in markets:
+        try:
+            _, final_price = yes_data(market)
+        except (StopIteration, ValueError, TypeError, json.JSONDecodeError):
+            return None
+        settled.append((market, final_price))
+    winners = [market for market, price in settled if price >= 0.99]
+    if len(winners) != 1 or any(price > 0.01 for market, price in settled if market is not winners[0]):
+        return None
+    return winners[0]
+
+
+def rank_favourite(
+    panel: list[dict[str, Any]], latest: dict[str, tuple[int, float]], timestamp: int, max_age: int
+) -> list[dict[str, Any]] | None:
+    """Return the fully fresh active panel at timestamp, sorted by YES price."""
+    active = [item for item in panel if int(item["start_ts"]) <= timestamp]
+    if not active:
+        return None
+    candidates: list[dict[str, Any]] = []
+    for item in active:
+        point = latest.get(str(item["token"]))
+        if point is None or timestamp - point[0] > max_age:
+            return None
+        candidates.append({**item, "observed_ts": point[0], "price": point[1]})
+    return sorted(
+        candidates,
+        key=lambda item: (
+            -float(item["price"]),
+            float(item["bucket_order"]) if item["bucket_order"] is not None else float("inf"),
+            str(item["title"]),
+            str(item["token"]),
+        ),
+    )
+
+
+def panel_at(
+    panel: list[dict[str, Any]], histories: dict[str, list[dict[str, Any]]], timestamp: int, max_age: int
+) -> list[dict[str, Any]] | None:
+    latest: dict[str, tuple[int, float]] = {}
+    for item in panel:
+        points: list[tuple[int, float]] = []
+        for point in histories.get(str(item["token"]), []):
+            try:
+                point_ts, price = int(point["t"]), float(point["p"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if timestamp - max_age <= point_ts <= timestamp and 0 <= price <= 1:
+                points.append((point_ts, price))
+        if points:
+            latest[str(item["token"])] = max(points)
+    return rank_favourite(panel, latest, timestamp, max_age)
+
+
+def first_signal_after(
+    panel: list[dict[str, Any]], histories: dict[str, list[dict[str, Any]]], start_ts: int,
+    end_ts: int, threshold: float, max_age: int,
+) -> tuple[int, list[dict[str, Any]]] | None:
+    """Find the first *later* fresh-panel favourite at threshold or above."""
+    updates: dict[int, list[tuple[str, float]]] = defaultdict(list)
+    latest: dict[str, tuple[int, float]] = {}
+    for item in panel:
+        token = str(item["token"])
+        for point in histories.get(token, []):
+            try:
+                point_ts, price = int(point["t"]), float(point["p"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not 0 <= price <= 1 or point_ts > end_ts:
+                continue
+            if point_ts <= start_ts and point_ts >= start_ts - max_age:
+                current = latest.get(token)
+                if current is None or point_ts > current[0]:
+                    latest[token] = (point_ts, price)
+            elif start_ts < point_ts <= end_ts:
+                updates[point_ts].append((token, price))
+    for timestamp in sorted(updates):
+        for token, price in updates[timestamp]:
+            latest[token] = (timestamp, price)
+        ranked = rank_favourite(panel, latest, timestamp, max_age)
+        if ranked and float(ranked[0]["price"]) >= threshold:
+            return timestamp, ranked
+    return None
+
+
+def base_row(event: dict[str, Any], checkpoint: datetime, threshold_cents: int) -> dict[str, Any]:
+    market_day = market_date_from_slug(event)
+    return {
+        "market_date": market_day.isoformat() if market_day else "",
+        "checkpoint_local": checkpoint.isoformat(), "threshold_cents": threshold_cents,
+        "entry_kind": "", "entry_decision_local": "", "entry_price_observed_local": "",
+        "selected_bucket": "", "selected_price_cents": "", "runner_up_bucket": "",
+        "runner_up_price_cents": "", "favourite_lead_cents": "", "winning_bucket": "",
+        "won": "", "proxy_pnl_cents": "", "event_slug": str(event.get("slug") or ""), "status": "pending",
+    }
+
+
+def fill_signal(
+    row: dict[str, Any], ranked: list[dict[str, Any]], entry_ts: int, decision_ts: int,
+    winner_token: str, winner_title: str, zone: ZoneInfo, entry_kind: str,
+) -> None:
+    selected = ranked[0]
+    runner = ranked[1] if len(ranked) > 1 else None
+    won = str(selected["token"]) == winner_token
+    row.update({
+        "entry_kind": entry_kind,
+        "entry_decision_local": datetime.fromtimestamp(decision_ts, timezone.utc).astimezone(zone).isoformat(),
+        "entry_price_observed_local": datetime.fromtimestamp(int(selected["observed_ts"]), timezone.utc).astimezone(zone).isoformat(),
+        "selected_bucket": str(selected["title"]),
+        "selected_price_cents": round(float(selected["price"]) * 100, 4),
+        "runner_up_bucket": str(runner["title"]) if runner else "",
+        "runner_up_price_cents": round(float(runner["price"]) * 100, 4) if runner else "",
+        "favourite_lead_cents": round((float(selected["price"]) - float(runner["price"])) * 100, 4) if runner else "",
+        "winning_bucket": winner_title, "won": "true" if won else "false",
+        "proxy_pnl_cents": round(((1.0 if won else 0.0) - float(selected["price"])) * 100, 4),
+        "status": "signal",
+    })
+
+
+def process_event(
+    client: ApiClient, event: dict[str, Any], hours: list[int], thresholds: list[int], zone: ZoneInfo,
+    fidelity: int, max_age: int,
+) -> list[dict[str, Any]]:
+    market_day = market_date_from_slug(event)
+    if market_day is None:
+        return []
+    checkpoints = [datetime.combine(market_day, time(hour), tzinfo=zone) for hour in hours]
+    rows = [base_row(event, checkpoint, threshold) for checkpoint in checkpoints for threshold in thresholds]
+    markets = [market for market in event.get("markets", []) if isinstance(market, dict)]
+    winner = final_winner(markets)
+    if winner is None:
+        for row in rows:
+            row["status"] = "no_unique_final_winner"
+        return rows
+    try:
+        winner_token = str(yes_data(winner)[0])
+    except (StopIteration, ValueError, TypeError, json.JSONDecodeError):
+        for row in rows:
+            row["status"] = "winner_outcome_data_invalid"
+        return rows
+    winner_title = str(winner.get("groupItemTitle") or winner.get("question") or "")
+    panel: list[dict[str, Any]] = []
+    for market in markets:
+        try:
+            token, _ = yes_data(market)
+        except (StopIteration, ValueError, TypeError, json.JSONDecodeError):
+            for row in rows:
+                row["status"] = "market_outcome_data_invalid"
+            return rows
+        start_ts = parse_time(market.get("startDate") or event.get("startDate") or event.get("creationDate"))
+        if start_ts is None:
+            for row in rows:
+                row["status"] = "market_start_missing"
+            return rows
+        panel.append({
+            "token": str(token), "title": str(market.get("groupItemTitle") or market.get("question") or ""),
+            "bucket_order": market_threshold(market), "start_ts": start_ts,
+        })
+    trade_end = parse_time(event.get("endDate"))
+    if trade_end is None:
+        for row in rows:
+            row["status"] = "event_end_missing"
+        return rows
+    fetch_start = min(int(checkpoint.timestamp()) for checkpoint in checkpoints) - max_age
+    fetch_rows = [{**item, "_token": item["token"], "_start_ts": fetch_start, "_end_ts": trade_end} for item in panel]
+    try:
+        histories = fetch_price_batch(client, fetch_rows, fidelity)
+    except RuntimeError:
+        # Preserve the date as an explicit coverage failure rather than
+        # aborting a lengthy study and silently losing every later date.
+        for row in rows:
+            row["status"] = "price_history_request_failed"
+        return rows
+    if not any(histories.values()):
+        for row in rows:
+            row["status"] = "price_history_empty"
+        return rows
+    for checkpoint in checkpoints:
+        checkpoint_ts = int(checkpoint.timestamp())
+        group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
+        if checkpoint_ts >= trade_end:
+            for row in group:
+                row["status"] = "market_ended_before_checkpoint"
+            continue
+        ranked = panel_at(panel, histories, checkpoint_ts, max_age)
+        if not ranked:
+            for row in group:
+                row["status"] = "no_fresh_panel_at_checkpoint"
+            continue
+        for row in group:
+            threshold = float(row["threshold_cents"]) / 100
+            if float(ranked[0]["price"]) >= threshold:
+                fill_signal(row, ranked, checkpoint_ts, checkpoint_ts, winner_token, winner_title, zone, "checkpoint")
+                continue
+            delayed = first_signal_after(panel, histories, checkpoint_ts, trade_end, threshold, max_age)
+            if delayed is None:
+                row["status"] = "no_signal_before_end"
+            else:
+                entry_ts, entry_ranked = delayed
+                fill_signal(row, entry_ranked, entry_ts, entry_ts, winner_token, winner_title, zone, "later_first_reach")
+    return rows
+
+
+def mean_or_none(rows: list[dict[str, Any]], key: str) -> float | None:
+    return round(statistics.fmean(float(row[key]) for row in rows), 4) if rows else None
+
+
+def stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    signals = [row for row in rows if row["status"] == "signal"]
+    wins = sum(row["won"] == "true" for row in signals)
+    return {
+        "checkpoint_days": sum(row["status"] in {"signal", "no_signal_before_end"} for row in rows),
+        "signals": len(signals), "wins": wins,
+        "hit_rate": round(wins / len(signals), 4) if signals else None,
+        "mean_display_price_cents": mean_or_none(signals, "selected_price_cents"),
+        "mean_proxy_pnl_cents": mean_or_none(signals, "proxy_pnl_cents"),
+        "checkpoint_entries": sum(row["entry_kind"] == "checkpoint" for row in signals),
+        "later_entries": sum(row["entry_kind"] == "later_first_reach" for row in signals),
+    }
+
+
+def candidate_key(row: dict[str, Any]) -> tuple[int, int]:
+    return int(row["checkpoint_local"][11:13]), int(row["threshold_cents"])
+
+
+def summarize(rows: list[dict[str, Any]], city: str, train_fraction: float, min_train_signals: int) -> dict[str, Any]:
+    by_rule: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_rule[candidate_key(row)].append(row)
+    dates = sorted({row["market_date"] for row in rows if row["market_date"]})
+    split_count = math.floor(len(dates) * train_fraction)
+    split_date = dates[split_count - 1] if split_count else None
+    results: list[dict[str, Any]] = []
+    for (hour, threshold), group in sorted(by_rule.items()):
+        train = [row for row in group if split_date and row["market_date"] <= split_date]
+        test = [row for row in group if split_date and row["market_date"] > split_date]
+        results.append({
+            "checkpoint_local": f"{hour:02d}:00", "threshold_cents": threshold,
+            "all": stats(group), "train": stats(train), "test": stats(test),
+        })
+    candidates = [
+        row for row in results
+        if row["train"]["signals"] >= min_train_signals and row["train"]["mean_proxy_pnl_cents"] is not None
+    ]
+    selected: dict[str, Any] | None = None
+    if candidates:
+        selected = max(
+            candidates,
+            key=lambda row: (
+                float(row["train"]["mean_proxy_pnl_cents"]), int(row["train"]["signals"]),
+                -int(row["threshold_cents"]), -int(row["checkpoint_local"][:2]),
+            ),
+        )
+    return {
+        "study": f"{city} intraday hybrid favourite threshold grid",
+        "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the event endDate.",
+        "price_basis": "CLOB prices-history p; a historical display-price proxy, not confirmed executable ask/VWAP, depth, or fee-inclusive PnL.",
+        "time_split": {
+            "method": "chronological", "train_fraction": train_fraction,
+            "train_last_market_date": split_date,
+            "test_first_market_date": dates[split_count] if split_count < len(dates) else None,
+            "market_dates": len(dates), "minimum_train_signals_for_selection": min_train_signals,
+        },
+        "grid": results,
+        "selected_by_train_proxy_pnl": selected,
+        "selection_note": "Only the selected rule's test result is an out-of-sample estimate. The all-period grid is descriptive and must not be used to select a rule.",
+    }
+
+
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=DETAIL_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--city", required=True)
+    parser.add_argument("--days", type=int, default=180)
+    parser.add_argument("--start-date", type=date.fromisoformat)
+    parser.add_argument("--end-date", type=date.fromisoformat)
+    parser.add_argument("--hours", default="10,11,12,13,14")
+    parser.add_argument("--thresholds-cents", default="65,70,75,80")
+    parser.add_argument("--timezone", default="Asia/Shanghai")
+    parser.add_argument("--fidelity", type=int, default=1)
+    parser.add_argument("--max-staleness-minutes", type=int, default=5)
+    parser.add_argument("--train-fraction", type=float, default=0.60)
+    parser.add_argument("--min-train-signals", type=int, default=50)
+    parser.add_argument("--request-delay", type=float, default=0.25)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--summary-output", type=Path)
+    args = parser.parse_args()
+    if args.days < 1 or args.fidelity < 1 or args.max_staleness_minutes < 0:
+        parser.error("days and fidelity must be positive; staleness must be non-negative")
+    if not 0 < args.train_fraction < 1 or args.min_train_signals < 1:
+        parser.error("train fraction must be in (0, 1); min-train-signals must be positive")
+    hours = parse_ints(args.hours, name="hours", minimum=0, maximum=23)
+    thresholds = parse_ints(args.thresholds_cents, name="thresholds-cents", minimum=1, maximum=100)
+    try:
+        zone = ZoneInfo(args.timezone)
+    except Exception as exc:
+        parser.error(f"invalid timezone: {exc}")
+    end = args.end_date or (datetime.now(zone).date() - timedelta(days=1))
+    start = args.start_date or (end - timedelta(days=args.days - 1))
+    if start > end:
+        parser.error("start date must not be after end date")
+    city_slug = re.sub(r"\s+", "_", args.city.strip().casefold())
+    output = args.output or Path(f"output/weather/polymarket_{city_slug}_hybrid_threshold_grid_last_{args.days}_days.csv")
+    summary_output = args.summary_output or output.with_suffix(".summary.json")
+    client = ApiClient(request_delay=args.request_delay)
+    rows: list[dict[str, Any]] = []
+    events = discover_city_events(client, args.city, start, end)
+    for index, event in enumerate(events, start=1):
+        market_day = market_date_from_slug(event)
+        print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
+        rows.extend(process_event(client, event, hours, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
+    rows.sort(key=lambda row: (row["market_date"], row["checkpoint_local"], int(row["threshold_cents"])))
+    report = summarize(rows, args.city, args.train_fraction, args.min_train_signals)
+    report["market_date_range"] = {"start": start.isoformat(), "end": end.isoformat()}
+    report["fidelity_minutes"] = args.fidelity
+    report["max_staleness_minutes"] = args.max_staleness_minutes
+    write_csv(output, rows)
+    summary_output.parent.mkdir(parents=True, exist_ok=True)
+    summary_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "detail_output": str(output.resolve()), "summary_output": str(summary_output.resolve()),
+        "api_requests": client.requests, "api_retries": client.retries, "selected": report["selected_by_train_proxy_pnl"],
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

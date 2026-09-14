@@ -1,0 +1,703 @@
+{
+  "study": "Tokyo intraday hybrid favourite threshold grid",
+  "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the event endDate.",
+  "price_basis": "CLOB prices-history p; a historical display-price proxy, not confirmed executable ask/VWAP, depth, or fee-inclusive PnL.",
+  "time_split": {
+    "method": "chronological",
+    "train_fraction": 0.6,
+    "train_last_market_date": "2026-06-30",
+    "test_first_market_date": "2026-07-01",
+    "market_dates": 187,
+    "minimum_train_signals_for_selection": 50
+  },
+  "grid": [
+    {
+      "checkpoint_local": "10:00",
+      "threshold_cents": 65,
+      "all": {
+        "checkpoint_days": 115,
+        "signals": 111,
+        "wins": 78,
+        "hit_rate": 0.7027,
+        "mean_display_price_cents": 69.545,
+        "mean_proxy_pnl_cents": 0.7252,
+        "checkpoint_entries": 15,
+        "later_entries": 96
+      },
+      "train": {
+        "checkpoint_days": 40,
+        "signals": 36,
+        "wins": 28,
+        "hit_rate": 0.7778,
+        "mean_display_price_cents": 70.4486,
+        "mean_proxy_pnl_cents": 7.3292,
+        "checkpoint_entries": 7,
+        "later_entries": 29
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 50,
+        "hit_rate": 0.6667,
+        "mean_display_price_cents": 69.1113,
+        "mean_proxy_pnl_cents": -2.4447,
+        "checkpoint_entries": 8,
+        "later_entries": 67
+      }
+    },
+    {
+      "checkpoint_local": "10:00",
+      "threshold_cents": 70,
+      "all": {
+        "checkpoint_days": 115,
+        "signals": 111,
+        "wins": 90,
+        "hit_rate": 0.8108,
+        "mean_display_price_cents": 74.7068,
+        "mean_proxy_pnl_cents": 6.3743,
+        "checkpoint_entries": 12,
+        "later_entries": 99
+      },
+      "train": {
+        "checkpoint_days": 40,
+        "signals": 36,
+        "wins": 33,
+        "hit_rate": 0.9167,
+        "mean_display_price_cents": 74.9111,
+        "mean_proxy_pnl_cents": 16.7556,
+        "checkpoint_entries": 6,
+        "later_entries": 30
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 57,
+        "hit_rate": 0.76,
+        "mean_display_price_cents": 74.6087,
+        "mean_proxy_pnl_cents": 1.3913,
+        "checkpoint_entries": 6,
+        "later_entries": 69
+      }
+    },
+    {
+      "checkpoint_local": "10:00",
+      "threshold_cents": 75,
+      "all": {
+        "checkpoint_days": 115,
+        "signals": 111,
+        "wins": 93,
+        "hit_rate": 0.8378,
+        "mean_display_price_cents": 78.8113,
+        "mean_proxy_pnl_cents": 4.9725,
+        "checkpoint_entries": 10,
+        "later_entries": 101
+      },
+      "train": {
+        "checkpoint_days": 40,
+        "signals": 36,
+        "wins": 33,
+        "hit_rate": 0.9167,
+        "mean_display_price_cents": 78.3681,
+        "mean_proxy_pnl_cents": 13.2986,
+        "checkpoint_entries": 4,
+        "later_entries": 32
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 60,
+        "hit_rate": 0.8,
+        "mean_display_price_cents": 79.024,
+        "mean_proxy_pnl_cents": 0.976,
+        "checkpoint_entries": 6,
+        "later_entries": 69
+      }
+    },
+    {
+      "checkpoint_local": "10:00",
+      "threshold_cents": 80,
+      "all": {
+        "checkpoint_days": 115,
+        "signals": 111,
+        "wins": 98,
+        "hit_rate": 0.8829,
+        "mean_display_price_cents": 83.1788,
+        "mean_proxy_pnl_cents": 5.1095,
+        "checkpoint_entries": 7,
+        "later_entries": 104
+      },
+      "train": {
+        "checkpoint_days": 40,
+        "signals": 36,
+        "wins": 34,
+        "hit_rate": 0.9444,
+        "mean_display_price_cents": 82.6667,
+        "mean_proxy_pnl_cents": 11.7778,
+        "checkpoint_entries": 3,
+        "later_entries": 33
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 64,
+        "hit_rate": 0.8533,
+        "mean_display_price_cents": 83.4247,
+        "mean_proxy_pnl_cents": 1.9087,
+        "checkpoint_entries": 4,
+        "later_entries": 71
+      }
+    },
+    {
+      "checkpoint_local": "11:00",
+      "threshold_cents": 65,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 82,
+        "hit_rate": 0.7387,
+        "mean_display_price_cents": 71.0883,
+        "mean_proxy_pnl_cents": 2.7856,
+        "checkpoint_entries": 33,
+        "later_entries": 78
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 30,
+        "hit_rate": 0.8333,
+        "mean_display_price_cents": 72.7528,
+        "mean_proxy_pnl_cents": 10.5806,
+        "checkpoint_entries": 15,
+        "later_entries": 21
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 52,
+        "hit_rate": 0.6933,
+        "mean_display_price_cents": 70.2893,
+        "mean_proxy_pnl_cents": -0.956,
+        "checkpoint_entries": 18,
+        "later_entries": 57
+      }
+    },
+    {
+      "checkpoint_local": "11:00",
+      "threshold_cents": 70,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 90,
+        "hit_rate": 0.8108,
+        "mean_display_price_cents": 75.5878,
+        "mean_proxy_pnl_cents": 5.4932,
+        "checkpoint_entries": 21,
+        "later_entries": 90
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 33,
+        "hit_rate": 0.9167,
+        "mean_display_price_cents": 76.5292,
+        "mean_proxy_pnl_cents": 15.1375,
+        "checkpoint_entries": 10,
+        "later_entries": 26
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 57,
+        "hit_rate": 0.76,
+        "mean_display_price_cents": 75.136,
+        "mean_proxy_pnl_cents": 0.864,
+        "checkpoint_entries": 11,
+        "later_entries": 64
+      }
+    },
+    {
+      "checkpoint_local": "11:00",
+      "threshold_cents": 75,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 93,
+        "hit_rate": 0.8378,
+        "mean_display_price_cents": 79.3185,
+        "mean_proxy_pnl_cents": 4.4653,
+        "checkpoint_entries": 18,
+        "later_entries": 93
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 33,
+        "hit_rate": 0.9167,
+        "mean_display_price_cents": 79.6653,
+        "mean_proxy_pnl_cents": 12.0014,
+        "checkpoint_entries": 8,
+        "later_entries": 28
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 60,
+        "hit_rate": 0.8,
+        "mean_display_price_cents": 79.152,
+        "mean_proxy_pnl_cents": 0.848,
+        "checkpoint_entries": 10,
+        "later_entries": 65
+      }
+    },
+    {
+      "checkpoint_local": "11:00",
+      "threshold_cents": 80,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 99,
+        "hit_rate": 0.8919,
+        "mean_display_price_cents": 83.6527,
+        "mean_proxy_pnl_cents": 5.5365,
+        "checkpoint_entries": 11,
+        "later_entries": 100
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 35,
+        "hit_rate": 0.9722,
+        "mean_display_price_cents": 83.7139,
+        "mean_proxy_pnl_cents": 13.5083,
+        "checkpoint_entries": 6,
+        "later_entries": 30
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 64,
+        "hit_rate": 0.8533,
+        "mean_display_price_cents": 83.6233,
+        "mean_proxy_pnl_cents": 1.71,
+        "checkpoint_entries": 5,
+        "later_entries": 70
+      }
+    },
+    {
+      "checkpoint_local": "12:00",
+      "threshold_cents": 65,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 87,
+        "hit_rate": 0.7838,
+        "mean_display_price_cents": 74.9986,
+        "mean_proxy_pnl_cents": 3.3797,
+        "checkpoint_entries": 55,
+        "later_entries": 56
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 31,
+        "hit_rate": 0.8611,
+        "mean_display_price_cents": 77.0958,
+        "mean_proxy_pnl_cents": 9.0153,
+        "checkpoint_entries": 20,
+        "later_entries": 16
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 56,
+        "hit_rate": 0.7467,
+        "mean_display_price_cents": 73.992,
+        "mean_proxy_pnl_cents": 0.6747,
+        "checkpoint_entries": 35,
+        "later_entries": 40
+      }
+    },
+    {
+      "checkpoint_local": "12:00",
+      "threshold_cents": 70,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 92,
+        "hit_rate": 0.8288,
+        "mean_display_price_cents": 78.0117,
+        "mean_proxy_pnl_cents": 4.8712,
+        "checkpoint_entries": 46,
+        "later_entries": 65
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 32,
+        "hit_rate": 0.8889,
+        "mean_display_price_cents": 79.7444,
+        "mean_proxy_pnl_cents": 9.1444,
+        "checkpoint_entries": 19,
+        "later_entries": 17
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 60,
+        "hit_rate": 0.8,
+        "mean_display_price_cents": 77.18,
+        "mean_proxy_pnl_cents": 2.82,
+        "checkpoint_entries": 27,
+        "later_entries": 48
+      }
+    },
+    {
+      "checkpoint_local": "12:00",
+      "threshold_cents": 75,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 95,
+        "hit_rate": 0.8559,
+        "mean_display_price_cents": 81.2392,
+        "mean_proxy_pnl_cents": 4.3464,
+        "checkpoint_entries": 39,
+        "later_entries": 72
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 34,
+        "hit_rate": 0.9444,
+        "mean_display_price_cents": 82.5917,
+        "mean_proxy_pnl_cents": 11.8528,
+        "checkpoint_entries": 17,
+        "later_entries": 19
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 61,
+        "hit_rate": 0.8133,
+        "mean_display_price_cents": 80.59,
+        "mean_proxy_pnl_cents": 0.7433,
+        "checkpoint_entries": 22,
+        "later_entries": 53
+      }
+    },
+    {
+      "checkpoint_local": "12:00",
+      "threshold_cents": 80,
+      "all": {
+        "checkpoint_days": 112,
+        "signals": 111,
+        "wins": 100,
+        "hit_rate": 0.9009,
+        "mean_display_price_cents": 84.9135,
+        "mean_proxy_pnl_cents": 5.1766,
+        "checkpoint_entries": 28,
+        "later_entries": 83
+      },
+      "train": {
+        "checkpoint_days": 37,
+        "signals": 36,
+        "wins": 35,
+        "hit_rate": 0.9722,
+        "mean_display_price_cents": 85.6819,
+        "mean_proxy_pnl_cents": 11.5403,
+        "checkpoint_entries": 13,
+        "later_entries": 23
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 65,
+        "hit_rate": 0.8667,
+        "mean_display_price_cents": 84.5447,
+        "mean_proxy_pnl_cents": 2.122,
+        "checkpoint_entries": 15,
+        "later_entries": 60
+      }
+    },
+    {
+      "checkpoint_local": "13:00",
+      "threshold_cents": 65,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 98,
+        "hit_rate": 0.8829,
+        "mean_display_price_cents": 82.718,
+        "mean_proxy_pnl_cents": 5.5703,
+        "checkpoint_entries": 79,
+        "later_entries": 32
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 35,
+        "hit_rate": 0.9722,
+        "mean_display_price_cents": 84.6167,
+        "mean_proxy_pnl_cents": 12.6056,
+        "checkpoint_entries": 28,
+        "later_entries": 8
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 63,
+        "hit_rate": 0.84,
+        "mean_display_price_cents": 81.8067,
+        "mean_proxy_pnl_cents": 2.1933,
+        "checkpoint_entries": 51,
+        "later_entries": 24
+      }
+    },
+    {
+      "checkpoint_local": "13:00",
+      "threshold_cents": 70,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 102,
+        "hit_rate": 0.9189,
+        "mean_display_price_cents": 84.2293,
+        "mean_proxy_pnl_cents": 7.6626,
+        "checkpoint_entries": 75,
+        "later_entries": 36
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 35,
+        "hit_rate": 0.9722,
+        "mean_display_price_cents": 85.45,
+        "mean_proxy_pnl_cents": 11.7722,
+        "checkpoint_entries": 27,
+        "later_entries": 9
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 67,
+        "hit_rate": 0.8933,
+        "mean_display_price_cents": 83.6433,
+        "mean_proxy_pnl_cents": 5.69,
+        "checkpoint_entries": 48,
+        "later_entries": 27
+      }
+    },
+    {
+      "checkpoint_local": "13:00",
+      "threshold_cents": 75,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 101,
+        "hit_rate": 0.9099,
+        "mean_display_price_cents": 86.1649,
+        "mean_proxy_pnl_cents": 4.8261,
+        "checkpoint_entries": 67,
+        "later_entries": 44
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 35,
+        "hit_rate": 0.9722,
+        "mean_display_price_cents": 87.15,
+        "mean_proxy_pnl_cents": 10.0722,
+        "checkpoint_entries": 25,
+        "later_entries": 11
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 66,
+        "hit_rate": 0.88,
+        "mean_display_price_cents": 85.692,
+        "mean_proxy_pnl_cents": 2.308,
+        "checkpoint_entries": 42,
+        "later_entries": 33
+      }
+    },
+    {
+      "checkpoint_local": "13:00",
+      "threshold_cents": 80,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 104,
+        "hit_rate": 0.9369,
+        "mean_display_price_cents": 88.3694,
+        "mean_proxy_pnl_cents": 5.3243,
+        "checkpoint_entries": 60,
+        "later_entries": 51
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 36,
+        "hit_rate": 1.0,
+        "mean_display_price_cents": 88.9111,
+        "mean_proxy_pnl_cents": 11.0889,
+        "checkpoint_entries": 23,
+        "later_entries": 13
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 68,
+        "hit_rate": 0.9067,
+        "mean_display_price_cents": 88.1093,
+        "mean_proxy_pnl_cents": 2.5573,
+        "checkpoint_entries": 37,
+        "later_entries": 38
+      }
+    },
+    {
+      "checkpoint_local": "14:00",
+      "threshold_cents": 65,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 104,
+        "hit_rate": 0.9369,
+        "mean_display_price_cents": 90.2077,
+        "mean_proxy_pnl_cents": 3.486,
+        "checkpoint_entries": 101,
+        "later_entries": 10
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 36,
+        "hit_rate": 1.0,
+        "mean_display_price_cents": 92.6681,
+        "mean_proxy_pnl_cents": 7.3319,
+        "checkpoint_entries": 33,
+        "later_entries": 3
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 68,
+        "hit_rate": 0.9067,
+        "mean_display_price_cents": 89.0267,
+        "mean_proxy_pnl_cents": 1.64,
+        "checkpoint_entries": 68,
+        "later_entries": 7
+      }
+    },
+    {
+      "checkpoint_local": "14:00",
+      "threshold_cents": 70,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 104,
+        "hit_rate": 0.9369,
+        "mean_display_price_cents": 90.6086,
+        "mean_proxy_pnl_cents": 3.0851,
+        "checkpoint_entries": 94,
+        "later_entries": 17
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 36,
+        "hit_rate": 1.0,
+        "mean_display_price_cents": 92.6681,
+        "mean_proxy_pnl_cents": 7.3319,
+        "checkpoint_entries": 33,
+        "later_entries": 3
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 68,
+        "hit_rate": 0.9067,
+        "mean_display_price_cents": 89.62,
+        "mean_proxy_pnl_cents": 1.0467,
+        "checkpoint_entries": 61,
+        "later_entries": 14
+      }
+    },
+    {
+      "checkpoint_local": "14:00",
+      "threshold_cents": 75,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 106,
+        "hit_rate": 0.955,
+        "mean_display_price_cents": 91.8428,
+        "mean_proxy_pnl_cents": 3.6527,
+        "checkpoint_entries": 90,
+        "later_entries": 21
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 36,
+        "hit_rate": 1.0,
+        "mean_display_price_cents": 93.2986,
+        "mean_proxy_pnl_cents": 6.7014,
+        "checkpoint_entries": 31,
+        "later_entries": 5
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 70,
+        "hit_rate": 0.9333,
+        "mean_display_price_cents": 91.144,
+        "mean_proxy_pnl_cents": 2.1893,
+        "checkpoint_entries": 59,
+        "later_entries": 16
+      }
+    },
+    {
+      "checkpoint_local": "14:00",
+      "threshold_cents": 80,
+      "all": {
+        "checkpoint_days": 111,
+        "signals": 111,
+        "wins": 105,
+        "hit_rate": 0.9459,
+        "mean_display_price_cents": 92.9293,
+        "mean_proxy_pnl_cents": 1.6653,
+        "checkpoint_entries": 87,
+        "later_entries": 24
+      },
+      "train": {
+        "checkpoint_days": 36,
+        "signals": 36,
+        "wins": 36,
+        "hit_rate": 1.0,
+        "mean_display_price_cents": 93.8653,
+        "mean_proxy_pnl_cents": 6.1347,
+        "checkpoint_entries": 30,
+        "later_entries": 6
+      },
+      "test": {
+        "checkpoint_days": 75,
+        "signals": 75,
+        "wins": 69,
+        "hit_rate": 0.92,
+        "mean_display_price_cents": 92.48,
+        "mean_proxy_pnl_cents": -0.48,
+        "checkpoint_entries": 57,
+        "later_entries": 18
+      }
+    }
+  ],
+  "selected_by_train_proxy_pnl": null,
+  "selection_note": "Only the selected rule's test result is an out-of-sample estimate. The all-period grid is descriptive and must not be used to select a rule.",
+  "market_date_range": {
+    "start": "2026-03-10",
+    "end": "2026-09-13"
+  },
+  "fidelity_minutes": 1,
+  "max_staleness_minutes": 5
+}
