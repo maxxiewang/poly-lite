@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date, datetime, time
 from pathlib import Path
 import sys
 from zoneinfo import ZoneInfo
@@ -13,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from backtest_polymarket_weather_hybrid_threshold_grid import (  # noqa: E402
     fill_signal,
     first_signal_after,
+    monitor_cutoff,
     panel_at,
+    process_archived_event,
 )
 
 
@@ -46,6 +49,20 @@ class HybridReplayTests(unittest.TestCase):
         }
         self.assertIsNone(first_signal_after(PANEL, histories, 100, 120, 0.70, 5))
 
+    def test_closed_time_price_is_not_a_later_signal(self) -> None:
+        histories = {
+            "a": [{"t": 100, "p": 0.60}, {"t": 120, "p": 0.90}],
+            "b": [{"t": 100, "p": 0.20}, {"t": 120, "p": 0.10}],
+        }
+        self.assertIsNone(first_signal_after(PANEL, histories, 100, 120, 0.70, 5))
+
+    def test_monitor_cutoff_is_local_1700_or_earlier_close(self) -> None:
+        zone = ZoneInfo("America/Argentina/Buenos_Aires")
+        day = date(2026, 9, 14)
+        local_1700 = int(datetime.combine(day, time(17), tzinfo=zone).timestamp())
+        self.assertEqual(monitor_cutoff(day, zone, local_1700 + 3_600), local_1700)
+        self.assertEqual(monitor_cutoff(day, zone, local_1700 - 3_600), local_1700 - 3_600)
+
     def test_proxy_pnl_is_settlement_minus_display_price(self) -> None:
         row: dict[str, object] = {}
         ranked = [
@@ -60,6 +77,23 @@ class HybridReplayTests(unittest.TestCase):
         self.assertEqual(row["won"], "false")
         self.assertEqual(row["proxy_pnl_cents"], -70.0)
         self.assertEqual(row["stake_proxy_pnl_usd"], -1.0)
+
+    def test_archive_replay_keeps_metadata_date_for_compound_city_slug(self) -> None:
+        metadata = [
+            {
+                "market_date": "2026-06-30",
+                "event_slug": "highest-temperature-in-buenos-aires-on-june-30-2026",
+                "event_start_utc": "2026-06-29T12:00:00+00:00",
+                "event_closed_utc": "2026-07-01T03:00:00+00:00",
+                "yes_token": "winner",
+                "bucket_title": "20°C",
+                "bucket_threshold": "20",
+                "is_winner": "true",
+            },
+        ]
+        rows = process_archived_event(metadata, {}, [time(10)], [67], ZoneInfo("America/Argentina/Buenos_Aires"), 300)
+        self.assertEqual(rows[0]["market_date"], "2026-06-30")
+        self.assertEqual(rows[0]["status"], "price_history_empty")
 
 
 if __name__ == "__main__":

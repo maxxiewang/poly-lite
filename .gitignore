@@ -35,7 +35,7 @@ node_modules/
 # local full-archive backtests and commit the `*.manifest.json`, the threshold
 # grids and the summaries instead; use `git add -f` for an export that is
 # genuinely worth committing.
-/output/weather/*_temperature_price_history_1m_full.csv
+/output/weather/*_temperature_price_history_*m*_full.csv
 
 # 数据库文件
 *.db

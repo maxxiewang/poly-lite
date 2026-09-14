@@ -4,7 +4,8 @@
 At each local checkpoint T, take one trade at most:
 
 * if the current favourite's displayed YES price is at least H, enter it at T;
-* otherwise, monitor until the event's declared ``endDate`` and enter the
+* otherwise, monitor until the earlier of 17:00 local time or the event's
+  actual ``closedTime`` and enter the
   first later fully-fresh panel state whose current favourite is at least H.
 
 This is deliberately different from an all-day "first ever reaches H" rule:
@@ -78,6 +79,11 @@ def parse_ints(value: str, *, name: str, minimum: int, maximum: int) -> list[int
     if not values or any(item < minimum or item > maximum for item in values):
         raise argparse.ArgumentTypeError(f"{name} must be between {minimum} and {maximum}")
     return values
+
+
+def monitor_cutoff(market_day: date, zone: ZoneInfo, closed_time: int) -> int:
+    """Stop at the earlier of actual market close and the fixed 17:00 local window."""
+    return min(closed_time, int(datetime.combine(market_day, time(17), tzinfo=zone).timestamp()))
 
 
 def parse_checkpoint_times(value: str) -> list[time]:
@@ -165,13 +171,13 @@ def first_signals_after(
                 point_ts, price = int(point["t"]), float(point["p"])
             except (KeyError, TypeError, ValueError):
                 continue
-            if not 0 <= price <= 1 or point_ts > end_ts:
+            if not 0 <= price <= 1 or point_ts >= end_ts:
                 continue
             if point_ts <= start_ts and point_ts >= start_ts - max_age:
                 current = latest.get(token)
                 if current is None or point_ts > current[0]:
                     latest[token] = (point_ts, price)
-            elif start_ts < point_ts <= end_ts:
+            elif start_ts < point_ts < end_ts:
                 updates[point_ts].append((token, price))
     signals: dict[float, tuple[int, list[dict[str, Any]]] | None] = {threshold: None for threshold in thresholds}
     remaining = set(thresholds)
@@ -272,13 +278,14 @@ def process_event(
             "token": str(token), "title": str(market.get("groupItemTitle") or market.get("question") or ""),
             "bucket_order": market_threshold(market), "start_ts": start_ts,
         })
-    trade_end = parse_time(event.get("endDate"))
-    if trade_end is None:
+    closed_time = parse_time(event.get("closedTime"))
+    if closed_time is None:
         for row in rows:
-            row["status"] = "event_end_missing"
+            row["status"] = "event_close_missing"
         return rows
+    monitor_end = monitor_cutoff(market_day, zone, closed_time)
     fetch_start = min(int(checkpoint.timestamp()) for checkpoint in checkpoints) - max_age
-    fetch_rows = [{**item, "_token": item["token"], "_start_ts": fetch_start, "_end_ts": trade_end} for item in panel]
+    fetch_rows = [{**item, "_token": item["token"], "_start_ts": fetch_start, "_end_ts": monitor_end} for item in panel]
     try:
         histories = fetch_price_batch(client, fetch_rows, fidelity)
     except RuntimeError:
@@ -294,7 +301,7 @@ def process_event(
     for checkpoint in checkpoints:
         checkpoint_ts = int(checkpoint.timestamp())
         group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
-        if checkpoint_ts >= trade_end:
+        if checkpoint_ts >= closed_time:
             for row in group:
                 row["status"] = "market_ended_before_checkpoint"
             continue
@@ -304,7 +311,7 @@ def process_event(
                 row["status"] = "no_fresh_panel_at_checkpoint"
             continue
         waiting_thresholds = sorted({float(row["threshold_cents"]) / 100 for row in group if float(ranked[0]["price"]) < float(row["threshold_cents"]) / 100})
-        delayed_by_threshold = first_signals_after(panel, histories, checkpoint_ts, trade_end, waiting_thresholds, max_age) if waiting_thresholds else {}
+        delayed_by_threshold = first_signals_after(panel, histories, checkpoint_ts, monitor_end, waiting_thresholds, max_age) if waiting_thresholds else {}
         for row in group:
             threshold = float(row["threshold_cents"]) / 100
             if float(ranked[0]["price"]) >= threshold:
@@ -331,7 +338,7 @@ def archived_states(
                 timestamp, price = int(point["t"]), float(point["p"])
             except (KeyError, TypeError, ValueError):
                 continue
-            if 0 <= price <= 1 and timestamp <= trade_end:
+            if 0 <= price <= 1 and timestamp < trade_end:
                 updates[timestamp].append((str(item["token"]), price))
     ordered = sorted(updates)
     latest: dict[str, tuple[int, float]] = {}
@@ -375,18 +382,24 @@ def process_archived_event(
     market_day = date.fromisoformat(metadata[0]["market_date"])
     checkpoints = [datetime.combine(market_day, clock, tzinfo=zone) for clock in checkpoint_times]
     rows = [base_row(event, checkpoint, threshold) for checkpoint in checkpoints for threshold in thresholds]
+    # Archives already carry the authoritative market date.  Do not derive it
+    # again from a city slug: compound city names such as Buenos Aires are not
+    # guaranteed to be supported by the generic slug parser.
+    for row in rows:
+        row["market_date"] = market_day.isoformat()
     winners = [item for item in metadata if item.get("is_winner") == "true"]
     if len(winners) != 1:
         for row in rows:
             row["status"] = "no_unique_final_winner"
         return rows
     winner_token, winner_title = winners[0]["yes_token"], winners[0]["bucket_title"]
-    trade_end = parse_time(metadata[0].get("event_end_utc"))
+    closed_time = parse_time(metadata[0].get("event_closed_utc"))
     trade_start = parse_time(metadata[0].get("event_start_utc"))
-    if trade_end is None or trade_start is None:
+    if closed_time is None or trade_start is None:
         for row in rows:
-            row["status"] = "archive_time_missing"
+            row["status"] = "archive_close_time_missing"
         return rows
+    monitor_end = monitor_cutoff(market_day, zone, closed_time)
     panel = [
         {
             "token": item["yes_token"], "title": item["bucket_title"],
@@ -400,11 +413,11 @@ def process_archived_event(
             row["status"] = "price_history_empty"
         return rows
     threshold_values = [float(threshold) / 100 for threshold in thresholds]
-    snapshots, signals = archived_states(panel, histories, checkpoints, threshold_values, trade_end, max_age)
+    snapshots, signals = archived_states(panel, histories, checkpoints, threshold_values, monitor_end, max_age)
     for checkpoint in checkpoints:
         checkpoint_ts = int(checkpoint.timestamp())
         group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
-        if checkpoint_ts >= trade_end:
+        if checkpoint_ts >= closed_time:
             for row in group:
                 row["status"] = "market_ended_before_checkpoint"
             continue
@@ -508,7 +521,7 @@ def summarize(rows: list[dict[str, Any]], city: str) -> dict[str, Any]:
         )
     return {
         "study": f"{city} intraday hybrid favourite threshold grid",
-        "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the event endDate.",
+        "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the earlier of 17:00 local time or the event's actual closedTime.",
         "price_basis": "CLOB prices-history p; a historical display-price proxy, not confirmed executable ask/VWAP, depth, or fee-inclusive PnL.",
         "analysis_population": {"method": "all_settled_market_days", "market_dates": len(dates)},
         "stake_basis": "Fixed 1 USD nominal stake per signal; displayed-price proxy PnL is y / p - 1 USD, where y is the final YES settlement value and p is the historical displayed YES price.",
@@ -544,8 +557,8 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=180)
     parser.add_argument("--start-date", type=date.fromisoformat)
     parser.add_argument("--end-date", type=date.fromisoformat)
-    parser.add_argument("--hours", default="10,11,12,13,14")
-    parser.add_argument("--checkpoint-times", help="Optional HH:MM list; replaces --hours, e.g. 12:45,12:50,13:00")
+    parser.add_argument("--hours", help="Optional whole-hour checkpoints; replaces the 10:00–17:00 / 5m default")
+    parser.add_argument("--checkpoint-times", help="Optional HH:MM list; replaces default, e.g. 12:45,12:50,13:00")
     parser.add_argument("--thresholds-cents", default="65,70,75,80")
     parser.add_argument("--timezone", default="Asia/Shanghai")
     parser.add_argument("--fidelity", type=int, default=1)
@@ -559,9 +572,10 @@ def main() -> int:
         parser.error("days and fidelity must be positive; staleness must be non-negative")
     if bool(args.market_archive) != bool(args.price_archive):
         parser.error("--market-archive and --price-archive must be supplied together")
-    checkpoint_times = parse_checkpoint_times(args.checkpoint_times) if args.checkpoint_times else [
-        time(hour) for hour in parse_ints(args.hours, name="hours", minimum=0, maximum=23)
-    ]
+    checkpoint_times = parse_checkpoint_times(args.checkpoint_times) if args.checkpoint_times else (
+        [time(hour) for hour in parse_ints(args.hours, name="hours", minimum=0, maximum=23)] if args.hours else
+        [time(hour, minute) for hour in range(10, 18) for minute in range(0, 60, 5)]
+    )
     thresholds = parse_ints(args.thresholds_cents, name="thresholds-cents", minimum=1, maximum=100)
     try:
         zone = ZoneInfo(args.timezone)

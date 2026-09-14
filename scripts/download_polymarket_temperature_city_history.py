@@ -2,7 +2,9 @@
 """Download a city's complete settled temperature-market metadata and CLOB p history.
 
 The output intentionally keeps every available YES price point for every
-temperature bucket from its market start through the event's declared end.
+temperature bucket from its market start through the event's actual
+``closedTime``. The declared ``endDate`` is retained only as audit metadata:
+it may precede the actual time at which weather markets stopped trading.
 It is a research archive, not executable order-book data.
 """
 
@@ -32,7 +34,7 @@ from generate_polymarket_weather_city_starts import market_date_from_slug  # noq
 
 
 MARKET_FIELDS = [
-    "city", "market_date", "event_slug", "event_start_utc", "event_end_utc",
+    "city", "market_date", "event_slug", "event_start_utc", "event_end_utc", "event_closed_utc",
     "bucket_title", "bucket_threshold", "yes_token", "final_yes_price", "is_winner",
 ]
 PRICE_FIELDS = [
@@ -87,15 +89,18 @@ def main() -> int:
     parser.add_argument("--fidelity", type=int, default=1)
     parser.add_argument("--request-delay", type=float, default=0.4)
     parser.add_argument("--output-dir", type=Path, default=Path("output/weather"))
+    parser.add_argument("--archive-suffix", default="", help="Optional audit suffix, e.g. closed_time; preserves a prior archive")
     args = parser.parse_args()
     if args.end_date < args.start_date or args.fidelity < 1:
         parser.error("end date must not precede start date; fidelity must be positive")
     slug = re.sub(r"\s+", "_", args.city.strip().casefold())
-    markets_path = args.output_dir / f"polymarket_{slug}_temperature_markets_full.csv"
-    prices_path = args.output_dir / f"polymarket_{slug}_temperature_price_history_{args.fidelity}m_full.csv"
+    archive_suffix = f"_{re.sub(r'[^a-z0-9_]+', '_', args.archive_suffix.casefold()).strip('_')}" if args.archive_suffix.strip() else ""
+    markets_path = args.output_dir / f"polymarket_{slug}_temperature_markets{archive_suffix}_full.csv"
+    prices_path = args.output_dir / f"polymarket_{slug}_temperature_price_history_{args.fidelity}m{archive_suffix}_full.csv"
     client = ApiClient(request_delay=args.request_delay)
     events = discover_city_events(client, args.city, args.start_date, args.end_date)
     missing_history_dates: list[str] = []
+    missing_closed_time_dates: list[str] = []
     market_handle, price_handle, market_writer, price_writer = write_headers(markets_path, prices_path)
     try:
         for index, event in enumerate(events, start=1):
@@ -103,10 +108,13 @@ def main() -> int:
             print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
             event_start = parse_time(event.get("startDate") or event.get("creationDate"))
             event_end = parse_time(event.get("endDate"))
+            event_closed = parse_time(event.get("closedTime"))
             markets = [market for market in event.get("markets", []) if isinstance(market, dict)]
             winner_token = final_winner(markets)
-            if event_start is None or event_end is None or event_end <= event_start or winner_token is None:
+            if event_start is None or event_closed is None or event_closed <= event_start or winner_token is None:
                 missing_history_dates.append(market_day.isoformat() if market_day else str(event.get("slug") or ""))
+                if event_closed is None:
+                    missing_closed_time_dates.append(market_day.isoformat() if market_day else str(event.get("slug") or ""))
                 continue
             panel: list[dict[str, Any]] = []
             for market in markets:
@@ -119,14 +127,15 @@ def main() -> int:
                 item = {
                     "token": str(token), "title": title, "start": bucket_start,
                     "final_price": final_price, "threshold": market_threshold(market),
-                    "_token": str(token), "_start_ts": bucket_start, "_end_ts": event_end,
+                    "_token": str(token), "_start_ts": bucket_start, "_end_ts": event_closed,
                 }
                 panel.append(item)
                 market_writer.writerow({
                     "city": args.city, "market_date": market_day.isoformat() if market_day else "",
                     "event_slug": str(event.get("slug") or ""),
                     "event_start_utc": datetime.fromtimestamp(event_start, timezone.utc).isoformat(),
-                    "event_end_utc": datetime.fromtimestamp(event_end, timezone.utc).isoformat(),
+                    "event_end_utc": datetime.fromtimestamp(event_end, timezone.utc).isoformat() if event_end else "",
+                    "event_closed_utc": datetime.fromtimestamp(event_closed, timezone.utc).isoformat(),
                     "bucket_title": title, "bucket_threshold": item["threshold"], "yes_token": item["token"],
                     "final_yes_price": final_price, "is_winner": str(item["token"] == winner_token).lower(),
                 })
@@ -141,7 +150,7 @@ def main() -> int:
                         timestamp, price = int(point["t"]), float(point["p"])
                     except (KeyError, TypeError, ValueError):
                         continue
-                    if item["start"] <= timestamp <= event_end and 0 <= price <= 1:
+                    if item["start"] <= timestamp <= event_closed and 0 <= price <= 1:
                         price_writer.writerow({
                             "city": args.city, "market_date": market_day.isoformat() if market_day else "",
                             "event_slug": str(event.get("slug") or ""), "yes_token": item["token"],
@@ -160,10 +169,12 @@ def main() -> int:
         "events_found": len(events), "fidelity_minutes": args.fidelity,
         "markets_output": str(markets_path.resolve()), "price_history_output": str(prices_path.resolve()),
         "events_with_missing_or_invalid_history": missing_history_dates,
+        "events_missing_actual_closed_time": missing_closed_time_dates,
+        "price_history_stop_basis": "event.closedTime (actual settled-market close); event.endDate is retained only for audit.",
         "price_definition": "CLOB prices-history p; not historical executable best ask, depth, or VWAP.",
         "api_requests": client.requests, "api_retries": client.retries,
     }
-    manifest_path = args.output_dir / f"polymarket_{slug}_temperature_history_full.manifest.json"
+    manifest_path = args.output_dir / f"polymarket_{slug}_temperature_history{archive_suffix}_full.manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({**manifest, "manifest_output": str(manifest_path.resolve())}, ensure_ascii=False, indent=2))
     return 0
