@@ -55,9 +55,11 @@ class HybridReplayTests(unittest.TestCase):
         fill_signal(row, ranked, 100, 100, "a", "24°C", ZoneInfo("Asia/Shanghai"), "checkpoint")
         self.assertEqual(row["won"], "true")
         self.assertEqual(row["proxy_pnl_cents"], 30.0)
+        self.assertEqual(row["stake_proxy_pnl_usd"], 0.428571)
         fill_signal(row, ranked, 100, 100, "b", "25°C", ZoneInfo("Asia/Shanghai"), "checkpoint")
         self.assertEqual(row["won"], "false")
         self.assertEqual(row["proxy_pnl_cents"], -70.0)
+        self.assertEqual(row["stake_proxy_pnl_usd"], -1.0)
 
 
 if __name__ == "__main__":

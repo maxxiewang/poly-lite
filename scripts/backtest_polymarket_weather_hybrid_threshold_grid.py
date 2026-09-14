@@ -18,7 +18,6 @@ import argparse
 from bisect import bisect_right
 import csv
 import json
-import math
 import re
 import statistics
 import sys
@@ -46,8 +45,15 @@ DETAIL_FIELDS = [
     "market_date", "checkpoint_local", "threshold_cents", "entry_kind",
     "entry_decision_local", "entry_price_observed_local", "selected_bucket",
     "selected_price_cents", "runner_up_bucket", "runner_up_price_cents",
-    "favourite_lead_cents", "winning_bucket", "won", "proxy_pnl_cents",
+    "favourite_lead_cents", "winning_bucket", "won", "proxy_pnl_cents", "stake_proxy_pnl_usd",
     "event_slug", "status",
+]
+
+GRID_FIELDS = [
+    "checkpoint_local", "threshold_cents",
+    "checkpoint_days", "signals", "wins", "hit_rate", "mean_display_price_cents",
+    "mean_proxy_pnl_cents", "total_stake_proxy_pnl_usd", "mean_stake_proxy_pnl_usd",
+    "checkpoint_entries", "later_entries",
 ]
 
 
@@ -199,7 +205,8 @@ def base_row(event: dict[str, Any], checkpoint: datetime, threshold_cents: int) 
         "entry_kind": "", "entry_decision_local": "", "entry_price_observed_local": "",
         "selected_bucket": "", "selected_price_cents": "", "runner_up_bucket": "",
         "runner_up_price_cents": "", "favourite_lead_cents": "", "winning_bucket": "",
-        "won": "", "proxy_pnl_cents": "", "event_slug": str(event.get("slug") or ""), "status": "pending",
+        "won": "", "proxy_pnl_cents": "", "stake_proxy_pnl_usd": "",
+        "event_slug": str(event.get("slug") or ""), "status": "pending",
     }
 
 
@@ -221,6 +228,7 @@ def fill_signal(
         "favourite_lead_cents": round((float(selected["price"]) - float(runner["price"])) * 100, 4) if runner else "",
         "winning_bucket": winner_title, "won": "true" if won else "false",
         "proxy_pnl_cents": round(((1.0 if won else 0.0) - float(selected["price"])) * 100, 4),
+        "stake_proxy_pnl_usd": round(((1.0 / float(selected["price"])) - 1.0) if won else -1.0, 6),
         "status": "signal",
     })
 
@@ -468,6 +476,8 @@ def stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "hit_rate": round(wins / len(signals), 4) if signals else None,
         "mean_display_price_cents": mean_or_none(signals, "selected_price_cents"),
         "mean_proxy_pnl_cents": mean_or_none(signals, "proxy_pnl_cents"),
+        "total_stake_proxy_pnl_usd": round(sum(float(row["stake_proxy_pnl_usd"]) for row in signals), 6) if signals else None,
+        "mean_stake_proxy_pnl_usd": mean_or_none(signals, "stake_proxy_pnl_usd"),
         "checkpoint_entries": sum(row["entry_kind"] == "checkpoint" for row in signals),
         "later_entries": sum(row["entry_kind"] == "later_first_reach" for row in signals),
     }
@@ -477,31 +487,21 @@ def candidate_key(row: dict[str, Any]) -> tuple[str, int]:
     return row["checkpoint_local"][11:16], int(row["threshold_cents"])
 
 
-def summarize(rows: list[dict[str, Any]], city: str, train_fraction: float, min_train_signals: int) -> dict[str, Any]:
+def summarize(rows: list[dict[str, Any]], city: str) -> dict[str, Any]:
     by_rule: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         by_rule[candidate_key(row)].append(row)
     dates = sorted({row["market_date"] for row in rows if row["market_date"]})
-    split_count = math.floor(len(dates) * train_fraction)
-    split_date = dates[split_count - 1] if split_count else None
     results: list[dict[str, Any]] = []
     for (checkpoint, threshold), group in sorted(by_rule.items()):
-        train = [row for row in group if split_date and row["market_date"] <= split_date]
-        test = [row for row in group if split_date and row["market_date"] > split_date]
-        results.append({
-            "checkpoint_local": checkpoint, "threshold_cents": threshold,
-            "all": stats(group), "train": stats(train), "test": stats(test),
-        })
-    candidates = [
-        row for row in results
-        if row["train"]["signals"] >= min_train_signals and row["train"]["mean_proxy_pnl_cents"] is not None
-    ]
+        results.append({"checkpoint_local": checkpoint, "threshold_cents": threshold, **stats(group)})
+    candidates = [row for row in results if row["mean_stake_proxy_pnl_usd"] is not None]
     selected: dict[str, Any] | None = None
     if candidates:
         selected = max(
             candidates,
             key=lambda row: (
-                float(row["train"]["mean_proxy_pnl_cents"]), int(row["train"]["signals"]),
+                float(row["total_stake_proxy_pnl_usd"]), float(row["mean_stake_proxy_pnl_usd"]), int(row["signals"]),
                 -int(row["threshold_cents"]),
                 -(int(row["checkpoint_local"][:2]) * 60 + int(row["checkpoint_local"][3:5])),
             ),
@@ -510,15 +510,11 @@ def summarize(rows: list[dict[str, Any]], city: str, train_fraction: float, min_
         "study": f"{city} intraday hybrid favourite threshold grid",
         "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the event endDate.",
         "price_basis": "CLOB prices-history p; a historical display-price proxy, not confirmed executable ask/VWAP, depth, or fee-inclusive PnL.",
-        "time_split": {
-            "method": "chronological", "train_fraction": train_fraction,
-            "train_last_market_date": split_date,
-            "test_first_market_date": dates[split_count] if split_count < len(dates) else None,
-            "market_dates": len(dates), "minimum_train_signals_for_selection": min_train_signals,
-        },
+        "analysis_population": {"method": "all_settled_market_days", "market_dates": len(dates)},
+        "stake_basis": "Fixed 1 USD nominal stake per signal; displayed-price proxy PnL is y / p - 1 USD, where y is the final YES settlement value and p is the historical displayed YES price.",
         "grid": results,
-        "selected_by_train_proxy_pnl": selected,
-        "selection_note": "Only the selected rule's test result is an out-of-sample estimate. The all-period grid is descriptive and must not be used to select a rule.",
+        "selected_by_full_sample_stake_proxy_pnl": selected,
+        "selection_note": "The selection maximizes total fixed-1-USD displayed-price proxy PnL over the full sample. It is descriptive, not an out-of-sample estimate or a claim of executable profitability.",
     }
 
 
@@ -528,6 +524,16 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=DETAIL_FIELDS)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_grid_csv(path: Path, grid: list[dict[str, Any]]) -> None:
+    """Write the nested rule statistics as one sortable row per candidate."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=GRID_FIELDS)
+        writer.writeheader()
+        for rule in grid:
+            writer.writerow(rule)
 
 
 def main() -> int:
@@ -544,16 +550,13 @@ def main() -> int:
     parser.add_argument("--timezone", default="Asia/Shanghai")
     parser.add_argument("--fidelity", type=int, default=1)
     parser.add_argument("--max-staleness-minutes", type=int, default=5)
-    parser.add_argument("--train-fraction", type=float, default=0.60)
-    parser.add_argument("--min-train-signals", type=int, default=50)
     parser.add_argument("--request-delay", type=float, default=0.25)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--summary-output", type=Path)
+    parser.add_argument("--grid-output", type=Path, help="Optional flattened candidate-statistics CSV")
     args = parser.parse_args()
     if args.days < 1 or args.fidelity < 1 or args.max_staleness_minutes < 0:
         parser.error("days and fidelity must be positive; staleness must be non-negative")
-    if not 0 < args.train_fraction < 1 or args.min_train_signals < 1:
-        parser.error("train fraction must be in (0, 1); min-train-signals must be positive")
     if bool(args.market_archive) != bool(args.price_archive):
         parser.error("--market-archive and --price-archive must be supplied together")
     checkpoint_times = parse_checkpoint_times(args.checkpoint_times) if args.checkpoint_times else [
@@ -585,18 +588,21 @@ def main() -> int:
             print(f"[{index}/{len(events)}] {market_day or event.get('slug')}", file=sys.stderr, flush=True)
             rows.extend(process_event(client, event, checkpoint_times, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
     rows.sort(key=lambda row: (row["market_date"], row["checkpoint_local"], int(row["threshold_cents"])))
-    report = summarize(rows, args.city, args.train_fraction, args.min_train_signals)
+    report = summarize(rows, args.city)
     report["market_date_range"] = {"start": start.isoformat(), "end": end.isoformat()}
     report["fidelity_minutes"] = args.fidelity
     report["max_staleness_minutes"] = args.max_staleness_minutes
     write_csv(output, rows)
     summary_output.parent.mkdir(parents=True, exist_ok=True)
     summary_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.grid_output:
+        write_grid_csv(args.grid_output, report["grid"])
     print(json.dumps({
         "detail_output": str(output.resolve()), "summary_output": str(summary_output.resolve()),
+        "grid_output": str(args.grid_output.resolve()) if args.grid_output else None,
         "api_requests": client.requests if client else 0, "api_retries": client.retries if client else 0,
         "data_source": "local_full_archive" if args.market_archive else "Polymarket public APIs",
-        "selected": report["selected_by_train_proxy_pnl"],
+        "selected": report["selected_by_full_sample_stake_proxy_pnl"],
     }, ensure_ascii=False, indent=2))
     return 0
 
