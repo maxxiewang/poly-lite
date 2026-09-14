@@ -37,6 +37,14 @@ node_modules/
 # genuinely worth committing.
 /output/weather/*_temperature_price_history_*m*_full.csv
 
+# A per-city `5m threshold` full archive scales with that city's settled market
+# count and also trips the same GH001 rejection: Buenos Aires reached 111 MB
+# (and 65 MB for the closed-time variant), past the 100 MB per-file hard limit.
+# Keep the archive on disk for local full-archive backtests and commit the
+# `*_full_archive.summary.json` and `*_full_archive_grid.csv` siblings instead;
+# use `git add -f` for an archive that is genuinely worth committing.
+/output/weather/*_full_archive.csv
+
 # 数据库文件
 *.db
 *.db-shm
