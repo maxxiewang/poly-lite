@@ -65,7 +65,6 @@ function CityCard({ card, now, onOpenMetar, onOpenTaf, onOpenBacktest }: { card:
           <a href={card.eventHref} target="_blank" rel="noreferrer" className="text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
           <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
           <span className="truncate font-mono text-[15px] font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
-          <span className="truncate text-[13px] text-subtle-foreground">{city.airportName}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button type="button" onClick={onOpenMetar} className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[13px] font-semibold text-muted-foreground hover:bg-surface-muted hover:text-foreground" title="查看当天 METAR 原报文与中文解读">M {card.metarRows.length}</button>
