@@ -2,11 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BarChart3, LineChart } from 'lucide-react'
+import { Thermometer } from 'lucide-react'
 
 const navItems = [
-  { href: '/m/crypto-strategies', label: 'Crypto策略', icon: LineChart },
-  { href: '/m/crypto-strategies/stats', label: 'Crypto统计', icon: BarChart3 },
+  { href: '/m', label: '天气市场', icon: Thermometer },
 ]
 
 export function MobileNav() {

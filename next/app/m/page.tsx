@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
+import WeatherDashboard from '../weather/WeatherDashboard'
 
 export default function MobileHomePage() {
-  redirect('/m/crypto-strategies')
+  return <WeatherDashboard />
 }
