@@ -27,6 +27,16 @@ node_modules/
 # `git add -f` for a small dump that is genuinely worth committing.
 /output/crypto/15m/experiments/**/*_actions_*.csv
 
+# A per-minute full price archive for one weather city is 1-1.3 GB raw, well
+# past GitHub's 100 MB per-file hard limit, so pushing it fails with
+# `remote: error: GH001: Large files detected` and a `pre-receive hook
+# declined` rejection for the whole branch. The CSVs compress to ~50 MB each,
+# so the upload completes before the server refuses. Keep them on disk for
+# local full-archive backtests and commit the `*.manifest.json`, the threshold
+# grids and the summaries instead; use `git add -f` for an export that is
+# genuinely worth committing.
+/output/weather/*_temperature_price_history_1m_full.csv
+
 # 数据库文件
 *.db
 *.db-shm
