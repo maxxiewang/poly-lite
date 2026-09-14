@@ -1,14 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle, FileText, X } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import { translateMetar, translateTaf } from './airport-report-translator'
+import { ConsoleMessage, ReportDrawer } from './weather-ui'
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type TafReport = { id: string; rawTaf: string; issueTimeUtc: string | null; validFromUtc: string | null; validToUtc: string | null; mostRecent: boolean }
 type TafResponse = { success: boolean; reports?: TafReport[]; error?: string; detail?: string }
+
+const TABS: Array<{ id: 'metar' | 'taf'; label: string }> = [
+  { id: 'metar', label: 'METAR' },
+  { id: 'taf', label: 'TAF' },
+]
 
 export function AirportReportsDialog({
   city,
@@ -49,39 +55,104 @@ export function AirportReportsDialog({
   }, [city.id, tab, tafError, tafReports])
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-3 py-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} 机场报文`} className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
-        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="min-w-0"><div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><FileText size={14} />机场原报文与规则翻译</div><h2 className="mt-1 text-base font-semibold text-foreground">{city.nameCn} · {city.airportCode}</h2><p className="text-xs text-subtle-foreground">规则解析，未使用 AI；时间均为当地时间。</p></div>
-          <button type="button" onClick={onClose} className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-surface-muted" aria-label="关闭"><X size={16} /></button>
-        </header>
-        <div className="flex border-b border-border px-4"><button type="button" onClick={() => setTab('metar')} className={`border-b-2 px-3 py-2 text-sm font-medium ${tab === 'metar' ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-400' : 'border-transparent text-muted-foreground'}`}>M · METAR {metarRows.length}</button><button type="button" onClick={() => setTab('taf')} className={`border-b-2 px-3 py-2 text-sm font-medium ${tab === 'taf' ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-400' : 'border-transparent text-muted-foreground'}`}>TAF</button></div>
-        <div className="overflow-y-auto p-3">
-          {tab === 'metar' ? <MetarList rows={metarRows} unit={unit} /> : <TafList reports={tafReports} error={tafError} city={city} unit={unit} />}
-        </div>
-      </section>
-    </div>
+    <ReportDrawer
+      ariaLabel={`${city.nameCn} 机场报文`}
+      title={`${city.nameCn} · ${city.airportCode}`}
+      subtitle="机场原报文"
+      meta={`规则解析，未使用 AI · 时间均为当地时间 · ${city.timezone}`}
+      onClose={onClose}
+    >
+      <div className="sticky top-0 z-10 flex items-stretch gap-1 border-b border-border bg-surface px-2 sm:px-3" role="tablist">
+        {TABS.map((item) => {
+          const active = tab === item.id
+          const count = item.id === 'metar' ? metarRows.length : tafReports?.length
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.id)}
+              className={`border-b-2 px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] ${active ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-400' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              {item.label}{count == null ? '' : ` ${count}`}
+            </button>
+          )
+        })}
+      </div>
+      {tab === 'metar' ? <MetarList rows={metarRows} unit={unit} /> : <TafList reports={tafReports} error={tafError} city={city} unit={unit} />}
+    </ReportDrawer>
   )
 }
 
 function MetarList({ rows, unit }: { rows: MetarRow[]; unit: 'C' | 'F' }) {
-  if (!rows.length) return <EmptyState text="当天暂无 METAR 原报文" />
-  return <div className="space-y-3">{rows.map((row) => {
-    const translation = translateMetar(row.rawText, unit)
-    return <article key={`${row.observedAtUtc}-${row.rawText}`} className="overflow-hidden rounded-lg border border-border"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-surface-muted px-3 py-2"><div><span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">{translation.reportType}</span><span className="ml-2 font-mono text-xs text-muted-foreground">{row.observedAtLocal}</span></div><span className="font-mono text-xs font-semibold text-foreground">{row.tempC == null ? '--' : `${row.tempC}°C`} · 露点 {row.dewpointC == null ? '--' : `${row.dewpointC}°C`}</span></div><div className="break-all bg-slate-950 px-3 py-2 font-mono text-xs leading-5 text-slate-100">{row.rawText}</div><div className="grid gap-px bg-border-muted sm:grid-cols-2">{translation.items.map((item) => <div key={item.label} className="bg-surface px-3 py-2"><div className="flex justify-between gap-2"><span className="text-xs font-semibold text-muted-foreground">{item.label}</span><span className="font-mono text-[10px] text-subtle-foreground">{item.raw}</span></div><p className="mt-1 text-xs text-foreground">{item.value}</p></div>)}{translation.remarks ? <div className="bg-surface px-3 py-2 sm:col-span-2"><p className="text-xs font-semibold text-muted-foreground">备注（RMK 原文）</p><p className="mt-1 break-all font-mono text-xs text-subtle-foreground">{translation.remarks}</p></div> : null}</div></article>
-  })}</div>
+  if (!rows.length) return <ConsoleMessage text="当天暂无 METAR 原报文" />
+  return (
+    <div className="divide-y divide-border-muted">
+      {rows.map((row) => {
+        const translation = translateMetar(row.rawText, unit)
+        return (
+          <article key={`${row.observedAtUtc}-${row.rawText}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-mono text-xs font-semibold tabular-nums text-foreground">{row.observedAtLocal}</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
+              </div>
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">气温 <span className="font-semibold text-foreground">{row.tempC == null ? '--' : `${row.tempC}°C`}</span> · 露点 <span className="font-semibold text-foreground">{row.dewpointC == null ? '--' : `${row.dewpointC}°C`}</span></span>
+            </div>
+            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[11px] leading-5 text-slate-100">{row.rawText}</pre>
+            <dl className="divide-y divide-border-muted bg-surface">
+              {translation.items.map((item) => (
+                <div key={item.label} className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)_minmax(0,200px)]">
+                  <dt className="text-[11px] font-semibold text-muted-foreground">{item.label}</dt>
+                  <dd className="text-xs leading-5 text-foreground">{item.value}</dd>
+                  <dd className="break-all font-mono text-[10px] leading-5 text-subtle-foreground sm:text-right">{item.raw}</dd>
+                </div>
+              ))}
+              {translation.remarks ? (
+                <div className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)]">
+                  <dt className="text-[11px] font-semibold text-muted-foreground">备注 RMK</dt>
+                  <dd className="break-all font-mono text-[10px] leading-5 text-subtle-foreground">{translation.remarks}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </article>
+        )
+      })}
+    </div>
+  )
 }
 
 function TafList({ reports, error, city, unit }: { reports: TafReport[] | null; error: string | null; city: WeatherCity; unit: 'C' | 'F' }) {
-  if (error) return <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800"><AlertTriangle size={16} />{error}</div>
-  if (!reports) return <p className="py-12 text-center text-sm text-muted-foreground">正在读取当前 TAF…</p>
-  if (!reports.length) return <EmptyState text="上游当前未提供该机场 TAF 报文" />
-  return <div className="space-y-3">{reports.map((report) => {
-    const translation = translateTaf(report.rawTaf, report.issueTimeUtc, report.validFromUtc, report.validToUtc, city.timezone, unit)
-    return <article key={report.id} className="overflow-hidden rounded-lg border border-border"><div className="border-b border-border-muted bg-surface-muted px-3 py-2"><div className="flex flex-wrap items-center gap-2"><span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">{translation.reportType}</span>{report.mostRecent ? <span className="text-[10px] font-semibold text-teal-700">当前版本</span> : null}</div><p className="mt-1 text-xs text-muted-foreground">签发 {translation.issuedLabel} · 有效期 {translation.validLabel}</p></div><div className="break-all bg-slate-950 px-3 py-2 font-mono text-xs leading-5 text-slate-100">{report.rawTaf}</div><div className="space-y-2 p-3">{translation.groups.map((group, index) => <div key={`${group.label}-${index}`} className="rounded-md bg-surface-muted px-3 py-2"><div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-xs font-semibold text-foreground">{group.label}</span><span className="text-[11px] text-muted-foreground">{group.timeLabel}</span></div><p className="mt-1 text-xs leading-5 text-muted-foreground">{group.summary}</p></div>)}</div></article>
-  })}<p className="text-xs text-subtle-foreground">公开 AviationWeather 接口仅返回当前可用 TAF；原系统的入库历史版本不再依赖。</p></div>
-}
-
-function EmptyState({ text }: { text: string }) {
-  return <p className="py-12 text-center text-sm text-muted-foreground">{text}</p>
+  if (error) return <ConsoleMessage tone="warn" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} />
+  if (!reports) return <ConsoleMessage text="正在读取当前 TAF…" />
+  if (!reports.length) return <ConsoleMessage text="上游当前未提供该机场 TAF 报文" />
+  return (
+    <div className="divide-y divide-border-muted">
+      {reports.map((report) => {
+        const translation = translateTaf(report.rawTaf, report.issueTimeUtc, report.validFromUtc, report.validToUtc, city.timezone, unit)
+        return (
+          <article key={report.id}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
+                {report.mostRecent ? <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-teal-700 dark:text-teal-400">当前版本</span> : null}
+              </div>
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">签发 <span className="text-foreground">{translation.issuedLabel}</span> · 有效期 <span className="text-foreground">{translation.validLabel}</span></span>
+            </div>
+            <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[11px] leading-5 text-slate-100">{report.rawTaf}</pre>
+            <dl className="divide-y divide-border-muted">
+              {translation.groups.map((group, index) => (
+                <div key={`${group.label}-${index}`} className="grid gap-x-3 px-3 py-1.5 sm:grid-cols-[132px_minmax(0,1fr)]">
+                  <dt className="flex flex-wrap items-baseline gap-x-2 text-[11px] font-semibold text-foreground">{group.label}<span className="font-mono text-[10px] font-normal tabular-nums text-subtle-foreground">{group.timeLabel}</span></dt>
+                  <dd className="text-xs leading-5 text-muted-foreground">{group.summary}</dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        )
+      })}
+      <p className="px-3 py-2 font-mono text-[10px] leading-4 text-subtle-foreground">公开 AviationWeather 接口仅返回当前可用 TAF；原系统的入库历史版本不再依赖。</p>
+    </div>
+  )
 }
