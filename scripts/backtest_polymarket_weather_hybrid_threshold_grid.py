@@ -603,7 +603,14 @@ def main() -> int:
             rows.extend(process_event(client, event, checkpoint_times, thresholds, zone, args.fidelity, args.max_staleness_minutes * 60))
     rows.sort(key=lambda row: (row["market_date"], row["checkpoint_local"], int(row["threshold_cents"])))
     report = summarize(rows, args.city)
-    report["market_date_range"] = {"start": start.isoformat(), "end": end.isoformat()}
+    # An archive can cover a different range from the CLI discovery window.
+    # Report the dates actually replayed so the study remains auditable.
+    replayed_dates = sorted({row["market_date"] for row in rows if row["market_date"]})
+    report["market_date_range"] = (
+        {"start": replayed_dates[0], "end": replayed_dates[-1]}
+        if args.market_archive and replayed_dates
+        else {"start": start.isoformat(), "end": end.isoformat()}
+    )
     report["fidelity_minutes"] = args.fidelity
     report["max_staleness_minutes"] = args.max_staleness_minutes
     write_csv(output, rows)

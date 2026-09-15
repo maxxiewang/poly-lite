@@ -33,6 +33,7 @@ export const WEATHER_BACKTEST_FILES: Record<number, string> = {
   22: 'polymarket_madrid_5m_threshold_60_85_full_archive.summary.json',
   24: 'polymarket_buenos_aires_5m_threshold_60_85_closed_time_full_archive.summary.json',
   26: 'polymarket_toronto_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  49: 'polymarket_qingdao_5m_threshold_60_85_closed_time_full_archive.summary.json',
 }
 
 export function hasWeatherBacktest(cityId: number) {
