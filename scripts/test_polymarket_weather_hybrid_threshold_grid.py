@@ -12,11 +12,14 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from backtest_polymarket_weather_hybrid_threshold_grid import (  # noqa: E402
+    DEFAULT_THRESHOLDS_CENTS,
+    archive_audit,
     fill_signal,
     first_signal_after,
     monitor_cutoff,
     panel_at,
     process_archived_event,
+    selected_detail_rows,
 )
 
 
@@ -94,6 +97,24 @@ class HybridReplayTests(unittest.TestCase):
         rows = process_archived_event(metadata, {}, [time(10)], [67], ZoneInfo("America/Argentina/Buenos_Aires"), 300)
         self.assertEqual(rows[0]["market_date"], "2026-06-30")
         self.assertEqual(rows[0]["status"], "price_history_empty")
+
+    def test_default_threshold_grid_is_every_cent_from_60_to_85(self) -> None:
+        self.assertEqual(DEFAULT_THRESHOLDS_CENTS, ",".join(str(value) for value in range(60, 86)))
+
+    def test_detail_output_contains_only_selected_rule_daily_replay(self) -> None:
+        rows = [
+            {"market_date": "2026-06-30", "checkpoint_local": "2026-06-30T12:00:00+09:00", "threshold_cents": 70},
+            {"market_date": "2026-06-30", "checkpoint_local": "2026-06-30T12:05:00+09:00", "threshold_cents": 70},
+            {"market_date": "2026-07-01", "checkpoint_local": "2026-07-01T12:00:00+09:00", "threshold_cents": 70},
+        ]
+        selected = {"checkpoint_local": "12:00", "threshold_cents": 70}
+        self.assertEqual(selected_detail_rows(rows, selected), [rows[0], rows[2]])
+
+    def test_archive_audit_derives_matching_manifest_name(self) -> None:
+        with self.subTest("without manifest"):
+            markets = Path("/tmp/polymarket_tokyo_temperature_markets_closed_time_full.csv")
+            audit = archive_audit(markets, Path("/tmp/polymarket_tokyo_temperature_price_history_1m_closed_time_full.csv"))
+            self.assertEqual(audit["manifest"], "not_found")
 
 
 if __name__ == "__main__":

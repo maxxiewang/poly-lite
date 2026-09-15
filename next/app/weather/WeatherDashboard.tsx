@@ -32,7 +32,7 @@ function formatTemperature(value: number | null) {
 
 function formatLocalTime(city: WeatherCity, now: Date) {
   return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: city.timezone, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    timeZone: city.timezone, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
   }).format(now)
 }
 
@@ -53,7 +53,7 @@ function summarizeMetar(rows: MetarRow[]) {
   return { high }
 }
 
-function CityCard({ card, now, onOpenMetar, onOpenTaf, onOpenBacktest }: { card: WeatherCard; now: Date; onOpenMetar: () => void; onOpenTaf: () => void; onOpenBacktest?: () => void }) {
+function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherCard; now: Date; onOpenReports: () => void; onOpenBacktest?: () => void }) {
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
@@ -67,8 +67,6 @@ function CityCard({ card, now, onOpenMetar, onOpenTaf, onOpenBacktest }: { card:
           <span className="truncate font-mono text-[15px] font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={onOpenMetar} className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[13px] font-semibold text-muted-foreground hover:bg-surface-muted hover:text-foreground" title="查看当天 METAR 原报文与中文解读">M {card.metarRows.length}</button>
-          <button type="button" onClick={onOpenTaf} className="rounded-sm border border-border px-1.5 py-0.5 text-[13px] font-semibold text-muted-foreground hover:bg-surface-muted hover:text-foreground" title="查看当前 TAF 原报文与中文翻译">TAF</button>
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
         </div>
       </header>
@@ -79,8 +77,7 @@ function CityCard({ card, now, onOpenMetar, onOpenTaf, onOpenBacktest }: { card:
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
             <span className="whitespace-nowrap">当日高点 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
-            <span className="whitespace-nowrap">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></span>
-            <span className="whitespace-nowrap">市场 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.markets.length}</span></span>
+            <button type="button" onClick={onOpenReports} className="whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 font-normal text-muted-foreground hover:bg-surface-muted hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
@@ -109,7 +106,7 @@ export default function WeatherDashboard() {
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => new Date())
   const [hiddenRegions, setHiddenRegions] = useState<WeatherCity['region'][]>([])
-  const [reportDialog, setReportDialog] = useState<{ card: WeatherCard; tab: 'metar' | 'taf' } | null>(null)
+  const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
   const [backtestCity, setBacktestCity] = useState<WeatherCity | null>(null)
   const refreshInFlightRef = useRef(false)
 
@@ -135,8 +132,16 @@ export default function WeatherDashboard() {
     void refresh()
   }, [refresh])
   useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), 1_000)
-    return () => window.clearInterval(interval)
+    // 卡片时钟只显示到分钟（hh:mm），对齐下一个整分钟刷新，避免每秒重渲染整页城市卡片。
+    let intervalId: number | undefined
+    const timeoutId = window.setTimeout(() => {
+      setNow(new Date())
+      intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    }, 60_000 - (Date.now() % 60_000))
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (intervalId !== undefined) window.clearInterval(intervalId)
+    }
   }, [])
 
   const cards = useMemo(() => data?.cards ?? [], [data])
@@ -179,14 +184,14 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || regionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenMetar={() => setReportDialog({ card, tab: 'metar' })} onOpenTaf={() => setReportDialog({ card, tab: 'taf' })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestCity(card.city) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestCity(card.city) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
           )
         })}</div>
       </div>
-      {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab={reportDialog.tab} onClose={() => setReportDialog(null)} /> : null}
+      {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab="metar" onClose={() => setReportDialog(null)} /> : null}
       {backtestCity ? <WeatherBacktestDialog city={backtestCity} onClose={() => setBacktestCity(null)} /> : null}
     </div>
   )

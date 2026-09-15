@@ -22,7 +22,7 @@ import json
 import re
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -56,6 +56,8 @@ GRID_FIELDS = [
     "mean_proxy_pnl_cents", "total_stake_proxy_pnl_usd", "mean_stake_proxy_pnl_usd",
     "checkpoint_entries", "later_entries",
 ]
+
+DEFAULT_THRESHOLDS_CENTS = ",".join(str(value) for value in range(60, 86))
 
 
 def parse_time(value: Any) -> int | None:
@@ -531,6 +533,42 @@ def summarize(rows: list[dict[str, Any]], city: str) -> dict[str, Any]:
     }
 
 
+def selected_detail_rows(rows: list[dict[str, Any]], selected: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Return the complete daily state-machine replay for the selected rule only."""
+    if selected is None:
+        return []
+    selected_key = (str(selected["checkpoint_local"]), int(selected["threshold_cents"]))
+    return [row for row in rows if candidate_key(row) == selected_key]
+
+
+def archive_audit(markets_path: Path, prices_path: Path) -> dict[str, Any]:
+    """Surface the downloader's settled-market coverage and close-time gaps."""
+    audit: dict[str, Any] = {
+        "market_metadata_csv": str(markets_path.resolve()),
+        "price_history_csv": str(prices_path.resolve()),
+        "price_history_stop_basis": "event.closedTime (actual settled-market close)",
+    }
+    manifest_name = markets_path.name.replace("_temperature_markets", "_temperature_history").replace(
+        ".csv", ".manifest.json"
+    )
+    manifest_path = markets_path.with_name(manifest_name)
+    if not manifest_path.is_file():
+        audit["manifest"] = "not_found"
+        return audit
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        audit["manifest"] = "unreadable"
+        return audit
+    audit.update({
+        "manifest": str(manifest_path.resolve()),
+        "events_discovered": manifest.get("events_found"),
+        "events_missing_actual_closed_time": manifest.get("events_missing_actual_closed_time", []),
+        "events_with_missing_or_invalid_history": manifest.get("events_with_missing_or_invalid_history", []),
+    })
+    return audit
+
+
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
@@ -559,7 +597,7 @@ def main() -> int:
     parser.add_argument("--end-date", type=date.fromisoformat)
     parser.add_argument("--hours", help="Optional whole-hour checkpoints; replaces the 10:00–17:00 / 5m default")
     parser.add_argument("--checkpoint-times", help="Optional HH:MM list; replaces default, e.g. 12:45,12:50,13:00")
-    parser.add_argument("--thresholds-cents", default="65,70,75,80")
+    parser.add_argument("--thresholds-cents", default=DEFAULT_THRESHOLDS_CENTS)
     parser.add_argument("--timezone", default="Asia/Shanghai")
     parser.add_argument("--fidelity", type=int, default=1)
     parser.add_argument("--max-staleness-minutes", type=int, default=5)
@@ -611,9 +649,23 @@ def main() -> int:
         if args.market_archive and replayed_dates
         else {"start": start.isoformat(), "end": end.isoformat()}
     )
+    report["timezone"] = args.timezone
     report["fidelity_minutes"] = args.fidelity
     report["max_staleness_minutes"] = args.max_staleness_minutes
-    write_csv(output, rows)
+    report["grid_parameters"] = {
+        "checkpoint_local_times": [checkpoint.strftime("%H:%M") for checkpoint in checkpoint_times],
+        "threshold_cents": thresholds,
+    }
+    report["data_source"] = "local_full_archive" if args.market_archive else "Polymarket public APIs"
+    if args.market_archive and args.price_archive:
+        report["archive"] = archive_audit(args.market_archive, args.price_archive)
+    selected_rows = selected_detail_rows(rows, report["selected_by_full_sample_stake_proxy_pnl"])
+    report["selected_detail"] = {
+        "contains": "one complete per-market-day state-machine replay for the single selected rule",
+        "daily_state_rows": len(selected_rows),
+        "replay_status_counts": dict(sorted(Counter(row["status"] for row in selected_rows).items())),
+    }
+    write_csv(output, selected_rows)
     summary_output.parent.mkdir(parents=True, exist_ok=True)
     summary_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.grid_output:
