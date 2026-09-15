@@ -38,9 +38,11 @@ export const WEATHER_BACKTEST_FILES: Record<number, string> = {
   14: 'polymarket_moscow_5m_threshold_60_85_closed_time_full_archive.summary.json',
   15: 'polymarket_ankara_5m_threshold_60_85_closed_time_full_archive.summary.json',
   16: 'polymarket_istanbul_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  17: 'polymarket_tel_aviv_5m_threshold_60_85_closed_time_full_archive.summary.json',
   3: 'polymarket_tokyo_5m_threshold_60_85_closed_time_full_archive.summary.json',
   24: 'polymarket_buenos_aires_5m_threshold_60_85_closed_time_full_archive.summary.json',
   26: 'polymarket_toronto_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  42: 'polymarket_jeddah_5m_threshold_60_85_closed_time_full_archive.summary.json',
   49: 'polymarket_qingdao_5m_threshold_60_85_closed_time_full_archive.summary.json',
   51: 'polymarket_karachi_5m_threshold_60_85_closed_time_full_archive.summary.json',
 }
