@@ -4,6 +4,8 @@ export type WeatherCity = {
   nameEn: string
   country: string
   region: 'asia' | 'europe' | 'america'
+  /** Stable card position within the dashboard's regional reading order. */
+  displayOrder: number
   timezone: string
   airportName: string
   airportCode: string
@@ -30,7 +32,7 @@ const METAR_REPORT_MINUTES_BY_ICAO: Readonly<Record<string, readonly number[]>> 
 // This is the former focus-weather city universe, expressed as application
 // configuration rather than a copy of the removed weather_cities production
 // table. Region follows the former page's Asia / Europe / America grouping.
-const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes'>> = [
+const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes' | 'displayOrder'>> = [
   { id: 1, nameCn: '惠灵顿', nameEn: 'Wellington', country: '新西兰', region: 'asia', timezone: 'Pacific/Auckland', airportName: 'Wellington International Airport', airportCode: 'NZWN' },
   { id: 2, nameCn: '首尔', nameEn: 'Seoul', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Incheon International Airport', airportCode: 'RKSI' },
   { id: 3, nameCn: '东京', nameEn: 'Tokyo', country: '日本', region: 'asia', timezone: 'Asia/Tokyo', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT' },
@@ -50,9 +52,9 @@ const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes'>> = [
   { id: 12, nameCn: '新加坡', nameEn: 'Singapore', country: '新加坡', region: 'asia', timezone: 'Asia/Singapore', airportName: 'Singapore Changi Airport', airportCode: 'WSSS' },
   { id: 40, nameCn: '吉隆坡', nameEn: 'Kuala Lumpur', country: '马来西亚', region: 'asia', timezone: 'Asia/Kuala_Lumpur', airportName: 'Kuala Lumpur International Airport', airportCode: 'WMKK' },
   { id: 50, nameCn: '马尼拉', nameEn: 'Manila', country: '菲律宾', region: 'asia', timezone: 'Asia/Manila', airportName: 'Ninoy Aquino International Airport', airportCode: 'RPLL' },
+  { id: 13, nameCn: '勒克瑙', nameEn: 'Lucknow', country: '印度', region: 'asia', timezone: 'Asia/Kolkata', airportName: 'Lucknow Airport', airportCode: 'VILK' },
   { id: 51, nameCn: '卡拉奇', nameEn: 'Karachi', country: '巴基斯坦', region: 'asia', timezone: 'Asia/Karachi', airportName: 'Jinnah International Airport', airportCode: 'OPKC' },
 
-  { id: 13, nameCn: '勒克瑙', nameEn: 'Lucknow', country: '印度', region: 'europe', timezone: 'Asia/Kolkata', airportName: 'Lucknow Airport', airportCode: 'VILK' },
   { id: 14, nameCn: '莫斯科', nameEn: 'Moscow', country: '俄罗斯', region: 'europe', timezone: 'Europe/Moscow', airportName: 'Moscow Vnukovo Airport', airportCode: 'UUWW' },
   { id: 15, nameCn: '安卡拉', nameEn: 'Ankara', country: '土耳其', region: 'europe', timezone: 'Europe/Istanbul', airportName: 'Ankara Esenboga Airport', airportCode: 'LTAC' },
   { id: 16, nameCn: '伊斯坦布尔', nameEn: 'Istanbul', country: '土耳其', region: 'europe', timezone: 'Europe/Istanbul', airportName: 'Istanbul Airport', airportCode: 'LTFM' },
@@ -86,7 +88,34 @@ const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes'>> = [
   { id: 38, nameCn: '西雅图', nameEn: 'Seattle', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'Seattle-Tacoma International Airport', airportCode: 'KSEA' },
 ]
 
-export const weatherCities: WeatherCity[] = weatherCityDefinitions.map((city) => ({
-  ...city,
-  metarReportMinutes: METAR_REPORT_MINUTES_BY_ICAO[city.airportCode] ?? [],
-}))
+/**
+ * Card ordering is product configuration, separate from source declaration order.
+ * Each region progresses from east to west; cities sharing a time zone retain
+ * the established market-monitoring order.
+ */
+const CITY_IDS_BY_DISPLAY_ORDER: Readonly<Record<WeatherCity['region'], readonly number[]>> = {
+  asia: [1, 2, 3, 39, 4, 52, 53, 5, 6, 7, 8, 48, 9, 10, 49, 11, 12, 40, 50, 13, 51],
+  europe: [14, 15, 16, 42, 17, 43, 44, 18, 19, 20, 21, 22, 45, 23],
+  america: [24, 25, 26, 27, 28, 47, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
+}
+
+const REGION_DISPLAY_ORDER: readonly WeatherCity['region'][] = ['asia', 'europe', 'america']
+
+const displayOrderByCityId = new Map(
+  REGION_DISPLAY_ORDER.flatMap((region, regionIndex) => CITY_IDS_BY_DISPLAY_ORDER[region].map((cityId, cityIndex) => [cityId, regionIndex * 100 + cityIndex] as const)),
+)
+
+function createWeatherCities(): WeatherCity[] {
+  if (displayOrderByCityId.size !== weatherCityDefinitions.length) {
+    throw new Error('天气城市展示顺序必须恰好包含每个城市一次')
+  }
+
+  return weatherCityDefinitions.map((city) => {
+    const displayOrder = displayOrderByCityId.get(city.id)
+    if (displayOrder === undefined) throw new Error(`城市 ${city.id} 缺少展示顺序`)
+    if (!CITY_IDS_BY_DISPLAY_ORDER[city.region].includes(city.id)) throw new Error(`城市 ${city.id} 的区域与展示顺序不一致`)
+    return { ...city, displayOrder, metarReportMinutes: METAR_REPORT_MINUTES_BY_ICAO[city.airportCode] ?? [] }
+  }).sort((left, right) => left.displayOrder - right.displayOrder)
+}
+
+export const weatherCities = createWeatherCities()

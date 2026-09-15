@@ -157,7 +157,8 @@ export default function WeatherDashboard() {
     }
   }, [])
 
-  const cards = useMemo(() => data?.cards ?? [], [data])
+  // The API usually preserves this order, but the dashboard owns its stable visual order.
+  const cards = useMemo(() => [...(data?.cards ?? [])].sort((left, right) => left.city.displayOrder - right.city.displayOrder), [data])
   const marketCount = cards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = cards.reduce((total, card) => total + card.metarRows.length, 0)
   const errorCount = cards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
