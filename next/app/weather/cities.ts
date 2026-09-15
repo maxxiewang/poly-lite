@@ -7,12 +7,30 @@ export type WeatherCity = {
   timezone: string
   airportName: string
   airportCode: string
+  /** Expected METAR issue minutes in each UTC hour; this is a schedule, not an observation timestamp. */
+  metarReportMinutes: readonly number[]
+}
+
+// Static station schedules migrated from the former focus-weather page.  The
+// minute is interpreted in UTC (for example, [0, 30] means HH:00 / HH:30 UTC),
+// while all observed METAR timestamps continue to be rendered in city-local
+// time elsewhere in the dashboard.
+const METAR_REPORT_MINUTES_BY_ICAO: Readonly<Record<string, readonly number[]>> = {
+  NZWN: [0, 30], RKSI: [0, 30], RJTT: [0, 30], ZBAA: [0, 30], ZSPD: [0, 30], RCSS: [0, 30],
+  VHHH: [0, 30], WSSS: [0, 30], WMKK: [0, 30], VILK: [0, 30], UUWW: [0, 30], EPWA: [0, 30],
+  LFPB: [0, 30], LEMD: [0, 30], ZGGG: [0, 30], OPKC: [0, 30],
+  RKPK: [0], ZUUU: [0], ZUCK: [0], ZGSZ: [0], ZHHH: [0], ZSJN: [0], ZHCC: [0], OEJN: [0],
+  FACT: [0], SAEZ: [0], SBGR: [0], CYYZ: [0], MPMG: [0], ZSQD: [0], RPLL: [0],
+  LTAC: [20, 50], LTFM: [20, 50], LLBG: [20, 50], EFHK: [20, 50], LIMC: [20, 50], EDDM: [20, 50], EGLC: [20, 50],
+  EHAM: [25, 55],
+  KLGA: [51], KORD: [51], KATL: [52], KMIA: [53], KAUS: [53], KDAL: [53], KHOU: [53], KLAX: [53], KSEA: [53],
+  KSFO: [56], KBKF: [56], MMMX: [40, 55],
 }
 
 // This is the former focus-weather city universe, expressed as application
 // configuration rather than a copy of the removed weather_cities production
 // table. Region follows the former page's Asia / Europe / America grouping.
-export const weatherCities: WeatherCity[] = [
+const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes'>> = [
   { id: 1, nameCn: '惠灵顿', nameEn: 'Wellington', country: '新西兰', region: 'asia', timezone: 'Pacific/Auckland', airportName: 'Wellington International Airport', airportCode: 'NZWN' },
   { id: 2, nameCn: '首尔', nameEn: 'Seoul', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Incheon International Airport', airportCode: 'RKSI' },
   { id: 3, nameCn: '东京', nameEn: 'Tokyo', country: '日本', region: 'asia', timezone: 'Asia/Tokyo', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT' },
@@ -67,3 +85,8 @@ export const weatherCities: WeatherCity[] = [
   { id: 37, nameCn: '旧金山', nameEn: 'San Francisco', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'San Francisco International Airport', airportCode: 'KSFO' },
   { id: 38, nameCn: '西雅图', nameEn: 'Seattle', country: '美国', region: 'america', timezone: 'America/Los_Angeles', airportName: 'Seattle-Tacoma International Airport', airportCode: 'KSEA' },
 ]
+
+export const weatherCities: WeatherCity[] = weatherCityDefinitions.map((city) => ({
+  ...city,
+  metarReportMinutes: METAR_REPORT_MINUTES_BY_ICAO[city.airportCode] ?? [],
+}))

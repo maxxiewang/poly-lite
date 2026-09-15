@@ -41,6 +41,11 @@ function formatLocalTime(city: WeatherCity, now: Date) {
   }).format(now)
 }
 
+function formatMetarReportSchedule(city: WeatherCity) {
+  const minutes = city.metarReportMinutes.map((minute) => `:${String(minute).padStart(2, '0')}`).join('/')
+  return minutes ? `UTC ${minutes}` : '未配置'
+}
+
 function formatGeneratedAt(iso: string | undefined) {
   if (!iso) return '--'
   const date = new Date(iso)
@@ -70,6 +75,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
           <a href={card.eventHref} target="_blank" rel="noreferrer" className="text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
           <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
           <span className="truncate font-mono text-[15px] font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
+          <span className="font-mono text-[13px] font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">METAR {formatMetarReportSchedule(city)}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
