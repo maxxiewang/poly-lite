@@ -13,6 +13,11 @@ export type BacktestGridPoint = {
   later_entries: number
 }
 
+export type WeatherBacktestHighlight = Pick<
+  BacktestGridPoint,
+  'checkpoint_local' | 'threshold_cents' | 'hit_rate' | 'total_stake_proxy_pnl_usd'
+>
+
 export type WeatherBacktestStudy = {
   study: string
   rule: string

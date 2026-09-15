@@ -1,5 +1,8 @@
+import { readFile } from 'fs/promises'
+import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 
+import { WEATHER_BACKTEST_FILES, parseWeatherBacktestStudy, type WeatherBacktestHighlight } from '@/app/weather/backtest-studies'
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
 
 export const dynamic = 'force-dynamic'
@@ -70,8 +73,8 @@ function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
 }
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
-type MarketResult = { event: GammaEvent | null; error: string | null }
 type WeatherCard = ReturnType<typeof makeCityCard>
+type MarketResult = { event: GammaEvent | null; error: string | null }
 type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; markets: string }; cards: WeatherCard[] }
 type TimedCache<T> = { fetchedAt: number; value: T }
 
@@ -193,6 +196,27 @@ async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<Marke
   }
 }
 
+async function loadBacktestHighlights() {
+  const highlights = new Map<number, WeatherBacktestHighlight>()
+  await Promise.all(Object.entries(WEATHER_BACKTEST_FILES).map(async ([cityId, filename]) => {
+    try {
+      const reportPath = path.join(process.cwd(), '..', 'output', 'weather', filename)
+      const study = parseWeatherBacktestStudy(JSON.parse(await readFile(reportPath, 'utf8')))
+      if (!study) return
+      const selected = study.selected_by_full_sample_stake_proxy_pnl
+      highlights.set(Number(cityId), {
+        checkpoint_local: selected.checkpoint_local,
+        threshold_cents: selected.threshold_cents,
+        hit_rate: selected.hit_rate,
+        total_stake_proxy_pnl_usd: selected.total_stake_proxy_pnl_usd,
+      })
+    } catch {
+      // The live weather card remains available even if an optional study file is unavailable.
+    }
+  }))
+  return highlights
+}
+
 async function mapWithConcurrency<T, R>(items: T[], limit: number, mapper: (item: T) => Promise<R>) {
   const results = new Array<R>(items.length)
   let nextIndex = 0
@@ -205,7 +229,7 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, mapper: (item
   return results
 }
 
-function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult) {
+function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult, backtest: WeatherBacktestHighlight | null) {
   const now = new Date()
   const date = localDate(now, city.timezone)
   const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
@@ -236,7 +260,7 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
     .slice(0, 3)
     .map(({ index: _index, ...market }) => market)
 
-  return { city, date, eventHref, eventTitle: event?.title || null, metarRows, markets, errors }
+  return { city, date, eventHref, eventTitle: event?.title || null, metarRows, markets, errors, backtest }
 }
 
 async function buildDashboard(): Promise<DashboardSnapshot> {
@@ -244,12 +268,13 @@ async function buildDashboard(): Promise<DashboardSnapshot> {
   const marketTimeout = setTimeout(() => marketController.abort(), 10_000)
   const metarTask = loadMetarRows()
   const marketTask = mapWithConcurrency(weatherCities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
-  const [{ rows, errors }, markets] = await Promise.all([metarTask, marketTask]).finally(() => clearTimeout(marketTimeout))
+  const backtestTask = loadBacktestHighlights()
+  const [{ rows, errors }, markets, backtestHighlights] = await Promise.all([metarTask, marketTask, backtestTask]).finally(() => clearTimeout(marketTimeout))
   return {
     success: true,
     generatedAt: new Date().toISOString(),
     source: { metar: 'AviationWeather.gov', markets: 'Polymarket Gamma API' },
-    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index])),
+    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null)),
   }
 }
 

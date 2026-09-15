@@ -5,13 +5,13 @@ import { AlertTriangle, BarChart3, RefreshCw } from 'lucide-react'
 
 import { AirportReportsDialog } from './AirportReportsDialog'
 import { WeatherBacktestDialog } from './WeatherBacktestDialog'
-import { hasWeatherBacktest } from './backtest-studies'
+import { hasWeatherBacktest, type WeatherBacktestHighlight } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type Market = { id: string; label: string; yesPrice: number | null; noPrice: number | null; volume: number | null; liquidity: number | null; acceptingOrders: boolean; updatedAt: string | null }
-type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; markets: Market[]; errors: string[] }
+type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; markets: Market[]; errors: string[]; backtest: WeatherBacktestHighlight | null }
 type DashboardResponse = { success: boolean; generatedAt: string; cards: WeatherCard[] }
 
 const REGION_OPTIONS: Array<{ key: WeatherCity['region']; label: string }> = [
@@ -28,6 +28,11 @@ function formatPrice(value: number | null) {
 
 function formatTemperature(value: number | null) {
   return value == null ? '--' : `${value.toFixed(0)}°C`
+}
+
+function formatBacktestPnl(value: number | null) {
+  if (value == null) return '—'
+  return `${value >= 0 ? '+' : '−'}$${Math.abs(value).toFixed(2)}`
 }
 
 function formatLocalTime(city: WeatherCity, now: Date) {
@@ -78,6 +83,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
             <span className="whitespace-nowrap">当日高点 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
             <button type="button" onClick={onOpenReports} className="cursor-pointer whitespace-nowrap rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
+            {card.backtest && onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-none border-0 bg-transparent p-0 font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400" title="查看该城市全量已结算市场日的历史回测"><span className="font-sans text-muted-foreground">回测</span><span>{card.backtest.checkpoint_local} / ≥{card.backtest.threshold_cents}¢</span><span>{card.backtest.hit_rate == null ? '—' : `${(card.backtest.hit_rate * 100).toFixed(1)}%`}</span><span className={card.backtest.total_stake_proxy_pnl_usd != null && card.backtest.total_stake_proxy_pnl_usd >= 0 ? 'font-semibold text-teal-700 dark:text-teal-400' : 'font-semibold text-rose-700 dark:text-rose-400'}>{formatBacktestPnl(card.backtest.total_stake_proxy_pnl_usd)}</span></button> : null}
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
