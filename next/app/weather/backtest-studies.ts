@@ -30,10 +30,12 @@ export type WeatherBacktestStudy = {
 // A city appears here only after a complete, locally archived, settled-market
 // replay has produced its descriptive full-sample JSON report.
 export const WEATHER_BACKTEST_FILES: Record<number, string> = {
+  3: 'polymarket_tokyo_5m_threshold_60_85_closed_time_full_archive.summary.json',
   22: 'polymarket_madrid_5m_threshold_60_85_full_archive.summary.json',
   24: 'polymarket_buenos_aires_5m_threshold_60_85_closed_time_full_archive.summary.json',
   26: 'polymarket_toronto_5m_threshold_60_85_closed_time_full_archive.summary.json',
   49: 'polymarket_qingdao_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  51: 'polymarket_karachi_5m_threshold_60_85_closed_time_full_archive.summary.json',
 }
 
 export function hasWeatherBacktest(cityId: number) {
