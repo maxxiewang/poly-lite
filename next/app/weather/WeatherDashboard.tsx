@@ -77,7 +77,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
             <span className="whitespace-nowrap">当日高点 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
-            <button type="button" onClick={onOpenReports} className="whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 font-normal text-muted-foreground hover:bg-surface-muted hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
+            <button type="button" onClick={onOpenReports} className="cursor-pointer whitespace-nowrap rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
