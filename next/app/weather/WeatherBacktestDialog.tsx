@@ -113,6 +113,8 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
   const points = useMemo(() => new Map(study.grid.map((point) => [`${point.checkpoint_local}/${point.threshold_cents}`, point])), [study])
   const selectedMetric = METRICS.find((item) => item.id === metric)!
   const selectedPnl = selected.total_stake_proxy_pnl_usd
+  const best = study.selected_by_full_sample_stake_proxy_pnl
+  const isFullSampleBest = selected.checkpoint_local === best.checkpoint_local && selected.threshold_cents === best.threshold_cents
 
   return (
     <div className="flex flex-col">
@@ -120,7 +122,7 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span className="font-mono text-base font-semibold tabular-nums text-foreground">{selected.checkpoint_local} / ≥{selected.threshold_cents}¢</span>
-            <StatusPill tone="ok">全样本最优</StatusPill>
+            <StatusPill tone={isFullSampleBest ? 'ok' : 'neutral'}>{isFullSampleBest ? '全样本累计最高' : '查看中的规则'}</StatusPill>
             <span className={`font-mono text-base font-semibold tabular-nums ${selectedPnl != null && selectedPnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-700 dark:text-rose-400'}`}>{formatPnl(selectedPnl)}</span>
             <span className="text-[13px] text-subtle-foreground">累计固定 1 USD 价格序列代理收益</span>
           </div>
@@ -129,11 +131,12 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
           </div>
         </div>
         <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-0.5">
-          <DetailRow label="有效 checkpoint 市场日" value={`${selected.checkpoint_days} / ${study.analysis_population.market_dates}`} />
           <DetailRow label="信号" value={`${selected.signals} 笔`} />
+          <DetailRow label="命中 / 信号" value={`${selected.wins} / ${selected.signals} 笔`} />
           <DetailRow label="命中率" value={selected.hit_rate == null ? '—' : `${(selected.hit_rate * 100).toFixed(1)}%`} />
           <DetailRow label="平均显示价" value={selected.mean_display_price_cents == null ? '—' : `${selected.mean_display_price_cents.toFixed(1)}¢`} />
           <DetailRow label="即时 / 后续触发" value={`${selected.checkpoint_entries} / ${selected.later_entries}`} />
+          <DetailRow label="有效市场日" value={`${selected.checkpoint_days} / ${study.analysis_population.market_dates}`} />
         </dl>
       </div>
 
