@@ -98,30 +98,32 @@ function summarizeMetar(rows: MetarRow[]) {
  *
  * 渲染成本：只有进入 checkpoint 前 15 分钟的卡片才挂载秒级时钟（重渲染），
  * 其余卡片跟随仪表盘每分钟一跳的 minuteTick。
+ *
+ * 负数前缀是美国城市之外的展示约定（产品要求）；美国城市只显示剩余时长，
+ * 无论哪种写法都保留屏幕阅读器可读的完整语义。
  */
-function CountdownBadge({ checkpointLocal, timezone, minuteTick }: { checkpointLocal: string; timezone: string; minuteTick: Date }) {
+function CountdownBadge({ checkpointLocal, timezone, country, minuteTick }: { checkpointLocal: string; timezone: string; country: string; minuteTick: Date }) {
   const initial = useMemo(() => countdownState(checkpointLocal, timezone, minuteTick), [checkpointLocal, timezone, minuteTick])
   if (!initial) return null
   return initial.imminent && initial.targetsToday
-    ? <ImminentCountdown checkpointLocal={checkpointLocal} timezone={timezone} />
-    : <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} tick={minuteTick} fallback={initial} />
+    ? <ImminentCountdown checkpointLocal={checkpointLocal} timezone={timezone} country={country} />
+    : <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} country={country} tick={minuteTick} fallback={initial} />
 }
 
-function ImminentCountdown({ checkpointLocal, timezone }: { checkpointLocal: string; timezone: string }) {
+function ImminentCountdown({ checkpointLocal, timezone, country }: { checkpointLocal: string; timezone: string; country: string }) {
   const tick = useIntervalClock(1_000)
-  return <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} tick={tick} fallback={null} />
+  return <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} country={country} tick={tick} fallback={null} />
 }
 
-function CountdownText({ checkpointLocal, timezone, tick, fallback }: { checkpointLocal: string; timezone: string; tick: Date; fallback: ReturnType<typeof countdownState> }) {
+function CountdownText({ checkpointLocal, timezone, country, tick, fallback }: { checkpointLocal: string; timezone: string; country: string; tick: Date; fallback: ReturnType<typeof countdownState> }) {
   const countdown = countdownState(checkpointLocal, timezone, tick) ?? fallback
   if (!countdown) return null
-  const clock = parseLocalClock(checkpointLocal)
-  const label = clock ? `${String(clock.hour).padStart(2, '0')}:${String(clock.minute).padStart(2, '0')}` : checkpointLocal
-  const title = [
-    `距城市当地最佳回测时间 ${label} 还有 ${formatCountdown(countdown.remainingMs)}`,
-    countdown.targetsToday ? '目标为当天的 checkpoint' : '当天 checkpoint 已过，目标为次日的同一当地钟点',
-    '最佳回测时间为该城市全量已结算市场日、当地 10:00–17:00 每 5 分钟 checkpoint、60–85¢ 网格中累计 1 USD 名义显示价代理收益最高点',
-  ].join('；')
+  // 产品约定：美国城市的卡片不带负号，其余城市保留「还有个把小时」的负向读法。
+  const withSign = country !== '美国'
+  // 不做 hover 提示，但要给屏幕阅读器留完整语义（aria-label 不产生悬浮提示）。
+  const accessibleLabel = countdown.passedToday
+    ? `距当地最佳回测 checkpoint 已过，距下一次还有 ${formatCountdown(countdown.remainingMs)}`
+    : `距当地最佳回测 checkpoint 还有 ${formatCountdown(countdown.remainingMs)}`
   // 颜色只承担「临近 / 已过 / 常规」三档语义，避免同一行出现多种重色。
   const tone = countdown.imminent
     ? 'font-semibold text-amber-700 dark:text-amber-400'
@@ -130,10 +132,10 @@ function CountdownText({ checkpointLocal, timezone, tick, fallback }: { checkpoi
       : 'text-muted-foreground'
 
   return (
-    <span className="inline-flex items-baseline gap-1 whitespace-nowrap" title={title}>
-      <span className="font-sans text-subtle-foreground">距回测</span>
-      <span role="timer" aria-live="off" className={`font-mono tabular-nums ${tone}`}>
-        {countdown.passedToday ? '今日已过' : `T-${formatCountdown(countdown.remainingMs)}`}
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+      <span className="font-sans text-subtle-foreground">标准</span>
+      <span role="timer" aria-live="off" aria-label={accessibleLabel} className={`font-mono tabular-nums ${tone}`}>
+        {countdown.passedToday ? '今日已过' : `${withSign ? '-' : ''}${formatCountdown(countdown.remainingMs)}`}
       </span>
       {countdown.imminent ? <span className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse self-center rounded-full bg-amber-500" aria-hidden /> : null}
     </span>
@@ -145,10 +147,11 @@ function CountdownText({ checkpointLocal, timezone, tick, fallback }: { checkpoi
  * 三组排列：宽度够时是一行；不够时结果指标整组折到时间下方（悬挂缩进），指标之间用 · 分隔。
  * 倒计时是旁观信息而不是子操作，因此排在回测按钮之外：点它不会打开抽屉。
  */
-function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen }: {
+function BacktestSummary({ backtest, beijingLabel, timezone, country, now, title, onOpen }: {
   backtest: WeatherBacktestHighlight
   beijingLabel: string | null
   timezone: string
+  country: string
   now: Date
   title: string
   onOpen: () => void
@@ -173,7 +176,7 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
           </span>
         </span>
       </button>
-      <CountdownBadge checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} />
+      <CountdownBadge checkpointLocal={backtest.checkpoint_local} timezone={timezone} country={country} minuteTick={now} />
     </span>
   )
 }
@@ -221,7 +224,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
       <section>
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
-            {card.backtest && onOpenBacktest ? <BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} now={now} title={backtestTitle} onOpen={onOpenBacktest} /> : null}
+            {card.backtest && onOpenBacktest ? <BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} country={city.country} now={now} title={backtestTitle} onOpen={onOpenBacktest} /> : null}
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
