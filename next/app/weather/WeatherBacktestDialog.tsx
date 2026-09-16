@@ -5,6 +5,8 @@ import { AlertTriangle } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import type { BacktestGridPoint, WeatherBacktestStudy } from './backtest-studies'
+import { useIntervalClock } from './use-interval-clock'
+import { beijingClock, checkpointColumnIndex, countdownState, formatCountdown, localMinutesOfDay, zonedClockParts } from './weather-clock'
 import { ConsoleMessage, DetailRow, ReportDrawer, StatusPill, TableHeader } from './weather-ui'
 
 type BacktestResponse = { success: boolean; study?: WeatherBacktestStudy; error?: string }
@@ -21,6 +23,83 @@ const METRICS: Array<{ id: Metric; label: string; short: string }> = [
 const CELL_PITCH = 12
 const CELL_SIZE = 10
 const THRESHOLD_LABEL_WIDTH = 30
+/** 时间游标轨道的高度（px）：一个格子高 + 一点余量。 */
+const PLAYHEAD_TRACK_HEIGHT = 13
+/** 时间游标的移动动画时长；比 1s 的刷新略短，保证每秒都走完这一段。 */
+const PLAYHEAD_TRANSITION_MS = 900
+
+/** 城市当地墙钟时间，精确到秒；用于游标的 hover 说明和抽屉表头。 */
+function formatLocalClock(timezone: string, at: Date) {
+  const parts = zonedClockParts(timezone, at)
+  if (![parts.hour, parts.minute, parts.second].every((value) => Number.isFinite(value))) return null
+  return `${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}:${String(parts.second).padStart(2, '0')}`
+}
+
+/** 时差标签：+1 = 当地比北京早 1 小时，-2:30 = 晚 2 小时 30 分。 */
+function formatBeijingOffset(offsetMinutes: number) {
+  const sign = offsetMinutes > 0 ? '+' : '-'
+  const total = Math.abs(offsetMinutes)
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  return `${sign}${hours}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}`
+}
+
+/**
+ * 热力图上方的时间游标：金色倒三角落在「该城市当地现在」对应的那一格上。
+ *
+ * - 当地当前钟点不在 10:00–17:00 网格范围内（含当日 checkpoint 已过之后的夜间）时
+ *   整条轨道都不渲染，热力图保持原位置。
+ * - 三角形中心对准列中心，位置只由当地钟点决定；每秒最多前进 1/5 格，用 CSS 过渡走成滑动。
+ * - 当地进入 checkpoint 前 15 分钟时转成琥珀色提示。
+ */
+function LocalTimePlayhead({ times, localClock, timezone, beijingNote }: {
+  times: string[]
+  localClock: string
+  timezone: string
+  beijingNote: string | null
+}) {
+  const now = useIntervalClock(1_000)
+  const fromMinutes = localMinutesOfDay(times[0])
+  const toMinutes = localMinutesOfDay(times[times.length - 1])
+  const checkpointMinutes = localMinutesOfDay(localClock)
+  const stepMinutes = fromMinutes != null && toMinutes != null && times.length > 1 ? (toMinutes - fromMinutes) / (times.length - 1) : 0
+  const countdown = countdownState(localClock, timezone, now)
+  const clockNow = zonedClockParts(timezone, now)
+  const nowMinutes = clockNow.hour * 60 + clockNow.minute
+  const column = fromMinutes != null && toMinutes != null
+    ? checkpointColumnIndex(nowMinutes, { fromMinutes, toMinutes, stepMinutes })
+    : null
+  if (!countdown || column == null || checkpointMinutes == null) return null
+  // 当地窗口之外（清晨或 checkpoint 之后）不显示游标：宁可什么都不画，也不要指错格子。
+  if (countdown.passedToday) return null
+
+  const left = column * CELL_PITCH + CELL_SIZE / 2
+  const clockText = formatLocalClock(timezone, now) ?? localClock
+  const title = [
+    `当地 ${clockText}（${timezone}）`,
+    `距最佳回测时间 ${localClock} 还有 ${formatCountdown(countdown.remainingMs)}`,
+    nowMinutes < checkpointMinutes ? '当前位置在最佳回测时间之前' : '当前位置在最佳回测时间之后',
+    beijingNote ? `最佳回测时间折合北京时间 ${beijingNote.replace(/^BJ /, '')}` : null,
+  ].filter((item): item is string => Boolean(item)).join('；')
+
+  return (
+    // 轨道 + 时间轴合成一行放在热力图上方，热力图因此整体下移一个格子高度。
+    <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: PLAYHEAD_TRACK_HEIGHT + 14 }}>
+      <div
+        role="img"
+        aria-label={title}
+        title={title}
+        className="absolute -translate-x-1/2 transition-[left] ease-linear"
+        style={{ left, top: 0, transitionDuration: `${PLAYHEAD_TRANSITION_MS}ms` }}
+      >
+        <span className={`block h-[10px] w-0 border-x-[5px] border-t-[10px] border-x-transparent ${countdown.imminent ? 'border-t-amber-500' : 'border-t-yellow-500'}`} />
+      </div>
+      {times.map((time, index) => index % 6 === 0
+        ? <span key={time} className="absolute bottom-0 -translate-x-1/2 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH + CELL_SIZE / 2 }}>{time}</span>
+        : null)}
+    </div>
+  )
+}
 
 function valueFor(point: BacktestGridPoint, metric: Metric) {
   if (metric === 'pnl') return point.total_stake_proxy_pnl_usd
@@ -67,6 +146,8 @@ export function WeatherBacktestDialog({ city, onClose }: { city: WeatherCity; on
   const [error, setError] = useState<string | null>(null)
   const [metric, setMetric] = useState<Metric>('pnl')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  // 热力图游标需要秒级精度：它表示「该城市当地现在位于哪一格」。
+  const now = useIntervalClock(1_000)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -91,23 +172,35 @@ export function WeatherBacktestDialog({ city, onClose }: { city: WeatherCity; on
   }, [onClose])
 
   const selected = useMemo(() => study?.grid.find((point) => `${point.checkpoint_local}/${point.threshold_cents}` === selectedKey) ?? study?.selected_by_full_sample_stake_proxy_pnl ?? null, [selectedKey, study])
+  const localNow = formatLocalClock(city.timezone, now)
+  // 游标是按「当地现在」落格的，所以表头把同一个读数写出来，避免用户去猜游标依据。
+  const meta = [
+    '全量已结算市场日的描述性统计',
+    `决策时间 ${city.timezone}`,
+    study ? `${study.analysis_population.market_dates} 个已结算市场日` : '读取中',
+    localNow ? `当地现在 ${localNow}` : null,
+  ].filter((item): item is string => Boolean(item)).join(' · ')
+  const beijingCheckpoint = selected ? beijingClock(selected.checkpoint_local, city.timezone, now) : null
+  const beijingNote = beijingCheckpoint
+    ? `BJ ${beijingCheckpoint.clock}${beijingCheckpoint.offsetMinutes !== 0 ? `(${formatBeijingOffset(beijingCheckpoint.offsetMinutes)})` : ''}`
+    : null
 
   return (
     <ReportDrawer
       ariaLabel={`${city.nameCn} 历史回测`}
       title={`${city.nameCn} · ${city.airportCode}`}
       subtitle="历史回测"
-      meta={`全量已结算市场日的描述性统计 · 决策时间 ${city.timezone} · ${study ? `${study.analysis_population.market_dates} 个已结算市场日` : '读取中'}`}
+      meta={meta}
       onClose={onClose}
     >
       {error ? <ConsoleMessage tone="warn" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
       {!study && !error ? <ConsoleMessage text="正在读取回测 JSON…" /> : null}
-      {study && selected ? <BacktestMap study={study} metric={metric} onMetricChange={setMetric} selected={selected} onSelect={setSelectedKey} /> : null}
+      {study && selected ? <BacktestMap study={study} metric={metric} onMetricChange={setMetric} selected={selected} onSelect={setSelectedKey} timezone={city.timezone} beijingNote={beijingNote} /> : null}
     </ReportDrawer>
   )
 }
 
-function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { study: WeatherBacktestStudy; metric: Metric; onMetricChange: (metric: Metric) => void; selected: BacktestGridPoint; onSelect: (key: string) => void }) {
+function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezone, beijingNote }: { study: WeatherBacktestStudy; metric: Metric; onMetricChange: (metric: Metric) => void; selected: BacktestGridPoint; onSelect: (key: string) => void; timezone: string; beijingNote: string | null }) {
   const times = useMemo(() => Array.from(new Set(study.grid.map((point) => point.checkpoint_local))), [study])
   const thresholds = useMemo(() => Array.from(new Set(study.grid.map((point) => point.threshold_cents))).sort((left, right) => right - left), [study])
   const points = useMemo(() => new Map(study.grid.map((point) => [`${point.checkpoint_local}/${point.threshold_cents}`, point])), [study])
@@ -148,6 +241,14 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
         <div className="mt-1.5 overflow-x-auto overscroll-x-contain pb-1">
           <div className="min-w-max">
             <div className="flex gap-1.5">
+              {/*
+                热力图上方固定留出「游标 + 时间轴」的高度：游标行始终占用同一段空间，
+                因此当地超出 10:00–17:00 时游标消失，热力图也不会上下跳动。
+              */}
+              <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH, height: PLAYHEAD_TRACK_HEIGHT + 14 }} />
+              <LocalTimePlayhead times={times} localClock={selected.checkpoint_local} timezone={timezone} beijingNote={beijingNote} />
+            </div>
+            <div className="flex gap-1.5">
               <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }}>
                 {thresholds.map((threshold) => <div key={threshold} className="flex items-center justify-end pr-1 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ height: CELL_SIZE, marginBottom: 2 }}>{threshold}</div>)}
               </div>
@@ -164,17 +265,9 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect }: { st
                 ))}
               </div>
             </div>
-            <div className="flex gap-1.5">
-              <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }} />
-              <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: 14 }}>
-                {times.map((time, index) => index % 6 === 0
-                  ? <span key={time} className="absolute top-0 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH }}>{time}</span>
-                  : null)}
-              </div>
-            </div>
           </div>
         </div>
-        <p className="mt-1 font-mono text-[11px] leading-5 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。</p>
+        <p className="mt-1 font-mono text-[11px] leading-5 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。金色倒三角表示该城市当地当前所处的时间格，超出 10:00–17:00 时不显示。</p>
       </section>
 
       <section className="px-3 py-2 sm:px-4">

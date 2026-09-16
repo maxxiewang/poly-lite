@@ -8,6 +8,8 @@ import { WeatherBacktestDialog } from './WeatherBacktestDialog'
 import { hasWeatherBacktest, type WeatherBacktestHighlight } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
+import { useIntervalClock } from './use-interval-clock'
+import { beijingClock, countdownState, formatCountdown, parseLocalClock } from './weather-clock'
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type Market = { id: string; label: string; yesPrice: number | null; noPrice: number | null; volume: number | null; liquidity: number | null; acceptingOrders: boolean; updatedAt: string | null }
@@ -21,6 +23,16 @@ const REGION_OPTIONS: Array<{ key: WeatherCity['region']; label: string }> = [
 ]
 
 const TIER_COLUMNS = 'grid-cols-[minmax(0,1fr)_58px_58px] sm:grid-cols-[minmax(0,1fr)_64px_58px_58px]'
+
+/**
+ * 亚/欧/美筛选是浏览偏好而非数据，刷新后应当保留。键名带版本号，将来改变存储结构
+ * 时可以安全地换键而不去解析旧格式。
+ */
+const HIDDEN_REGIONS_STORAGE_KEY = 'weather-dashboard.hidden-regions.v1'
+
+function isRegion(value: unknown): value is WeatherCity['region'] {
+  return value === 'asia' || value === 'europe' || value === 'america'
+}
 
 function formatPrice(value: number | null) {
   return value == null ? '--' : `${Math.round(value * 100)}¢`
@@ -45,41 +57,6 @@ function formatLocalTime(city: WeatherCity, now: Date) {
 function formatMetarReportSchedule(city: WeatherCity) {
   const minutes = city.metarReportMinutes.map((minute) => String(minute).padStart(2, '0')).join('/')
   return minutes || '未配置'
-}
-
-const BEIJING_TIME_ZONE = 'Asia/Shanghai'
-
-/** 读取某个瞬间在指定时区的日历字段；h23 避免午夜被格式化成 24 时。 */
-function zonedClockParts(timeZone: string, at: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(at)
-  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value)
-  return { year: value('year'), month: value('month'), day: value('day'), hour: value('hour'), minute: value('minute'), second: value('second') }
-}
-
-/**
- * 回测 checkpoint 是目标城市当地钟点（HH:MM）；这里换算成同一瞬间的北京时间，
- * 并给出该城市相对北京的时差分钟数（正数=当地比北京早）。偏移取参考瞬间在该城市
- * 时区的规则，因此夏令时按参考日期生效。
- */
-function beijingClock(localClock: string | undefined, timeZone: string, reference: Date) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec((localClock ?? '').trim())
-  if (!match) return null
-  const hour = Number(match[1])
-  const minute = Number(match[2])
-  if (hour > 23 || minute > 59) return null
-  const referenceSeconds = Math.floor(reference.getTime() / 1000) * 1000
-  const local = zonedClockParts(timeZone, new Date(referenceSeconds))
-  if (![local.year, local.month, local.day, local.hour, local.minute, local.second].every((value) => Number.isFinite(value))) return null
-  const offsetMs = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, local.second) - referenceSeconds
-  const instant = new Date(Date.UTC(local.year, local.month - 1, local.day, hour, minute) - offsetMs)
-  const beijing = zonedClockParts(BEIJING_TIME_ZONE, instant)
-  if (!Number.isFinite(beijing.hour) || !Number.isFinite(beijing.minute)) return null
-  const clock = `${String(beijing.hour).padStart(2, '0')}:${String(beijing.minute).padStart(2, '0')}`
-  const dayOffset = Math.round((Date.UTC(beijing.year, beijing.month - 1, beijing.day) - Date.UTC(local.year, local.month - 1, local.day)) / 86_400_000)
-  const offsetMinutes = hour * 60 + minute - (beijing.hour * 60 + beijing.minute + dayOffset * 1_440)
-  return { clock, dayOffset, offsetMinutes }
 }
 
 /** 时差标签：+1 = 当地比北京早 1 小时（东京），-3 = 晚 3 小时（卡拉奇），-2:30 = 晚 2 小时 30 分（勒克瑙）。 */
@@ -116,12 +93,63 @@ function summarizeMetar(rows: MetarRow[]) {
 }
 
 /**
+ * 距最佳回测时间的倒计时。最佳回测时间就是该城市全样本累计代理收益最高的
+ * checkpoint（城市当地钟点），每天重复一次，因此这里读的是「下一个同钟点瞬间」。
+ *
+ * 渲染成本：只有进入 checkpoint 前 15 分钟的卡片才挂载秒级时钟（重渲染），
+ * 其余卡片跟随仪表盘每分钟一跳的 minuteTick。
+ */
+function CountdownBadge({ checkpointLocal, timezone, minuteTick }: { checkpointLocal: string; timezone: string; minuteTick: Date }) {
+  const initial = useMemo(() => countdownState(checkpointLocal, timezone, minuteTick), [checkpointLocal, timezone, minuteTick])
+  if (!initial) return null
+  return initial.imminent && initial.targetsToday
+    ? <ImminentCountdown checkpointLocal={checkpointLocal} timezone={timezone} />
+    : <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} tick={minuteTick} fallback={initial} />
+}
+
+function ImminentCountdown({ checkpointLocal, timezone }: { checkpointLocal: string; timezone: string }) {
+  const tick = useIntervalClock(1_000)
+  return <CountdownText checkpointLocal={checkpointLocal} timezone={timezone} tick={tick} fallback={null} />
+}
+
+function CountdownText({ checkpointLocal, timezone, tick, fallback }: { checkpointLocal: string; timezone: string; tick: Date; fallback: ReturnType<typeof countdownState> }) {
+  const countdown = countdownState(checkpointLocal, timezone, tick) ?? fallback
+  if (!countdown) return null
+  const clock = parseLocalClock(checkpointLocal)
+  const label = clock ? `${String(clock.hour).padStart(2, '0')}:${String(clock.minute).padStart(2, '0')}` : checkpointLocal
+  const title = [
+    `距城市当地最佳回测时间 ${label} 还有 ${formatCountdown(countdown.remainingMs)}`,
+    countdown.targetsToday ? '目标为当天的 checkpoint' : '当天 checkpoint 已过，目标为次日的同一当地钟点',
+    '最佳回测时间为该城市全量已结算市场日、当地 10:00–17:00 每 5 分钟 checkpoint、60–85¢ 网格中累计 1 USD 名义显示价代理收益最高点',
+  ].join('；')
+  // 颜色只承担「临近 / 已过 / 常规」三档语义，避免同一行出现多种重色。
+  const tone = countdown.imminent
+    ? 'font-semibold text-amber-700 dark:text-amber-400'
+    : countdown.passedToday
+      ? 'text-subtle-foreground'
+      : 'text-muted-foreground'
+
+  return (
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap" title={title}>
+      <span className="font-sans text-subtle-foreground">距回测</span>
+      <span role="timer" aria-live="off" className={`font-mono tabular-nums ${tone}`}>
+        {countdown.passedToday ? '今日已过' : `T-${formatCountdown(countdown.remainingMs)}`}
+      </span>
+      {countdown.imminent ? <span className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse self-center rounded-full bg-amber-500" aria-hidden /> : null}
+    </span>
+  )
+}
+
+/**
  * 卡片表头里的回测摘要，按「标签 / 时间（当地钟点 + BJ 北京时间，括号内是当地时间相对北京的时差）/ 结果指标」
  * 三组排列：宽度够时是一行；不够时结果指标整组折到时间下方（悬挂缩进），指标之间用 · 分隔。
+ * 倒计时是旁观信息而不是子操作，因此排在回测按钮之外：点它不会打开抽屉。
  */
-function BacktestSummary({ backtest, beijingLabel, title, onOpen }: {
+function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen }: {
   backtest: WeatherBacktestHighlight
   beijingLabel: string | null
+  timezone: string
+  now: Date
   title: string
   onOpen: () => void
 }) {
@@ -133,17 +161,20 @@ function BacktestSummary({ backtest, beijingLabel, title, onOpen }: {
       : 'font-semibold text-rose-700 dark:text-rose-400'
 
   return (
-    <button type="button" onClick={onOpen} title={title} className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
-      <span className="font-sans text-muted-foreground">回测</span>
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-        <span className="whitespace-nowrap">{backtest.checkpoint_local}{beijingLabel ? ` ${beijingLabel}` : ''}</span>
-        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="whitespace-nowrap">阈值 ≥{backtest.threshold_cents}¢ ·</span>
-          <span className="whitespace-nowrap">命中 {hitRate} ·</span>
-          <span className="whitespace-nowrap">代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <button type="button" onClick={onOpen} title={title} className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
+        <span className="font-sans text-muted-foreground">回测</span>
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="whitespace-nowrap">{backtest.checkpoint_local}{beijingLabel ? ` ${beijingLabel}` : ''}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="whitespace-nowrap">阈值 ≥{backtest.threshold_cents}¢ ·</span>
+            <span className="whitespace-nowrap">命中 {hitRate} ·</span>
+            <span className="whitespace-nowrap">代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      <CountdownBadge checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} />
+    </span>
   )
 }
 
@@ -190,7 +221,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
       <section>
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
-            {card.backtest && onOpenBacktest ? <BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} title={backtestTitle} onOpen={onOpenBacktest} /> : null}
+            {card.backtest && onOpenBacktest ? <BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} now={now} title={backtestTitle} onOpen={onOpenBacktest} /> : null}
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
@@ -222,6 +253,38 @@ export default function WeatherDashboard() {
   const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
   const [backtestCity, setBacktestCity] = useState<WeatherCity | null>(null)
   const refreshInFlightRef = useRef(false)
+  // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
+  const regionsHydratedRef = useRef(false)
+
+  // 读取必须发生在挂载之后：服务端渲染看不到 localStorage，若把它放进 useState 初始值，
+  // 首帧的「全部显示」会和客户端恢复的筛选状态不一致，触发 hydration mismatch。
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(HIDDEN_REGIONS_STORAGE_KEY)
+      if (stored) {
+        const parsed: unknown = JSON.parse(stored)
+        // 需要恢复的「隐藏区域」在语义上不可能为空列表，因此只接受非空结果。
+        if (Array.isArray(parsed)) {
+          const regions = parsed.filter(isRegion)
+          if (regions.length) setHiddenRegions(regions)
+        }
+      }
+    } catch {
+      // localStorage 不可用（如隐私模式）或内容损坏时静默退回默认值。
+    } finally {
+      regionsHydratedRef.current = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!regionsHydratedRef.current) return
+    try {
+      if (hiddenRegions.length) window.localStorage.setItem(HIDDEN_REGIONS_STORAGE_KEY, JSON.stringify(hiddenRegions))
+      else window.localStorage.removeItem(HIDDEN_REGIONS_STORAGE_KEY)
+    } catch {
+      // 写入失败不影响筛选本身。
+    }
+  }, [hiddenRegions])
 
   const refresh = useCallback(async (force = false) => {
     if (refreshInFlightRef.current) return
