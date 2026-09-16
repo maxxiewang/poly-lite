@@ -47,6 +47,39 @@ function formatMetarReportSchedule(city: WeatherCity) {
   return minutes || '未配置'
 }
 
+const BEIJING_TIME_ZONE = 'Asia/Shanghai'
+
+/** 读取某个瞬间在指定时区的日历字段；h23 避免午夜被格式化成 24 时。 */
+function zonedClockParts(timeZone: string, at: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(at)
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value)
+  return { year: value('year'), month: value('month'), day: value('day'), hour: value('hour'), minute: value('minute'), second: value('second') }
+}
+
+/**
+ * 回测 checkpoint 是目标城市当地钟点（HH:MM）；这里换算成同一瞬间的北京时间。
+ * 偏移取参考瞬间在该城市时区的规则，因此夏令时按参考日期生效。
+ */
+function beijingClock(localClock: string | undefined, timeZone: string, reference: Date) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((localClock ?? '').trim())
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour > 23 || minute > 59) return null
+  const referenceSeconds = Math.floor(reference.getTime() / 1000) * 1000
+  const local = zonedClockParts(timeZone, new Date(referenceSeconds))
+  if (![local.year, local.month, local.day, local.hour, local.minute, local.second].every((value) => Number.isFinite(value))) return null
+  const offsetMs = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, local.second) - referenceSeconds
+  const instant = new Date(Date.UTC(local.year, local.month - 1, local.day, hour, minute) - offsetMs)
+  const beijing = zonedClockParts(BEIJING_TIME_ZONE, instant)
+  if (!Number.isFinite(beijing.hour) || !Number.isFinite(beijing.minute)) return null
+  const clock = `${String(beijing.hour).padStart(2, '0')}:${String(beijing.minute).padStart(2, '0')}`
+  const dayOffset = Math.round((Date.UTC(beijing.year, beijing.month - 1, beijing.day) - Date.UTC(local.year, local.month - 1, local.day)) / 86_400_000)
+  return { clock, dayOffset }
+}
+
 function formatGeneratedAt(iso: string | undefined) {
   if (!iso) return '--'
   const date = new Date(iso)
@@ -68,6 +101,10 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
+  const beijingCheckpoint = card.backtest ? beijingClock(card.backtest.checkpoint_local, city.timezone, now) : null
+  const backtestTitle = card.backtest
+    ? `查看该城市全量已结算市场日的历史回测；${card.backtest.checkpoint_local} 为城市当地时间（${city.timezone}）${beijingCheckpoint ? `，折合北京时间 ${beijingCheckpoint.clock}${beijingCheckpoint.dayOffset === 1 ? '（次日）' : beijingCheckpoint.dayOffset === -1 ? '（前一日）' : ''}` : ''}`
+    : '查看该城市全量已结算市场日的历史回测'
 
   return (
     <article className={`border border-border bg-surface ${card.errors.length ? 'border-amber-300 dark:border-amber-500/40' : ''}`}>
@@ -77,6 +114,8 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
           <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
           <span className="truncate font-mono text-[15px] font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
           <span className="font-mono text-[15px] font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">{formatMetarReportSchedule(city)}</span>
+          <span className="whitespace-nowrap text-[15px] text-muted-foreground">当日高点 <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
+          <button type="button" onClick={onOpenReports} className="cursor-pointer whitespace-nowrap rounded-none border-0 bg-transparent p-0 text-[15px] text-muted-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
@@ -88,9 +127,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
       <section>
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
-            <span className="whitespace-nowrap">当日高点 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
-            <button type="button" onClick={onOpenReports} className="cursor-pointer whitespace-nowrap rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
-            {card.backtest && onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-none border-0 bg-transparent p-0 font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400" title="查看该城市全量已结算市场日的历史回测"><span className="font-sans text-muted-foreground">回测</span><span>{card.backtest.checkpoint_local} / ≥{card.backtest.threshold_cents}¢</span><span>{card.backtest.hit_rate == null ? '—' : `${(card.backtest.hit_rate * 100).toFixed(1)}%`}</span><span className={card.backtest.total_stake_proxy_pnl_usd != null && card.backtest.total_stake_proxy_pnl_usd >= 0 ? 'font-semibold text-teal-700 dark:text-teal-400' : 'font-semibold text-rose-700 dark:text-rose-400'}>{formatBacktestPnl(card.backtest.total_stake_proxy_pnl_usd)}</span></button> : null}
+            {card.backtest && onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-none border-0 bg-transparent p-0 font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400" title={backtestTitle}><span className="font-sans text-muted-foreground">回测</span><span>{card.backtest.checkpoint_local}{beijingCheckpoint ? ` BJ ${beijingCheckpoint.clock}` : ''} / ≥{card.backtest.threshold_cents}¢</span><span>{card.backtest.hit_rate == null ? '—' : `${(card.backtest.hit_rate * 100).toFixed(1)}%`}</span><span className={card.backtest.total_stake_proxy_pnl_usd != null && card.backtest.total_stake_proxy_pnl_usd >= 0 ? 'font-semibold text-teal-700 dark:text-teal-400' : 'font-semibold text-rose-700 dark:text-rose-400'}>{formatBacktestPnl(card.backtest.total_stake_proxy_pnl_usd)}</span></button> : null}
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
