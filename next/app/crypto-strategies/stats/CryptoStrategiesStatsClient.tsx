@@ -207,8 +207,8 @@ export function CryptoStrategiesStatsClient() {
 
   const summary = payload?.summary
   const legs = payload?.legs ?? []
-  const trades = payload?.trades ?? []
-  const reversalFills = payload?.reversalFills ?? []
+  const trades = useMemo(() => payload?.trades ?? [], [payload])
+  const reversalFills = useMemo(() => payload?.reversalFills ?? [], [payload])
   const pagination = payload?.pagination ?? null
   const windows = useMemo(() => buildTradeWindows(trades), [trades])
   const reversalFillsByEventSlug = useMemo(() => {

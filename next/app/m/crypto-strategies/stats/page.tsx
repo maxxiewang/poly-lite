@@ -254,8 +254,8 @@ export default function MobileCryptoStrategiesStatsPage() {
 
   const summary = payload?.summary
   const legs = payload?.legs ?? []
-  const trades = payload?.trades ?? []
-  const reversalFills = payload?.reversalFills ?? []
+  const trades = useMemo(() => payload?.trades ?? [], [payload])
+  const reversalFills = useMemo(() => payload?.reversalFills ?? [], [payload])
   const pagination = payload?.pagination ?? null
   const legName = (key: string) => legs.find((leg) => leg.strategyKey === key)?.name ?? key
   const windows = useMemo(() => buildTradeWindows(trades), [trades])

@@ -59,8 +59,9 @@ function zonedClockParts(timeZone: string, at: Date) {
 }
 
 /**
- * 回测 checkpoint 是目标城市当地钟点（HH:MM）；这里换算成同一瞬间的北京时间。
- * 偏移取参考瞬间在该城市时区的规则，因此夏令时按参考日期生效。
+ * 回测 checkpoint 是目标城市当地钟点（HH:MM）；这里换算成同一瞬间的北京时间，
+ * 并给出该城市相对北京的时差分钟数（正数=当地比北京早）。偏移取参考瞬间在该城市
+ * 时区的规则，因此夏令时按参考日期生效。
  */
 function beijingClock(localClock: string | undefined, timeZone: string, reference: Date) {
   const match = /^(\d{1,2}):(\d{2})$/.exec((localClock ?? '').trim())
@@ -77,7 +78,24 @@ function beijingClock(localClock: string | undefined, timeZone: string, referenc
   if (!Number.isFinite(beijing.hour) || !Number.isFinite(beijing.minute)) return null
   const clock = `${String(beijing.hour).padStart(2, '0')}:${String(beijing.minute).padStart(2, '0')}`
   const dayOffset = Math.round((Date.UTC(beijing.year, beijing.month - 1, beijing.day) - Date.UTC(local.year, local.month - 1, local.day)) / 86_400_000)
-  return { clock, dayOffset }
+  const offsetMinutes = hour * 60 + minute - (beijing.hour * 60 + beijing.minute + dayOffset * 1_440)
+  return { clock, dayOffset, offsetMinutes }
+}
+
+/** 时差标签：BJ+1 = 当地比北京早 1 小时（东京），BJ-5 = 晚 5 小时（莫斯科），BJ-2:30 = 晚 2 小时 30 分（勒克瑙）。 */
+function formatBeijingOffset(offsetMinutes: number) {
+  const sign = offsetMinutes > 0 ? '+' : '-'
+  const total = Math.abs(offsetMinutes)
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  return `BJ${sign}${hours}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}`
+}
+
+function formatOffsetDuration(offsetMinutes: number) {
+  const hours = Math.floor(offsetMinutes / 60)
+  const minutes = offsetMinutes % 60
+  if (!hours) return `${minutes} 分钟`
+  return minutes ? `${hours} 小时 ${minutes} 分钟` : `${hours} 小时`
 }
 
 function formatGeneratedAt(iso: string | undefined) {
@@ -102,8 +120,16 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
   const beijingCheckpoint = card.backtest ? beijingClock(card.backtest.checkpoint_local, city.timezone, now) : null
+  // 与北京同时区的城市（如青岛）不额外标注时差，当地钟点本身就是北京时间。
+  const beijingOffsetLabel = beijingCheckpoint && beijingCheckpoint.offsetMinutes !== 0 ? formatBeijingOffset(beijingCheckpoint.offsetMinutes) : null
+  const dayShiftLabel = beijingCheckpoint?.dayOffset === 1 ? '（次日）' : beijingCheckpoint?.dayOffset === -1 ? '（前一日）' : ''
+  const beijingNote = beijingCheckpoint
+    ? beijingCheckpoint.offsetMinutes === 0
+      ? '当地即北京时间'
+      : `当地比北京时间${beijingCheckpoint.offsetMinutes > 0 ? '早' : '晚'} ${formatOffsetDuration(Math.abs(beijingCheckpoint.offsetMinutes))}（${beijingOffsetLabel}）`
+    : null
   const backtestTitle = card.backtest
-    ? `查看该城市全量已结算市场日的历史回测；${card.backtest.checkpoint_local} 为城市当地时间（${city.timezone}）${beijingCheckpoint ? `，折合北京时间 ${beijingCheckpoint.clock}${beijingCheckpoint.dayOffset === 1 ? '（次日）' : beijingCheckpoint.dayOffset === -1 ? '（前一日）' : ''}` : ''}`
+    ? `查看该城市全量已结算市场日的历史回测；${card.backtest.checkpoint_local} 为城市当地时间（${city.timezone}）${beijingNote ? `，${beijingNote}` : ''}${beijingCheckpoint ? `，折合北京时间 ${beijingCheckpoint.clock}${dayShiftLabel}` : ''}`
     : '查看该城市全量已结算市场日的历史回测'
 
   return (
@@ -127,7 +153,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
       <section>
         <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
-            {card.backtest && onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-none border-0 bg-transparent p-0 font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400" title={backtestTitle}><span className="font-sans text-muted-foreground">回测</span><span>{card.backtest.checkpoint_local}{beijingCheckpoint ? ` BJ ${beijingCheckpoint.clock}` : ''} / ≥{card.backtest.threshold_cents}¢</span><span>{card.backtest.hit_rate == null ? '—' : `${(card.backtest.hit_rate * 100).toFixed(1)}%`}</span><span className={card.backtest.total_stake_proxy_pnl_usd != null && card.backtest.total_stake_proxy_pnl_usd >= 0 ? 'font-semibold text-teal-700 dark:text-teal-400' : 'font-semibold text-rose-700 dark:text-rose-400'}>{formatBacktestPnl(card.backtest.total_stake_proxy_pnl_usd)}</span></button> : null}
+            {card.backtest && onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-none border-0 bg-transparent p-0 font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400" title={backtestTitle}><span className="font-sans text-muted-foreground">回测</span><span>{card.backtest.checkpoint_local}{beijingCheckpoint && beijingOffsetLabel ? ` ${beijingOffsetLabel} → ${beijingCheckpoint.clock}` : ''} / ≥{card.backtest.threshold_cents}¢</span><span>{card.backtest.hit_rate == null ? '—' : `${(card.backtest.hit_rate * 100).toFixed(1)}%`}</span><span className={card.backtest.total_stake_proxy_pnl_usd != null && card.backtest.total_stake_proxy_pnl_usd >= 0 ? 'font-semibold text-teal-700 dark:text-teal-400' : 'font-semibold text-rose-700 dark:text-rose-400'}>{formatBacktestPnl(card.backtest.total_stake_proxy_pnl_usd)}</span></button> : null}
           </span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
