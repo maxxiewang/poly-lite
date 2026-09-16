@@ -1,0 +1,23 @@
+{
+  "city": "Los Angeles",
+  "requested_market_date_range": {
+    "start": "2025-12-04",
+    "end": "2026-09-14"
+  },
+  "events_found": 175,
+  "fidelity_minutes": 1,
+  "markets_output": "D:\\CODE\\poly-lite\\output\\weather\\polymarket_los_angeles_temperature_markets_closed_time_full.csv",
+  "price_history_output": "D:\\CODE\\poly-lite\\output\\weather\\polymarket_los_angeles_temperature_price_history_1m_closed_time_full.csv",
+  "events_with_missing_or_invalid_history": [
+    "2026-05-18",
+    "2026-05-19"
+  ],
+  "events_missing_actual_closed_time": [
+    "2026-05-18",
+    "2026-05-19"
+  ],
+  "price_history_stop_basis": "event.closedTime (actual settled-market close); event.endDate is retained only for audit.",
+  "price_definition": "CLOB prices-history p; not historical executable best ask, depth, or VWAP.",
+  "api_requests": 189,
+  "api_retries": 2
+}

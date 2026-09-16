@@ -45,6 +45,18 @@ node_modules/
 # use `git add -f` for an archive that is genuinely worth committing.
 /output/weather/*_full_archive.csv
 
+# In-progress research downloads and derived reports are written next to their
+# final name and renamed only on success: the weather city downloader uses
+# `<final name>.part` (see scripts/download_polymarket_temperature_city_history.py)
+# and the crypto/generator writers use `<final name>.tmp`. An interrupted
+# per-minute weather price panel sits on disk at full multi-GB size (the NYC 1m
+# archive reached 3.2 GB) while still being an incomplete backtest input, so it
+# must never be staged. These files are kept locally for offline full-archive
+# backtests; the completed `*_full.csv` siblings are covered by the rules above,
+# and their manifests, threshold grids and summaries are committed as before.
+/output/**/*.part
+/output/**/*.tmp
+
 # 数据库文件
 *.db
 *.db-shm

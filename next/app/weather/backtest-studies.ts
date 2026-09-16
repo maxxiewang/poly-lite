@@ -35,6 +35,18 @@ export type WeatherBacktestStudy = {
 // A city appears here only after a complete, locally archived, settled-market
 // replay has produced its descriptive full-sample JSON report.
 export const WEATHER_BACKTEST_FILES: Record<number, string> = {
+  1: 'polymarket_wellington_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  2: 'polymarket_seoul_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  4: 'polymarket_beijing_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  5: 'polymarket_chengdu_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  6: 'polymarket_chongqing_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  7: 'polymarket_shanghai_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  8: 'polymarket_shenzhen_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  9: 'polymarket_taipei_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  10: 'polymarket_wuhan_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  11: 'polymarket_hong_kong_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  12: 'polymarket_singapore_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  13: 'polymarket_lucknow_5m_threshold_60_85_closed_time_full_archive.summary.json',
   14: 'polymarket_moscow_5m_threshold_60_85_closed_time_full_archive.summary.json',
   15: 'polymarket_ankara_5m_threshold_60_85_closed_time_full_archive.summary.json',
   16: 'polymarket_istanbul_5m_threshold_60_85_closed_time_full_archive.summary.json',
@@ -45,13 +57,17 @@ export const WEATHER_BACKTEST_FILES: Record<number, string> = {
   22: 'polymarket_madrid_5m_threshold_60_85_closed_time_full_archive.summary.json',
   23: 'polymarket_london_5m_threshold_60_85_closed_time_full_archive.summary.json',
   3: 'polymarket_tokyo_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  39: 'polymarket_busan_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  40: 'polymarket_kuala_lumpur_5m_threshold_60_85_closed_time_full_archive.summary.json',
   24: 'polymarket_buenos_aires_5m_threshold_60_85_closed_time_full_archive.summary.json',
   26: 'polymarket_toronto_5m_threshold_60_85_closed_time_full_archive.summary.json',
   42: 'polymarket_jeddah_5m_threshold_60_85_closed_time_full_archive.summary.json',
   43: 'polymarket_helsinki_5m_threshold_60_85_closed_time_full_archive.summary.json',
   44: 'polymarket_cape_town_5m_threshold_60_85_closed_time_full_archive.summary.json',
   45: 'polymarket_amsterdam_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  48: 'polymarket_guangzhou_5m_threshold_60_85_closed_time_full_archive.summary.json',
   49: 'polymarket_qingdao_5m_threshold_60_85_closed_time_full_archive.summary.json',
+  50: 'polymarket_manila_5m_threshold_60_85_closed_time_full_archive.summary.json',
   51: 'polymarket_karachi_5m_threshold_60_85_closed_time_full_archive.summary.json',
 }
 

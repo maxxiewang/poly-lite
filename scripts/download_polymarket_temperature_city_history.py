@@ -97,11 +97,15 @@ def main() -> int:
     archive_suffix = f"_{re.sub(r'[^a-z0-9_]+', '_', args.archive_suffix.casefold()).strip('_')}" if args.archive_suffix.strip() else ""
     markets_path = args.output_dir / f"polymarket_{slug}_temperature_markets{archive_suffix}_full.csv"
     prices_path = args.output_dir / f"polymarket_{slug}_temperature_price_history_{args.fidelity}m{archive_suffix}_full.csv"
+    markets_temporary_path = markets_path.with_suffix(markets_path.suffix + ".part")
+    prices_temporary_path = prices_path.with_suffix(prices_path.suffix + ".part")
+    manifest_path = args.output_dir / f"polymarket_{slug}_temperature_history{archive_suffix}_full.manifest.json"
+    manifest_temporary_path = manifest_path.with_suffix(manifest_path.suffix + ".part")
     client = ApiClient(request_delay=args.request_delay)
     events = discover_city_events(client, args.city, args.start_date, args.end_date)
     missing_history_dates: list[str] = []
     missing_closed_time_dates: list[str] = []
-    market_handle, price_handle, market_writer, price_writer = write_headers(markets_path, prices_path)
+    market_handle, price_handle, market_writer, price_writer = write_headers(markets_temporary_path, prices_temporary_path)
     try:
         for index, event in enumerate(events, start=1):
             market_day = market_date_from_slug(event)
@@ -174,8 +178,10 @@ def main() -> int:
         "price_definition": "CLOB prices-history p; not historical executable best ask, depth, or VWAP.",
         "api_requests": client.requests, "api_retries": client.retries,
     }
-    manifest_path = args.output_dir / f"polymarket_{slug}_temperature_history{archive_suffix}_full.manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    markets_temporary_path.replace(markets_path)
+    prices_temporary_path.replace(prices_path)
+    manifest_temporary_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_temporary_path.replace(manifest_path)
     print(json.dumps({**manifest, "manifest_output": str(manifest_path.resolve())}, ensure_ascii=False, indent=2))
     return 0
 

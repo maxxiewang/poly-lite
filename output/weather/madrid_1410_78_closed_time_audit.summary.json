@@ -1,0 +1,80 @@
+{
+  "study": "Madrid intraday hybrid favourite threshold grid",
+  "rule": "At checkpoint T: enter the current favourite if display price >= H; otherwise enter the first later (strictly after T) fresh-panel favourite with display price >= H; at most one entry per target date; monitoring stops at the earlier of 17:00 local time or the event's actual closedTime.",
+  "price_basis": "CLOB prices-history p; a historical display-price proxy, not confirmed executable ask/VWAP, depth, or fee-inclusive PnL.",
+  "analysis_population": {
+    "method": "all_settled_market_days",
+    "market_dates": 180
+  },
+  "stake_basis": "Fixed 1 USD nominal stake per signal; displayed-price proxy PnL is y / p - 1 USD, where y is the final YES settlement value and p is the historical displayed YES price.",
+  "grid": [
+    {
+      "checkpoint_local": "14:10",
+      "threshold_cents": 78,
+      "checkpoint_days": 159,
+      "signals": 83,
+      "wins": 63,
+      "hit_rate": 0.759,
+      "mean_display_price_cents": 80.0151,
+      "mean_proxy_pnl_cents": -4.1114,
+      "total_stake_proxy_pnl_usd": -4.190506,
+      "mean_stake_proxy_pnl_usd": -0.0505,
+      "checkpoint_entries": 16,
+      "later_entries": 67
+    }
+  ],
+  "selected_by_full_sample_stake_proxy_pnl": {
+    "checkpoint_local": "14:10",
+    "threshold_cents": 78,
+    "checkpoint_days": 159,
+    "signals": 83,
+    "wins": 63,
+    "hit_rate": 0.759,
+    "mean_display_price_cents": 80.0151,
+    "mean_proxy_pnl_cents": -4.1114,
+    "total_stake_proxy_pnl_usd": -4.190506,
+    "mean_stake_proxy_pnl_usd": -0.0505,
+    "checkpoint_entries": 16,
+    "later_entries": 67
+  },
+  "selection_note": "The selection maximizes total fixed-1-USD displayed-price proxy PnL over the full sample. It is descriptive, not an out-of-sample estimate or a claim of executable profitability.",
+  "market_date_range": {
+    "start": "2026-03-16",
+    "end": "2026-09-14"
+  },
+  "timezone": "Europe/Madrid",
+  "fidelity_minutes": 1,
+  "max_staleness_minutes": 5,
+  "grid_parameters": {
+    "checkpoint_local_times": [
+      "14:10"
+    ],
+    "threshold_cents": [
+      78
+    ]
+  },
+  "data_source": "local_full_archive",
+  "archive": {
+    "market_metadata_csv": "D:\\CODE\\poly-lite\\output\\weather\\polymarket_madrid_temperature_markets_closed_time_full.csv",
+    "price_history_csv": "D:\\CODE\\poly-lite\\output\\weather\\polymarket_madrid_temperature_price_history_1m_closed_time_full.csv",
+    "price_history_stop_basis": "event.closedTime (actual settled-market close)",
+    "manifest": "D:\\CODE\\poly-lite\\output\\weather\\polymarket_madrid_temperature_history_closed_time_full.manifest.json",
+    "events_discovered": 182,
+    "events_missing_actual_closed_time": [
+      "2026-05-19"
+    ],
+    "events_with_missing_or_invalid_history": [
+      "2026-05-19",
+      "2026-06-22"
+    ]
+  },
+  "selected_detail": {
+    "contains": "one complete per-market-day state-machine replay for the single selected rule",
+    "daily_state_rows": 180,
+    "replay_status_counts": {
+      "no_fresh_panel_at_checkpoint": 21,
+      "no_signal_before_end": 76,
+      "signal": 83
+    }
+  }
+}
