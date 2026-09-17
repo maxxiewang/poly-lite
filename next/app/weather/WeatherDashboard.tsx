@@ -92,6 +92,15 @@ function labelTemperature(label: string) {
   return isRangeSeparator ? match[0].slice(1) : match[0]
 }
 
+/**
+ * 卡片档位按 YES 显示价降序排列，第一条就是「最新高档位」。
+ * 这里把它的显示价换成整数 ¢（与 Gamma 的 outcomePrices 口径一致），供回测抽屉带入热力图。
+ */
+function topTierPriceCents(card: WeatherCard) {
+  const price = card.markets[0]?.yesPrice
+  return price == null ? null : Math.round(price * 100)
+}
+
 function summarizeMetar(rows: MetarRow[]) {
   const high = rows.reduce<MetarRow | undefined>((current, row) => row.tempC != null && (current?.tempC == null || row.tempC > current.tempC) ? row : current, undefined)
   return { high }
@@ -259,7 +268,7 @@ export default function WeatherDashboard() {
   const [now, setNow] = useState(() => new Date())
   const [hiddenRegions, setHiddenRegions] = useState<WeatherCity['region'][]>([])
   const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
-  const [backtestCity, setBacktestCity] = useState<WeatherCity | null>(null)
+  const [backtestDialog, setBacktestDialog] = useState<{ city: WeatherCity; topTierPriceCents: number | null } | null>(null)
   const refreshInFlightRef = useRef(false)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
   const regionsHydratedRef = useRef(false)
@@ -369,7 +378,7 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || regionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestCity(card.city) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
@@ -377,7 +386,7 @@ export default function WeatherDashboard() {
         })}</div>
       </div>
       {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab="metar" onClose={() => setReportDialog(null)} /> : null}
-      {backtestCity ? <WeatherBacktestDialog city={backtestCity} onClose={() => setBacktestCity(null)} /> : null}
+      {backtestDialog ? <WeatherBacktestDialog city={backtestDialog.city} topTierPriceCents={backtestDialog.topTierPriceCents} onClose={() => setBacktestDialog(null)} /> : null}
     </div>
   )
 }
