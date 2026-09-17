@@ -61,16 +61,12 @@ function LocalTimePlayhead({ times, localClock, timezone, beijingNote }: {
   beijingNote: string | null
 }) {
   const now = useIntervalClock(1_000)
-  const fromMinutes = localMinutesOfDay(times[0])
-  const toMinutes = localMinutesOfDay(times[times.length - 1])
+  const range = checkpointRange(times)
   const checkpointMinutes = localMinutesOfDay(localClock)
-  const stepMinutes = fromMinutes != null && toMinutes != null && times.length > 1 ? (toMinutes - fromMinutes) / (times.length - 1) : 0
   const countdown = countdownState(localClock, timezone, now)
   const clockNow = zonedClockParts(timezone, now)
   const nowMinutes = clockNow.hour * 60 + clockNow.minute
-  const column = fromMinutes != null && toMinutes != null
-    ? checkpointColumnIndex(nowMinutes, { fromMinutes, toMinutes, stepMinutes })
-    : null
+  const column = range ? checkpointColumnIndex(nowMinutes, range) : null
   if (!countdown || column == null || checkpointMinutes == null) return null
 
   const left = column * CELL_PITCH + CELL_SIZE / 2
@@ -205,12 +201,20 @@ export function WeatherBacktestDialog({ city, topTierPriceCents = null, onClose 
     >
       {error ? <ConsoleMessage tone="warn" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
       {!study && !error ? <ConsoleMessage text="正在读取回测 JSON…" /> : null}
-      {study && selected ? <BacktestMap study={study} metric={metric} onMetricChange={setMetric} selected={selected} onSelect={setSelectedKey} timezone={city.timezone} beijingNote={beijingNote} topTierPriceCents={topTierPriceCents} /> : null}
+      {study && selected ? <BacktestMap study={study} metric={metric} onMetricChange={setMetric} selected={selected} onSelect={setSelectedKey} timezone={city.timezone} beijingNote={beijingNote} now={now} topTierPriceCents={topTierPriceCents} /> : null}
     </ReportDrawer>
   )
 }
 
-function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezone, beijingNote, topTierPriceCents }: { study: WeatherBacktestStudy; metric: Metric; onMetricChange: (metric: Metric) => void; selected: BacktestGridPoint; onSelect: (key: string) => void; timezone: string; beijingNote: string | null; topTierPriceCents: number | null }) {
+/** checkpoint 网格的时间范围与步长；times 必须是从早到晚的当地钟点，无法解析时返回 null。 */
+function checkpointRange(times: string[]) {
+  const fromMinutes = localMinutesOfDay(times[0])
+  const toMinutes = localMinutesOfDay(times[times.length - 1])
+  const stepMinutes = fromMinutes != null && toMinutes != null && times.length > 1 ? (toMinutes - fromMinutes) / (times.length - 1) : 0
+  return fromMinutes != null && toMinutes != null && stepMinutes > 0 ? { fromMinutes, toMinutes, stepMinutes } : null
+}
+
+function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezone, beijingNote, now, topTierPriceCents }: { study: WeatherBacktestStudy; metric: Metric; onMetricChange: (metric: Metric) => void; selected: BacktestGridPoint; onSelect: (key: string) => void; timezone: string; beijingNote: string | null; now: Date; topTierPriceCents: number | null }) {
   const times = useMemo(() => Array.from(new Set(study.grid.map((point) => point.checkpoint_local))), [study])
   const thresholds = useMemo(() => Array.from(new Set(study.grid.map((point) => point.threshold_cents))).sort((left, right) => right - left), [study])
   const points = useMemo(() => new Map(study.grid.map((point) => [`${point.checkpoint_local}/${point.threshold_cents}`, point])), [study])
@@ -228,6 +232,18 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
     return thresholds.reduce((nearest, value) => Math.abs(value - clamped) < Math.abs(nearest - clamped) ? value : nearest, thresholds[0])
   }, [thresholds, topTierPriceCents])
   const priceClamped = priceMarkCents != null && topTierPriceCents != null && priceMarkCents !== topTierPriceCents
+  const priceRow = priceMarkCents == null ? -1 : thresholds.indexOf(priceMarkCents)
+  // 方框落在「当地现在」所在的那一列：当地现在不在 10:00–17:00 网格内（清晨、夜间）就不显示，
+  // 在网格内则吸附到最近的 checkpoint 列，和横轴刻度、上方游标对齐。
+  const range = checkpointRange(times)
+  const clockNow = zonedClockParts(timezone, now)
+  const nowMinutes = clockNow.hour * 60 + clockNow.minute
+  const nowColumn = range ? checkpointColumnIndex(nowMinutes, range) : null
+  const priceColumn = nowColumn == null ? null : Math.min(Math.max(Math.round(nowColumn), 0), times.length - 1)
+  const nowClock = Number.isFinite(clockNow.hour) && Number.isFinite(clockNow.minute)
+    ? `${String(clockNow.hour).padStart(2, '0')}:${String(clockNow.minute).padStart(2, '0')}`
+    : null
+  const priceMarked = priceRow >= 0 && priceColumn != null
 
   return (
     <div className="flex flex-col">
@@ -275,35 +291,38 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
               <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }}>
                 {thresholds.map((threshold) => <div key={threshold} className={`flex items-center justify-end pr-1 font-mono text-[11px] tabular-nums ${threshold === priceMarkCents ? 'font-semibold text-sky-700 dark:text-sky-400' : 'text-subtle-foreground'}`} style={{ height: CELL_SIZE, marginBottom: 2 }}>{threshold}</div>)}
               </div>
-              <div className="shrink-0" style={{ width: times.length * CELL_PITCH }}>
+              <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH }}>
                 {thresholds.map((threshold) => (
                   <div key={threshold} className="flex" style={{ height: CELL_SIZE, marginBottom: 2, gap: 2 }}>
                     {times.map((time) => {
                       const point = points.get(`${time}/${threshold}`)!
                       const key = `${time}/${threshold}`
                       const active = key === `${selected.checkpoint_local}/${selected.threshold_cents}`
-                      const marksPrice = threshold === priceMarkCents && time === selected.checkpoint_local
-                      const priceNote = marksPrice ? `；当前高档位显示价 ${topTierPriceCents ?? priceMarkCents}¢${priceClamped ? `（已固定在 ${priceMarkCents}¢）` : ''}` : ''
-                      const button = <button key={key} type="button" onClick={() => onSelect(key)} className={`shrink-0 rounded-[1px] ${active ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-surface' : 'hover:ring-1 hover:ring-slate-500'}`} style={{ backgroundColor: heatColor(valueFor(point, metric), metric, study.grid), width: CELL_SIZE, height: CELL_SIZE }} aria-label={`${time}，阈值 ${threshold}¢；${selectedMetric.label} ${metricValue(point, metric)}；有效 checkpoint 市场日 ${point.checkpoint_days}/${study.analysis_population.market_dates}${priceNote}`} title={`${time} / ${threshold}¢ · ${selectedMetric.label} ${metricValue(point, metric)} · 有效市场日 ${point.checkpoint_days}/${study.analysis_population.market_dates}${priceNote}`} />
-                      // 当前高档位是第二个语义（蓝色），和历史最佳（琥珀）分开；两者落在同一格时蓝框套在琥珀框外面。
-                      return marksPrice
-                        ? <span key={key} className="flex shrink-0 rounded-[1px] ring-2 ring-sky-600 ring-offset-1 ring-offset-surface dark:ring-sky-400">{button}</span>
-                        : button
+                      return <button key={key} type="button" onClick={() => onSelect(key)} className={`shrink-0 rounded-[1px] ${active ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-surface' : 'hover:ring-1 hover:ring-slate-500'}`} style={{ backgroundColor: heatColor(valueFor(point, metric), metric, study.grid), width: CELL_SIZE, height: CELL_SIZE }} aria-label={`${time}，阈值 ${threshold}¢；${selectedMetric.label} ${metricValue(point, metric)}；有效 checkpoint 市场日 ${point.checkpoint_days}/${study.analysis_population.market_dates}`} title={`${time} / ${threshold}¢ · ${selectedMetric.label} ${metricValue(point, metric)} · 有效市场日 ${point.checkpoint_days}/${study.analysis_population.market_dates}`} />
                     })}
                   </div>
                 ))}
+                {/*
+                  当前高档位方框：叠在「当地现在所在列 × 当前价格档行」的格子上。
+                  用绝对定位覆盖而不是给格子加 ring，好处是它每秒跟着时钟走列时不会影响格子布局；
+                  pointer-events-none 让点击照常落到下面的格子上。
+                */}
+                {priceMarked ? (
+                  <span aria-hidden className="pointer-events-none absolute rounded-[1px] ring-2 ring-sky-600 ring-offset-1 ring-offset-surface dark:ring-sky-400" style={{ left: priceColumn! * CELL_PITCH, top: priceRow * (CELL_SIZE + 2), width: CELL_SIZE, height: CELL_SIZE }} />
+                ) : null}
               </div>
             </div>
           </div>
         </div>
         {priceMarkCents != null ? (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[11px] tabular-nums">
-            <span aria-hidden className="inline-block rounded-[1px] ring-2 ring-sky-600 ring-offset-1 ring-offset-surface dark:ring-sky-400" style={{ width: CELL_SIZE, height: CELL_SIZE }} />
-            <span className="text-sky-700 dark:text-sky-400">当前高档位 {topTierPriceCents}¢</span>
+            <span aria-hidden className={`inline-block rounded-[1px] ring-2 ring-offset-1 ring-offset-surface ${priceMarked ? 'ring-sky-600 dark:ring-sky-400' : 'ring-slate-300 dark:ring-slate-600'}`} style={{ width: CELL_SIZE, height: CELL_SIZE }} />
+            <span className={priceMarked ? 'text-sky-700 dark:text-sky-400' : 'text-subtle-foreground'}>当前高档位 {topTierPriceCents}¢</span>
             {priceClamped ? <span className="text-subtle-foreground">已固定在 {priceMarkCents}¢（阈值网格 {thresholds[thresholds.length - 1]}–{thresholds[0]}¢）</span> : null}
+            <span className="text-subtle-foreground">{priceMarked ? `标在当地现在${nowClock ? ` ${nowClock}` : ''}所在的时间格` : '当地现在不在 10:00–17:00 网格内，未标记'}</span>
           </p>
         ) : null}
-        <p className="mt-1 font-mono text-[11px] leading-5 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。金色倒三角表示该城市当地当前所处的时间格，超出 10:00–17:00 时不显示。{priceMarkCents != null ? '蓝色方框是卡片带入的当前高档位显示价，按当前选中列对齐；超出网格时固定在边界档。' : ''}</p>
+        <p className="mt-1 font-mono text-[11px] leading-5 text-subtle-foreground">纵轴阈值（¢），横轴当地 checkpoint；灰色表示该规则没有可计算的代理收益。点击格子查看该条生产模拟规则，每个城市日最多一笔。金色倒三角表示该城市当地当前所处的时间格，超出 10:00–17:00 时不显示。{priceMarkCents != null ? '蓝色方框是卡片带入的当前高档位显示价，落在当地现在所在的时间格、与横轴刻度对齐；当地现在超出 10:00–17:00 时不显示。' : ''}</p>
       </section>
 
       <section className="px-3 py-2 sm:px-4">
