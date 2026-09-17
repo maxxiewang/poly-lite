@@ -2,6 +2,18 @@
 
 set -euo pipefail
 
+HERMES_ACTION=keep
+case "${1:-}" in
+  "") ;;
+  --start-hermes) HERMES_ACTION=start ;;
+  --restart-hermes) HERMES_ACTION=restart ;;
+  *) echo "用法: bash deploy.sh [--start-hermes | --restart-hermes]"; exit 1 ;;
+esac
+if [ "$#" -gt 1 ]; then
+  echo "❌ 一次只能指定一个 Hermes 参数"
+  exit 1
+fi
+
 DEPLOY_USER="$(id -un)"
 if [ "$DEPLOY_USER" != "ubuntu" ]; then
   echo "❌ 请使用 ubuntu 用户执行部署，不要使用 root 或 sudo bash deploy.sh"
@@ -14,6 +26,9 @@ REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/next"
 LOG_DIR="/var/log/poly-lite"
 REQUIRED_NODE_MAJOR=24
+HERMES_APP="hermes-gateway"
+HERMES_BIN="$HOME/.local/bin/hermes"
+HERMES_WORK_DIR="$HOME/hermes-weather"
 
 # @polymarket/client and the native SQLite binding must be installed for the
 # same Node ABI.  Failing before touching the checkout prevents PM2 from
@@ -24,7 +39,9 @@ if [ "$NODE_MAJOR" != "$REQUIRED_NODE_MAJOR" ]; then
   exit 1
 fi
 
-# This is the complete production process set. Keep it explicit so adding an
+# This is the application deployment process set. Hermes is managed separately
+# and must never be added here: routine releases must not interrupt its tasks.
+# Keep it explicit so adding an
 # entry to ecosystem.config.js cannot silently deploy an unrelated worker.
 ACTIVE_PM2_APPS=(
   "next-app"
@@ -117,7 +134,73 @@ process.stdin.on("end", () => {
   fi
 }
 
+hermes_pm2_status() {
+  pm2 jlist | node -e '
+let body = "";
+process.stdin.on("data", chunk => { body += chunk; });
+process.stdin.on("end", () => {
+  const apps = JSON.parse(body).filter(app => app.name === "hermes-gateway");
+  if (apps.length > 1) throw new Error("Multiple hermes-gateway entries in PM2");
+  process.stdout.write(apps[0]?.pm2_env?.status || "missing");
+});
+'
+}
+
+preflight_hermes() {
+  [ "$HERMES_ACTION" != keep ] || return 0
+  if [ ! -x "$HERMES_BIN" ] || [ ! -d "$HERMES_WORK_DIR" ]; then
+    echo "❌ 请先确认 Hermes 已安装且工作目录存在: $HERMES_BIN / $HERMES_WORK_DIR"
+    exit 1
+  fi
+  # Never take over an enabled systemd gateway: two supervisors would race
+  # for the same Telegram bot, including after the next server reboot.
+  local scope
+  for scope in --user --system; do
+    if systemctl "$scope" is-active --quiet hermes-gateway.service 2>/dev/null || \
+       systemctl "$scope" is-enabled --quiet hermes-gateway.service 2>/dev/null; then
+      echo "❌ 检测到 systemd 管理的 Hermes。请先停用该服务，再交给 PM2；普通部署无需迁移。"
+      exit 1
+    fi
+  done
+  local status
+  status="$(hermes_pm2_status)"
+  if [ "$status" != online ] && pgrep -u "$DEPLOY_USER" -f '[h]ermes.*gateway|[g]ateway\.run' >/dev/null; then
+    echo "❌ 检测到已有 Gateway 进程，请先停止前台或其他管理器启动的 Gateway，避免重复收取 Telegram 消息。"
+    exit 1
+  fi
+}
+
+manage_hermes() {
+  if [ "$HERMES_ACTION" = keep ]; then
+    echo "⏭️ Hermes 保持原状（本次部署不启动、不重启）"
+    return 0
+  fi
+  local status
+  status="$(hermes_pm2_status)"
+  if [ "$status" = online ] && [ "$HERMES_ACTION" = start ]; then
+    echo "⏭️ Hermes 已在线，保持运行"
+    return 0
+  fi
+  if [ "$status" = missing ]; then
+    TZ='Asia/Shanghai' pm2 start "$HERMES_BIN" \
+      --name "$HERMES_APP" --interpreter none \
+      --cwd "$HERMES_WORK_DIR" --restart-delay 5000 \
+      --output "$LOG_DIR/hermes-gateway.log" \
+      --error "$LOG_DIR/hermes-gateway-error.log" --time \
+      -- gateway run --external-supervisor
+  else
+    # Preserve the registered command, environment and working directory.
+    pm2 restart "$HERMES_APP"
+  fi
+  if [ "$(hermes_pm2_status)" != online ]; then
+    echo "❌ Hermes 未进入 online 状态，请检查 pm2 logs $HERMES_APP"
+    exit 1
+  fi
+  echo "✅ Hermes 已交给 PM2；请通过 Telegram 验证实际收发消息"
+}
+
 echo "🚀 开始部署..."
+preflight_hermes
 
 # 初始化日志目录
 echo "📁 初始化日志目录..."
@@ -168,9 +251,9 @@ fi
 echo "🏗️ 开始构建..."
 # Next.js 在生产构建末尾会做 lint/type check，默认 Node 堆内存可能只有 512MB，
 # 低内存机器容易在这里 OOM。允许通过 NODE_MAX_OLD_SPACE_SIZE 覆盖。
-export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE:-768}"
-echo "🧠 NODE_OPTIONS=$NODE_OPTIONS"
-npm run build
+BUILD_NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE:-768}"
+echo "🧠 构建 NODE_OPTIONS=$BUILD_NODE_OPTIONS"
+NODE_OPTIONS="$BUILD_NODE_OPTIONS" npm run build
 
 # Authenticate or derive the durable CLOB L2 credential before taking down a
 # healthy PM2 set. This does not read a market or submit an order, but catches
@@ -195,7 +278,13 @@ TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE
 verify_pm2_apps
 echo "✅ 当前 Next.js 与 Crypto 服务均已启动"
 
+# Persist the successfully deployed application set even if optional Hermes
+# startup fails afterwards. Hermes never belongs to ACTIVE_PM2_APPS.
 pm2 save
+manage_hermes
+if [ "$HERMES_ACTION" != keep ]; then
+  pm2 save
+fi
 
 echo "✅ 部署完成！"
 echo "📋 当前进程:"
