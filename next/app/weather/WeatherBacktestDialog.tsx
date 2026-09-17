@@ -45,10 +45,11 @@ function formatBeijingOffset(offsetMinutes: number) {
 }
 
 /**
- * 热力图上方的时间游标：金色倒三角落在「该城市当地现在」对应的那一格上。
+ * 热力图上方的游标轨道：金色倒三角落在「该城市当地现在」对应的那一格上。
  *
+ * - 轨道只画游标，不画横轴时间；横轴时间固定在热力图下方单独一行，任何情况下都不会消失。
  * - 当地当前钟点不在 10:00–17:00 网格范围内（含当日 checkpoint 已过之后的夜间）时
- *   整条轨道都不渲染，热力图保持原位置。
+ *   游标不渲染，但轨道高度照旧占位，热力图不会上下跳动。
  * - 三角形中心对准列中心，位置只由当地钟点决定；每秒最多前进 1/5 格，用 CSS 过渡走成滑动。
  * - 当地进入 checkpoint 前 15 分钟时转成琥珀色提示。
  */
@@ -83,8 +84,8 @@ function LocalTimePlayhead({ times, localClock, timezone, beijingNote }: {
   ].filter((item): item is string => Boolean(item)).join('；')
 
   return (
-    // 轨道 + 时间轴合成一行放在热力图上方，热力图因此整体下移一个格子高度。
-    <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: PLAYHEAD_TRACK_HEIGHT + 14 }}>
+    // 只占游标轨道的高度；横轴时间由热力图下方那一行负责，两处都不会互相遮挡。
+    <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: PLAYHEAD_TRACK_HEIGHT }}>
       <div
         role="img"
         aria-label={title}
@@ -94,9 +95,6 @@ function LocalTimePlayhead({ times, localClock, timezone, beijingNote }: {
       >
         <span className={`block h-[10px] w-0 border-x-[5px] border-t-[10px] border-x-transparent ${countdown.imminent ? 'border-t-amber-500' : 'border-t-yellow-500'}`} />
       </div>
-      {times.map((time, index) => index % 6 === 0
-        ? <span key={time} className="absolute bottom-0 -translate-x-1/2 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH + CELL_SIZE / 2 }}>{time}</span>
-        : null)}
     </div>
   )
 }
@@ -242,10 +240,10 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
           <div className="min-w-max">
             <div className="flex gap-1.5">
               {/*
-                热力图上方固定留出「游标 + 时间轴」的高度：游标行始终占用同一段空间，
+                热力图上方固定留出游标轨道的高度：轨道始终占用同一段空间，
                 因此当地超出 10:00–17:00 时游标消失，热力图也不会上下跳动。
               */}
-              <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH, height: PLAYHEAD_TRACK_HEIGHT + 14 }} />
+              <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH, height: PLAYHEAD_TRACK_HEIGHT }} />
               <LocalTimePlayhead times={times} localClock={selected.checkpoint_local} timezone={timezone} beijingNote={beijingNote} />
             </div>
             <div className="flex gap-1.5">
@@ -263,6 +261,18 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
                     })}
                   </div>
                 ))}
+              </div>
+            </div>
+            {/*
+              横轴时间单独成行固定在热力图下方：它不依赖游标是否在 10:00–17:00 内，
+              因此任何城市、任何时刻打开抽屉都能读到 checkpoint 钟点。
+            */}
+            <div className="flex gap-1.5">
+              <div className="shrink-0" style={{ width: THRESHOLD_LABEL_WIDTH }} />
+              <div className="relative shrink-0" style={{ width: times.length * CELL_PITCH, height: 14 }}>
+                {times.map((time, index) => index % 6 === 0
+                  ? <span key={time} className="absolute top-0 font-mono text-[11px] tabular-nums text-subtle-foreground" style={{ left: index * CELL_PITCH }}>{time}</span>
+                  : null)}
               </div>
             </div>
           </div>

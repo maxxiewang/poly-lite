@@ -82,9 +82,14 @@ function formatGeneratedAt(iso: string | undefined) {
   return date.toLocaleTimeString('zh-CN', { hour12: false })
 }
 
-/** 档位 label（如 16°C 或 16°C or above）里已含温度，抽出数字列做纵向对齐。 */
+/** 档位 label（如 16°C、100-101°F 或 16°C or above）里已含温度，抽出数字列做纵向对齐。 */
 function labelTemperature(label: string) {
-  return label.match(/-?\d+(?:\.\d+)?\s*°[CF]/)?.[0] ?? label
+  const match = /-?\d+(?:\.\d+)?\s*°[CF]/.exec(label)
+  if (!match) return label
+  // 美国档位是华氏区间（100-101°F），匹配到的前导连字符是区间分隔符而不是负号，去掉它；
+  // 真正的负温度（-1°F or below）前面不是数字，负号保留。
+  const isRangeSeparator = match.index > 0 && /\d/.test(label[match.index - 1])
+  return isRangeSeparator ? match[0].slice(1) : match[0]
 }
 
 function summarizeMetar(rows: MetarRow[]) {
