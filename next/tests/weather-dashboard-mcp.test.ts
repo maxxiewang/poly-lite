@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { NextRequest } from 'next/server'
+import { weatherCities } from '../app/weather/cities'
+import { GET } from '../app/api/weather-dashboard/route'
+
+test('dashboard preserves top-three UI, exposes all active bins and marks stale METAR fallback', async () => {
+  const originalFetch = globalThis.fetch
+  type Cache = Map<string, { fetchedAt: number; value: unknown }>
+  const state = globalThis as typeof globalThis & {
+    __weatherDashboardMetarCache?: Cache
+    __weatherDashboardMarketCache?: Cache
+    __weatherDashboardSnapshot?: unknown
+  }
+  state.__weatherDashboardMetarCache?.clear()
+  state.__weatherDashboardMarketCache?.clear()
+  state.__weatherDashboardSnapshot = undefined
+  let failMetar = false
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input))
+    if (url.hostname === 'aviationweather.gov') {
+      if (failMetar) throw new Error('simulated METAR outage')
+      return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
+        icaoId, reportTime: new Date().toISOString(), rawOb: `METAR ${icaoId} 170800Z 00000KT 9999 21/18 Q1013`,
+      })))
+    }
+    if (url.hostname === 'gamma-api.polymarket.com') {
+      return Response.json([{ title: 'Test event', markets: [21, 22, 23, 24].map((n, i) => ({
+        id: String(n), groupItemTitle: `${n}°C`, outcomePrices: JSON.stringify([0.7 - i * 0.2, 0.3 + i * 0.2]),
+        active: true, closed: false, acceptingOrders: true,
+      })) }])
+    }
+    throw new Error('Unexpected network destination')
+  }
+  try {
+    const request = () => new NextRequest('http://localhost/api/weather-dashboard?refresh=1')
+    const first = await (await GET(request())).json()
+    assert.equal(first.cards.length, weatherCities.length)
+    const card = first.cards.find((item: { city: { id: number } }) => item.city.id === 6)
+    assert.equal(card.markets.length, 3)
+    assert.equal(card.allMarkets.length, 4)
+    assert.ok(card.dataQuality.marketFetchedAt)
+    assert.equal(card.dataQuality.metarStaleFallback, false)
+    assert.equal(card.metarRows.length, 1)
+    const originalFetchedAt = state.__weatherDashboardMetarCache!.get('ZUCK')!
+    originalFetchedAt.fetchedAt -= 120_000
+    failMetar = true
+    const second = await (await GET(request())).json()
+    const stale = second.cards.find((item: { city: { id: number } }) => item.city.id === 6)
+    assert.equal(stale.dataQuality.metarStaleFallback, true)
+    assert.equal(stale.dataQuality.metarFetchedAt, new Date(originalFetchedAt.fetchedAt).toISOString())
+    assert.ok(stale.errors.some((error: string) => error.includes('旧缓存')))
+  } finally {
+    globalThis.fetch = originalFetch
+    state.__weatherDashboardMetarCache?.clear()
+    state.__weatherDashboardMarketCache?.clear()
+    state.__weatherDashboardSnapshot = undefined
+  }
+})

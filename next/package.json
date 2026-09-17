@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",
+    "@modelcontextprotocol/sdk": "1.30.0",
     "@polymarket/clob-client-v2": "1.1.0",
     "@tanstack/react-query": "^5.28.0",
     "@types/better-sqlite3": "^7.6.13",

@@ -74,7 +74,7 @@ function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type WeatherCard = ReturnType<typeof makeCityCard>
-type MarketResult = { event: GammaEvent | null; error: string | null }
+type MarketResult = { event: GammaEvent | null; error: string | null; fetchedAt: string | null }
 type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; markets: string }; cards: WeatherCard[] }
 type TimedCache<T> = { fetchedAt: number; value: T }
 
@@ -149,10 +149,14 @@ async function fetchMetarBatch(cities: WeatherCity[]) {
 async function loadMetarRows() {
   const rows = new Map<number, MetarRow[]>()
   const errors = new Map<number, string>()
+  const freshness = new Map<number, { fetchedAt: string | null; staleFallback: boolean }>()
   const pending: WeatherCity[] = []
   for (const city of weatherCities) {
     const cached = cacheValue(metarCache.get(city.airportCode), METAR_FRESH_TTL_MS)
-    if (cached) rows.set(city.id, cached)
+    if (cached) {
+      rows.set(city.id, cached)
+      freshness.set(city.id, { fetchedAt: new Date(metarCache.get(city.airportCode)!.fetchedAt).toISOString(), staleFallback: false })
+    }
     else pending.push(city)
   }
   const groups = Array.from({ length: Math.ceil(pending.length / METAR_BATCH_SIZE) }, (_, index) => pending.slice(index * METAR_BATCH_SIZE, (index + 1) * METAR_BATCH_SIZE))
@@ -163,19 +167,25 @@ async function loadMetarRows() {
         const cityRows = metarRowsForCity(payload, city)
         metarCache.set(city.airportCode, { fetchedAt: Date.now(), value: cityRows })
         rows.set(city.id, cityRows)
+        freshness.set(city.id, { fetchedAt: new Date(metarCache.get(city.airportCode)!.fetchedAt).toISOString(), staleFallback: false })
       }
     } catch {
       for (const city of group) {
         const stale = cacheValue(metarCache.get(city.airportCode), METAR_STALE_TTL_MS)
-        if (stale) rows.set(city.id, stale)
+        if (stale) {
+          rows.set(city.id, stale)
+          freshness.set(city.id, { fetchedAt: new Date(metarCache.get(city.airportCode)!.fetchedAt).toISOString(), staleFallback: true })
+          errors.set(city.id, 'METAR 刷新失败，当前为旧缓存')
+        }
         else {
           rows.set(city.id, [])
+          freshness.set(city.id, { fetchedAt: null, staleFallback: false })
           errors.set(city.id, 'METAR 暂不可用')
         }
       }
     }
   }))
-  return { rows, errors }
+  return { rows, errors, freshness }
 }
 
 async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<MarketResult> {
@@ -188,11 +198,11 @@ async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<Marke
       cache: 'no-store', signal,
     })
     if (!response.ok) throw new Error(`Gamma ${response.status}`)
-    const value = { event: (await response.json() as GammaEvent[])[0] ?? null, error: null }
+    const value = { event: (await response.json() as GammaEvent[])[0] ?? null, error: null, fetchedAt: new Date().toISOString() }
     marketCache.set(slug, { fetchedAt: Date.now(), value })
     return value
   } catch {
-    return { event: null, error: '盘口暂不可用' }
+    return { event: null, error: '盘口暂不可用', fetchedAt: null }
   }
 }
 
@@ -229,14 +239,14 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, mapper: (item
   return results
 }
 
-function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult, backtest: WeatherBacktestHighlight | null) {
+function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult, backtest: WeatherBacktestHighlight | null, metarFreshness: { fetchedAt: string | null; staleFallback: boolean }) {
   const now = new Date()
   const date = localDate(now, city.timezone)
   const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
   const eventHref = `https://polymarket.com/event/${slug}`
   const errors = [metarError, marketResult.error, !marketResult.error && !marketResult.event ? '当地日期暂无 Polymarket 天气市场' : null].filter((item): item is string => Boolean(item))
   const event = marketResult.event
-  const markets = (event?.markets ?? [])
+  const allMarkets = (event?.markets ?? [])
     .filter((market) => market.active && !market.closed && !market.archived)
     .map((market, index) => ({
       id: market.id || `${city.id}-${index}`,
@@ -257,10 +267,20 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
       || (right.liquidity ?? -1) - (left.liquidity ?? -1)
       || left.index - right.index,
     )
-    .slice(0, 3)
     .map(({ index: _index, ...market }) => market)
 
-  return { city, date, eventHref, eventTitle: event?.title || null, metarRows, markets, errors, backtest }
+  return {
+    city, date, eventHref, eventTitle: event?.title || null, metarRows,
+    markets: allMarkets.slice(0, 3), allMarkets, errors, backtest,
+    dataQuality: {
+      marketFetchedAt: marketResult.fetchedAt,
+      metarFetchedAt: metarFreshness.fetchedAt,
+      metarStaleFallback: metarFreshness.staleFallback,
+      marketCoverage: 'all_active_non_archived_markets',
+      priceBasis: 'Gamma outcomePrices; display prices, not executable bid/ask or depth',
+      metarTimeBasis: 'observedAtUtc currently uses provider reportTime; distinct observation/publication timestamps are not yet exposed',
+    },
+  }
 }
 
 async function buildDashboard(): Promise<DashboardSnapshot> {
@@ -269,12 +289,12 @@ async function buildDashboard(): Promise<DashboardSnapshot> {
   const metarTask = loadMetarRows()
   const marketTask = mapWithConcurrency(weatherCities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
   const backtestTask = loadBacktestHighlights()
-  const [{ rows, errors }, markets, backtestHighlights] = await Promise.all([metarTask, marketTask, backtestTask]).finally(() => clearTimeout(marketTimeout))
+  const [{ rows, errors, freshness }, markets, backtestHighlights] = await Promise.all([metarTask, marketTask, backtestTask]).finally(() => clearTimeout(marketTimeout))
   return {
     success: true,
     generatedAt: new Date().toISOString(),
     source: { metar: 'AviationWeather.gov', markets: 'Polymarket Gamma API' },
-    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null)),
+    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null, freshness.get(city.id) ?? { fetchedAt: null, staleFallback: false })),
   }
 }
 

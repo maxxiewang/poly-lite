@@ -1,0 +1,226 @@
+import { z } from 'zod'
+import { weatherCities } from '../app/weather/cities'
+import { hasWeatherBacktest, parseWeatherBacktestStudy } from '../app/weather/backtest-studies'
+import { experienceFor } from './city-context'
+import { backtestOverview } from './backtest-overview'
+
+const isoTime = z.string().datetime({ offset: true })
+const price = z.number().min(0).max(1).nullable()
+const marketSchema = z.object({
+  id: z.string(), label: z.string(), yesPrice: price, noPrice: price,
+  volume: z.number().nullable(), liquidity: z.number().nullable(),
+  acceptingOrders: z.boolean(), updatedAt: z.string().nullable(),
+})
+const cardSchema = z.object({
+  city: z.object({ id: z.number().int() }), date: z.string(),
+  eventHref: z.string(), eventTitle: z.string().nullable(),
+  markets: z.array(marketSchema), allMarkets: z.array(marketSchema),
+  metarRows: z.array(z.object({
+    observedAtUtc: isoTime, observedAtLocal: z.string(),
+    tempC: z.number().nullable(), dewpointC: z.number().nullable(), rawText: z.string(),
+  })),
+  errors: z.array(z.string()),
+  dataQuality: z.object({
+    marketFetchedAt: isoTime.nullable(), metarFetchedAt: isoTime.nullable(),
+    metarStaleFallback: z.boolean(), marketCoverage: z.string(),
+    priceBasis: z.string(), metarTimeBasis: z.string(),
+  }),
+})
+const dashboardSchema = z.object({
+  success: z.literal(true), generatedAt: isoTime,
+  source: z.object({ metar: z.string(), markets: z.string() }), cards: z.array(cardSchema),
+})
+type Dashboard = z.infer<typeof dashboardSchema>
+
+export class WeatherToolError extends Error {
+  constructor(public code: string, message: string) { super(message) }
+}
+
+export function requireCity(cityId: number) {
+  const city = weatherCities.find((item) => item.id === cityId)
+  if (!city) throw new WeatherToolError('UNKNOWN_CITY', '未知城市 ID，请先调用 list_watch_candidates。')
+  return city
+}
+
+export function cityClock(timezone: string, now: Date) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now).map((part) => [part.type, part.value]))
+  const minutes = Number(parts.hour) * 60 + Number(parts.minute)
+  return {
+    localDate: `${parts.year}-${parts.month}-${parts.day}`,
+    localTime: `${parts.hour}:${parts.minute}:${parts.second}`, timezone,
+    inResearchWindow: minutes >= 600 && minutes < 1020,
+    researchWindow: '10:00 <= local time < 17:00; reference window only, not a buy signal',
+  }
+}
+
+function ageSeconds(value: string | null, now: Date) {
+  return value === null ? null : Math.floor((now.getTime() - Date.parse(value)) / 1000)
+}
+
+export class WeatherBackend {
+  private baseUrl: URL
+  private pending?: Promise<Dashboard>
+  constructor(
+    baseUrl = process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000',
+    private fetcher: typeof fetch = fetch,
+    private clock = () => new Date(),
+  ) {
+    this.baseUrl = new URL(baseUrl)
+    // Only a local, read-only application bridge; tool arguments cannot choose URLs.
+    if (this.baseUrl.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
+      || this.baseUrl.username || this.baseUrl.password || this.baseUrl.pathname !== '/'
+      || this.baseUrl.search || this.baseUrl.hash) {
+      throw new Error('WEATHER_API_BASE_URL must be a loopback HTTP origin, e.g. http://127.0.0.1:3000')
+    }
+  }
+
+  private async getJson(path: string): Promise<unknown> {
+    try {
+      const response = await this.fetcher(new URL(path, this.baseUrl), {
+        method: 'GET', redirect: 'error', signal: AbortSignal.timeout(25_000),
+        headers: { Accept: 'application/json' },
+      })
+      if (!response.ok) throw new WeatherToolError('UPSTREAM_HTTP_ERROR', `天气服务返回 HTTP ${response.status}；本次没有可用结果。`)
+      return await response.json()
+    } catch (error) {
+      if (error instanceof WeatherToolError) throw error
+      throw new WeatherToolError('UPSTREAM_UNAVAILABLE', '天气服务不可达、超时或返回无效 JSON；请稍后重试，不得推断为无信号。')
+    }
+  }
+
+  private async dashboard() {
+    // Coalesce concurrent calls but do not add another stale data cache.
+    if (!this.pending) {
+      this.pending = this.getJson('/api/weather-dashboard').then((data) => {
+        const parsed = dashboardSchema.safeParse(data)
+        if (!parsed.success) throw new WeatherToolError('INCOMPATIBLE_DASHBOARD', '天气接口字段不完整或无效，请先部署支持 MCP 的 Next.js 版本。')
+        const ids = parsed.data.cards.map((card) => card.city.id)
+        if (new Set(ids).size !== ids.length) throw new WeatherToolError('INVALID_DASHBOARD', '天气接口返回重复城市。')
+        return parsed.data
+      }).finally(() => { this.pending = undefined })
+    }
+    return this.pending
+  }
+
+  private async card(cityId: number) {
+    const city = requireCity(cityId)
+    const data = await this.dashboard()
+    const card = data.cards.find((item) => item.city.id === cityId)
+    if (!card) throw new WeatherToolError('CITY_DATA_MISSING', '接口缺少该城市数据；不能按未交易或无信号处理。')
+    const now = this.clock()
+    const time = cityClock(city.timezone, now)
+    if (card.date !== time.localDate) throw new WeatherToolError('WRONG_MARKET_DATE', '缓存不属于该城市今天的市场，请稍后重试。')
+    return { city, card, data, now, time }
+  }
+
+  async candidates(args: { region?: string; minScore?: number; onlyResearchWindow?: boolean }) {
+    const now = this.clock()
+    // Discovery works during Next.js restarts. Fetch live market state separately.
+    const cities = weatherCities.map((city) => ({
+      ...city, ...cityClock(city.timezone, now), experience: experienceFor(city.id),
+      hasRegisteredBacktest: hasWeatherBacktest(city.id), liveMarketState: 'not_queried',
+    })).filter((city) => (!args.region || city.region === args.region)
+      && (args.minScore === undefined || (city.experience.score !== null && city.experience.score >= args.minScore))
+      && (!args.onlyResearchWindow || city.inResearchWindow))
+      .sort((a, b) => ['asia', 'europe', 'america'].indexOf(a.region) - ['asia', 'europe', 'america'].indexOf(b.region)
+        || (b.experience.score ?? -1) - (a.experience.score ?? -1) || a.displayOrder - b.displayOrder)
+    return { checkedAt: now.toISOString(), mode: 'observation_only', cities }
+  }
+
+  async snapshot(cityId: number, limit: 3 | 5 | 'all' = 5) {
+    const { city, card, data, now, time } = await this.card(cityId)
+    const fetchedAge = ageSeconds(card.dataQuality.marketFetchedAt, now)
+    return {
+      checkedAt: now.toISOString(), snapshotGeneratedAt: data.generatedAt, city, ...time,
+      marketDate: card.date, eventTitle: card.eventTitle, eventHref: card.eventHref,
+      source: data.source.markets, priceUnit: 'USD per YES/NO share, 0..1; multiply by 100 for cents',
+      priceBasis: card.dataQuality.priceBasis, fetchedAt: card.dataQuality.marketFetchedAt,
+      fetchAgeSeconds: fetchedAge,
+      freshness: fetchedAge === null ? 'unknown' : fetchedAge < 0 || fetchedAge > 90 ? 'stale' : 'recent_fetch',
+      freshnessNote: 'Recent retrieval does not establish quote freshness. updatedAt is source metadata, not an order-book timestamp.',
+      marketCoverage: card.dataQuality.marketCoverage,
+      markets: limit === 'all' ? card.allMarkets : card.allMarkets.slice(0, limit),
+      totalActiveMarkets: card.allMarkets.length,
+      returnedMarkets: limit === 'all' ? card.allMarkets.length : Math.min(limit, card.allMarkets.length),
+      truncated: limit !== 'all' && card.allMarkets.length > limit,
+      selection: 'Descending displayed YES price, then volume and liquidity; limit=all returns the full active panel.',
+      errors: card.errors,
+      unavailableCapabilities: ['executable_bid_ask', 'order_book_depth', 'continuous_price_history', 'trades', 'orders'],
+      interpretation: '单次显示价快照不能证明急拉、下跌、主力换仓或可成交价格；仅用于模拟观察。',
+    }
+  }
+
+  async weather(cityId: number, limit: number) {
+    const { city, card, data, now, time } = await this.card(cityId)
+    const fetchAge = ageSeconds(card.dataQuality.metarFetchedAt, now)
+    const reports = [...card.metarRows].sort((a, b) => b.observedAtUtc.localeCompare(a.observedAtUtc))
+      .map(({ observedAtUtc, observedAtLocal, ...row }) => ({
+        ...row, providerReportTimeUtc: observedAtUtc, providerReportTimeLocal: observedAtLocal,
+        reportAgeSeconds: ageSeconds(observedAtUtc, now),
+      }))
+    return {
+      checkedAt: now.toISOString(), snapshotGeneratedAt: data.generatedAt, city, ...time,
+      source: data.source.metar, fetchedAt: card.dataQuality.metarFetchedAt, fetchAgeSeconds: fetchAge,
+      staleFallback: card.dataQuality.metarStaleFallback,
+      freshness: fetchAge === null ? 'unknown' : card.dataQuality.metarStaleFallback || fetchAge < 0 || fetchAge > 120 ? 'stale' : 'recent_fetch',
+      timeBasis: card.dataQuality.metarTimeBasis,
+      expectedReportMinutesUtc: city.metarReportMinutes,
+      scheduleNote: 'Expected schedule only; it does not guarantee publication or arrival of the next report.',
+      reports: reports.slice(0, limit), totalReports: reports.length, truncated: reports.length > limit,
+      errors: card.errors,
+    }
+  }
+
+  private async loadStudy(cityId: number) {
+    const city = requireCity(cityId)
+    if (!hasWeatherBacktest(cityId)) throw new WeatherToolError('BACKTEST_NOT_REGISTERED', '该城市未注册统一口径回测；不是零收益或没有信号。')
+    const raw = await this.getJson(`/api/weather-backtests/${cityId}`)
+    const envelope = z.object({ success: z.literal(true), city: z.object({ id: z.literal(cityId) }), study: z.unknown() }).safeParse(raw)
+    const study = envelope.success ? parseWeatherBacktestStudy(envelope.data.study) : null
+    if (!study || study.analysis_population.method !== 'all_settled_market_days') {
+      throw new WeatherToolError('INVALID_BACKTEST', '回测格式无效或不属于全样本描述性统计。')
+    }
+    return { city, study }
+  }
+
+  async overview(cityId: number, currentPriceCents?: number) {
+    const { city, study } = await this.loadStudy(cityId)
+    const now = this.clock()
+    const { grid: _grid, ...metadata } = study
+    return {
+      checkedAt: now.toISOString(), city, ...metadata,
+      overview: backtestOverview(study, cityClock(city.timezone, now).localTime, currentPriceCents),
+    }
+  }
+
+  async backtest(cityId: number, checkpointLocal?: string, thresholdCents?: number) {
+    const { city, study } = await this.loadStudy(cityId)
+    // Retain audit/coverage fields from the original summary, including archive
+    // exclusions and selected replay status counts; never turn missing days into losses.
+    const { grid, ...metadata } = study
+    const filtered = grid.filter((point) => (!checkpointLocal || point.checkpoint_local === checkpointLocal)
+      && (thresholdCents === undefined || point.threshold_cents === thresholdCents))
+    const hasFilter = checkpointLocal !== undefined || thresholdCents !== undefined
+    return {
+      checkedAt: this.clock().toISOString(), city, ...metadata,
+      grid: hasFilter ? filtered : [], gridTotalPoints: grid.length,
+      gridReturnedPoints: hasFilter ? filtered.length : 0,
+      gridNote: hasFilter ? '仅返回精确匹配条件的网格；空数组表示没有匹配结果。' : '默认只返回摘要；指定 checkpointLocal 或 thresholdCents 查询网格，避免一次载入全部数据。',
+      interpretation: '全样本描述性历史显示价代理收益；不是可成交收益，也不是未来盈利预测。单条规则每天至多一笔，不叠加相邻网格收益。',
+    }
+  }
+
+  async context(cityId: number) {
+    const city = requireCity(cityId)
+    return {
+      checkedAt: this.clock().toISOString(), city, experience: experienceFor(cityId),
+      hasRegisteredBacktest: hasWeatherBacktest(cityId),
+      observationState: null,
+      observationStateNote: '尚未接入观察计划、历史决策或 Telegram 反馈存储。',
+      capabilities: { readOnly: true, trading: false, scheduling: false, learningWrites: false },
+    }
+  }
+}

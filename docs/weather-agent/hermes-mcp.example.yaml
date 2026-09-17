@@ -1,0 +1,18 @@
+# Merge this entry into the existing mcp_servers mapping in ~/.hermes/config.yaml.
+# Do not replace the whole file (it contains your model and Telegram settings).
+mcp_servers:
+  poly_weather:
+    command: /bin/bash
+    args:
+      - /var/www/next-app/poly-lite/next/scripts/weather-mcp.sh
+    env:
+      WEATHER_API_BASE_URL: http://127.0.0.1:3000
+    timeout: 40
+    tools:
+      include:
+        - list_watch_candidates
+        - get_market_snapshot
+        - get_weather_reports
+        - get_backtest_overview
+        - get_backtest_study
+        - get_city_context
