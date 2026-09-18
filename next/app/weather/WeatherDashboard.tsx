@@ -22,6 +22,14 @@ const REGION_OPTIONS: Array<{ key: WeatherCity['region']; label: string }> = [
   { key: 'america', label: '美' },
 ]
 
+const SCORE_FILTER_OPTIONS = [5, 4, 3] as const
+type ScoreFilter = (typeof SCORE_FILTER_OPTIONS)[number] | null
+
+/** 未指定单项时，仪表盘默认展示用户评分为 5、4、3 分的城市。 */
+function matchesScoreFilter(score: number | null, filter: ScoreFilter) {
+  return filter == null ? score === 5 || score === 4 || score === 3 : score === filter
+}
+
 const TIER_COLUMNS = 'grid-cols-[minmax(0,1fr)_58px_58px] sm:grid-cols-[minmax(0,1fr)_64px_58px_58px]'
 
 /**
@@ -147,9 +155,8 @@ function CheckpointTimerText({ checkpointLocal, timezone, tick }: { checkpointLo
 }
 
 /**
- * 卡片表头里的回测摘要，按「标签 / 时间（当地钟点 + BJ 北京时间，括号内是当地时间相对北京的时差）/ 结果指标」
- * 三组排列：宽度够时是一行；不够时结果指标整组折到时间下方（悬挂缩进），指标之间用 · 分隔。
- * 倒计时是旁观信息而不是子操作，因此排在回测按钮之外：点它不会打开抽屉。
+ * 回测摘要固定为两行：第一行是 checkpoint 与阈值，第二行是命中与代理收益。
+ * 桌面端的最佳时点独占右侧列；移动端放在摘要下方，避免因 BJ 标签长短造成随机换行。
  */
 function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen }: {
   backtest: WeatherBacktestHighlight
@@ -167,20 +174,20 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
       : 'font-semibold text-rose-700 dark:text-rose-400'
 
   return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-      <button type="button" onClick={onOpen} title={title} className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
-        <span className="font-sans text-muted-foreground">回测</span>
+    <div className="grid grid-cols-1 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-x-4">
+      <button type="button" onClick={onOpen} title={title} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
+        <span className="row-span-2 font-sans text-muted-foreground">回测</span>
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <span className="whitespace-nowrap">{backtest.checkpoint_local}{beijingLabel ? ` ${beijingLabel}` : ''}</span>
-          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="whitespace-nowrap">阈值 ≥{backtest.threshold_cents}¢ ·</span>
-            <span className="whitespace-nowrap">命中 {hitRate} ·</span>
-            <span className="whitespace-nowrap">代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
-          </span>
+          <span className="whitespace-nowrap">阈值 ≥{backtest.threshold_cents}¢</span>
+        </span>
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="whitespace-nowrap">命中 {hitRate}</span>
+          <span className="whitespace-nowrap">代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
         </span>
       </button>
-      <CheckpointTimer checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} />
-    </span>
+      <span className="justify-self-start sm:justify-self-end"><CheckpointTimer checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} /></span>
+    </div>
   )
 }
 
@@ -208,28 +215,30 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
 
   return (
     <article className={`border border-border bg-surface ${card.errors.length ? 'border-amber-300 dark:border-amber-500/40' : ''}`}>
-      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5 border-b border-border-muted px-3 py-2">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <a href={card.eventHref} target="_blank" rel="noreferrer" className="text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
-          <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
-          <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；不代表回测结果、交易信号或可实现收益。`} className={`whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
-          <span className="truncate font-mono text-[15px] font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
-          <span className="font-mono text-[15px] font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">{formatMetarReportSchedule(city)}</span>
-          <span className="whitespace-nowrap text-[15px] text-muted-foreground">当日高点 <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span></span>
-          <button type="button" onClick={onOpenReports} className="cursor-pointer whitespace-nowrap rounded-none border-0 bg-transparent p-0 text-[15px] text-muted-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
+      <header className="border-b border-border-muted">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <a href={card.eventHref} target="_blank" rel="noreferrer" className="text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
+            <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
+            <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；不代表回测结果、交易信号或可实现收益。`} className={`whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
+          </div>
+          <div className="col-span-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border-muted pt-1.5 text-[13px] text-muted-foreground">
+            <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
+            <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">报时 {formatMetarReportSchedule(city)}</span>
+            <span className="whitespace-nowrap">当日高点 <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={onOpenReports} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
+          </div>
         </div>
       </header>
 
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
 
       <section>
-        <TableHeader className={`${TIER_COLUMNS} py-1.5`}>
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] normal-case tracking-normal text-muted-foreground">
-            {card.backtest && onOpenBacktest ? <BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} now={now} title={backtestTitle} onOpen={onOpenBacktest} /> : null}
-          </span>
+        {card.backtest && onOpenBacktest ? <div className="border-b border-border-muted bg-surface-muted px-3 py-2"><BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} now={now} title={backtestTitle} onOpen={onOpenBacktest} /></div> : null}
+        <TableHeader className={`${TIER_COLUMNS} py-1`}>
+          <span>档位</span>
           <span className="hidden text-right sm:inline">温度</span>
           <span className="text-right">Yes</span>
           <span className="text-right">No</span>
@@ -257,6 +266,7 @@ export default function WeatherDashboard() {
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => new Date())
   const [hiddenRegions, setHiddenRegions] = useState<WeatherCity['region'][]>([])
+  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>(null)
   const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
   const [backtestDialog, setBacktestDialog] = useState<{ city: WeatherCity; topTierPriceCents: number | null } | null>(null)
   const refreshInFlightRef = useRef(false)
@@ -329,10 +339,13 @@ export default function WeatherDashboard() {
 
   // The API usually preserves this order, but the dashboard owns its stable visual order.
   const cards = useMemo(() => [...(data?.cards ?? [])].sort((left, right) => left.city.displayOrder - right.city.displayOrder), [data])
-  const marketCount = cards.reduce((total, card) => total + card.markets.length, 0)
-  const metarCount = cards.reduce((total, card) => total + card.metarRows.length, 0)
-  const errorCount = cards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
+  const visibleCards = useMemo(() => cards.filter((card) => matchesScoreFilter(card.city.experience.score, scoreFilter)), [cards, scoreFilter])
+  const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
+  const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
+  const errorCount = visibleCards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
   const regionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, weatherCities.filter((city) => city.region === key).length])) as Record<WeatherCity['region'], number>, [])
+  const filteredRegionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, weatherCities.filter((city) => city.region === key && matchesScoreFilter(city.experience.score, scoreFilter)).length])) as Record<WeatherCity['region'], number>, [scoreFilter])
+  const filteredCityCount = useMemo(() => weatherCities.filter((city) => matchesScoreFilter(city.experience.score, scoreFilter)).length, [scoreFilter])
 
   function toggleRegion(region: WeatherCity['region']) {
     setHiddenRegions((current) => current.includes(region) ? current.filter((item) => item !== region) : [...current, region])
@@ -345,8 +358,14 @@ export default function WeatherDashboard() {
           <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
           <span className="hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
-          <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{cards.length || weatherCities.length}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
+          <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="ml-auto flex items-center gap-1.5">
+            <div className="flex items-center rounded-sm border border-border" role="group" aria-label="评分筛选；默认显示 5、4、3 分">
+              {SCORE_FILTER_OPTIONS.map((score) => {
+                const active = scoreFilter === score
+                return <button key={score} type="button" onClick={() => setScoreFilter((current) => current === score ? null : score)} aria-pressed={active} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold last:border-r-0 ${active ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title={active ? `取消仅显示 ${score} 分` : `仅显示 ${score} 分`}>{score} 分</button>
+              })}
+            </div>
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="区域筛选">
               {REGION_OPTIONS.map((region) => {
                 const hidden = hiddenRegions.includes(region.key)
@@ -363,10 +382,11 @@ export default function WeatherDashboard() {
         {!data && loading ? <ConsoleMessage text="正在加载天气市场…" /> : null}
         <div className="space-y-5">{REGION_OPTIONS.map((region) => {
           if (hiddenRegions.includes(region.key)) return null
-          const regionCards = cards.filter((card) => card.city.region === region.key)
+          const regionCards = visibleCards.filter((card) => card.city.region === region.key)
+          if (!regionCards.length && !filteredRegionCounts[region.key]) return null
           return (
             <section key={region.key}>
-              <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || regionCounts[region.key]} 城`} />
+              <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
                 {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
