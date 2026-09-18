@@ -41,6 +41,7 @@ test('city discovery is offline, ranks user scores within regions and leaves unr
   const source = new WeatherBackend(undefined, async () => { throw new Error('must not fetch') }, () => now)
   const { cities } = await source.candidates({ region: 'asia' })
   assert.deepEqual(cities.slice(0, 2).map((c) => c.id), [3, 49])
+  assert.deepEqual(cities.slice(-2).map((city) => city.id), [52, 53])
   assert.equal(cities.at(-1)?.experience.score, null)
   const filtered = await source.candidates({ region: 'asia', minScore: 4 })
   assert.deepEqual(filtered.cities.map((c) => c.id), [3, 49, 50, 51])

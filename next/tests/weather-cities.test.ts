@@ -18,3 +18,11 @@ test('weather city regions and dashboard positions follow the configured session
   assert.ok(europe.includes(17), 'Tel Aviv remains in the European session')
   assert.ok(europe.includes(44), 'Cape Town remains in the European session')
 })
+
+test('dashboard order and user-provided scores match the configured regional ranking', () => {
+  assert.deepEqual(weatherCities.filter((city) => city.region === 'asia').map((city) => city.id), [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40, 52, 53])
+  assert.deepEqual(weatherCities.filter((city) => city.region === 'europe').map((city) => city.id), [17, 16, 22, 18, 23, 14, 43, 44, 20, 21, 45, 15, 42, 19])
+  assert.deepEqual(weatherCities.filter((city) => city.region === 'america').map((city) => city.id), [24, 30, 25, 26, 47, 33, 29, 36, 37, 31, 32, 34, 28, 35, 38, 27])
+  assert.equal(weatherCities.find((city) => city.id === 30)?.experience.score, 5)
+  assert.equal(weatherCities.find((city) => city.id === 19)?.experience.score, null)
+})

@@ -9,8 +9,15 @@ export type WeatherCity = {
   timezone: string
   airportName: string
   airportCode: string
+  /** User-provided qualitative rating; this is not a backtest result or a trading signal. */
+  experience: CityExperience
   /** Expected METAR issue minutes in each UTC hour; this is a schedule, not an observation timestamp. */
   metarReportMinutes: readonly number[]
+}
+
+export type CityExperience = {
+  score: number | null
+  note: string | null
 }
 
 // Static station schedules migrated from the former focus-weather page.  The
@@ -32,7 +39,7 @@ const METAR_REPORT_MINUTES_BY_ICAO: Readonly<Record<string, readonly number[]>> 
 // This is the former focus-weather city universe, expressed as application
 // configuration rather than a copy of the removed weather_cities production
 // table. Region follows the former page's Asia / Europe / America grouping.
-const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes' | 'displayOrder'>> = [
+const weatherCityDefinitions: Array<Omit<WeatherCity, 'experience' | 'metarReportMinutes' | 'displayOrder'>> = [
   { id: 1, nameCn: '惠灵顿', nameEn: 'Wellington', country: '新西兰', region: 'asia', timezone: 'Pacific/Auckland', airportName: 'Wellington International Airport', airportCode: 'NZWN' },
   { id: 2, nameCn: '首尔', nameEn: 'Seoul', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Incheon International Airport', airportCode: 'RKSI' },
   { id: 3, nameCn: '东京', nameEn: 'Tokyo', country: '日本', region: 'asia', timezone: 'Asia/Tokyo', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT' },
@@ -90,13 +97,71 @@ const weatherCityDefinitions: Array<Omit<WeatherCity, 'metarReportMinutes' | 'di
 
 /**
  * Card ordering is product configuration, separate from source declaration order.
- * Each region progresses from east to west; cities sharing a time zone retain
- * the established market-monitoring order.
+ * Each regional sequence follows the user's qualitative priority ranking.
  */
 const CITY_IDS_BY_DISPLAY_ORDER: Readonly<Record<WeatherCity['region'], readonly number[]>> = {
-  asia: [1, 2, 3, 39, 4, 52, 53, 5, 6, 7, 8, 48, 9, 10, 49, 11, 12, 40, 50, 13, 51],
-  europe: [14, 15, 16, 42, 17, 43, 44, 18, 19, 20, 21, 22, 45, 23],
-  america: [24, 25, 26, 27, 28, 47, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
+  asia: [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40, 52, 53],
+  europe: [17, 16, 22, 18, 23, 14, 43, 44, 20, 21, 45, 15, 42, 19],
+  america: [24, 30, 25, 26, 47, 33, 29, 36, 37, 31, 32, 34, 28, 35, 38, 27],
+}
+
+/**
+ * User-provided experience notes from 2026-09-18. They are qualitative
+ * hypotheses only: do not read them as validated trading rules or backtest
+ * results. A null score deliberately means that the user has not rated it.
+ */
+const CITY_EXPERIENCE_BY_ID: Readonly<Record<number, CityExperience>> = {
+  1: { score: 1, note: '1点20到2点半之前有一点小机会？但是后面太差了' },
+  2: { score: 1, note: '1点到2点半之间有小机会' },
+  3: { score: 5, note: null },
+  4: { score: 1, note: '三点半之后可能会好点，但利润率估计非常低' },
+  5: { score: 2, note: '早盘75+高水有机会，估计是阴雨天那种吧' },
+  6: { score: 2, note: '早盘高水，或是四点之后' },
+  7: { score: 0, note: '稀稀拉拉，算了' },
+  8: { score: 3, note: '四点之后比想像中稳定' },
+  9: { score: 3, note: '这个还是要观察，因为有换过规则，不确定' },
+  10: { score: 0, note: null },
+  11: { score: 1, note: '三点之后的70，但利润率低' },
+  12: { score: 0, note: null },
+  13: { score: 1, note: '3点半之后么，可能吧' },
+  14: { score: 1, note: '三点半之后，但利润率低' },
+  15: { score: 0, note: null },
+  16: { score: 4, note: '一点半后挺稳' },
+  17: { score: 5, note: '11.20之后都好' },
+  18: { score: 2, note: '四点半之后，但挺稳' },
+  19: { score: null, note: null },
+  20: { score: 1, note: '看不懂' },
+  21: { score: 1, note: '狭窄' },
+  22: { score: 4, note: '75下么，需要再研究吧，3.30或4点肯定没问题' },
+  23: { score: 2, note: '三点后，还要观察' },
+  24: { score: 5, note: '四点很不错，三点可观察' },
+  25: { score: 4, note: '一点可研究' },
+  26: { score: 4, note: '两点之后表现很好' },
+  27: { score: null, note: null },
+  28: { score: 0, note: null },
+  29: { score: 3, note: '四点之后好' },
+  30: { score: 5, note: '回测表现特别好，全绿' },
+  31: { score: 2, note: '四点后很好' },
+  32: { score: 2, note: '十二点半后不错' },
+  33: { score: 4, note: '70以上概率奇好，三之后奇好' },
+  34: { score: 2, note: '三点半后稳定' },
+  35: { score: 0, note: null },
+  36: { score: 3, note: '难道和上海一样，争夺都在早上？' },
+  37: { score: 3, note: '十二点半后奇好' },
+  38: { score: 0, note: null },
+  39: { score: 0, note: '操作空间小' },
+  40: { score: 0, note: null },
+  42: { score: 0, note: null },
+  43: { score: 1, note: '四点之后看吧' },
+  44: { score: 1, note: '三点之后' },
+  45: { score: 1, note: '五点后' },
+  47: { score: 4, note: '十二点后那么好？' },
+  48: { score: 0, note: null },
+  49: { score: 5, note: null },
+  50: { score: 4, note: '11点之后都还可，但要观察' },
+  51: { score: 4, note: '2点那一报很关键' },
+  52: { score: null, note: null },
+  53: { score: null, note: null },
 }
 
 const REGION_DISPLAY_ORDER: readonly WeatherCity['region'][] = ['asia', 'europe', 'america']
@@ -114,8 +179,16 @@ function createWeatherCities(): WeatherCity[] {
     const displayOrder = displayOrderByCityId.get(city.id)
     if (displayOrder === undefined) throw new Error(`城市 ${city.id} 缺少展示顺序`)
     if (!CITY_IDS_BY_DISPLAY_ORDER[city.region].includes(city.id)) throw new Error(`城市 ${city.id} 的区域与展示顺序不一致`)
-    return { ...city, displayOrder, metarReportMinutes: METAR_REPORT_MINUTES_BY_ICAO[city.airportCode] ?? [] }
+    const experience = CITY_EXPERIENCE_BY_ID[city.id]
+    if (!experience) throw new Error(`城市 ${city.id} 缺少用户评分配置`)
+    return { ...city, displayOrder, experience, metarReportMinutes: METAR_REPORT_MINUTES_BY_ICAO[city.airportCode] ?? [] }
   }).sort((left, right) => left.displayOrder - right.displayOrder)
 }
 
 export const weatherCities = createWeatherCities()
+
+export function experienceFor(cityId: number): CityExperience {
+  const experience = CITY_EXPERIENCE_BY_ID[cityId]
+  if (!experience) throw new Error(`城市 ${cityId} 缺少用户评分配置`)
+  return experience
+}
