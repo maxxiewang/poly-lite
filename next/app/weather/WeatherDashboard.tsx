@@ -23,10 +23,11 @@ const REGION_OPTIONS: Array<{ key: WeatherCity['region']; label: string }> = [
 ]
 
 const SCORE_FILTER_OPTIONS = [5, 4, 3] as const
-type ScoreFilter = (typeof SCORE_FILTER_OPTIONS)[number] | null
+type ScoreFilter = (typeof SCORE_FILTER_OPTIONS)[number] | 'all' | null
 
-/** 未指定单项时，仪表盘默认展示用户评分为 5、4、3 分的城市。 */
+/** 未指定单项时，仪表盘默认展示用户评分为 5、4、3 分；all 则展示全量城市。 */
 function matchesScoreFilter(score: number | null, filter: ScoreFilter) {
+  if (filter === 'all') return true
   return filter == null ? score === 5 || score === 4 || score === 3 : score === filter
 }
 
@@ -361,6 +362,7 @@ export default function WeatherDashboard() {
           <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="ml-auto flex items-center gap-1.5">
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="评分筛选；默认显示 5、4、3 分">
+              <button type="button" onClick={() => setScoreFilter('all')} aria-pressed={scoreFilter === 'all'} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold ${scoreFilter === 'all' ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title="显示所有评分城市">全部</button>
               {SCORE_FILTER_OPTIONS.map((score) => {
                 const active = scoreFilter === score
                 return <button key={score} type="button" onClick={() => setScoreFilter((current) => current === score ? null : score)} aria-pressed={active} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold last:border-r-0 ${active ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title={active ? `取消仅显示 ${score} 分` : `仅显示 ${score} 分`}>{score} 分</button>
