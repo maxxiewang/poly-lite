@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { beijingClock, checkpointColumnIndex, countdownState, formatCountdown, localMinutesOfDay, nearestCheckpoints, parseLocalClock, zonedClockParts } from '../app/weather/weather-clock'
+import { beijingClock, checkpointColumnIndex, checkpointRelativeState, countdownState, formatCountdown, formatPreciseCountdown, localMinutesOfDay, nearestCheckpoints, parseLocalClock, zonedClockParts } from '../app/weather/weather-clock'
 
 const WELLINGTON = 'Pacific/Auckland'
 const NEW_YORK = 'America/New_York'
@@ -60,6 +60,23 @@ test('countdown flips to imminent inside the last 15 minutes only', () => {
 
   const notYet = countdownState('09:25', WELLINGTON, new Date('2024-06-30T21:09:59Z'))
   assert.equal(notYet?.imminent, false)
+})
+
+test('relative checkpoint timer keeps today\'s timestamp for three hours after it passes', () => {
+  // 惠灵顿当地 7/1 06:25：距当天 09:25 还有整三小时，进入展示窗口。
+  const before = checkpointRelativeState('09:25', WELLINGTON, new Date('2024-06-30T18:25:00Z'))
+  assert.equal(before?.withinWindow, true)
+  assert.equal(before?.differenceMs, 3 * 3_600_000)
+
+  // 惠灵顿当地 7/1 09:30：仍指向今天 09:25，显示已过五分钟，而非跳到明天。
+  const after = checkpointRelativeState('09:25', WELLINGTON, new Date('2024-06-30T21:30:00Z'))
+  assert.equal(after?.withinWindow, true)
+  assert.equal(after?.differenceMs, -5 * 60_000)
+  assert.equal(formatPreciseCountdown(after!.differenceMs), '0:05:00')
+
+  // 窗口外不显示秒级计时。
+  const outside = checkpointRelativeState('09:25', WELLINGTON, new Date('2024-06-30T15:00:00Z'))
+  assert.equal(outside?.withinWindow, false)
 })
 
 test('window progress stays inside 0–1 across the whole checkpoint interval', () => {

@@ -108,6 +108,32 @@ export function nearestCheckpoints(localClock: string | undefined, timeZone: str
  */
 export const COUNTDOWN_IMMINENT_MS = 15 * 60_000
 
+/** 卡片只在最佳 checkpoint 前后各三小时内显示秒级相对计时。 */
+export const CHECKPOINT_RELATIVE_WINDOW_MS = 3 * 60 * 60_000
+
+export type CheckpointRelativeState = {
+  /** 今天当地 checkpoint 减去参考瞬间；正数表示尚未到，负数表示已经过。 */
+  differenceMs: number
+  withinWindow: boolean
+}
+
+/**
+ * 今天当地最佳 checkpoint 的相对时间，供卡片在前后各三小时内显示秒级计时。
+ * 这里刻意不使用下一次 checkpoint：今天的时点过去后，仍要保留一段「已过」时间，
+ * 而不能直接跳到明天。
+ */
+export function checkpointRelativeState(localClock: string | undefined, timeZone: string, reference: Date): CheckpointRelativeState | null {
+  const parsed = parseLocalClock(localClock)
+  if (!parsed) return null
+  const today = zonedClockParts(timeZone, reference)
+  if (![today.year, today.month, today.day].every((value) => Number.isFinite(value))) return null
+  const checkpoint = zonedInstant(timeZone, today, parsed.hour, parsed.minute, reference)
+  if (!checkpoint) return null
+  const differenceMs = checkpoint.getTime() - reference.getTime()
+  if (!Number.isFinite(differenceMs)) return null
+  return { differenceMs, withinWindow: Math.abs(differenceMs) <= CHECKPOINT_RELATIVE_WINDOW_MS }
+}
+
 export type CountdownState = {
   /** 距下一个 checkpoint 的毫秒数，恒为正。 */
   remainingMs: number
@@ -151,6 +177,15 @@ export function formatCountdown(remainingMs: number): string {
   const days = Math.floor(hours / 24)
   if (days >= 1) return `${days}d${String(hours % 24).padStart(2, '0')}h`
   return minutes ? `${hours}h${String(minutes).padStart(2, '0')}` : `${hours}h`
+}
+
+/** 前后各三小时的卡片计时统一显示 h:mm:ss。 */
+export function formatPreciseCountdown(durationMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor(Math.abs(durationMs) / 1000))
+  const hours = Math.floor(totalSeconds / 3_600)
+  const minutes = Math.floor((totalSeconds % 3_600) / 60)
+  const seconds = totalSeconds % 60
+  return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
 /** 城市当地钟点的分钟偏移（10:00 → 600）；非法钟点返回 null。 */
