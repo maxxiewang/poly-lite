@@ -49,7 +49,9 @@ export function getDatabase(): Database.Database {
     if (!DatabaseConstructor) {
       DatabaseConstructor = require('better-sqlite3') as typeof import('better-sqlite3')
     }
-    console.log('📁 数据库路径:', DB_PATH)
+    // MCP uses stdout as a JSON-RPC-only transport.  Database diagnostics must
+    // never be written there or they corrupt an otherwise valid protocol frame.
+    console.error('📁 数据库路径:', DB_PATH)
     db = new DatabaseConstructor(DB_PATH, { readonly: false })
     db.pragma('journal_mode = WAL')
     db.pragma('synchronous = NORMAL') // 平衡性能和安全

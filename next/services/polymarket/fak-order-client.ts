@@ -10,10 +10,11 @@ type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shar
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
+type FetchOrderRequest = { action: 'fetch'; orderId: string }
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
 type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
-type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
+type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | FetchOrderRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; beforeSubmit?: () => void; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -53,6 +54,10 @@ class PolymarketFakOrderClient {
   }
 
   cancelTokenOrders(input: CancelTokenOrdersRequest) {
+    return this.enqueue(input)
+  }
+
+  fetch(input: FetchOrderRequest) {
     return this.enqueue(input)
   }
 
@@ -236,6 +241,11 @@ export function cancelPolymarketOrder(input: { orderId: string }) {
 
 export function cancelPolymarketTokenOrders(input: { tokenId: string }) {
   return fakOrderClient.cancelTokenOrders({ action: 'cancel-token-orders', ...input })
+}
+
+/** Read one CLOB order by its exchange order id. */
+export function fetchPolymarketOrder(input: { orderId: string }) {
+  return fakOrderClient.fetch({ action: 'fetch', ...input })
 }
 
 export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number; requestedShares?: number }) {

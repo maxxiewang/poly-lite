@@ -1,0 +1,22 @@
+# Merge this entry into the existing mcp_servers mapping in ~/.hermes/config.yaml.
+# Keep poly_weather as a separate read-only server. The launcher loads
+# next/.env.production; process-manager environment variables override it. Do
+# not put wallet keys in this YAML.
+mcp_servers:
+  poly_trading:
+    command: /bin/bash
+    args:
+      - /var/www/next-app/poly-lite/next/scripts/trading-mcp.sh
+    timeout: 40
+    tools:
+      include:
+        - get_trading_capabilities
+        - get_current_positions
+        - get_order
+        - get_open_orders
+        - reconcile_order
+        - place_fak_buy
+        - place_fak_sell
+        - place_gtd_order
+        - cancel_order
+        - cancel_token_orders
