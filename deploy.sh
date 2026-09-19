@@ -33,14 +33,14 @@ fi
 # ecosystem.config.js cannot silently deploy an unrelated worker.
 ACTIVE_PM2_APPS=(
   "next-app"
-  "crypto-hourly-threshold-live"
-  "crypto-15m-eth-threshold-live"
-  "crypto-15m-btc-threshold-live"
 )
 
 # Retired services are removed on every deployment so an old PM2 dump cannot
-# revive a weather, A-share, or experimental worker after a reboot.
+# revive a Crypto, weather, A-share, or experimental worker after a reboot.
 RETIRED_PM2_APPS=(
+  "crypto-hourly-threshold-live"
+  "crypto-15m-eth-threshold-live"
+  "crypto-15m-btc-threshold-live"
   "scheduler"
   "weather-shadow"
   "weather-agent"
@@ -107,7 +107,7 @@ let body = "";
 process.stdin.on("data", chunk => { body += chunk; });
 process.stdin.on("end", () => {
   const apps = JSON.parse(body);
-  const required = ["next-app", "crypto-hourly-threshold-live", "crypto-15m-eth-threshold-live", "crypto-15m-btc-threshold-live"];
+  const required = ["next-app"];
   const offline = required.filter(name => apps.find(app => app.name === name)?.pm2_env?.status !== "online");
   process.stdout.write(offline.join(","));
 });
@@ -198,7 +198,7 @@ stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
 # only the services declared above may be started by this script.
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE_PM2_APPS[*]}")" --update-env
 verify_pm2_apps
-echo "✅ 当前 Next.js 与 Crypto 服务均已启动"
+echo "✅ Next.js 已启动；Crypto Worker 已退役且不会被本脚本重新启动"
 
 pm2 save
 
