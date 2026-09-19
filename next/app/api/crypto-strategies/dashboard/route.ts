@@ -1,5 +1,4 @@
 import Database from 'better-sqlite3'
-import { stat } from 'fs/promises'
 import path from 'path'
 import { NextResponse } from 'next/server'
 import { entrySignalEvidence } from '@/services/crypto-strategies/entry-signal-evidence'
@@ -21,7 +20,6 @@ type StrategyDefinition = {
   asset: 'BTC + ETH' | 'ETH' | 'BTC'
   rule: string
   sources: readonly AuditSource[]
-  logFile: string
 }
 
 type AuditRow = {
@@ -125,7 +123,7 @@ const STRATEGIES: StrategyDefinition[] = [
     // presented as results from the replacement additive strategy. Both the v1
     // one-entry ledger and the v2 per-leg attempts are shown so no Hourly
     // history is hidden.
-    sources: [{ table: 'crypto_hourly_threshold_order_attempts' }, { table: 'crypto_hourly_threshold_orders' }], logFile: 'crypto-hourly-threshold-live.log',
+    sources: [{ table: 'crypto_hourly_threshold_order_attempts' }, { table: 'crypto_hourly_threshold_orders' }],
   },
   {
     id: 'eth_15m', name: 'ETH 15m opposite-entry hold', asset: 'ETH', rule: '14m / 68¢ signal → opposite BUY ≤37¢; hold to settlement',
@@ -136,19 +134,18 @@ const STRATEGIES: StrategyDefinition[] = [
     sources: [
       { table: 'crypto_15m_threshold_order_attempts', asset: 'ETH' },
       { table: 'crypto_15m_threshold_orders', asset: 'ETH' },
-    ], logFile: 'crypto-15m-eth-threshold-live.log',
+    ],
   },
   {
     id: 'btc_15m', name: 'BTC 15m opposite-entry hold', asset: 'BTC', rule: '13m / 67¢ signal → opposite BUY ≤38¢; hold to settlement',
     sources: [
       { table: 'crypto_15m_threshold_order_attempts', asset: 'BTC' },
       { table: 'crypto_15m_threshold_orders', asset: 'BTC' },
-    ], logFile: 'crypto-15m-btc-threshold-live.log',
+    ],
   },
 ]
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), '..', 'poly_data.db')
-const LOG_DIR = process.env.LOG_DIR || '/var/log/poly-lite'
 
 function tableExists(database: Database.Database, table: string) {
   return Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table))
@@ -233,16 +230,6 @@ function queryStrategy(database: Database.Database, strategy: StrategyDefinition
   }
 }
 
-async function logActivity(filename: string) {
-  try {
-    const details = await stat(path.join(LOG_DIR, filename))
-    const ageSeconds = Math.max(0, Math.floor((Date.now() - details.mtimeMs) / 1000))
-    return { available: true, lastModifiedAt: details.mtime.toISOString(), ageSeconds }
-  } catch {
-    return { available: false, lastModifiedAt: null, ageSeconds: null }
-  }
-}
-
 export async function GET() {
   try {
     // This endpoint opens a separate fileMustExist + readonly SQLite handle.
@@ -251,13 +238,13 @@ export async function GET() {
     const database = new Database(DB_PATH, { readonly: true, fileMustExist: true, timeout: 1_000 })
     try {
       const results = STRATEGIES.map((strategy) => ({ strategy, ...queryStrategy(database, strategy) }))
-      const activities = await Promise.all(STRATEGIES.map((strategy) => logActivity(strategy.logFile)))
       return NextResponse.json({
         success: true,
         updatedAt: new Date().toISOString(),
         readOnly: true,
-        strategies: results.map(({ strategy, summary }, index) => ({
-          ...strategy, summary, log: activities[index],
+        strategies: results.map(({ strategy, summary }) => ({
+          ...strategy, summary,
+          log: { available: false, lastModifiedAt: null, ageSeconds: null, state: 'retired' },
         })),
         orders: results.flatMap(({ orders }) => orders)
           .sort((left, right) => Date.parse(right.claimedAt) - Date.parse(left.claimedAt))
