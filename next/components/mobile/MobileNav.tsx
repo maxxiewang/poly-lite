@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Thermometer } from 'lucide-react'
 
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
+
 const navItems = [
   { href: '/m', label: '天气市场', icon: Thermometer },
 ]
@@ -35,6 +37,7 @@ export function MobileNav() {
             </Link>
           )
         })}
+        <ThemeToggle mobile />
       </div>
     </nav>
   )
