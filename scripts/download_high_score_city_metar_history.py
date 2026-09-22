@@ -32,6 +32,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -78,6 +79,7 @@ PRIMARY_CITIES: tuple[CitySpec, ...] = (
 CITY_BY_ID = {city.city_id: city for city in PRIMARY_CITIES}
 
 RAW_TEMPERATURE_RE = re.compile(r"\s(?P<temp>M?\d{2})/(?:M?\d{2}|//)\s")
+RAW_STATION_RE = re.compile(r"^(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?(?P<station>[A-Z0-9]{4})\b", re.IGNORECASE)
 
 
 def subtract_calendar_years(value: date, years: int) -> date:
@@ -136,6 +138,11 @@ def raw_temperature_c(raw_text: str) -> int | None:
         return None
 
 
+def raw_station_code(raw_text: str) -> str | None:
+    match = RAW_STATION_RE.match(raw_text.strip())
+    return match.group("station").upper() if match else None
+
+
 def parse_iem_rows(payload: str, city: CitySpec) -> list[dict[str, Any]]:
     """Convert one IEM CSV response without deduplicating source observations."""
     reader = csv.DictReader(io.StringIO(payload))
@@ -145,9 +152,13 @@ def parse_iem_rows(payload: str, city: CitySpec) -> list[dict[str, Any]]:
 
     records: list[dict[str, Any]] = []
     for source_row_number, row in enumerate(reader, start=2):
-        if (row.get("station") or "").strip().upper() != city.airport_code:
-            continue
         raw_text = (row.get("metar") or "").strip()
+        source_station = (row.get("station") or "").strip().upper()
+        # IEM encodes some US sites with the three-letter station ID in its
+        # CSV column (for example ORD) while the raw METAR retains KORD.  The
+        # latter is the unambiguous ICAO identity used by this repository.
+        if source_station != city.airport_code and raw_station_code(raw_text) != city.airport_code:
+            continue
         valid = (row.get("valid") or "").strip()
         try:
             observed_at = datetime.strptime(valid, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
@@ -167,16 +178,30 @@ def parse_iem_rows(payload: str, city: CitySpec) -> list[dict[str, Any]]:
     return records
 
 
-def fetch_iem_csv(url: str, timeout_seconds: float) -> str:
+def fetch_iem_csv(url: str, timeout_seconds: float, retries: int) -> str:
     request = Request(url, headers={"User-Agent": "poly-lite-metar-archive/1.0 (research; contact repository owner)"})
-    with urlopen(request, timeout=timeout_seconds) as response:  # noqa: S310 - fixed public HTTPS endpoint above
-        content_type = response.headers.get_content_type()
-        if response.status != 200:
-            raise RuntimeError(f"IEM returned HTTP {response.status}")
-        payload = response.read().decode("utf-8-sig")
-    if content_type not in {"text/csv", "text/plain", "application/octet-stream"}:
-        raise RuntimeError(f"IEM returned unexpected content type {content_type!r}")
-    return payload
+    retryable_statuses = {429, 500, 502, 503, 504}
+    last_error: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            with urlopen(request, timeout=timeout_seconds) as response:  # noqa: S310 - fixed public HTTPS endpoint above
+                content_type = response.headers.get_content_type()
+                if response.status != 200:
+                    raise RuntimeError(f"IEM returned HTTP {response.status}")
+                payload = response.read().decode("utf-8-sig")
+            if content_type not in {"text/csv", "text/plain", "application/octet-stream"}:
+                raise RuntimeError(f"IEM returned unexpected content type {content_type!r}")
+            return payload
+        except HTTPError as error:
+            last_error = error
+            if error.code not in retryable_statuses or attempt == retries:
+                raise
+        except (URLError, TimeoutError) as error:
+            last_error = error
+            if attempt == retries:
+                raise
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"IEM request failed after retries: {last_error}")
 
 
 def write_jsonl_gzip(path: Path, records: Iterable[dict[str, Any]]) -> int:
@@ -197,7 +222,7 @@ def parse_city_ids(raw_city_ids: list[int] | None) -> tuple[CitySpec, ...]:
     return tuple(CITY_BY_ID[city_id] for city_id in raw_city_ids)
 
 
-def archive_city(city: CitySpec, start_date: date, end_date: date, output_dir: Path, timeout_seconds: float, overwrite: bool, dry_run: bool) -> dict[str, Any]:
+def archive_city(city: CitySpec, start_date: date, end_date: date, output_dir: Path, timeout_seconds: float, retries: int, overwrite: bool, dry_run: bool) -> dict[str, Any]:
     archive_path = output_dir / f"{city.slug}.metar.jsonl.gz"
     manifest_path = output_dir / f"{city.slug}.metar.manifest.json"
     request_url = source_url(city, start_date, end_date)
@@ -215,7 +240,7 @@ def archive_city(city: CitySpec, start_date: date, end_date: date, output_dir: P
     if dry_run:
         return {**common, "dry_run": True, "archive_output": str(archive_path), "manifest_output": str(manifest_path)}
 
-    payload = fetch_iem_csv(request_url, timeout_seconds)
+    payload = fetch_iem_csv(request_url, timeout_seconds, retries)
     records = parse_iem_rows(payload, city)
     if not records:
         raise RuntimeError(f"IEM returned no usable METAR records for {city.airport_code}; no files written")
@@ -252,6 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--end-date", type=date.fromisoformat, default=date.today(), help="UTC date exclusive; default excludes the current incomplete UTC day.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--timeout-seconds", type=float, default=90.0)
+    parser.add_argument("--retries", type=int, default=3, help="Retries for transient 429/5xx/network failures (default: 3).")
     parser.add_argument("--request-delay", type=float, default=1.0, help="Delay between city requests (default: 1 second).")
     parser.add_argument("--overwrite", action="store_true", help="Replace an existing city's archive and manifest atomically.")
     parser.add_argument("--dry-run", action="store_true", help="Print source URLs and planned paths without requesting or writing data.")
@@ -263,8 +289,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.years < 1:
         parser.error("--years must be positive")
-    if args.timeout_seconds <= 0 or args.request_delay < 0:
-        parser.error("--timeout-seconds must be positive and --request-delay cannot be negative")
+    if args.timeout_seconds <= 0 or args.request_delay < 0 or args.retries < 0:
+        parser.error("--timeout-seconds must be positive; --request-delay and --retries cannot be negative")
     start_date = args.start_date or subtract_calendar_years(args.end_date, args.years)
     if start_date >= args.end_date:
         parser.error("start date must precede end date")
@@ -277,7 +303,7 @@ def main() -> int:
     for index, city in enumerate(cities, start=1):
         print(f"[{index}/{len(cities)}] {city.name} ({city.airport_code})", file=sys.stderr, flush=True)
         try:
-            results.append(archive_city(city, start_date, args.end_date, args.output_dir, args.timeout_seconds, args.overwrite, args.dry_run))
+            results.append(archive_city(city, start_date, args.end_date, args.output_dir, args.timeout_seconds, args.retries, args.overwrite, args.dry_run))
         except Exception as error:
             print(f"{city.name}: {error}", file=sys.stderr)
             return 1

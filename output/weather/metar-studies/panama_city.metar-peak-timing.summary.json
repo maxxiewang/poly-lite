@@ -1,0 +1,5684 @@
+{
+  "study": "METAR observed daily-high timing profile",
+  "schema_version": 1,
+  "generated_at_utc": "2026-09-22T09:13:20.011289Z",
+  "city": {
+    "city_id": 47,
+    "name": "Panama City",
+    "airport_code": "MPMG",
+    "timezone": "America/Panama",
+    "expected_report_minutes_utc": [
+      0
+    ]
+  },
+  "definitions": {
+    "daily_high": "Maximum temperature among all usable METAR records in the city-local 00:00--24:00 day.",
+    "first_daily_max": "Earliest local timestamp at which the final observed daily high occurred. Tied highs after that timestamp do not count as first.",
+    "equals_daily_max": "A scheduled report whose temperature equals the final observed daily high. A tied high can count at multiple report times.",
+    "study_window": "Scheduled station reports from 10:00 through 18:00 inclusive in the city-local time zone.",
+    "denominator": "Only local days with every expected scheduled report containing a usable temperature. Boundary partial days and internally incomplete days are excluded.",
+    "season_definition": "Meteorological season by local hemisphere; Qingdao is in the Northern Hemisphere."
+  },
+  "source": {
+    "archive": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/metar-history/panama_city.metar.jsonl.gz",
+    "manifest": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/metar-history/panama_city.metar.manifest.json",
+    "archive_records_read": 26681,
+    "first_observed_at_utc": "2023-09-22T00:00:00Z",
+    "last_observed_at_utc": "2026-09-21T23:00:00Z"
+  },
+  "data_quality": {
+    "complete_local_days": 650,
+    "excluded_boundary_partial_days": [
+      {
+        "local_date": "2023-09-21",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-21",
+        "missing_scheduled_reports_local": [
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      }
+    ],
+    "excluded_internal_incomplete_days": [
+      {
+        "local_date": "2023-09-22",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2023-09-23",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2023-09-25",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2023-09-26",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-02",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-04",
+        "missing_scheduled_reports_local": [
+          "10:00",
+          "13:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-05",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "10:00",
+          "11:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-09",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-10",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-11",
+        "missing_scheduled_reports_local": [
+          "06:00",
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-12",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-14",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-15",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-16",
+        "missing_scheduled_reports_local": [
+          "14:00",
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-17",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-18",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-24",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-25",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-27",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-28",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-29",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2023-10-31",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-01",
+        "missing_scheduled_reports_local": [
+          "12:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-02",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-07",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-08",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-09",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-11",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-12",
+        "missing_scheduled_reports_local": [
+          "15:00",
+          "16:00",
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-16",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-19",
+        "missing_scheduled_reports_local": [
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-20",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-25",
+        "missing_scheduled_reports_local": [
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-26",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2023-11-28",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-01",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-02",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-05",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-07",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-09",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-10",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-12",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-13",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-15",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-18",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-19",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-22",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-23",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-24",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-25",
+        "missing_scheduled_reports_local": [
+          "07:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-29",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-30",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "17:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2023-12-31",
+        "missing_scheduled_reports_local": [
+          "06:00",
+          "08:00",
+          "10:00",
+          "11:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-01",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "03:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-02",
+        "missing_scheduled_reports_local": [
+          "15:00",
+          "16:00",
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-04",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-05",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-06",
+        "missing_scheduled_reports_local": [
+          "15:00",
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-10",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-12",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-17",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-18",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-19",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-20",
+        "missing_scheduled_reports_local": [
+          "13:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-21",
+        "missing_scheduled_reports_local": [
+          "19:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-22",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-27",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-29",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-01-31",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-01",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-02",
+        "missing_scheduled_reports_local": [
+          "17:00",
+          "19:00",
+          "21:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-07",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-08",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "16:00",
+          "18:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-09",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-10",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-12",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-13",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "11:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-14",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-18",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-19",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "13:00",
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-21",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-22",
+        "missing_scheduled_reports_local": [
+          "14:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-26",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-28",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-02-29",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-02",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-03",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-08",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-09",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-10",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-12",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "05:00",
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-14",
+        "missing_scheduled_reports_local": [
+          "11:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-16",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-24",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-25",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-26",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-27",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-28",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-29",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "11:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-30",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "15:00",
+          "17:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-03-31",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-01",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-02",
+        "missing_scheduled_reports_local": [
+          "10:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-03",
+        "missing_scheduled_reports_local": [
+          "06:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-04",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-06",
+        "missing_scheduled_reports_local": [
+          "12:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-08",
+        "missing_scheduled_reports_local": [
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-09",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-11",
+        "missing_scheduled_reports_local": [
+          "11:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-13",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-23",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "09:00",
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-24",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-25",
+        "missing_scheduled_reports_local": [
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2024-04-26",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-12",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-16",
+        "missing_scheduled_reports_local": [
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-20",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-23",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-24",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-25",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-05-26",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-04",
+        "missing_scheduled_reports_local": [
+          "09:00",
+          "15:00",
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-06",
+        "missing_scheduled_reports_local": [
+          "10:00",
+          "18:00",
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-07",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-08",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-09",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-12",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-14",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-16",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-17",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-18",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-21",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-23",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-24",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-26",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2024-06-30",
+        "missing_scheduled_reports_local": [
+          "07:00",
+          "10:00",
+          "15:00",
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-03",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-04",
+        "missing_scheduled_reports_local": [
+          "07:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-07",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-09",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "05:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-12",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-14",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-18",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "03:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-20",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-23",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "08:00",
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-25",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-28",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-29",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "05:00",
+          "10:00",
+          "18:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-03",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-05",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-06",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-09",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-11",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-12",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-13",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-19",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-21",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-23",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-24",
+        "missing_scheduled_reports_local": [
+          "07:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-25",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-30",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-01",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-02",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-05",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-07",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-08",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-12",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-15",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-17",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-18",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-19",
+        "missing_scheduled_reports_local": [
+          "11:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-20",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-23",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-26",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2024-09-27",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-02",
+        "missing_scheduled_reports_local": [
+          "20:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-04",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-05",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-07",
+        "missing_scheduled_reports_local": [
+          "06:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-08",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-10",
+        "missing_scheduled_reports_local": [
+          "13:00",
+          "14:00",
+          "15:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-11",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-12",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-13",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "14:00",
+          "19:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-14",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-15",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-16",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "13:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-17",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "11:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-18",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-19",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-20",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "09:00",
+          "11:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-21",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-24",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-25",
+        "missing_scheduled_reports_local": [
+          "11:00",
+          "18:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-26",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-10-30",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-02",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-03",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-04",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-09",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-10",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-11",
+        "missing_scheduled_reports_local": [
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-13",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "11:00",
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-15",
+        "missing_scheduled_reports_local": [
+          "09:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-16",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-17",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-18",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-19",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-20",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-21",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-24",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "03:00",
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-25",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-29",
+        "missing_scheduled_reports_local": [
+          "14:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-11-30",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-03",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-06",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-17",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-18",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-19",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-20",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-21",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00",
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-22",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-25",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-27",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-28",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-30",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2024-12-31",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-03",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-04",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-05",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-06",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-08",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-15",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-17",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "12:00",
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-25",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-26",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-28",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-29",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-01",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-03",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-07",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-10",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-14",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-21",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-22",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-23",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-25",
+        "missing_scheduled_reports_local": [
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2025-02-27",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-02",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-05",
+        "missing_scheduled_reports_local": [
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-08",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-09",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-11",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-18",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-19",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-21",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-22",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-29",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-31",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-03",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-04",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-09",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-11",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-13",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-14",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-15",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-19",
+        "missing_scheduled_reports_local": [
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-20",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-21",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-22",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-24",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2025-04-26",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-01",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "06:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-02",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-03",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-06",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-11",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-14",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-15",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-19",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-22",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-28",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-05-30",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-09",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-12",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-13",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-15",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-18",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-20",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-06-28",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-12",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-15",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-16",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-19",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-21",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-24",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-25",
+        "missing_scheduled_reports_local": [
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-27",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "09:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2025-07-30",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-01",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-03",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-04",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-07",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-12",
+        "missing_scheduled_reports_local": [
+          "14:00",
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-14",
+        "missing_scheduled_reports_local": [
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-15",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-16",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-17",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-24",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-25",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-26",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-29",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-08-30",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-02",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-03",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-09",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-10",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-11",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-12",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-14",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-16",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-17",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-19",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-20",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-23",
+        "missing_scheduled_reports_local": [
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-25",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-01",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-04",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-07",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00",
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-08",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-09",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-15",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-20",
+        "missing_scheduled_reports_local": [
+          "06:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-21",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-22",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-10-24",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-06",
+        "missing_scheduled_reports_local": [
+          "05:00",
+          "12:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-15",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-19",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-21",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-23",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-27",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-29",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2025-11-30",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-01",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-05",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-06",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-07",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-13",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-14",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-15",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2025-12-16",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-01",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-02",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-05",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-08",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-10",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-11",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-14",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-17",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-19",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "21:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-21",
+        "missing_scheduled_reports_local": [
+          "09:00",
+          "10:00",
+          "14:00",
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-28",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2026-01-29",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-02",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-03",
+        "missing_scheduled_reports_local": [
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-04",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-05",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-06",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-07",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-08",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-09",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-16",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-02-24",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "02:00",
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-03-02",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-03-09",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2026-03-12",
+        "missing_scheduled_reports_local": [
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2026-03-16",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2026-03-28",
+        "missing_scheduled_reports_local": [
+          "07:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-01",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-10",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-16",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-18",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-28",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2026-04-29",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-03",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-07",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-09",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-11",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-12",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-18",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-19",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-20",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-23",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-24",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-25",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-27",
+        "missing_scheduled_reports_local": [
+          "17:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-28",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-05-30",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-01",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-02",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-05",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-06",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-14",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-15",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-18",
+        "missing_scheduled_reports_local": [
+          "02:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-19",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-20",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-22",
+        "missing_scheduled_reports_local": [
+          "13:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-26",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      },
+      {
+        "local_date": "2026-06-28",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-03",
+        "missing_scheduled_reports_local": [
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-04",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-05",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-09",
+        "missing_scheduled_reports_local": [
+          "01:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-11",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-12",
+        "missing_scheduled_reports_local": [
+          "04:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-13",
+        "missing_scheduled_reports_local": [
+          "16:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-16",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-25",
+        "missing_scheduled_reports_local": [
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-27",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-07-30",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-01",
+        "missing_scheduled_reports_local": [
+          "08:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-02",
+        "missing_scheduled_reports_local": [
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-04",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-10",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-11",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-12",
+        "missing_scheduled_reports_local": [
+          "18:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-16",
+        "missing_scheduled_reports_local": [
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-17",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-26",
+        "missing_scheduled_reports_local": [
+          "12:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-28",
+        "missing_scheduled_reports_local": [
+          "11:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-29",
+        "missing_scheduled_reports_local": [
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-30",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00"
+        ]
+      },
+      {
+        "local_date": "2026-08-31",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-04",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-05",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-06",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-09",
+        "missing_scheduled_reports_local": [
+          "02:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-10",
+        "missing_scheduled_reports_local": [
+          "03:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-13",
+        "missing_scheduled_reports_local": [
+          "09:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-16",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-17",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-18",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-20",
+        "missing_scheduled_reports_local": [
+          "01:00"
+        ]
+      }
+    ]
+  },
+  "all_history": {
+    "complete_days": 650,
+    "first_daily_max_in_window": {
+      "days": 650,
+      "successes": 629,
+      "probability": 0.967692
+    },
+    "daily_max_seen_in_window": {
+      "days": 650,
+      "successes": 644,
+      "probability": 0.990769
+    },
+    "slots": [
+      {
+        "report_local": "10:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 42,
+          "probability": 0.064615
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 49,
+          "probability": 0.075385
+        }
+      },
+      {
+        "report_local": "11:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 99,
+          "probability": 0.152308
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 136,
+          "probability": 0.209231
+        }
+      },
+      {
+        "report_local": "12:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 170,
+          "probability": 0.261538
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 266,
+          "probability": 0.409231
+        }
+      },
+      {
+        "report_local": "13:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 147,
+          "probability": 0.226154
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 322,
+          "probability": 0.495385
+        }
+      },
+      {
+        "report_local": "14:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 109,
+          "probability": 0.167692
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 315,
+          "probability": 0.484615
+        }
+      },
+      {
+        "report_local": "15:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 47,
+          "probability": 0.072308
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 239,
+          "probability": 0.367692
+        }
+      },
+      {
+        "report_local": "16:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 14,
+          "probability": 0.021538
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 149,
+          "probability": 0.229231
+        }
+      },
+      {
+        "report_local": "17:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 1,
+          "probability": 0.001538
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 48,
+          "probability": 0.073846
+        }
+      },
+      {
+        "report_local": "18:00",
+        "first_daily_max": {
+          "days": 650,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 650,
+          "successes": 12,
+          "probability": 0.018462
+        }
+      }
+    ]
+  },
+  "by_meteorological_season": [
+    {
+      "season": "spring",
+      "complete_days": 180,
+      "first_daily_max_in_window": {
+        "days": 180,
+        "successes": 176,
+        "probability": 0.977778
+      },
+      "daily_max_seen_in_window": {
+        "days": 180,
+        "successes": 177,
+        "probability": 0.983333
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 12,
+            "probability": 0.066667
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 12,
+            "probability": 0.066667
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 25,
+            "probability": 0.138889
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 34,
+            "probability": 0.188889
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 57,
+            "probability": 0.316667
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 79,
+            "probability": 0.438889
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 36,
+            "probability": 0.2
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 83,
+            "probability": 0.461111
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 30,
+            "probability": 0.166667
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 82,
+            "probability": 0.455556
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 13,
+            "probability": 0.072222
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 66,
+            "probability": 0.366667
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 3,
+            "probability": 0.016667
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 39,
+            "probability": 0.216667
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 12,
+            "probability": 0.066667
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 180,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 180,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "season": "summer",
+      "complete_days": 170,
+      "first_daily_max_in_window": {
+        "days": 170,
+        "successes": 161,
+        "probability": 0.947059
+      },
+      "daily_max_seen_in_window": {
+        "days": 170,
+        "successes": 168,
+        "probability": 0.988235
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 14,
+            "probability": 0.082353
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 17,
+            "probability": 0.1
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 30,
+            "probability": 0.176471
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 43,
+            "probability": 0.252941
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 36,
+            "probability": 0.211765
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 63,
+            "probability": 0.370588
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 32,
+            "probability": 0.188235
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 78,
+            "probability": 0.458824
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 30,
+            "probability": 0.176471
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 81,
+            "probability": 0.476471
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 14,
+            "probability": 0.082353
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 58,
+            "probability": 0.341176
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 5,
+            "probability": 0.029412
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 36,
+            "probability": 0.211765
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 22,
+            "probability": 0.129412
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 170,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 170,
+            "successes": 8,
+            "probability": 0.047059
+          }
+        }
+      ]
+    },
+    {
+      "season": "autumn",
+      "complete_days": 143,
+      "first_daily_max_in_window": {
+        "days": 143,
+        "successes": 138,
+        "probability": 0.965035
+      },
+      "daily_max_seen_in_window": {
+        "days": 143,
+        "successes": 142,
+        "probability": 0.993007
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 13,
+            "probability": 0.090909
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 16,
+            "probability": 0.111888
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 24,
+            "probability": 0.167832
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 35,
+            "probability": 0.244755
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 38,
+            "probability": 0.265734
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 68,
+            "probability": 0.475524
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 35,
+            "probability": 0.244755
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 82,
+            "probability": 0.573427
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 17,
+            "probability": 0.118881
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 64,
+            "probability": 0.447552
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 9,
+            "probability": 0.062937
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 51,
+            "probability": 0.356643
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 1,
+            "probability": 0.006993
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 30,
+            "probability": 0.20979
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 1,
+            "probability": 0.006993
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 9,
+            "probability": 0.062937
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 143,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 143,
+            "successes": 3,
+            "probability": 0.020979
+          }
+        }
+      ]
+    },
+    {
+      "season": "winter",
+      "complete_days": 157,
+      "first_daily_max_in_window": {
+        "days": 157,
+        "successes": 154,
+        "probability": 0.980892
+      },
+      "daily_max_seen_in_window": {
+        "days": 157,
+        "successes": 157,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 3,
+            "probability": 0.019108
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 4,
+            "probability": 0.025478
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 20,
+            "probability": 0.127389
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 24,
+            "probability": 0.152866
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 39,
+            "probability": 0.248408
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 56,
+            "probability": 0.356688
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 44,
+            "probability": 0.280255
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 79,
+            "probability": 0.503185
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 32,
+            "probability": 0.203822
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 88,
+            "probability": 0.56051
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 11,
+            "probability": 0.070064
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 64,
+            "probability": 0.407643
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 5,
+            "probability": 0.031847
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 44,
+            "probability": 0.280255
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 5,
+            "probability": 0.031847
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 157,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 157,
+            "successes": 1,
+            "probability": 0.006369
+          }
+        }
+      ]
+    }
+  ],
+  "by_month": [
+    {
+      "month": 1,
+      "complete_days": 54,
+      "first_daily_max_in_window": {
+        "days": 54,
+        "successes": 53,
+        "probability": 0.981481
+      },
+      "daily_max_seen_in_window": {
+        "days": 54,
+        "successes": 54,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 1,
+            "probability": 0.018519
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 3,
+            "probability": 0.055556
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 4,
+            "probability": 0.074074
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 19,
+            "probability": 0.351852
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 21,
+            "probability": 0.388889
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 16,
+            "probability": 0.296296
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 29,
+            "probability": 0.537037
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 11,
+            "probability": 0.203704
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 33,
+            "probability": 0.611111
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 4,
+            "probability": 0.074074
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 29,
+            "probability": 0.537037
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 21,
+            "probability": 0.388889
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 3,
+            "probability": 0.055556
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 1,
+            "probability": 0.018519
+          }
+        }
+      ]
+    },
+    {
+      "month": 2,
+      "complete_days": 49,
+      "first_daily_max_in_window": {
+        "days": 49,
+        "successes": 48,
+        "probability": 0.979592
+      },
+      "daily_max_seen_in_window": {
+        "days": 49,
+        "successes": 49,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 1,
+            "probability": 0.020408
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 1,
+            "probability": 0.020408
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 7,
+            "probability": 0.142857
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 8,
+            "probability": 0.163265
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 7,
+            "probability": 0.142857
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 14,
+            "probability": 0.285714
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 11,
+            "probability": 0.22449
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 21,
+            "probability": 0.428571
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 13,
+            "probability": 0.265306
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 28,
+            "probability": 0.571429
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 6,
+            "probability": 0.122449
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 17,
+            "probability": 0.346939
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 3,
+            "probability": 0.061224
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 11,
+            "probability": 0.22449
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 0,
+            "probability": 0.0
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 49,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 49,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 3,
+      "complete_days": 61,
+      "first_daily_max_in_window": {
+        "days": 61,
+        "successes": 58,
+        "probability": 0.95082
+      },
+      "daily_max_seen_in_window": {
+        "days": 61,
+        "successes": 59,
+        "probability": 0.967213
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 20,
+            "probability": 0.327869
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 23,
+            "probability": 0.377049
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 9,
+            "probability": 0.147541
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 25,
+            "probability": 0.409836
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 15,
+            "probability": 0.245902
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 31,
+            "probability": 0.508197
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 8,
+            "probability": 0.131148
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 28,
+            "probability": 0.459016
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 1,
+            "probability": 0.016393
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 14,
+            "probability": 0.229508
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 2,
+            "probability": 0.032787
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 4,
+      "complete_days": 58,
+      "first_daily_max_in_window": {
+        "days": 58,
+        "successes": 58,
+        "probability": 1.0
+      },
+      "daily_max_seen_in_window": {
+        "days": 58,
+        "successes": 58,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 6,
+            "probability": 0.103448
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 6,
+            "probability": 0.103448
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 8,
+            "probability": 0.137931
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 14,
+            "probability": 0.241379
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 18,
+            "probability": 0.310345
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 28,
+            "probability": 0.482759
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 15,
+            "probability": 0.258621
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 31,
+            "probability": 0.534483
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 8,
+            "probability": 0.137931
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 30,
+            "probability": 0.517241
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 3,
+            "probability": 0.051724
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 21,
+            "probability": 0.362069
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 15,
+            "probability": 0.258621
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 5,
+            "probability": 0.086207
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 58,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 58,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 5,
+      "complete_days": 61,
+      "first_daily_max_in_window": {
+        "days": 61,
+        "successes": 60,
+        "probability": 0.983607
+      },
+      "daily_max_seen_in_window": {
+        "days": 61,
+        "successes": 60,
+        "probability": 0.983607
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 6,
+            "probability": 0.098361
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 6,
+            "probability": 0.098361
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 12,
+            "probability": 0.196721
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 15,
+            "probability": 0.245902
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 19,
+            "probability": 0.311475
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 28,
+            "probability": 0.459016
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 12,
+            "probability": 0.196721
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 27,
+            "probability": 0.442623
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 7,
+            "probability": 0.114754
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 21,
+            "probability": 0.344262
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 2,
+            "probability": 0.032787
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 17,
+            "probability": 0.278689
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 2,
+            "probability": 0.032787
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 10,
+            "probability": 0.163934
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 6,
+      "complete_days": 56,
+      "first_daily_max_in_window": {
+        "days": 56,
+        "successes": 48,
+        "probability": 0.857143
+      },
+      "daily_max_seen_in_window": {
+        "days": 56,
+        "successes": 55,
+        "probability": 0.982143
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 6,
+            "probability": 0.107143
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 9,
+            "probability": 0.160714
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 10,
+            "probability": 0.178571
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 20,
+            "probability": 0.357143
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 7,
+            "probability": 0.125
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 18,
+            "probability": 0.321429
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 12,
+            "probability": 0.214286
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 25,
+            "probability": 0.446429
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 6,
+            "probability": 0.107143
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 26,
+            "probability": 0.464286
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 5,
+            "probability": 0.089286
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 22,
+            "probability": 0.392857
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 2,
+            "probability": 0.035714
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 12,
+            "probability": 0.214286
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 10,
+            "probability": 0.178571
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 56,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 56,
+            "successes": 5,
+            "probability": 0.089286
+          }
+        }
+      ]
+    },
+    {
+      "month": 7,
+      "complete_days": 61,
+      "first_daily_max_in_window": {
+        "days": 61,
+        "successes": 61,
+        "probability": 1.0
+      },
+      "daily_max_seen_in_window": {
+        "days": 61,
+        "successes": 61,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 8,
+            "probability": 0.131148
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 10,
+            "probability": 0.163934
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 15,
+            "probability": 0.245902
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 22,
+            "probability": 0.360656
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 13,
+            "probability": 0.213115
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 31,
+            "probability": 0.508197
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 13,
+            "probability": 0.213115
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 33,
+            "probability": 0.540984
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 5,
+            "probability": 0.081967
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 23,
+            "probability": 0.377049
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 2,
+            "probability": 0.032787
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 14,
+            "probability": 0.229508
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 9,
+            "probability": 0.147541
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 61,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 61,
+            "successes": 3,
+            "probability": 0.04918
+          }
+        }
+      ]
+    },
+    {
+      "month": 8,
+      "complete_days": 53,
+      "first_daily_max_in_window": {
+        "days": 53,
+        "successes": 52,
+        "probability": 0.981132
+      },
+      "daily_max_seen_in_window": {
+        "days": 53,
+        "successes": 52,
+        "probability": 0.981132
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 3,
+            "probability": 0.056604
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 3,
+            "probability": 0.056604
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 12,
+            "probability": 0.226415
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 13,
+            "probability": 0.245283
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 14,
+            "probability": 0.264151
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 23,
+            "probability": 0.433962
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 7,
+            "probability": 0.132075
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 22,
+            "probability": 0.415094
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 11,
+            "probability": 0.207547
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 22,
+            "probability": 0.415094
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 4,
+            "probability": 0.075472
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 13,
+            "probability": 0.245283
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 1,
+            "probability": 0.018868
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 10,
+            "probability": 0.188679
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 3,
+            "probability": 0.056604
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 53,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 53,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 9,
+      "complete_days": 48,
+      "first_daily_max_in_window": {
+        "days": 48,
+        "successes": 45,
+        "probability": 0.9375
+      },
+      "daily_max_seen_in_window": {
+        "days": 48,
+        "successes": 47,
+        "probability": 0.979167
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 1,
+            "probability": 0.020833
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 3,
+            "probability": 0.0625
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 9,
+            "probability": 0.1875
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 10,
+            "probability": 0.208333
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 11,
+            "probability": 0.229167
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 18,
+            "probability": 0.375
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 12,
+            "probability": 0.25
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 25,
+            "probability": 0.520833
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 5,
+            "probability": 0.104167
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 20,
+            "probability": 0.416667
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 6,
+            "probability": 0.125
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 17,
+            "probability": 0.354167
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 1,
+            "probability": 0.020833
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 8,
+            "probability": 0.166667
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 3,
+            "probability": 0.0625
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 48,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 48,
+            "successes": 2,
+            "probability": 0.041667
+          }
+        }
+      ]
+    },
+    {
+      "month": 10,
+      "complete_days": 44,
+      "first_daily_max_in_window": {
+        "days": 44,
+        "successes": 42,
+        "probability": 0.954545
+      },
+      "daily_max_seen_in_window": {
+        "days": 44,
+        "successes": 44,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 5,
+            "probability": 0.113636
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 6,
+            "probability": 0.136364
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 7,
+            "probability": 0.159091
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 12,
+            "probability": 0.272727
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 12,
+            "probability": 0.272727
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 23,
+            "probability": 0.522727
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 8,
+            "probability": 0.181818
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 23,
+            "probability": 0.522727
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 7,
+            "probability": 0.159091
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 21,
+            "probability": 0.477273
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 2,
+            "probability": 0.045455
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 16,
+            "probability": 0.363636
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 13,
+            "probability": 0.295455
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 1,
+            "probability": 0.022727
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 5,
+            "probability": 0.113636
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 44,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 44,
+            "successes": 1,
+            "probability": 0.022727
+          }
+        }
+      ]
+    },
+    {
+      "month": 11,
+      "complete_days": 51,
+      "first_daily_max_in_window": {
+        "days": 51,
+        "successes": 51,
+        "probability": 1.0
+      },
+      "daily_max_seen_in_window": {
+        "days": 51,
+        "successes": 51,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 7,
+            "probability": 0.137255
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 7,
+            "probability": 0.137255
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 8,
+            "probability": 0.156863
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 13,
+            "probability": 0.254902
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 15,
+            "probability": 0.294118
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 27,
+            "probability": 0.529412
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 15,
+            "probability": 0.294118
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 34,
+            "probability": 0.666667
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 5,
+            "probability": 0.098039
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 23,
+            "probability": 0.45098
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 1,
+            "probability": 0.019608
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 18,
+            "probability": 0.352941
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 9,
+            "probability": 0.176471
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 1,
+            "probability": 0.019608
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 51,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 51,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "month": 12,
+      "complete_days": 54,
+      "first_daily_max_in_window": {
+        "days": 54,
+        "successes": 53,
+        "probability": 0.981481
+      },
+      "daily_max_seen_in_window": {
+        "days": 54,
+        "successes": 54,
+        "probability": 1.0
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 2,
+            "probability": 0.037037
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 2,
+            "probability": 0.037037
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 10,
+            "probability": 0.185185
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 12,
+            "probability": 0.222222
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 13,
+            "probability": 0.240741
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 21,
+            "probability": 0.388889
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 17,
+            "probability": 0.314815
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 29,
+            "probability": 0.537037
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 8,
+            "probability": 0.148148
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 27,
+            "probability": 0.5
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 1,
+            "probability": 0.018519
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 18,
+            "probability": 0.333333
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 2,
+            "probability": 0.037037
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 12,
+            "probability": 0.222222
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 2,
+            "probability": 0.037037
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 54,
+            "successes": 0,
+            "probability": 0.0
+          }
+        }
+      ]
+    }
+  ],
+  "recent_30_complete_days": {
+    "date_range": {
+      "start": "2026-07-29",
+      "end": "2026-09-19"
+    },
+    "complete_days": 30,
+    "first_daily_max_in_window": {
+      "days": 30,
+      "successes": 29,
+      "probability": 0.966667
+    },
+    "daily_max_seen_in_window": {
+      "days": 30,
+      "successes": 29,
+      "probability": 0.966667
+    },
+    "slots": [
+      {
+        "report_local": "10:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        }
+      },
+      {
+        "report_local": "11:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 4,
+          "probability": 0.133333
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 4,
+          "probability": 0.133333
+        }
+      },
+      {
+        "report_local": "12:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 9,
+          "probability": 0.3
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 12,
+          "probability": 0.4
+        }
+      },
+      {
+        "report_local": "13:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 7,
+          "probability": 0.233333
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 13,
+          "probability": 0.433333
+        }
+      },
+      {
+        "report_local": "14:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 5,
+          "probability": 0.166667
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 12,
+          "probability": 0.4
+        }
+      },
+      {
+        "report_local": "15:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 4,
+          "probability": 0.133333
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 11,
+          "probability": 0.366667
+        }
+      },
+      {
+        "report_local": "16:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 4,
+          "probability": 0.133333
+        }
+      },
+      {
+        "report_local": "17:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 1,
+          "probability": 0.033333
+        }
+      },
+      {
+        "report_local": "18:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        }
+      }
+    ]
+  }
+}

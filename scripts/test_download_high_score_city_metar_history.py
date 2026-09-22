@@ -55,6 +55,16 @@ class DownloadHistoricalMetarTests(unittest.TestCase):
         self.assertEqual(rows[1]["temp_source"], "iem_tmpf")
         self.assertEqual(rows[0]["observed_at_utc"], "2026-09-01T00:00:00Z")
 
+    def test_csv_parser_uses_raw_icao_when_iem_uses_us_three_letter_code(self) -> None:
+        payload = "".join([
+            "station,valid,tmpf,metar\n",
+            "ORD,2026-09-01 00:51,71.0,KORD 010051Z 08006KT 10SM SCT065 22/17 A3015\n",
+        ])
+        rows = parse_iem_rows(payload, CITY_BY_ID[30])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["station"], "KORD")
+        self.assertEqual(rows[0]["temp_c"], 22)
+
     def test_leap_day_year_subtraction_and_explicit_city_selection(self) -> None:
         self.assertEqual(subtract_calendar_years(date(2024, 2, 29), 1), date(2023, 2, 28))
         self.assertEqual([city.city_id for city in parse_city_ids([49, 3])], [49, 3])

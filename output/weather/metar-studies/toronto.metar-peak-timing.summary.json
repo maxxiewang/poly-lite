@@ -1,0 +1,2538 @@
+{
+  "study": "METAR observed daily-high timing profile",
+  "schema_version": 1,
+  "generated_at_utc": "2026-09-22T09:13:19.326852Z",
+  "city": {
+    "city_id": 26,
+    "name": "Toronto",
+    "airport_code": "CYYZ",
+    "timezone": "America/Toronto",
+    "expected_report_minutes_utc": [
+      0
+    ]
+  },
+  "definitions": {
+    "daily_high": "Maximum temperature among all usable METAR records in the city-local 00:00--24:00 day.",
+    "first_daily_max": "Earliest local timestamp at which the final observed daily high occurred. Tied highs after that timestamp do not count as first.",
+    "equals_daily_max": "A scheduled report whose temperature equals the final observed daily high. A tied high can count at multiple report times.",
+    "study_window": "Scheduled station reports from 10:00 through 18:00 inclusive in the city-local time zone.",
+    "denominator": "Only local days with every expected scheduled report containing a usable temperature. Boundary partial days and internally incomplete days are excluded.",
+    "season_definition": "Meteorological season by local hemisphere; Qingdao is in the Northern Hemisphere."
+  },
+  "source": {
+    "archive": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/metar-history/toronto.metar.jsonl.gz",
+    "manifest": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/metar-history/toronto.metar.manifest.json",
+    "archive_records_read": 31880,
+    "first_observed_at_utc": "2023-09-22T00:00:00Z",
+    "last_observed_at_utc": "2026-09-21T23:00:00Z"
+  },
+  "data_quality": {
+    "complete_local_days": 1087,
+    "excluded_boundary_partial_days": [
+      {
+        "local_date": "2023-09-21",
+        "missing_scheduled_reports_local": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00"
+        ]
+      },
+      {
+        "local_date": "2026-09-21",
+        "missing_scheduled_reports_local": [
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ]
+      }
+    ],
+    "excluded_internal_incomplete_days": [
+      {
+        "local_date": "2024-06-25",
+        "missing_scheduled_reports_local": [
+          "10:00"
+        ]
+      },
+      {
+        "local_date": "2024-07-11",
+        "missing_scheduled_reports_local": [
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00"
+        ]
+      },
+      {
+        "local_date": "2024-08-29",
+        "missing_scheduled_reports_local": [
+          "19:00",
+          "20:00"
+        ]
+      },
+      {
+        "local_date": "2025-01-12",
+        "missing_scheduled_reports_local": [
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-11",
+        "missing_scheduled_reports_local": [
+          "15:00"
+        ]
+      },
+      {
+        "local_date": "2025-03-13",
+        "missing_scheduled_reports_local": [
+          "06:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-23",
+        "missing_scheduled_reports_local": [
+          "23:00"
+        ]
+      },
+      {
+        "local_date": "2025-09-24",
+        "missing_scheduled_reports_local": [
+          "00:00"
+        ]
+      }
+    ]
+  },
+  "all_history": {
+    "complete_days": 1087,
+    "first_daily_max_in_window": {
+      "days": 1087,
+      "successes": 843,
+      "probability": 0.775529
+    },
+    "daily_max_seen_in_window": {
+      "days": 1087,
+      "successes": 928,
+      "probability": 0.853726
+    },
+    "slots": [
+      {
+        "report_local": "10:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 20,
+          "probability": 0.018399
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 36,
+          "probability": 0.033119
+        }
+      },
+      {
+        "report_local": "11:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 42,
+          "probability": 0.038638
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 82,
+          "probability": 0.075437
+        }
+      },
+      {
+        "report_local": "12:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 90,
+          "probability": 0.082797
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 157,
+          "probability": 0.144434
+        }
+      },
+      {
+        "report_local": "13:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 140,
+          "probability": 0.128795
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 259,
+          "probability": 0.23827
+        }
+      },
+      {
+        "report_local": "14:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 188,
+          "probability": 0.172953
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 398,
+          "probability": 0.366145
+        }
+      },
+      {
+        "report_local": "15:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 175,
+          "probability": 0.160994
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 489,
+          "probability": 0.449862
+        }
+      },
+      {
+        "report_local": "16:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 106,
+          "probability": 0.097516
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 447,
+          "probability": 0.411224
+        }
+      },
+      {
+        "report_local": "17:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 55,
+          "probability": 0.050598
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 362,
+          "probability": 0.333027
+        }
+      },
+      {
+        "report_local": "18:00",
+        "first_daily_max": {
+          "days": 1087,
+          "successes": 27,
+          "probability": 0.024839
+        },
+        "equals_daily_max": {
+          "days": 1087,
+          "successes": 211,
+          "probability": 0.194112
+        }
+      }
+    ]
+  },
+  "by_meteorological_season": [
+    {
+      "season": "spring",
+      "complete_days": 274,
+      "first_daily_max_in_window": {
+        "days": 274,
+        "successes": 203,
+        "probability": 0.740876
+      },
+      "daily_max_seen_in_window": {
+        "days": 274,
+        "successes": 230,
+        "probability": 0.839416
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 5,
+            "probability": 0.018248
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 10,
+            "probability": 0.036496
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 5,
+            "probability": 0.018248
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 15,
+            "probability": 0.054745
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 19,
+            "probability": 0.069343
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 30,
+            "probability": 0.109489
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 22,
+            "probability": 0.080292
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 47,
+            "probability": 0.171533
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 39,
+            "probability": 0.142336
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 75,
+            "probability": 0.273723
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 41,
+            "probability": 0.149635
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 102,
+            "probability": 0.372263
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 36,
+            "probability": 0.131387
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 112,
+            "probability": 0.408759
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 23,
+            "probability": 0.083942
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 110,
+            "probability": 0.40146
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 274,
+            "successes": 13,
+            "probability": 0.047445
+          },
+          "equals_daily_max": {
+            "days": 274,
+            "successes": 75,
+            "probability": 0.273723
+          }
+        }
+      ]
+    },
+    {
+      "season": "summer",
+      "complete_days": 273,
+      "first_daily_max_in_window": {
+        "days": 273,
+        "successes": 253,
+        "probability": 0.92674
+      },
+      "daily_max_seen_in_window": {
+        "days": 273,
+        "successes": 260,
+        "probability": 0.952381
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 3,
+            "probability": 0.010989
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 4,
+            "probability": 0.014652
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 9,
+            "probability": 0.032967
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 12,
+            "probability": 0.043956
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 18,
+            "probability": 0.065934
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 27,
+            "probability": 0.098901
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 23,
+            "probability": 0.084249
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 34,
+            "probability": 0.124542
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 57,
+            "probability": 0.208791
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 84,
+            "probability": 0.307692
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 62,
+            "probability": 0.227106
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 123,
+            "probability": 0.450549
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 46,
+            "probability": 0.168498
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 132,
+            "probability": 0.483516
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 26,
+            "probability": 0.095238
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 123,
+            "probability": 0.450549
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 273,
+            "successes": 9,
+            "probability": 0.032967
+          },
+          "equals_daily_max": {
+            "days": 273,
+            "successes": 71,
+            "probability": 0.260073
+          }
+        }
+      ]
+    },
+    {
+      "season": "autumn",
+      "complete_days": 270,
+      "first_daily_max_in_window": {
+        "days": 270,
+        "successes": 233,
+        "probability": 0.862963
+      },
+      "daily_max_seen_in_window": {
+        "days": 270,
+        "successes": 246,
+        "probability": 0.911111
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 3,
+            "probability": 0.011111
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 4,
+            "probability": 0.014815
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 16,
+            "probability": 0.059259
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 22,
+            "probability": 0.081481
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 30,
+            "probability": 0.111111
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 44,
+            "probability": 0.162963
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 52,
+            "probability": 0.192593
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 87,
+            "probability": 0.322222
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 56,
+            "probability": 0.207407
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 116,
+            "probability": 0.42963
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 52,
+            "probability": 0.192593
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 146,
+            "probability": 0.540741
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 16,
+            "probability": 0.059259
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 107,
+            "probability": 0.396296
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 5,
+            "probability": 0.018519
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 73,
+            "probability": 0.27037
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 3,
+            "probability": 0.011111
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 25,
+            "probability": 0.092593
+          }
+        }
+      ]
+    },
+    {
+      "season": "winter",
+      "complete_days": 270,
+      "first_daily_max_in_window": {
+        "days": 270,
+        "successes": 154,
+        "probability": 0.57037
+      },
+      "daily_max_seen_in_window": {
+        "days": 270,
+        "successes": 192,
+        "probability": 0.711111
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 9,
+            "probability": 0.033333
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 18,
+            "probability": 0.066667
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 12,
+            "probability": 0.044444
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 33,
+            "probability": 0.122222
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 23,
+            "probability": 0.085185
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 56,
+            "probability": 0.207407
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 43,
+            "probability": 0.159259
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 91,
+            "probability": 0.337037
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 36,
+            "probability": 0.133333
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 123,
+            "probability": 0.455556
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 20,
+            "probability": 0.074074
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 118,
+            "probability": 0.437037
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 8,
+            "probability": 0.02963
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 96,
+            "probability": 0.355556
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 1,
+            "probability": 0.003704
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 56,
+            "probability": 0.207407
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 270,
+            "successes": 2,
+            "probability": 0.007407
+          },
+          "equals_daily_max": {
+            "days": 270,
+            "successes": 40,
+            "probability": 0.148148
+          }
+        }
+      ]
+    }
+  ],
+  "by_month": [
+    {
+      "month": 1,
+      "complete_days": 92,
+      "first_daily_max_in_window": {
+        "days": 92,
+        "successes": 52,
+        "probability": 0.565217
+      },
+      "daily_max_seen_in_window": {
+        "days": 92,
+        "successes": 67,
+        "probability": 0.728261
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 3,
+            "probability": 0.032609
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 7,
+            "probability": 0.076087
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 5,
+            "probability": 0.054348
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 11,
+            "probability": 0.119565
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 9,
+            "probability": 0.097826
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 20,
+            "probability": 0.217391
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 15,
+            "probability": 0.163043
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 30,
+            "probability": 0.326087
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 11,
+            "probability": 0.119565
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 43,
+            "probability": 0.467391
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 6,
+            "probability": 0.065217
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 38,
+            "probability": 0.413043
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 2,
+            "probability": 0.021739
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 30,
+            "probability": 0.326087
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 1,
+            "probability": 0.01087
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 14,
+            "probability": 0.152174
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 14,
+            "probability": 0.152174
+          }
+        }
+      ]
+    },
+    {
+      "month": 2,
+      "complete_days": 85,
+      "first_daily_max_in_window": {
+        "days": 85,
+        "successes": 59,
+        "probability": 0.694118
+      },
+      "daily_max_seen_in_window": {
+        "days": 85,
+        "successes": 67,
+        "probability": 0.788235
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 3,
+            "probability": 0.035294
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 4,
+            "probability": 0.047059
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 2,
+            "probability": 0.023529
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 6,
+            "probability": 0.070588
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 8,
+            "probability": 0.094118
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 14,
+            "probability": 0.164706
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 12,
+            "probability": 0.141176
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 23,
+            "probability": 0.270588
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 18,
+            "probability": 0.211765
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 39,
+            "probability": 0.458824
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 11,
+            "probability": 0.129412
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 45,
+            "probability": 0.529412
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 5,
+            "probability": 0.058824
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 42,
+            "probability": 0.494118
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 26,
+            "probability": 0.305882
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 85,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 85,
+            "successes": 14,
+            "probability": 0.164706
+          }
+        }
+      ]
+    },
+    {
+      "month": 3,
+      "complete_days": 91,
+      "first_daily_max_in_window": {
+        "days": 91,
+        "successes": 68,
+        "probability": 0.747253
+      },
+      "daily_max_seen_in_window": {
+        "days": 91,
+        "successes": 76,
+        "probability": 0.835165
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 3,
+            "probability": 0.032967
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 4,
+            "probability": 0.043956
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 3,
+            "probability": 0.032967
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 6,
+            "probability": 0.065934
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 10,
+            "probability": 0.10989
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 15,
+            "probability": 0.164835
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 9,
+            "probability": 0.098901
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 23,
+            "probability": 0.252747
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 12,
+            "probability": 0.131868
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 30,
+            "probability": 0.32967
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 13,
+            "probability": 0.142857
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 37,
+            "probability": 0.406593
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 13,
+            "probability": 0.142857
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 40,
+            "probability": 0.43956
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 5,
+            "probability": 0.054945
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 31,
+            "probability": 0.340659
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 91,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 91,
+            "successes": 18,
+            "probability": 0.197802
+          }
+        }
+      ]
+    },
+    {
+      "month": 4,
+      "complete_days": 90,
+      "first_daily_max_in_window": {
+        "days": 90,
+        "successes": 61,
+        "probability": 0.677778
+      },
+      "daily_max_seen_in_window": {
+        "days": 90,
+        "successes": 72,
+        "probability": 0.8
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 1,
+            "probability": 0.011111
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 3,
+            "probability": 0.033333
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 1,
+            "probability": 0.011111
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 4,
+            "probability": 0.044444
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 2,
+            "probability": 0.022222
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 5,
+            "probability": 0.055556
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 5,
+            "probability": 0.055556
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 10,
+            "probability": 0.111111
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 14,
+            "probability": 0.155556
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 25,
+            "probability": 0.277778
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 11,
+            "probability": 0.122222
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 28,
+            "probability": 0.311111
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 9,
+            "probability": 0.1
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 34,
+            "probability": 0.377778
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 10,
+            "probability": 0.111111
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 41,
+            "probability": 0.455556
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 8,
+            "probability": 0.088889
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 29,
+            "probability": 0.322222
+          }
+        }
+      ]
+    },
+    {
+      "month": 5,
+      "complete_days": 93,
+      "first_daily_max_in_window": {
+        "days": 93,
+        "successes": 74,
+        "probability": 0.795699
+      },
+      "daily_max_seen_in_window": {
+        "days": 93,
+        "successes": 82,
+        "probability": 0.88172
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 1,
+            "probability": 0.010753
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 3,
+            "probability": 0.032258
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 1,
+            "probability": 0.010753
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 5,
+            "probability": 0.053763
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 7,
+            "probability": 0.075269
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 10,
+            "probability": 0.107527
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 8,
+            "probability": 0.086022
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 14,
+            "probability": 0.150538
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 13,
+            "probability": 0.139785
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 20,
+            "probability": 0.215054
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 17,
+            "probability": 0.182796
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 37,
+            "probability": 0.397849
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 14,
+            "probability": 0.150538
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 38,
+            "probability": 0.408602
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 8,
+            "probability": 0.086022
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 38,
+            "probability": 0.408602
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 5,
+            "probability": 0.053763
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 28,
+            "probability": 0.301075
+          }
+        }
+      ]
+    },
+    {
+      "month": 6,
+      "complete_days": 89,
+      "first_daily_max_in_window": {
+        "days": 89,
+        "successes": 82,
+        "probability": 0.921348
+      },
+      "daily_max_seen_in_window": {
+        "days": 89,
+        "successes": 84,
+        "probability": 0.94382
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 2,
+            "probability": 0.022472
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 3,
+            "probability": 0.033708
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 4,
+            "probability": 0.044944
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 6,
+            "probability": 0.067416
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 11,
+            "probability": 0.123596
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 16,
+            "probability": 0.179775
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 4,
+            "probability": 0.044944
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 12,
+            "probability": 0.134831
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 19,
+            "probability": 0.213483
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 28,
+            "probability": 0.314607
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 15,
+            "probability": 0.168539
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 36,
+            "probability": 0.404494
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 11,
+            "probability": 0.123596
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 40,
+            "probability": 0.449438
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 12,
+            "probability": 0.134831
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 42,
+            "probability": 0.47191
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 89,
+            "successes": 4,
+            "probability": 0.044944
+          },
+          "equals_daily_max": {
+            "days": 89,
+            "successes": 18,
+            "probability": 0.202247
+          }
+        }
+      ]
+    },
+    {
+      "month": 7,
+      "complete_days": 92,
+      "first_daily_max_in_window": {
+        "days": 92,
+        "successes": 86,
+        "probability": 0.934783
+      },
+      "daily_max_seen_in_window": {
+        "days": 92,
+        "successes": 88,
+        "probability": 0.956522
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 1,
+            "probability": 0.01087
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 1,
+            "probability": 0.01087
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 3,
+            "probability": 0.032609
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 4,
+            "probability": 0.043478
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 2,
+            "probability": 0.021739
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 5,
+            "probability": 0.054348
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 8,
+            "probability": 0.086957
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 10,
+            "probability": 0.108696
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 14,
+            "probability": 0.152174
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 20,
+            "probability": 0.217391
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 29,
+            "probability": 0.315217
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 47,
+            "probability": 0.51087
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 17,
+            "probability": 0.184783
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 44,
+            "probability": 0.478261
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 9,
+            "probability": 0.097826
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 44,
+            "probability": 0.478261
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 3,
+            "probability": 0.032609
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 29,
+            "probability": 0.315217
+          }
+        }
+      ]
+    },
+    {
+      "month": 8,
+      "complete_days": 92,
+      "first_daily_max_in_window": {
+        "days": 92,
+        "successes": 85,
+        "probability": 0.923913
+      },
+      "daily_max_seen_in_window": {
+        "days": 92,
+        "successes": 88,
+        "probability": 0.956522
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 0,
+            "probability": 0.0
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 2,
+            "probability": 0.021739
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 2,
+            "probability": 0.021739
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 5,
+            "probability": 0.054348
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 6,
+            "probability": 0.065217
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 11,
+            "probability": 0.119565
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 12,
+            "probability": 0.130435
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 24,
+            "probability": 0.26087
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 36,
+            "probability": 0.391304
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 18,
+            "probability": 0.195652
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 40,
+            "probability": 0.434783
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 18,
+            "probability": 0.195652
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 48,
+            "probability": 0.521739
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 5,
+            "probability": 0.054348
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 37,
+            "probability": 0.402174
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 92,
+            "successes": 2,
+            "probability": 0.021739
+          },
+          "equals_daily_max": {
+            "days": 92,
+            "successes": 24,
+            "probability": 0.26087
+          }
+        }
+      ]
+    },
+    {
+      "month": 9,
+      "complete_days": 87,
+      "first_daily_max_in_window": {
+        "days": 87,
+        "successes": 84,
+        "probability": 0.965517
+      },
+      "daily_max_seen_in_window": {
+        "days": 87,
+        "successes": 85,
+        "probability": 0.977011
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 1,
+            "probability": 0.011494
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 1,
+            "probability": 0.011494
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 1,
+            "probability": 0.011494
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 1,
+            "probability": 0.011494
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 10,
+            "probability": 0.114943
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 10,
+            "probability": 0.114943
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 19,
+            "probability": 0.218391
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 28,
+            "probability": 0.321839
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 14,
+            "probability": 0.16092
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 36,
+            "probability": 0.413793
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 25,
+            "probability": 0.287356
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 53,
+            "probability": 0.609195
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 9,
+            "probability": 0.103448
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 44,
+            "probability": 0.505747
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 3,
+            "probability": 0.034483
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 30,
+            "probability": 0.344828
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 87,
+            "successes": 2,
+            "probability": 0.022989
+          },
+          "equals_daily_max": {
+            "days": 87,
+            "successes": 11,
+            "probability": 0.126437
+          }
+        }
+      ]
+    },
+    {
+      "month": 10,
+      "complete_days": 93,
+      "first_daily_max_in_window": {
+        "days": 93,
+        "successes": 83,
+        "probability": 0.892473
+      },
+      "daily_max_seen_in_window": {
+        "days": 93,
+        "successes": 87,
+        "probability": 0.935484
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 0,
+            "probability": 0.0
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 5,
+            "probability": 0.053763
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 5,
+            "probability": 0.053763
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 9,
+            "probability": 0.096774
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 14,
+            "probability": 0.150538
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 22,
+            "probability": 0.236559
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 32,
+            "probability": 0.344086
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 19,
+            "probability": 0.204301
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 38,
+            "probability": 0.408602
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 24,
+            "probability": 0.258065
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 61,
+            "probability": 0.655914
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 2,
+            "probability": 0.021505
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 45,
+            "probability": 0.483871
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 2,
+            "probability": 0.021505
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 35,
+            "probability": 0.376344
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 8,
+            "probability": 0.086022
+          }
+        }
+      ]
+    },
+    {
+      "month": 11,
+      "complete_days": 90,
+      "first_daily_max_in_window": {
+        "days": 90,
+        "successes": 66,
+        "probability": 0.733333
+      },
+      "daily_max_seen_in_window": {
+        "days": 90,
+        "successes": 74,
+        "probability": 0.822222
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 2,
+            "probability": 0.022222
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 3,
+            "probability": 0.033333
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 10,
+            "probability": 0.111111
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 16,
+            "probability": 0.177778
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 11,
+            "probability": 0.122222
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 20,
+            "probability": 0.222222
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 11,
+            "probability": 0.122222
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 27,
+            "probability": 0.3
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 23,
+            "probability": 0.255556
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 42,
+            "probability": 0.466667
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 3,
+            "probability": 0.033333
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 32,
+            "probability": 0.355556
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 5,
+            "probability": 0.055556
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 18,
+            "probability": 0.2
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 8,
+            "probability": 0.088889
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 90,
+            "successes": 1,
+            "probability": 0.011111
+          },
+          "equals_daily_max": {
+            "days": 90,
+            "successes": 6,
+            "probability": 0.066667
+          }
+        }
+      ]
+    },
+    {
+      "month": 12,
+      "complete_days": 93,
+      "first_daily_max_in_window": {
+        "days": 93,
+        "successes": 43,
+        "probability": 0.462366
+      },
+      "daily_max_seen_in_window": {
+        "days": 93,
+        "successes": 58,
+        "probability": 0.623656
+      },
+      "slots": [
+        {
+          "report_local": "10:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 3,
+            "probability": 0.032258
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 7,
+            "probability": 0.075269
+          }
+        },
+        {
+          "report_local": "11:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 5,
+            "probability": 0.053763
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 16,
+            "probability": 0.172043
+          }
+        },
+        {
+          "report_local": "12:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 6,
+            "probability": 0.064516
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 22,
+            "probability": 0.236559
+          }
+        },
+        {
+          "report_local": "13:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 16,
+            "probability": 0.172043
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 38,
+            "probability": 0.408602
+          }
+        },
+        {
+          "report_local": "14:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 7,
+            "probability": 0.075269
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 41,
+            "probability": 0.44086
+          }
+        },
+        {
+          "report_local": "15:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 3,
+            "probability": 0.032258
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 35,
+            "probability": 0.376344
+          }
+        },
+        {
+          "report_local": "16:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 1,
+            "probability": 0.010753
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 24,
+            "probability": 0.258065
+          }
+        },
+        {
+          "report_local": "17:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 0,
+            "probability": 0.0
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 16,
+            "probability": 0.172043
+          }
+        },
+        {
+          "report_local": "18:00",
+          "first_daily_max": {
+            "days": 93,
+            "successes": 2,
+            "probability": 0.021505
+          },
+          "equals_daily_max": {
+            "days": 93,
+            "successes": 12,
+            "probability": 0.129032
+          }
+        }
+      ]
+    }
+  ],
+  "recent_30_complete_days": {
+    "date_range": {
+      "start": "2026-08-22",
+      "end": "2026-09-20"
+    },
+    "complete_days": 30,
+    "first_daily_max_in_window": {
+      "days": 30,
+      "successes": 29,
+      "probability": 0.966667
+    },
+    "daily_max_seen_in_window": {
+      "days": 30,
+      "successes": 29,
+      "probability": 0.966667
+    },
+    "slots": [
+      {
+        "report_local": "10:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        }
+      },
+      {
+        "report_local": "11:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 0,
+          "probability": 0.0
+        }
+      },
+      {
+        "report_local": "12:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 3,
+          "probability": 0.1
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 3,
+          "probability": 0.1
+        }
+      },
+      {
+        "report_local": "13:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 8,
+          "probability": 0.266667
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 10,
+          "probability": 0.333333
+        }
+      },
+      {
+        "report_local": "14:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 5,
+          "probability": 0.166667
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 13,
+          "probability": 0.433333
+        }
+      },
+      {
+        "report_local": "15:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 9,
+          "probability": 0.3
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 20,
+          "probability": 0.666667
+        }
+      },
+      {
+        "report_local": "16:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 2,
+          "probability": 0.066667
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 12,
+          "probability": 0.4
+        }
+      },
+      {
+        "report_local": "17:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 1,
+          "probability": 0.033333
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 7,
+          "probability": 0.233333
+        }
+      },
+      {
+        "report_local": "18:00",
+        "first_daily_max": {
+          "days": 30,
+          "successes": 1,
+          "probability": 0.033333
+        },
+        "equals_daily_max": {
+          "days": 30,
+          "successes": 6,
+          "probability": 0.2
+        }
+      }
+    ]
+  }
+}

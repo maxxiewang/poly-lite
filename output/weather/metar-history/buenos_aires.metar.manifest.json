@@ -1,0 +1,32 @@
+{
+  "city": {
+    "city_id": 24,
+    "slug": "buenos_aires",
+    "name": "Buenos Aires",
+    "airport_code": "SAEZ",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "expected_report_minutes_utc": [
+      0
+    ]
+  },
+  "requested_utc_date_range": {
+    "start_inclusive": "2023-09-22",
+    "end_exclusive": "2026-09-22"
+  },
+  "source": {
+    "name": "Iowa Environmental Mesonet ASOS/METAR archive",
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SAEZ&network=ASOS&data=all&year1=2023&month1=9&day1=22&year2=2026&month2=9&day2=22&tz=Etc%2FUTC&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3&report_type=4",
+    "timezone": "Etc/UTC",
+    "report_types": [
+      "routine",
+      "special"
+    ]
+  },
+  "archive_format": "gzip JSON Lines; every source row is retained without deduplication",
+  "generated_at_utc": "2026-09-22T09:07:51.996799Z",
+  "records_written": 28851,
+  "first_observed_at_utc": "2023-09-22T00:00:00Z",
+  "last_observed_at_utc": "2026-09-21T23:00:00Z",
+  "temperature_note": "temp_c uses the raw METAR temperature group when available; otherwise it is converted from IEM tmpf.",
+  "archive_output": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/metar-history/buenos_aires.metar.jsonl.gz"
+}
