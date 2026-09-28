@@ -14,6 +14,7 @@ export type SportsMiddleStatus = {
   logicalPairs?: number
   pricedPairs?: number
   eligibleCount?: number
+  games?: Array<{ eventSlug: string; title: string; logicalPairs: number }>
   candidates?: Array<{ pairId: string; eventSlug: string; kind: string; middle: number;
     legs: [string, string]; marketIds: [string, string]; prices: [number, number]; cappedAllInCost: number }>
   message?: string

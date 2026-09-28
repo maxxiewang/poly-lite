@@ -9,6 +9,7 @@ type Trade = { pairId?: string; status?: string; fills?: [number, number];
 type Dashboard = { success: boolean; workerOnline: boolean; paused: boolean;
   status: { mode: string; updatedAt: string; checkedAt?: string; events?: number;
     logicalPairs?: number; pricedPairs?: number; eligibleCount?: number;
+    games?: Array<{ eventSlug: string; title: string; logicalPairs: number }>;
     candidates?: Candidate[]; message?: string } | null;
   recentTrades: Trade[] }
 
@@ -58,6 +59,17 @@ export default function SportsMiddleDashboard() {
     </div>
 
     {status?.message && <div className="mt-5 rounded-lg border border-border bg-surface p-3 text-sm">{status.message}</div>}
+    <section className="mt-7 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">扫描中的比赛</h2><p className="text-xs text-muted-foreground">共 {status?.events ?? '—'} 场，识别 {status?.logicalPairs ?? '—'} 组配对 · 点击打开 Polymarket 比赛页</p></div>
+      {!status?.games?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有可显示的比赛；等待下一次扫描。</p> :
+        <div className="divide-y divide-border-muted">{status.games.map(game =>
+          <a key={game.eventSlug} href={`https://polymarket.com/event/${encodeURIComponent(game.eventSlug)}`}
+            target="_blank" rel="noopener noreferrer"
+            className="flex items-center justify-between gap-4 px-4 py-3 text-sm hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600">
+            <span className="min-w-0"><span className="block font-medium">{game.title}</span><span className="block truncate text-xs text-muted-foreground">{game.eventSlug}</span></span>
+            <span className="shrink-0 text-right"><span className="block font-semibold">{game.logicalPairs} 组</span><span className="text-xs text-teal-700 dark:text-teal-400">打开比赛 ↗</span></span>
+          </a>)}</div>}
+    </section>
     <section className="mt-7 rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">当前候选</h2><p className="text-xs text-muted-foreground">报价仅为扫描快照，下单前仍会重新核对盘口</p></div>
       {!status?.candidates?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有符合价格规则的交易对。</p> :

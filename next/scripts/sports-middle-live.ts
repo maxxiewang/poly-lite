@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { DEFAULT_PRICE_RULES } from '../sports-middle/core'
+import { DEFAULT_PRICE_RULES, findMiddlePairs } from '../sports-middle/core'
 import { discoverSportsEvents, fetchPairBooks, fetchSportsEvent, scanEvents } from '../sports-middle/data'
 import { preparePairOrders } from '../sports-middle/execution'
 import { createSportsClobClient, executeLivePair } from '../sports-middle/live'
@@ -11,15 +11,15 @@ async function once(): Promise<'none' | 'paused'> {
   if (process.env.SPORTS_MIDDLE_LIVE !== 'true') throw new Error('Set SPORTS_MIDDLE_LIVE=true to allow real orders')
   const maxLoss = Number(process.env.SPORTS_MIDDLE_MAX_UNWIND_LOSS_PER_SHARE)
   if (!Number.isFinite(maxLoss) || maxLoss < 0 || maxLoss > .04) throw new Error('Set unwind loss limit between 0 and .04 USDC/share')
-  if (existsSync(PAUSE_FILE)) {
-    writeStatus({ mode: 'paused', message: '首次下单尝试后已暂停，需核对审计记录' })
-    return 'paused'
-  }
+  const paused = existsSync(PAUSE_FILE)
   const events = await discoverSportsEvents(Date.now(), 8)
   const snapshot = await scanEvents(events, DEFAULT_PRICE_RULES)
-  writeStatus({ mode: 'scanning', checkedAt: snapshot.checkedAt, events: snapshot.events,
+  writeStatus({ mode: paused ? 'paused' : 'scanning', checkedAt: snapshot.checkedAt, events: snapshot.events,
     logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,
-    eligibleCount: snapshot.eligible.length, message: undefined,
+    eligibleCount: snapshot.eligible.length,
+    message: paused ? '首次下单尝试后已暂停，需核对审计记录；比赛列表继续只读更新' : undefined,
+    games: events.map(event => ({ eventSlug: event.slug, title: event.title || event.slug,
+      logicalPairs: findMiddlePairs(event).length })),
     candidates: snapshot.eligible.slice(0, 20).map(q => ({ pairId: q.pair.id,
       eventSlug: q.pair.eventSlug, kind: q.pair.kind, middle: q.pair.middle,
       legs: q.pair.kind === 'total'
@@ -29,6 +29,10 @@ async function once(): Promise<'none' | 'paused'> {
       marketIds: [q.pair.legs[0].marketId, q.pair.legs[1].marketId],
       prices: [q.legs[0].averagePrice, q.legs[1].averagePrice], cappedAllInCost: q.cappedAllInCost })) })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
+  if (paused || existsSync(PAUSE_FILE)) {
+    if (!paused) writeStatus({ mode: 'paused', message: '扫描期间已暂停；未下单' })
+    return 'paused'
+  }
   const client = snapshot.eligible.length ? await createSportsClobClient() : null
   for (const candidate of snapshot.eligible) {
     const digest = createHash('sha256').update(candidate.pair.id).digest('hex')
