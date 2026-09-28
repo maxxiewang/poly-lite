@@ -1,5 +1,6 @@
 export type SportsMarket = {
   id: string
+  conditionId?: string
   slug: string
   question: string
   description?: string | null
@@ -14,7 +15,7 @@ export type SportsMarket = {
 }
 
 export type SportsEvent = { id: string; slug: string; title?: string; markets: SportsMarket[] }
-export type MiddleLeg = { marketId: string; marketSlug: string; tokenId: string; outcome: string; line: number }
+export type MiddleLeg = { marketId: string; conditionId: string; marketSlug: string; tokenId: string; outcome: string; line: number }
 export type MiddlePair = {
   id: string
   eventId: string
@@ -62,8 +63,8 @@ function halfLine(value: number | null | undefined) {
 function leg(m: SportsMarket, index: 0 | 1): MiddleLeg | null {
   const outcomes = decodeTwo(m.outcomes)
   const tokens = decodeTwo(m.clobTokenIds)
-  if (!outcomes || !tokens || m.line == null) return null
-  return { marketId: m.id, marketSlug: m.slug, tokenId: tokens[index], outcome: outcomes[index], line: m.line }
+  if (!outcomes || !tokens || m.line == null || !m.conditionId) return null
+  return { marketId: m.id, conditionId: m.conditionId, marketSlug: m.slug, tokenId: tokens[index], outcome: outcomes[index], line: m.line }
 }
 
 function totalFamily(m: SportsMarket): string | null {

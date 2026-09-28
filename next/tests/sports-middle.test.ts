@@ -11,7 +11,7 @@ function market(id: string, type: 'totals' | 'spreads', line: number, outcomes: 
   const lineSlug = Math.abs(line).toFixed(1).replace('.', 'pt')
   const slug = type === 'totals' ? `test-game-total-${lineSlug}`
     : `test-game-spread-${outcomes[0] === 'Denver' ? 'away' : 'home'}-${lineSlug}`
-  return { id, slug, question: `Market ${id}`, sportsMarketType: type, line,
+  return { id, conditionId: `condition-${id}`, slug, question: `Market ${id}`, sportsMarketType: type, line,
     outcomes: JSON.stringify(outcomes), clobTokenIds: JSON.stringify([`${id}-0`, `${id}-1`]),
     active: true, closed: false, acceptingOrders: true }
 }
@@ -121,6 +121,9 @@ test('execution plan locks the selected tokens and refuses changed or stale mark
   assert.equal(preparePairOrders(selected, current, books, DEFAULT_PRICE_RULES, 10_000, 12_001), null)
   current.markets[1].clobTokenIds = JSON.stringify(['new-over', 'new-under'])
   assert.equal(preparePairOrders(selected, current, books, DEFAULT_PRICE_RULES, 10_000, 10_100), null)
+  current.markets[1].clobTokenIds = JSON.stringify(['b-0', 'b-1'])
+  current.markets[1].conditionId = 'changed-condition'
+  assert.equal(preparePairOrders(selected, current, books, DEFAULT_PRICE_RULES, 10_000, 10_100), null)
 })
 
 test('a single FAK fill is never reported as a completed pair', () => {
@@ -157,8 +160,12 @@ test('live adapter signs two exact-share FAKs and exits a single filled leg', as
   const signed: Array<{ tokenID: string; size: number; side: string }> = []
   const client = {
     createOrder: async (order: { tokenID: string; size: number; side: string }) => { signed.push(order); return order },
-    postOrders: async () => [{ success: true, orderID: 'buy-a' }, { success: false }],
+    postOrders: async () => [{ success: true, orderID: 'buy-a' }, { success: false, errorMsg: 'FAK had no liquidity' }],
     getOrder: async (id: string) => ({ status: 'MATCHED', size_matched: '5', original_size: '5', id }),
+    getClobMarketInfo: async (conditionId: string) => ({ c: conditionId, t: [
+      { t: `${conditionId.slice(10)}-0`, o: 'Over' }, { t: `${conditionId.slice(10)}-1`, o: 'Under' },
+    ] }),
+    getTrades: async () => [],
     getOrderBook: async () => ({ min_order_size: '1', bids: [{ price: '.47', size: '5' }] }),
     postOrder: async () => ({ success: true, orderID: 'sell-a' }),
   }
@@ -168,4 +175,91 @@ test('live adapter signs two exact-share FAKs and exits a single filled leg', as
   assert.deepEqual(signed.slice(0, 2).map(order => [order.tokenID, order.size]), [['a-0', 5], ['b-1', 5]])
   assert.equal(signed[2].size, 5)
   assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).status, 'unwound')
+})
+
+function liveFixture() {
+  const current = event([market('a', 'totals', 42.5, ['Over', 'Under']), market('b', 'totals', 43.5, ['Over', 'Under'])])
+  const pair = findMiddlePairs(current)[0]
+  const books = new Map<string, OrderBook>([['a-0', book(.48)], ['b-1', book(.53)]])
+  const now = Date.now()
+  return { plan: preparePairOrders(pair, current, books, DEFAULT_PRICE_RULES, now, now)!,
+    ledger: join(mkdtempSync(join(tmpdir(), 'sports-middle-')), 'pair.json') }
+}
+
+function verifiedClient(overrides: Record<string, unknown> = {}) {
+  return {
+    getClobMarketInfo: async (conditionId: string) => ({ c: conditionId, t: [
+      { t: `${conditionId.slice(10)}-0`, o: 'Over' }, { t: `${conditionId.slice(10)}-1`, o: 'Under' },
+    ] }),
+    createOrder: async (order: unknown) => order,
+    postOrders: async () => [{ success: true, orderID: 'buy-a' }, { success: false, errorMsg: 'FAK had no liquidity' }],
+    getOrder: async () => ({ status: 'ORDER_STATUS_CANCELED_MARKET_RESOLVED', size_matched: '2500000', original_size: '5000000' }),
+    getOrderBook: async () => ({ min_order_size: '1', bids: [{ price: '.47', size: '5' }] }),
+    postOrder: async () => ({ success: true, orderID: 'sell-a' }),
+    getTrades: async () => [],
+    ...overrides,
+  }
+}
+
+test('market-resolved partial fill is recognized and unmatched shares are sold', async () => {
+  const { plan, ledger } = liveFixture()
+  const sizes: number[] = []
+  const client = verifiedClient({
+    createOrder: async (order: { size: number }) => { sizes.push(order.size); return order },
+    getOrder: async (id: string) => id === 'sell-a'
+      ? { status: 'MATCHED', size_matched: '2.5', original_size: '2.5' }
+      : { status: 'ORDER_STATUS_CANCELED_MARKET_RESOLVED', size_matched: '2500000', original_size: '5000000' },
+  })
+  const result = await executeLivePair(plan, client as never, ledger, .04)
+  assert.equal(result.status, 'unwound')
+  assert.deepEqual(sizes, [5, 5, 2.5])
+})
+
+test('token/outcome reversal blocks signing and submission', async () => {
+  const { plan, ledger } = liveFixture()
+  let signed = false
+  const client = verifiedClient({
+    getClobMarketInfo: async (conditionId: string) => ({ c: conditionId, t: [
+      { t: `${conditionId.slice(10)}-0`, o: 'Under' }, { t: `${conditionId.slice(10)}-1`, o: 'Over' },
+    ] }),
+    createOrder: async () => { signed = true },
+  })
+  await assert.rejects(executeLivePair(plan, client as never, ledger, .04), /token\/outcome mismatch/)
+  assert.equal(signed, false)
+  assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).submitted, false)
+})
+
+test('mismatched fill units fail closed as unknown', async () => {
+  const { plan, ledger } = liveFixture()
+  const client = verifiedClient({ getOrder: async () => ({ status: 'MATCHED', size_matched: '2500000', original_size: '5' }) })
+  await assert.rejects(executeLivePair(plan, client as never, ledger, .04), /Invalid confirmed fill or unit/)
+  assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).status, 'unknown')
+})
+
+test('ambiguous batch response triggers trade lookup and stays unknown', async () => {
+  const { plan, ledger } = liveFixture()
+  const client = verifiedClient({
+    postOrders: async () => [{ success: true, tradeIDs: ['trade-1'] }, { success: false, errorMsg: 'FAK had no liquidity' }],
+    getTrades: async ({ asset_id }: { asset_id: string }) => asset_id === 'a-0'
+      ? [{ id: 'trade-1', asset_id, taker_order_id: 'lost-order', side: 'BUY', trader_side: 'TAKER',
+        size: '5', match_time: String(Math.floor(Date.now() / 1000)) }] : [],
+  })
+  await assert.rejects(executeLivePair(plan, client as never, ledger, .04), /Ambiguous CLOB batch response/)
+  const saved = JSON.parse(readFileSync(ledger, 'utf8'))
+  assert.equal(saved.status, 'unknown')
+  assert.equal(saved.possibleTrades[0].id, 'trade-1')
+})
+
+test('transport failure after submission triggers trade lookup and stays unknown', async () => {
+  const { plan, ledger } = liveFixture()
+  let lookups = 0
+  const client = verifiedClient({
+    postOrders: async () => { throw new Error('connection lost') },
+    getTrades: async () => { lookups++; return [] },
+  })
+  await assert.rejects(executeLivePair(plan, client as never, ledger, .04), /connection lost/)
+  const saved = JSON.parse(readFileSync(ledger, 'utf8'))
+  assert.equal(saved.status, 'unknown')
+  assert.equal(saved.submitted, true)
+  assert.equal(lookups, 2)
 })

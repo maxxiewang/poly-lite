@@ -46,6 +46,21 @@ export function normalizeMatchedShares(value, requestedShares, originalSize) {
   return matched
 }
 
+/** Require original_size to identify the unit before interpreting a live fill. */
+export function normalizeConfirmedMatchedShares(value, requestedShares, originalSize) {
+  const matched = Number(value)
+  const requested = Number(requestedShares)
+  const original = Number(originalSize)
+  if (![matched, requested, original].every(Number.isFinite) || matched < 0 || requested <= 0) return null
+  const tolerance = 0.000_001
+  let scale
+  if (Math.abs(original - requested) <= tolerance) scale = 1
+  else if (Math.abs(original - requested * 1_000_000) <= 1) scale = 1_000_000
+  else return null
+  const shares = matched / scale
+  return shares <= requested + tolerance ? shares : null
+}
+
 export async function reconcileOrderState(fetchOrder, options) {
   const orderId = options.orderId
   const attempts = Math.max(1, Math.min(5, Number(options.attempts) || 1))

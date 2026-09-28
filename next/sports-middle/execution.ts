@@ -6,8 +6,8 @@ export type PairOrderPlan = {
   expiresAt: number
   shares: number
   maxAllInCost: number
-  legs: [{ tokenId: string; marketId: string; outcome: string; maxPrice: number },
-    { tokenId: string; marketId: string; outcome: string; maxPrice: number }]
+  legs: [{ tokenId: string; marketId: string; conditionId: string; outcome: string; maxPrice: number },
+    { tokenId: string; marketId: string; conditionId: string; outcome: string; maxPrice: number }]
 }
 
 /** Build FAK limits only from a freshly checked, unchanged market pair. */
@@ -20,6 +20,7 @@ export function preparePairOrders(
   if (!current || current.eventId !== selected.eventId || current.kind !== selected.kind ||
     current.middle !== selected.middle || current.subject !== selected.subject ||
     current.legs.some((leg, i) => leg.marketId !== selected.legs[i].marketId ||
+      leg.conditionId !== selected.legs[i].conditionId ||
       leg.tokenId !== selected.legs[i].tokenId || leg.outcome !== selected.legs[i].outcome ||
       leg.line !== selected.legs[i].line)) return null
   const quote = quoteMiddlePair(current, books, rules)
@@ -28,6 +29,7 @@ export function preparePairOrders(
     pairId: current.id, observedAt, expiresAt: observedAt + maxAgeMs,
     shares: rules.shares, maxAllInCost: quote.cappedAllInCost,
     legs: [0, 1].map(i => ({ tokenId: current.legs[i].tokenId, marketId: current.legs[i].marketId,
+      conditionId: current.legs[i].conditionId,
       outcome: current.legs[i].outcome, maxPrice: quote.legs[i].worstPrice })) as PairOrderPlan['legs'],
   }
 }

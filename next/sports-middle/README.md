@@ -48,6 +48,14 @@ audit record in `sports-middle/state/`. One run can submit at most one pair;
 `--watch` keeps scanning every 20 seconds until one submission or an error.
 This process must not be run in parallel with itself.
 
+Before signing, the executor checks each selected token and outcome against
+the CLOB market's condition ID and token labels. It also requires the order's
+`original_size` to establish the unit of `size_matched`, and recognizes
+market-resolved cancellation as a terminal state that can contain a partial
+fill. Ambiguous batch responses or transport failures are recorded as
+`unknown`; the executor queries recent trades for evidence and stops. Those
+trades are only possible matches and do not authorize an automatic retry.
+
 The live entry point uses the existing wallet environment at runtime but has
 its own strategy and order code. For an explicit one-pair watch from `next/`:
 
