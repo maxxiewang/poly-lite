@@ -33,6 +33,7 @@ fi
 # ecosystem.config.js cannot silently deploy an unrelated worker.
 ACTIVE_PM2_APPS=(
   "next-app"
+  "sports-middle-live"
 )
 
 # Retired services are removed on every deployment so an old PM2 dump cannot
@@ -107,7 +108,7 @@ let body = "";
 process.stdin.on("data", chunk => { body += chunk; });
 process.stdin.on("end", () => {
   const apps = JSON.parse(body);
-  const required = ["next-app"];
+  const required = ["next-app", "sports-middle-live"];
   const offline = required.filter(name => apps.find(app => app.name === name)?.pm2_env?.status !== "online");
   process.stdout.write(offline.join(","));
 });
@@ -198,7 +199,7 @@ stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
 # only the services declared above may be started by this script.
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE_PM2_APPS[*]}")" --update-env
 verify_pm2_apps
-echo "✅ Next.js 已启动；Crypto Worker 已退役且不会被本脚本重新启动"
+echo "✅ Next.js 与体育 Middle Worker 已启动；退役 Worker 不会被本脚本重新启动"
 
 pm2 save
 

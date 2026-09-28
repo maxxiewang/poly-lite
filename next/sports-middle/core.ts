@@ -1,0 +1,182 @@
+export type SportsMarket = {
+  id: string
+  slug: string
+  question: string
+  description?: string | null
+  sportsMarketType?: string | null
+  line?: number | null
+  gameStartTime?: string | null
+  outcomes: string
+  clobTokenIds: string
+  active?: boolean
+  closed?: boolean
+  acceptingOrders?: boolean
+}
+
+export type SportsEvent = { id: string; slug: string; title?: string; markets: SportsMarket[] }
+export type MiddleLeg = { marketId: string; marketSlug: string; tokenId: string; outcome: string; line: number }
+export type MiddlePair = {
+  id: string
+  eventId: string
+  eventSlug: string
+  kind: 'total' | 'spread'
+  middle: number
+  subject: string
+  legs: [MiddleLeg, MiddleLeg]
+}
+
+export type BookLevel = { price: string; size: string }
+export type OrderBook = { asks?: BookLevel[]; bids?: BookLevel[]; min_order_size?: string; timestamp?: string | number }
+export type PriceRules = {
+  shares: number
+  minLegPrice: number
+  maxLegPrice: number
+  preferredMinLegPrice: number
+  preferredMaxLegPrice: number
+  maxAllInCost: number
+  takerFeeRate: number
+}
+
+export const DEFAULT_PRICE_RULES: PriceRules = {
+  shares: 5,
+  minLegPrice: 0.4,
+  maxLegPrice: 0.64,
+  preferredMinLegPrice: 0.45,
+  preferredMaxLegPrice: 0.59,
+  maxAllInCost: 1.04,
+  takerFeeRate: 0.05,
+}
+
+function decodeTwo(value: string): [string, string] | null {
+  try {
+    const data: unknown = JSON.parse(value)
+    return Array.isArray(data) && data.length === 2 && data.every(x => typeof x === 'string' && x.length > 0)
+      ? [data[0], data[1]] : null
+  } catch { return null }
+}
+
+function halfLine(value: number | null | undefined) {
+  return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value - 0.5)
+}
+
+function leg(m: SportsMarket, index: 0 | 1): MiddleLeg | null {
+  const outcomes = decodeTwo(m.outcomes)
+  const tokens = decodeTwo(m.clobTokenIds)
+  if (!outcomes || !tokens || m.line == null) return null
+  return { marketId: m.id, marketSlug: m.slug, tokenId: tokens[index], outcome: outcomes[index], line: m.line }
+}
+
+function totalFamily(m: SportsMarket): string | null {
+  const match = /^(.*)-total-(\d+)pt5$/.exec(m.slug)
+  return match && Number(`${match[2]}.5`) === m.line ? match[1] : null
+}
+
+function spreadFamily(m: SportsMarket): string | null {
+  const match = /^(.*)-spread-(home|away)-(\d+)pt5$/.exec(m.slug)
+  return match && -Number(`${match[3]}.5`) === m.line ? `${match[1]}:${match[2]}` : null
+}
+
+/** Full-game totals and two-outcome spreads only. Other settlement families require separate rules. */
+export function findMiddlePairs(event: SportsEvent): MiddlePair[] {
+  const live = event.markets.filter(m => m.active && !m.closed && m.acceptingOrders && halfLine(m.line))
+  const pairs: MiddlePair[] = []
+  const totals = new Map<string, Map<number, SportsMarket>>()
+  const spreads = new Map<string, Map<number, SportsMarket>>()
+
+  for (const m of live) {
+    const outcomes = decodeTwo(m.outcomes)
+    if (!outcomes) continue
+    const totalKey = totalFamily(m)
+    const spreadKey = spreadFamily(m)
+    if (m.sportsMarketType === 'totals' && totalKey && outcomes[0] === 'Over' && outcomes[1] === 'Under' && m.line! >= 0) {
+      if (!totals.has(totalKey)) totals.set(totalKey, new Map())
+      totals.get(totalKey)!.set(m.line!, m)
+    } else if (m.sportsMarketType === 'spreads' && spreadKey && m.line! < 0 && outcomes[0] !== outcomes[1]) {
+      const key = `${spreadKey}:${outcomes[0]}`
+      if (!spreads.has(key)) spreads.set(key, new Map())
+      spreads.get(key)!.set(-m.line!, m)
+    }
+  }
+
+  for (const [family, ladder] of Array.from(totals.entries())) {
+    for (const [lower, a] of Array.from(ladder.entries())) {
+      const b = ladder.get(lower + 1)
+      if (!b || a.id === b.id) continue
+      const first = leg(a, 0); const second = leg(b, 1)
+      if (!first || !second || first.tokenId === second.tokenId) continue
+      pairs.push({ id: `${event.id}:total:${family}:${lower + 0.5}`, eventId: event.id, eventSlug: event.slug,
+        kind: 'total', middle: lower + 0.5, subject: 'full-game total', legs: [first, second] })
+    }
+  }
+
+  for (const [familyAndTeam, ladder] of Array.from(spreads.entries())) {
+    for (const [shallow, a] of Array.from(ladder.entries())) {
+      const b = ladder.get(shallow + 1)
+      if (!b || a.id === b.id) continue
+      const aOut = decodeTwo(a.outcomes); const bOut = decodeTwo(b.outcomes)
+      if (!aOut || !bOut || aOut[0] !== bOut[0] || aOut[1] !== bOut[1]) continue
+      const first = leg(a, 0); const second = leg(b, 1)
+      if (!first || !second || first.tokenId === second.tokenId) continue
+      pairs.push({ id: `${event.id}:spread:${familyAndTeam}:${shallow + 0.5}`, eventId: event.id, eventSlug: event.slug,
+        kind: 'spread', middle: shallow + 0.5, subject: aOut[0], legs: [first, second] })
+    }
+  }
+  return pairs
+}
+
+export type LegQuote = { bestPrice: number; averagePrice: number; worstPrice: number; allInPerShare: number; filledShares: number }
+export type PairQuote = {
+  pair: MiddlePair
+  legs: [LegQuote, LegQuote]
+  allInCost: number
+  cappedAllInCost: number
+  preferred: boolean
+}
+
+function allInAtPrice(price: number, feeRate: number) {
+  return price + Math.ceil(feeRate * price * (1 - price) * 100_000) / 100_000
+}
+
+function quoteLeg(book: OrderBook, rules: PriceRules): LegQuote | null {
+  if (!Number.isFinite(rules.shares) || rules.shares <= 0) return null
+  if (Number(book.min_order_size ?? 0) > rules.shares) return null
+  let remaining = rules.shares
+  let spend = 0
+  let fee = 0
+  let worstPrice = 0
+  let bestPrice = 0
+  const asks = [...(book.asks ?? [])].sort((a, b) => Number(a.price) - Number(b.price))
+  for (const level of asks) {
+    const price = Number(level.price)
+    const available = Number(level.size)
+    if (!Number.isFinite(price) || price <= 0 || price >= 1 || !Number.isFinite(available) || available <= 0) continue
+    if (price > rules.maxLegPrice) break
+    if (bestPrice === 0) bestPrice = price
+    const shares = Math.min(remaining, available)
+    spend += shares * price
+    // Round each level upward so the scanner never understates a fee.
+    fee += Math.ceil(shares * rules.takerFeeRate * price * (1 - price) * 100_000) / 100_000
+    worstPrice = price
+    remaining -= shares
+    if (remaining < 1e-9) break
+  }
+  if (remaining >= 1e-9) return null
+  return { bestPrice, averagePrice: spend / rules.shares, worstPrice, allInPerShare: (spend + fee) / rules.shares, filledShares: rules.shares }
+}
+
+export function quoteMiddlePair(pair: MiddlePair, books: Map<string, OrderBook>, rules: PriceRules = DEFAULT_PRICE_RULES): PairQuote | null {
+  const a = books.get(pair.legs[0].tokenId)
+  const b = books.get(pair.legs[1].tokenId)
+  if (!a || !b) return null
+  const qa = quoteLeg(a, rules); const qb = quoteLeg(b, rules)
+  if (!qa || !qb) return null
+  if (qa.bestPrice < rules.minLegPrice || qb.bestPrice < rules.minLegPrice) return null
+  const allInCost = qa.allInPerShare + qb.allInPerShare
+  if (allInCost > rules.maxAllInCost + 1e-9) return null
+  // FAK prices are capped at each leg's worst accepted level. The cap pair must
+  // still satisfy 104¢ if both fills move to those levels before submission.
+  const cappedAllInCost = allInAtPrice(qa.worstPrice, rules.takerFeeRate) + allInAtPrice(qb.worstPrice, rules.takerFeeRate)
+  if (cappedAllInCost > rules.maxAllInCost + 1e-9) return null
+  const preferred = [qa, qb].every(q => q.averagePrice >= rules.preferredMinLegPrice && q.averagePrice <= rules.preferredMaxLegPrice)
+  return { pair, legs: [qa, qb], allInCost, cappedAllInCost, preferred }
+}

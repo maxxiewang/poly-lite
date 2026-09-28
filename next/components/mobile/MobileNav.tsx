@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Thermometer } from 'lucide-react'
+import { Activity, Thermometer } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 const navItems = [
   { href: '/m', label: '天气市场', icon: Thermometer },
+  { href: '/m/sports-middle', label: '体育 Middle', icon: Activity },
 ]
 
 export function MobileNav() {

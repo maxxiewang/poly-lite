@@ -10,8 +10,9 @@ export function Navigation() {
   const pathname = usePathname()
   const links = [
     { href: '/', label: '天气市场' },
+    { href: '/sports-middle', label: '体育 Middle' },
   ]
-  const activeHref = pathname === '/' ? '/' : null
+  const activeHref = links.find(link => pathname === link.href)?.href ?? null
 
   return (
     <nav className="fixed inset-x-0 top-0 z-50 border-b border-border bg-surface">
