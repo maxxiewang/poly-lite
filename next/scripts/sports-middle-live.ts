@@ -1,23 +1,16 @@
-import { createHash } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DEFAULT_PRICE_RULES, findMiddlePairs } from '../sports-middle/core'
-import { discoverSportsEvents, fetchPairBooks, fetchSportsEvent, scanEvents } from '../sports-middle/data'
-import { preparePairOrders } from '../sports-middle/execution'
-import { createSportsClobClient, executeLivePair } from '../sports-middle/live'
-import { PAUSE_FILE, STATE_DIR, writeStatus } from '../sports-middle/status'
+import { discoverSportsEvents, scanEvents } from '../sports-middle/data'
+import { STATE_DIR, writeStatus } from '../sports-middle/status'
 
-async function once(): Promise<'none' | 'paused'> {
-  if (process.env.SPORTS_MIDDLE_LIVE !== 'true') throw new Error('Set SPORTS_MIDDLE_LIVE=true to allow real orders')
-  const maxLoss = Number(process.env.SPORTS_MIDDLE_MAX_UNWIND_LOSS_PER_SHARE)
-  if (!Number.isFinite(maxLoss) || maxLoss < 0 || maxLoss > .04) throw new Error('Set unwind loss limit between 0 and .04 USDC/share')
-  const paused = existsSync(PAUSE_FILE)
+async function once() {
   const events = await discoverSportsEvents(Date.now(), 8)
   const snapshot = await scanEvents(events, DEFAULT_PRICE_RULES)
-  writeStatus({ mode: paused ? 'paused' : 'scanning', checkedAt: snapshot.checkedAt, events: snapshot.events,
+  writeStatus({ mode: 'scanning', checkedAt: snapshot.checkedAt, events: snapshot.events,
     logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,
     eligibleCount: snapshot.eligible.length,
-    message: paused ? '首次下单尝试后已暂停，需核对审计记录；比赛列表继续只读更新' : undefined,
+    message: undefined,
     games: events.map(event => ({ eventSlug: event.slug, title: event.title || event.slug,
       logicalPairs: findMiddlePairs(event).length })),
     candidates: snapshot.eligible.slice(0, 20).map(q => ({ pairId: q.pair.id,
@@ -29,30 +22,6 @@ async function once(): Promise<'none' | 'paused'> {
       marketIds: [q.pair.legs[0].marketId, q.pair.legs[1].marketId],
       prices: [q.legs[0].averagePrice, q.legs[1].averagePrice], cappedAllInCost: q.cappedAllInCost })) })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
-  if (paused || existsSync(PAUSE_FILE)) {
-    if (!paused) writeStatus({ mode: 'paused', message: '扫描期间已暂停；未下单' })
-    return 'paused'
-  }
-  const client = snapshot.eligible.length ? await createSportsClobClient() : null
-  for (const candidate of snapshot.eligible) {
-    const digest = createHash('sha256').update(candidate.pair.id).digest('hex')
-    const ledgerPath = resolve('sports-middle/state', `${digest}.json`)
-    if (existsSync(ledgerPath)) continue
-    const event = await fetchSportsEvent(candidate.pair.eventSlug)
-    const books = await fetchPairBooks(candidate.pair.legs.map(leg => leg.tokenId) as [string, string])
-    const observedAt = Date.now()
-    const plan = preparePairOrders(candidate.pair, event, books, DEFAULT_PRICE_RULES, observedAt)
-    if (!plan) continue
-    writeFileSync(PAUSE_FILE, JSON.stringify({ pairId: plan.pairId, at: new Date().toISOString() }), { flag: 'wx', mode: 0o600 })
-    writeStatus({ mode: 'paused', message: `下单尝试：${plan.pairId}；等待成交核对` })
-    process.stdout.write(`Submitting pair=${plan.pairId} shares=5 caps=${plan.legs.map(x => x.maxPrice).join(',')}\n`)
-    const result = await executeLivePair(plan, client!, ledgerPath, maxLoss)
-    process.stdout.write(`${JSON.stringify(result)}\n`)
-    writeStatus({ mode: 'paused', message: `最近结果：${result.status}；核对后再恢复` })
-    if (result.status === 'exposed') throw new Error(`Unmatched position recorded in ${ledgerPath}; stop trading`)
-    return 'paused'
-  }
-  return 'none'
 }
 
 function holdWorkerLock() {
@@ -82,7 +51,7 @@ async function main() {
   holdWorkerLock()
   ownsWorkerLock = true
   do {
-    const outcome = await once()
+    await once()
     if (!watch) return
     await new Promise(resolve => setTimeout(resolve, 20_000))
   } while (true)
@@ -90,7 +59,7 @@ async function main() {
 
 main().catch(error => {
   const message = error instanceof Error ? error.message : String(error)
-  if (ownsWorkerLock) writeStatus({ mode: existsSync(PAUSE_FILE) ? 'paused' : 'error', message })
+  if (ownsWorkerLock) writeStatus({ mode: 'error', message })
   process.stderr.write(`${message}\n`)
   process.exitCode = 1
 })
