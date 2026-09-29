@@ -22,11 +22,11 @@ const MODEL_STYLE: Record<string, { color: string; label: string }> = {
 const START_HOUR = 6
 const END_HOUR = 21
 const CHART_WIDTH = 960
-const CHART_HEIGHT = 290
+const CHART_HEIGHT = 260
 const CHART_LEFT = 48
 const CHART_RIGHT = 22
-const CHART_TOP = 42
-const CHART_BOTTOM = 30
+const CHART_TOP = 20
+const CHART_BOTTOM = 28
 
 type ChartPoint = { hour: number; value: number; time: string }
 type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
@@ -54,12 +54,8 @@ function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
   const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
   const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
 
-  return <div className="rounded-[24px] border border-slate-200 bg-white px-3 py-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)] sm:px-4">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 className="text-base font-semibold text-slate-950">当天 06:00–21:00 温度走势</h3>
-      <span className="text-xs text-slate-500">机场当地时间 · 每小时一个点</span>
-    </div>
-    <div className="mt-3 overflow-x-auto pb-2">
+  return <div className="bg-surface px-3 py-3 sm:px-5">
+    <div className="overflow-x-auto pb-2">
       <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场 ECMWF、DWD、GFS 06:00–21:00 逐小时温度曲线与各模型最高点`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.18" strokeDasharray="4 6" />
@@ -73,15 +69,15 @@ function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           {model.points.map((point) => <circle key={point.time} cx={x(point.hour)} cy={y(point.value)} r="3" fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>)}
         </g>)}
-        {series.map((model, index) => model.peak ? <g key={`${model.key}-peak`}>
-          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="8" fill="white" stroke={model.color} strokeWidth="3" />
-          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="3" fill={model.color} />
-          <text x={Math.min(CHART_WIDTH - 112, Math.max(CHART_LEFT + 5, x(model.peak.hour) + 9))} y={Math.max(20, Math.min(CHART_HEIGHT - CHART_BOTTOM - 12, y(model.peak.value) + [-17, 24, -35][index % 3]))} fontSize="12" fontWeight="700" fill={model.color} stroke="white" strokeWidth="4" paintOrder="stroke">{model.label} 最高 {formatTemperature(model.peak.value)}</text>
+        {series.map((model) => model.peak ? <g key={`${model.key}-peak`}>
+          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="7" fill="white" stroke={model.color} strokeWidth="3" />
+          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="2.5" fill={model.color} />
+          <title>{`${model.label} 最高 ${formatTemperature(model.peak.value)} · ${model.peak.time}`}</title>
         </g> : null)}
       </svg>
     </div>
-    <div className="mt-2 flex flex-wrap gap-2">
-      {series.map((model) => <div key={model.key} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-muted pt-3">
+      {series.map((model) => <div key={model.key} className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />
         <span className="font-semibold">{model.label}</span>
         <span className="font-mono tabular-nums">最高 {formatTemperature(model.peak?.value)} · {model.peak?.time ?? '—'}</span>
@@ -151,7 +147,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取 ECMWF、DWD 和 GFS…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
 
-          {!loading && models.length ? <div className="px-3 py-4 sm:px-4"><CombinedCurve models={models} date={date} /></div> : null}
+          {!loading && models.length ? <CombinedCurve models={models} date={date} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">来源：Open-Meteo 当前模型预报，机场坐标处逐小时温度；它不等于市场最终结算温度，也不是历史预报快照。</p>
