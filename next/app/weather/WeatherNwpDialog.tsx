@@ -7,7 +7,8 @@ import type { WeatherCity } from './cities'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
-type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: 'available' | 'no_today' | 'failed' | 'unconfigured' }
+type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
+type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
 function formatTemperature(value: number | null | undefined) {
@@ -19,6 +20,7 @@ const MODEL_STYLE: Record<string, { color: string; label: string }> = {
   dwd_icon: { color: '#7c3aed', label: 'DWD' },
   gfs_global: { color: '#2563eb', label: 'GFS' },
   qweather: { color: '#db2777', label: '和风' },
+  tomorrow: { color: '#b45309', label: 'Tomorrow.io' },
 }
 const METAR_COLOR = '#f97316'
 
@@ -189,7 +191,9 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}
           {response?.qweatherStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
-          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">模型数据来自 Open-Meteo{response?.qweatherStatus === 'available' ? <>；和风数据由 <a href="https://www.qweather.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">和风天气</a> 提供</> : null}。机场坐标处的预报不等于市场最终结算温度，也不是历史预报快照。</p>
+          {response?.tomorrowStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 暂未启用。</p> : null}
+          {response?.tomorrowStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
+          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">模型数据来自 Open-Meteo{response?.qweatherStatus === 'available' ? <>；和风数据由 <a href="https://www.qweather.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">和风天气</a> 提供</> : null}{response?.tomorrowStatus === 'available' ? <>；Tomorrow.io 数据由 <a href="https://www.tomorrow.io" target="_blank" rel="noreferrer" className="underline underline-offset-2">Tomorrow.io</a> 提供</> : null}。机场坐标处的预报不等于市场最终结算温度，也不是历史预报快照。</p>
         </div>
       </section>
     </div>
