@@ -5,7 +5,7 @@ import { AlertTriangle, BarChart3, LineChart, RefreshCw } from 'lucide-react'
 
 import { AirportReportsDialog } from './AirportReportsDialog'
 import { WeatherBacktestDialog } from './WeatherBacktestDialog'
-import { WeatherNwpChart } from './WeatherNwpChart'
+import { WeatherNwpDialog } from './WeatherNwpDialog'
 import { hasWeatherBacktest, type WeatherBacktestHighlight } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
@@ -193,8 +193,7 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
   )
 }
 
-function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherCard; now: Date; onOpenReports: () => void; onOpenBacktest?: () => void }) {
-  const [showNwp, setShowNwp] = useState(false)
+function CityCard({ card, now, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; onOpenReports: () => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
@@ -226,7 +225,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
             <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；不代表回测结果、交易信号或可实现收益。`} className={`whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={() => setShowNwp((open) => !open)} aria-expanded={showNwp} className="inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与 ECMWF、DWD、GFS 温度曲线"><LineChart size={12} />曲线</button>
+          <button type="button" onClick={onOpenNwp} className="inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与 ECMWF、DWD、GFS 逐小时温度"><LineChart size={12} />曲线</button>
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
           </div>
           <div className="col-span-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border-muted pt-1.5 text-[13px] text-muted-foreground">
@@ -241,7 +240,6 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest }: { card: WeatherC
 
       <section>
         {card.backtest && onOpenBacktest ? <div className="border-b border-border-muted bg-surface-muted px-3 py-2"><BacktestSummary backtest={card.backtest} beijingLabel={beijingLabel} timezone={city.timezone} now={now} title={backtestTitle} onOpen={onOpenBacktest} /></div> : null}
-        {showNwp ? <WeatherNwpChart cityId={city.id} date={card.date} metarRows={card.metarRows} /> : null}
         <TableHeader className={`${TIER_COLUMNS} py-1`}>
           <span>档位</span>
           <span className="hidden text-right sm:inline">温度</span>
@@ -274,6 +272,7 @@ export default function WeatherDashboard() {
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>(null)
   const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
   const [backtestDialog, setBacktestDialog] = useState<{ city: WeatherCity; topTierPriceCents: number | null } | null>(null)
+  const [nwpDialog, setNwpDialog] = useState<{ card: WeatherCard } | null>(null)
   const refreshInFlightRef = useRef(false)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
   const regionsHydratedRef = useRef(false)
@@ -394,7 +393,7 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
@@ -403,6 +402,7 @@ export default function WeatherDashboard() {
       </div>
       {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab="metar" onClose={() => setReportDialog(null)} /> : null}
       {backtestDialog ? <WeatherBacktestDialog city={backtestDialog.city} topTierPriceCents={backtestDialog.topTierPriceCents} onClose={() => setBacktestDialog(null)} /> : null}
+      {nwpDialog ? <WeatherNwpDialog key={`${nwpDialog.card.city.id}-${nwpDialog.card.date}`} card={nwpDialog.card} onClose={() => setNwpDialog(null)} /> : null}
     </div>
   )
 }
