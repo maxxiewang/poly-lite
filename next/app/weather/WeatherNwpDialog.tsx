@@ -6,8 +6,9 @@ import { RefreshCw, X } from 'lucide-react'
 import type { WeatherCity } from './cities'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number }> }
+type MetarRow = { observedAtLocal: string; tempC: number | null }
 type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string }
-type Card = { city: WeatherCity; date: string }
+type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
 function formatTemperature(value: number | null | undefined) {
   return value == null ? '—' : `${value.toFixed(1)}°C`
@@ -18,20 +19,21 @@ const MODEL_STYLE: Record<string, { color: string; label: string }> = {
   dwd_icon: { color: '#7c3aed', label: 'DWD' },
   gfs_global: { color: '#2563eb', label: 'GFS' },
 }
+const METAR_COLOR = '#f97316'
 
 const START_HOUR = 6
 const END_HOUR = 21
 const CHART_WIDTH = 960
-const CHART_HEIGHT = 334
-const CHART_LEFT = 48
-const CHART_RIGHT = 22
-const CHART_TOP = 94
-const CHART_BOTTOM = 34
+const CHART_HEIGHT = 320
+const CHART_LEFT = 54
+const CHART_RIGHT = 24
+const CHART_TOP = 28
+const CHART_BOTTOM = 38
 
 type ChartPoint = { hour: number; value: number; time: string }
 type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
 
-function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
+function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows: MetarRow[]; date: string }) {
   const series: ChartSeries[] = models.map((model) => {
     const style = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
     const points = model.points.flatMap((point) => {
@@ -45,58 +47,62 @@ function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
     return { key: model.key, label: style.label, color: style.color, points, peak }
   }).filter((model) => model.points.length)
 
-  if (!series.length) return <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的小时温度数据。</p>
+  const metarPoints = metarRows.flatMap((row) => {
+    if (!row.observedAtLocal.startsWith(`${date} `) || row.tempC == null || !Number.isFinite(row.tempC)) return []
+    const time = row.observedAtLocal.slice(11, 16)
+    const hour = Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60
+    return hour >= START_HOUR && hour <= END_HOUR ? [{ hour, value: row.tempC, time }] : []
+  }).sort((a, b) => a.hour - b.hour)
 
-  const values = series.flatMap((model) => model.points.map((point) => point.value))
+  if (!series.length && !metarPoints.length) return <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的温度数据。</p>
+
+  const values = [...series.flatMap((model) => model.points.map((point) => point.value)), ...metarPoints.map((point) => point.value)]
   const minimum = Math.floor(Math.min(...values) - 1)
   const maximum = Math.ceil(Math.max(...values) + 1)
   const range = Math.max(maximum - minimum, 1)
-  const tickStep = range <= 8 ? 1 : range <= 18 ? 2 : 5
-  const temperatureTicks = Array.from(
-    { length: Math.floor(maximum / tickStep) - Math.ceil(minimum / tickStep) + 1 },
-    (_, index) => (Math.ceil(minimum / tickStep) + index) * tickStep,
-  )
+  const temperatureTicks = Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
   const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
   const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
-  const peakLabels = series
-    .filter((model): model is ChartSeries & { peak: ChartPoint } => model.peak !== null)
-    .sort((a, b) => b.peak.value - a.peak.value)
-    .map((model, index) => ({
-      ...model,
-      labelX: Math.max(CHART_LEFT + 8, Math.min(CHART_WIDTH - 174, x(model.peak.hour) + 12)),
-      labelY: 10 + index * 26,
-    }))
+  const metarPeak = metarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
 
-  return <div className="bg-surface px-3 py-3 sm:px-5">
-    <div className="overflow-x-auto pb-2">
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场 ECMWF、DWD、GFS 06:00–21:00 逐小时温度曲线与各模型最高点`}>
+  return <div className="p-3 sm:p-4">
+    <div className="rounded-xl border border-border bg-surface-muted/50 px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-muted-foreground">
+        {metarPoints.length ? <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: METAR_COLOR }} />METAR</span> : null}
+        {series.map((model) => <span key={model.key} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />{model.label}</span>)}
+      </div>
+      <div className="mt-2 overflow-x-auto pb-1">
+      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场 METAR 实况和 ECMWF、DWD、GFS 06:00–21:00 温度曲线`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
-          <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.18" strokeDasharray="4 6" />
-          <text x={x(hour)} y={CHART_HEIGHT - 8} textAnchor="middle" fontSize="11" fill="#64748b">{String(hour).padStart(2, '0')}</text>
+          <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
+          <text x={x(hour)} y={CHART_HEIGHT - 10} textAnchor="middle" fontSize="10" fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
         </g>)}
-        <text x="9" y={CHART_TOP - 11} fontSize="11" fontWeight="600" fill="#64748b">°C</text>
         {temperatureTicks.map((value) => <g key={value}>
-          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.22" />
-          <text x={CHART_LEFT - 8} y={y(value) + 4} textAnchor="end" fontSize="11" fill="#64748b">{value}</text>
+          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
+          <text x={CHART_LEFT - 8} y={y(value) + 4} textAnchor="end" fontSize="10" fill="#94a3b8">{value.toFixed(1)}°C</text>
         </g>)}
+        <line x1={CHART_LEFT} x2={CHART_LEFT} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
+        <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={CHART_HEIGHT - CHART_BOTTOM} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         {series.map((model) => <g key={model.key}>
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          {model.points.map((point) => <circle key={point.time} cx={x(point.hour)} cy={y(point.value)} r="3" fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>)}
+          {model.points.map((point, index) => {
+            const labelled = index === 0 || index === model.points.length - 1 || point === model.peak
+            const labelBelow = model.key === 'ecmwf_ifs'
+            return <g key={point.time}>
+              <circle cx={x(point.hour)} cy={y(point.value)} r={point === model.peak ? 4 : 3} fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>
+              {labelled ? <text x={x(point.hour)} y={y(point.value) + (labelBelow ? 19 : -10)} textAnchor="middle" fontSize="10" fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
+            </g>
+          })}
         </g>)}
-        {peakLabels.map((model) => <g key={`${model.key}-peak`}>
-          <line x1={x(model.peak.hour)} y1={y(model.peak.value) - 5} x2={model.labelX + 8} y2={model.labelY + 20} stroke={model.color} strokeOpacity="0.6" strokeWidth="1.5" strokeDasharray="3 3" />
-          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="4" fill={model.color} />
-          <rect x={model.labelX} y={model.labelY} width="162" height="22" rx="4" fill="white" stroke={model.color} strokeOpacity="0.45" />
-          <text x={model.labelX + 7} y={model.labelY + 15} fontSize="11" fontWeight="700" fill={model.color}>{`${model.label} 最高 ${formatTemperature(model.peak.value)} · ${model.peak.time}`}</text>
-        </g>)}
+        {metarPoints.length ? <g>
+          {metarPoints.length > 1 ? <polyline points={metarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+          {metarPoints.map((point, index) => <g key={`${point.time}-${index}`}>
+            <circle cx={x(point.hour)} cy={y(point.value)} r={point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
+            {(metarPoints.length <= 8 || index === 0 || index === metarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
+          </g>)}
+        </g> : null}
       </svg>
-    </div>
-    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-muted pt-3">
-      {series.map((model) => <div key={model.key} className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
-        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />
-        <span className="font-semibold">{model.label}</span>
-        <span className="font-mono tabular-nums">最高 {formatTemperature(model.peak?.value)} · {model.peak?.time ?? '—'}</span>
-      </div>)}
+      </div>
     </div>
   </div>
 }
@@ -148,8 +154,8 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
       <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 温度曲线`} className="flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-3 py-3 sm:px-5">
           <div>
-            <h2 className="text-base font-semibold text-foreground">{city.nameCn} · {city.airportCode} · 机场多模型曲线</h2>
-            <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{date} · 当地时间 {city.timezone} · ECMWF + DWD + GFS</p>
+            <h2 className="text-base font-semibold text-foreground">机场实况与模型温度曲线</h2>
+            <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading} className="inline-flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-[12px] text-muted-foreground hover:bg-surface-muted hover:text-foreground disabled:opacity-50"><RefreshCw size={12} className={loading ? 'animate-spin' : ''} />刷新</button>
@@ -162,7 +168,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取 ECMWF、DWD 和 GFS…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
 
-          {!loading && models.length ? <CombinedCurve models={models} date={date} /> : null}
+          {!loading && (models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">来源：Open-Meteo 当前模型预报，机场坐标处逐小时温度；它不等于市场最终结算温度，也不是历史预报快照。</p>
