@@ -22,11 +22,11 @@ const MODEL_STYLE: Record<string, { color: string; label: string }> = {
 const START_HOUR = 6
 const END_HOUR = 21
 const CHART_WIDTH = 960
-const CHART_HEIGHT = 260
+const CHART_HEIGHT = 334
 const CHART_LEFT = 48
 const CHART_RIGHT = 22
-const CHART_TOP = 20
-const CHART_BOTTOM = 28
+const CHART_TOP = 94
+const CHART_BOTTOM = 34
 
 type ChartPoint = { hour: number; value: number; time: string }
 type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
@@ -51,8 +51,21 @@ function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
   const minimum = Math.floor(Math.min(...values) - 1)
   const maximum = Math.ceil(Math.max(...values) + 1)
   const range = Math.max(maximum - minimum, 1)
+  const tickStep = range <= 8 ? 1 : range <= 18 ? 2 : 5
+  const temperatureTicks = Array.from(
+    { length: Math.floor(maximum / tickStep) - Math.ceil(minimum / tickStep) + 1 },
+    (_, index) => (Math.ceil(minimum / tickStep) + index) * tickStep,
+  )
   const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
   const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
+  const peakLabels = series
+    .filter((model): model is ChartSeries & { peak: ChartPoint } => model.peak !== null)
+    .sort((a, b) => b.peak.value - a.peak.value)
+    .map((model, index) => ({
+      ...model,
+      labelX: Math.max(CHART_LEFT + 8, Math.min(CHART_WIDTH - 174, x(model.peak.hour) + 12)),
+      labelY: 10 + index * 26,
+    }))
 
   return <div className="bg-surface px-3 py-3 sm:px-5">
     <div className="overflow-x-auto pb-2">
@@ -61,19 +74,21 @@ function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.18" strokeDasharray="4 6" />
           <text x={x(hour)} y={CHART_HEIGHT - 8} textAnchor="middle" fontSize="11" fill="#64748b">{String(hour).padStart(2, '0')}</text>
         </g>)}
-        {[minimum, (minimum + maximum) / 2, maximum].map((value) => <g key={value}>
-          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.2" />
-          <text x={CHART_LEFT - 7} y={y(value) + 4} textAnchor="end" fontSize="11" fill="#64748b">{value.toFixed(value % 1 ? 1 : 0)}°</text>
+        <text x="9" y={CHART_TOP - 11} fontSize="11" fontWeight="600" fill="#64748b">°C</text>
+        {temperatureTicks.map((value) => <g key={value}>
+          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.22" />
+          <text x={CHART_LEFT - 8} y={y(value) + 4} textAnchor="end" fontSize="11" fill="#64748b">{value}</text>
         </g>)}
         {series.map((model) => <g key={model.key}>
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           {model.points.map((point) => <circle key={point.time} cx={x(point.hour)} cy={y(point.value)} r="3" fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>)}
         </g>)}
-        {series.map((model) => model.peak ? <g key={`${model.key}-peak`}>
-          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="7" fill="white" stroke={model.color} strokeWidth="3" />
-          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="2.5" fill={model.color} />
-          <title>{`${model.label} 最高 ${formatTemperature(model.peak.value)} · ${model.peak.time}`}</title>
-        </g> : null)}
+        {peakLabels.map((model) => <g key={`${model.key}-peak`}>
+          <line x1={x(model.peak.hour)} y1={y(model.peak.value) - 5} x2={model.labelX + 8} y2={model.labelY + 20} stroke={model.color} strokeOpacity="0.6" strokeWidth="1.5" strokeDasharray="3 3" />
+          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="4" fill={model.color} />
+          <rect x={model.labelX} y={model.labelY} width="162" height="22" rx="4" fill="white" stroke={model.color} strokeOpacity="0.45" />
+          <text x={model.labelX + 7} y={model.labelY + 15} fontSize="11" fontWeight="700" fill={model.color}>{`${model.label} 最高 ${formatTemperature(model.peak.value)} · ${model.peak.time}`}</text>
+        </g>)}
       </svg>
     </div>
     <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-muted pt-3">
