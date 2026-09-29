@@ -35,6 +35,10 @@ type ChartPoint = { hour: number; value: number; time: string }
 type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
 
 function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows: MetarRow[]; date: string }) {
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
+  const toggleSeries = (key: string) => {
+    setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
+  }
   const series: ChartSeries[] = models.map((model) => {
     const style = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
     const points = model.points.flatMap((point) => {
@@ -57,22 +61,33 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
 
   if (!series.length && !metarPoints.length) return <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的温度数据。</p>
 
-  const values = [...series.flatMap((model) => model.points.map((point) => point.value)), ...metarPoints.map((point) => point.value)]
-  const minimum = Math.floor(Math.min(...values) - 1)
-  const maximum = Math.ceil(Math.max(...values) + 1)
+  const visibleSeries = series.filter((model) => !hiddenSeriesKeys.includes(model.key))
+  const visibleMetarPoints = hiddenSeriesKeys.includes('metar') ? [] : metarPoints
+  const values = [...visibleSeries.flatMap((model) => model.points.map((point) => point.value)), ...visibleMetarPoints.map((point) => point.value)]
+  const minimum = Math.floor(Math.min(...(values.length ? values : [0])) - 1)
+  const maximum = Math.ceil(Math.max(...(values.length ? values : [0])) + 1)
   const range = Math.max(maximum - minimum, 1)
   const temperatureTicks = Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
   const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
   const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
-  const metarPeak = metarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
+  const metarPeak = visibleMetarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
+
+  const legend = [
+    ...(metarPoints.length ? [{ key: 'metar', label: 'METAR', color: METAR_COLOR }] : []),
+    ...series.map(({ key, label, color }) => ({ key, label, color })),
+  ]
 
   return <div className="p-3 sm:p-4">
     <div className="rounded-xl border border-border bg-surface-muted/50 px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-muted-foreground">
-        {metarPoints.length ? <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: METAR_COLOR }} />METAR</span> : null}
-        {series.map((model) => <span key={model.key} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />{model.label}</span>)}
+        {legend.map((item) => {
+          const hidden = hiddenSeriesKeys.includes(item.key)
+          return <button key={item.key} type="button" onClick={() => toggleSeries(item.key)} aria-pressed={!hidden} title={`${hidden ? '显示' : '隐藏'} ${item.label} 曲线`} className={`inline-flex cursor-pointer items-center gap-1.5 transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${hidden ? 'text-subtle-foreground line-through opacity-60' : ''}`}>
+            <span className="h-2.5 w-2.5 rounded-full border" style={{ backgroundColor: hidden ? 'transparent' : item.color, borderColor: item.color }} />{item.label}
+          </button>
+        })}
       </div>
-      <div className="mt-2 overflow-x-auto pb-1">
+      {values.length ? <div className="mt-2 overflow-x-auto pb-1">
       <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场实况与逐小时模型温度曲线，06:00–21:00`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
@@ -84,7 +99,7 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
         </g>)}
         <line x1={CHART_LEFT} x2={CHART_LEFT} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={CHART_HEIGHT - CHART_BOTTOM} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
-        {series.map((model) => <g key={model.key}>
+        {visibleSeries.map((model) => <g key={model.key}>
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           {model.points.map((point) => {
             const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR
@@ -95,15 +110,15 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
             </g>
           })}
         </g>)}
-        {metarPoints.length ? <g>
-          {metarPoints.length > 1 ? <polyline points={metarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
-          {metarPoints.map((point, index) => <g key={`${point.time}-${index}`}>
+        {visibleMetarPoints.length ? <g>
+          {visibleMetarPoints.length > 1 ? <polyline points={visibleMetarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+          {visibleMetarPoints.map((point, index) => <g key={`${point.time}-${index}`}>
             <circle cx={x(point.hour)} cy={y(point.value)} r={point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
-            {point.hour !== START_HOUR && point.hour !== END_HOUR && (metarPoints.length <= 8 || index === 0 || index === metarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
+            {point.hour !== START_HOUR && point.hour !== END_HOUR && (visibleMetarPoints.length <= 8 || index === 0 || index === visibleMetarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
           </g>)}
         </g> : null}
       </svg>
-      </div>
+      </div> : <p className="mt-3 border border-dashed border-border px-4 py-10 text-center text-[13px] text-subtle-foreground">已隐藏全部曲线。</p>}
     </div>
   </div>
 }
