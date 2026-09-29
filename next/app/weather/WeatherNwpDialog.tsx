@@ -13,63 +13,81 @@ function formatTemperature(value: number | null | undefined) {
   return value == null ? '—' : `${value.toFixed(1)}°C`
 }
 
-const MODEL_STYLE: Record<string, { color: string; dot: string; surface: string; border: string; docs: string }> = {
-  ecmwf_ifs: { color: '#0f766e', dot: '#14b8a6', surface: 'from-teal-50 via-white to-cyan-50', border: 'border-teal-200', docs: 'https://open-meteo.com/en/docs/ecmwf-api' },
-  dwd_icon: { color: '#7c3aed', dot: '#8b5cf6', surface: 'from-violet-50 via-white to-indigo-50', border: 'border-violet-200', docs: 'https://open-meteo.com/en/docs/dwd-api' },
-  gfs_global: { color: '#2563eb', dot: '#3b82f6', surface: 'from-blue-50 via-white to-sky-50', border: 'border-blue-200', docs: 'https://open-meteo.com/en/docs/gfs-api' },
+const MODEL_STYLE: Record<string, { color: string; label: string }> = {
+  ecmwf_ifs: { color: '#0f766e', label: 'ECMWF' },
+  dwd_icon: { color: '#7c3aed', label: 'DWD' },
+  gfs_global: { color: '#2563eb', label: 'GFS' },
 }
 
-function ModelCurve({ model, date }: { model: Model; date: string }) {
-  const points = model.points.filter((point) => {
-    if (!point.time.startsWith(`${date}T`) || !Number.isFinite(point.temperature)) return false
-    const hour = Number(point.time.slice(11, 13))
-    return Number.isInteger(hour) && hour >= 0 && hour <= 23
-  })
-  const peak = points.reduce<Model['points'][number] | null>((best, point) => best == null || point.temperature > best.temperature ? point : best, null)
-  const style = MODEL_STYLE[model.key] ?? MODEL_STYLE.gfs_global
-  const width = Math.max(720, 24 + Math.max(points.length - 1, 0) * 56)
-  const height = 180
-  const values = points.map((point) => point.temperature)
-  const minimum = Math.min(...values)
-  const maximum = Math.max(...values)
-  const range = Math.max(maximum - minimum, 1)
-  const positions = points.map((point, index) => ({
-    x: 12 + (points.length === 1 ? (width - 24) / 2 : index / (points.length - 1) * (width - 24)),
-    y: 26 + (maximum - point.temperature) / range * (height - 52),
-    time: point.time.slice(11, 16),
-    value: point.temperature,
-  }))
-  const linePath = positions.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
-  const areaPath = positions.length ? `${linePath} L ${positions[positions.length - 1].x.toFixed(2)} ${height - 12} L ${positions[0].x.toFixed(2)} ${height - 12} Z` : ''
+const START_HOUR = 6
+const END_HOUR = 21
+const CHART_WIDTH = 960
+const CHART_HEIGHT = 290
+const CHART_LEFT = 48
+const CHART_RIGHT = 22
+const CHART_TOP = 42
+const CHART_BOTTOM = 30
 
-  return <section className={`overflow-hidden rounded-[24px] border bg-gradient-to-br ${style.surface} ${style.border} shadow-[0_8px_24px_rgba(15,23,42,0.04)]`}>
-    <div className="px-4 py-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-950">{model.label}</h3>
-          <p className="mt-1 text-sm text-slate-500">当天 00:00–23:00 温度走势 · 每小时一个点</p>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">00:00</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{formatTemperature(points.find((point) => point.time.endsWith('T00:00'))?.temperature)}</div></div>
-          <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Max</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{formatTemperature(peak?.temperature)}</div></div>
-          <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Peak</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{peak?.time.slice(11, 16) ?? '—'}</div></div>
-        </div>
-      </div>
-      <div className="mt-4 rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
-        {positions.length ? <div className="overflow-x-auto pb-2"><div style={{ width }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={`${model.label} ${date} 当地 00:00–23:00 逐小时温度曲线`}>
-            <defs><linearGradient id={`nwp-fill-${model.key}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={style.dot} stopOpacity="0.28" /><stop offset="100%" stopColor={style.dot} stopOpacity="0.02" /></linearGradient></defs>
-            <path d={areaPath} fill={`url(#nwp-fill-${model.key})`} />
-            {positions.map((point) => <line key={`${point.time}-grid`} x1={point.x} x2={point.x} y1="16" y2="168" stroke="rgba(148,163,184,0.14)" strokeDasharray="4 6" />)}
-            <path d={linePath} fill="none" stroke={style.color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            {positions.map((point) => <g key={point.time}><circle cx={point.x} cy={point.y} r="5" fill={style.dot} /><circle cx={point.x} cy={point.y} r="2.5" fill="white" /><text x={point.x} y={Math.max(point.y - 12, 15)} textAnchor="middle" fontSize="11" fill="#0f172a">{point.value.toFixed(1)}</text></g>)}
-          </svg>
-          <div className="relative mt-1 h-5 text-[11px] text-slate-500" style={{ width }}>{positions.map((point) => <span key={`${point.time}-axis`} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: point.x }}>{point.time}</span>)}</div>
-        </div></div> : <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">这个模型当前没有返回当天小时数据。</p>}
-      </div>
-      <div className="mt-3 text-right text-xs text-slate-500"><a href={style.docs} target="_blank" rel="noreferrer" className="hover:text-teal-700 hover:underline">模型来源 · Open-Meteo ↗</a></div>
+type ChartPoint = { hour: number; value: number; time: string }
+type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
+
+function CombinedCurve({ models, date }: { models: Model[]; date: string }) {
+  const series: ChartSeries[] = models.map((model) => {
+    const style = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
+    const points = model.points.flatMap((point) => {
+      if (!point.time.startsWith(`${date}T`) || !Number.isFinite(point.temperature)) return []
+      const hour = Number(point.time.slice(11, 13))
+      return Number.isInteger(hour) && hour >= START_HOUR && hour <= END_HOUR
+        ? [{ hour, value: point.temperature, time: point.time.slice(11, 16) }]
+        : []
+    }).sort((a, b) => a.hour - b.hour)
+    const peak = points.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
+    return { key: model.key, label: style.label, color: style.color, points, peak }
+  }).filter((model) => model.points.length)
+
+  if (!series.length) return <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的小时温度数据。</p>
+
+  const values = series.flatMap((model) => model.points.map((point) => point.value))
+  const minimum = Math.floor(Math.min(...values) - 1)
+  const maximum = Math.ceil(Math.max(...values) + 1)
+  const range = Math.max(maximum - minimum, 1)
+  const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
+  const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
+
+  return <div className="rounded-[24px] border border-slate-200 bg-white px-3 py-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)] sm:px-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="text-base font-semibold text-slate-950">当天 06:00–21:00 温度走势</h3>
+      <span className="text-xs text-slate-500">机场当地时间 · 每小时一个点</span>
     </div>
-  </section>
+    <div className="mt-3 overflow-x-auto pb-2">
+      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场 ECMWF、DWD、GFS 06:00–21:00 逐小时温度曲线与各模型最高点`}>
+        {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
+          <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.18" strokeDasharray="4 6" />
+          <text x={x(hour)} y={CHART_HEIGHT - 8} textAnchor="middle" fontSize="11" fill="#64748b">{String(hour).padStart(2, '0')}</text>
+        </g>)}
+        {[minimum, (minimum + maximum) / 2, maximum].map((value) => <g key={value}>
+          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.2" />
+          <text x={CHART_LEFT - 7} y={y(value) + 4} textAnchor="end" fontSize="11" fill="#64748b">{value.toFixed(value % 1 ? 1 : 0)}°</text>
+        </g>)}
+        {series.map((model) => <g key={model.key}>
+          <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {model.points.map((point) => <circle key={point.time} cx={x(point.hour)} cy={y(point.value)} r="3" fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>)}
+        </g>)}
+        {series.map((model, index) => model.peak ? <g key={`${model.key}-peak`}>
+          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="8" fill="white" stroke={model.color} strokeWidth="3" />
+          <circle cx={x(model.peak.hour)} cy={y(model.peak.value)} r="3" fill={model.color} />
+          <text x={Math.min(CHART_WIDTH - 112, Math.max(CHART_LEFT + 5, x(model.peak.hour) + 9))} y={Math.max(20, Math.min(CHART_HEIGHT - CHART_BOTTOM - 12, y(model.peak.value) + [-17, 24, -35][index % 3]))} fontSize="12" fontWeight="700" fill={model.color} stroke="white" strokeWidth="4" paintOrder="stroke">{model.label} 最高 {formatTemperature(model.peak.value)}</text>
+        </g> : null)}
+      </svg>
+    </div>
+    <div className="mt-2 flex flex-wrap gap-2">
+      {series.map((model) => <div key={model.key} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />
+        <span className="font-semibold">{model.label}</span>
+        <span className="font-mono tabular-nums">最高 {formatTemperature(model.peak?.value)} · {model.peak?.time ?? '—'}</span>
+      </div>)}
+    </div>
+  </div>
 }
 
 export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () => void }) {
@@ -133,7 +151,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取 ECMWF、DWD 和 GFS…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
 
-          {!loading && models.length ? <div className="grid gap-3 px-3 py-4 sm:px-4">{models.map((model) => <ModelCurve key={model.key} model={model} date={date} />)}</div> : null}
+          {!loading && models.length ? <div className="px-3 py-4 sm:px-4"><CombinedCurve models={models} date={date} /></div> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">来源：Open-Meteo 当前模型预报，机场坐标处逐小时温度；它不等于市场最终结算温度，也不是历史预报快照。</p>
