@@ -19,7 +19,7 @@ Hermes（保留现有 systemd 托管）
 | `list_watch_candidates` | 配置中的城市、机场、当地时间、研究窗口、用户自评分、回测注册情况；按亚洲/欧洲/美洲分组，组内按分数排序。支持区域、最低评分和研究窗口筛选。实时市场状态明确为未查询。 |
 | `get_market_snapshot` | 默认显示价最高的前五档，可选 `limit: 3` 或 `limit: "all"`；返回实际档位总数和截断标记、准确合约标签、订单状态与获取时间。 |
 | `get_weather_reports` | METAR 原文、温度、provider reportTime、获取时间、旧缓存标记和预计出报分钟。 |
-| `get_nwp_peak_outlook` | 和风、Tomorrow.io 1 小时及 15 分钟的今日峰值和剩余时段峰值；美国城市另含 NOAA GFS、HRRR。返回模型覆盖时段、缺口和当地时间范围。 |
+| `get_nwp_peak_outlook` | 和风、Tomorrow.io 1 小时及 15 分钟的今日峰值和剩余时段峰值；美国城市另含 NOAA HRRR。返回模型覆盖时段、缺口和当地时间范围。 |
 | `get_backtest_overview` | 整张回测字符热力图、各阈值/半小时区域的正负分布、样本信号范围、当前当地时点整列；保留原最优配置和审计信息。 |
 | `get_backtest_study` | 完整摘要和审计字段；可按城市当地 checkpoint 和价格阈值查询网格。默认不返回整个网格。 |
 | `get_city_context` | 用户经验原文、时区、机场信息；尚无今日观察计划或反馈存储。 |

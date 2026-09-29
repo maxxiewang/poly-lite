@@ -14,6 +14,9 @@ const models = [
     { time: '2026-09-17T14:15', temperature: 31.2 }, { time: '2026-09-17T14:30', temperature: 31.2 }, { time: '2026-09-17T14:45', temperature: 30.5 },
   ] },
   { key: 'gfs_global', label: 'NOAA GFS', points: [{ time: '2026-09-17T16:00', temperature: 33 }] },
+  { key: 'hrrr_conus', label: 'NOAA HRRR', points: [
+    { time: '2026-09-17T15:00', temperature: 30 }, { time: '2026-09-17T16:00', temperature: 29 },
+  ] },
 ]
 
 test('NWP outlook reports local peak ties, provider grouping and US-only NOAA', async () => {
@@ -40,15 +43,24 @@ test('NWP outlook rejects wrong-day data and reports missing short-horizon forec
   assert.equal(result.models[2].peakInRemainingForecast, null)
 })
 
-test('US outlook includes NOAA GFS and HRRR with missing HRRR explicit', async () => {
+test('US outlook includes only NOAA HRRR and filters unrelated model errors', async () => {
   const source = new WeatherBackend(undefined, async () => Response.json({
     success: true, cityId: 27, date: '2026-09-17', timezone: 'America/New_York', models,
+    errors: ['NOAA GFS: HTTP 503', 'ECMWF IFS: HTTP 503'], qweatherStatus: 'available', tomorrowStatus: 'available', tomorrow15mStatus: 'available',
+  }), () => new Date('2026-09-17T16:10:00Z'))
+  const result = await source.nwpPeaks(27)
+  assert.deepEqual(result.models.map((model) => model.key), ['qweather', 'tomorrow', 'tomorrow_15m', 'hrrr_conus'])
+  assert.equal(result.models[3].status, 'available')
+  assert.deepEqual(result.errors, [])
+})
+
+test('US outlook reports missing NOAA HRRR explicitly', async () => {
+  const source = new WeatherBackend(undefined, async () => Response.json({
+    success: true, cityId: 27, date: '2026-09-17', timezone: 'America/New_York', models: models.slice(0, 4),
     errors: ['NOAA HRRR: HTTP 503'], qweatherStatus: 'available', tomorrowStatus: 'available', tomorrow15mStatus: 'available',
   }), () => new Date('2026-09-17T16:10:00Z'))
   const result = await source.nwpPeaks(27)
-  assert.equal(result.models.length, 5)
-  assert.equal(result.models[3].key, 'gfs_global')
-  assert.equal(result.models[4].status, 'failed')
+  assert.equal(result.models[3].status, 'failed')
   assert.deepEqual(result.errors, ['NOAA HRRR: HTTP 503'])
 })
 

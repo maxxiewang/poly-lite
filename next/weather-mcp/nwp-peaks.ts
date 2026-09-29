@@ -1,8 +1,7 @@
 export type NwpPoint = { time: string; temperature: number }
 export type NwpModel = { key: string; label: string; points: NwpPoint[] }
 
-const MODEL_KEYS = ['qweather', 'tomorrow', 'tomorrow_15m', 'gfs_global', 'hrrr_conus'] as const
-const NOAA_KEYS = new Set(['gfs_global', 'hrrr_conus'])
+const MODEL_KEYS = ['qweather', 'tomorrow', 'tomorrow_15m', 'hrrr_conus'] as const
 
 function minuteOfDay(time: string) {
   return Number(time.slice(11, 13)) * 60 + Number(time.slice(14, 16))
@@ -17,7 +16,10 @@ export function analyzeNwpPeaks(input: {
   errors: string[]
 }) {
   const nowMinute = minuteOfDay(`${input.date}T${input.localTime}`)
-  const selected = MODEL_KEYS.filter((key) => input.isUsCity || !NOAA_KEYS.has(key))
+  const selected = MODEL_KEYS.filter((key) => input.isUsCity || key !== 'hrrr_conus')
+  const selectedErrors = input.errors.filter((error) => error.startsWith('和风天气:')
+    || error.startsWith('Tomorrow.io:') || error.startsWith('Tomorrow.io 15 分钟:')
+    || (input.isUsCity && error.startsWith('NOAA HRRR:')))
   const models = selected.map((key) => {
     const model = input.models.find((item) => item.key === key)
     const points = (model?.points ?? []).filter((point) => point.time.startsWith(`${input.date}T`)
@@ -35,7 +37,7 @@ export function analyzeNwpPeaks(input: {
         : key === 'tomorrow_15m' ? input.statuses.tomorrow15m : undefined
     return {
       key, label: model?.label ?? key,
-      status: points.length ? 'available' : sourceStatus ?? (input.errors.some((error) => error.startsWith(`${model?.label ?? (key === 'hrrr_conus' ? 'NOAA HRRR' : 'NOAA GFS')}:`)) ? 'failed' : 'missing'),
+      status: points.length ? 'available' : sourceStatus ?? (selectedErrors.some((error) => error.startsWith('NOAA HRRR:')) ? 'failed' : 'missing'),
       pointCount: points.length, futurePointCount: future.length,
       firstCoveredLocal: points[0]?.time.slice(11, 16) ?? null,
       lastCoveredLocal: points.at(-1)?.time.slice(11, 16) ?? null,
@@ -56,7 +58,7 @@ export function analyzeNwpPeaks(input: {
     remainingPeakRangeLocal: { first: format(first), last: format(last), spreadMinutes: first === null || last === null ? null : last - first,
       excludedBoundaryPeakModels: models.filter((model) => model.remainingPeakAtCoverageBoundary).map((model) => model.key) },
     providerGroupsAvailable: Array.from(new Set(models.filter((model) => model.peakInRemainingForecast).map((model) => model.providerGroup))),
-    errors: input.errors,
+    errors: selectedErrors,
     interpretation: '各模型峰值是机场坐标处的预报温度最高点；同一提供商的1小时和15分钟曲线不算独立共识。剩余时段峰值仅在各自覆盖范围内计算；最高点落在覆盖末端的曲线不参与汇总时间范围，覆盖不完整时不能判断全天峰值。峰值时间范围用于安排观察，不是下单信号或市场结算结果。',
   }
 }
