@@ -23,7 +23,7 @@ function ModelCurve({ model, date }: { model: Model; date: string }) {
   const points = model.points.filter((point) => {
     if (!point.time.startsWith(`${date}T`) || !Number.isFinite(point.temperature)) return false
     const hour = Number(point.time.slice(11, 13))
-    return Number.isInteger(hour) && hour >= 6 && hour <= 23
+    return Number.isInteger(hour) && hour >= 0 && hour <= 23
   })
   const peak = points.reduce<Model['points'][number] | null>((best, point) => best == null || point.temperature > best.temperature ? point : best, null)
   const style = MODEL_STYLE[model.key] ?? MODEL_STYLE.gfs_global
@@ -47,17 +47,17 @@ function ModelCurve({ model, date }: { model: Model; date: string }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-slate-950">{model.label}</h3>
-          <p className="mt-1 text-sm text-slate-500">当天 06:00–23:00 温度走势 · 每小时一个点</p>
+          <p className="mt-1 text-sm text-slate-500">当天 00:00–23:00 温度走势 · 每小时一个点</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">06:00</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{formatTemperature(points.find((point) => point.time.endsWith('T06:00'))?.temperature)}</div></div>
+          <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">00:00</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{formatTemperature(points.find((point) => point.time.endsWith('T00:00'))?.temperature)}</div></div>
           <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Max</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{formatTemperature(peak?.temperature)}</div></div>
           <div className="rounded-2xl bg-white/85 px-3 py-2"><div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Peak</div><div className="mt-1 font-mono text-sm font-semibold text-slate-900">{peak?.time.slice(11, 16) ?? '—'}</div></div>
         </div>
       </div>
       <div className="mt-4 rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
         {positions.length ? <div className="overflow-x-auto pb-2"><div style={{ width }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={`${model.label} ${date} 当地 06:00–23:00 逐小时温度曲线`}>
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={`${model.label} ${date} 当地 00:00–23:00 逐小时温度曲线`}>
             <defs><linearGradient id={`nwp-fill-${model.key}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={style.dot} stopOpacity="0.28" /><stop offset="100%" stopColor={style.dot} stopOpacity="0.02" /></linearGradient></defs>
             <path d={areaPath} fill={`url(#nwp-fill-${model.key})`} />
             {positions.map((point) => <line key={`${point.time}-grid`} x1={point.x} x2={point.x} y1="16" y2="168" stroke="rgba(148,163,184,0.14)" strokeDasharray="4 6" />)}
