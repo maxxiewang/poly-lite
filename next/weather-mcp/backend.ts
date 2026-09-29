@@ -3,6 +3,7 @@ import { weatherCities } from '../app/weather/cities'
 import { hasWeatherBacktest, parseWeatherBacktestStudy } from '../app/weather/backtest-studies'
 import { experienceFor } from './city-context'
 import { backtestOverview } from './backtest-overview'
+import { analyzeNwpPeaks } from './nwp-peaks'
 
 const isoTime = z.string().datetime({ offset: true })
 const price = z.number().min(0).max(1).nullable()
@@ -31,6 +32,16 @@ const dashboardSchema = z.object({
   source: z.object({ metar: z.string(), markets: z.string() }), cards: z.array(cardSchema),
 })
 type Dashboard = z.infer<typeof dashboardSchema>
+const nwpSchema = z.object({
+  success: z.literal(true), cityId: z.number().int(), date: z.string(), timezone: z.string(),
+  models: z.array(z.object({
+    key: z.string(), label: z.string(), points: z.array(z.object({
+      time: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/), temperature: z.number().finite(),
+    })),
+  })),
+  errors: z.array(z.string()),
+  qweatherStatus: z.string(), tomorrowStatus: z.string(), tomorrow15mStatus: z.string(),
+})
 
 export class WeatherToolError extends Error {
   constructor(public code: string, message: string) { super(message) }
@@ -171,6 +182,30 @@ export class WeatherBackend {
       scheduleNote: 'Expected schedule only; it does not guarantee publication or arrival of the next report.',
       reports: reports.slice(0, limit), totalReports: reports.length, truncated: reports.length > limit,
       errors: card.errors,
+    }
+  }
+
+  async nwpPeaks(cityId: number) {
+    const city = requireCity(cityId)
+    const now = this.clock()
+    const local = cityClock(city.timezone, now)
+    const raw = await this.getJson(`/api/weather-dashboard/nwp?cityId=${cityId}`)
+    const parsed = nwpSchema.safeParse(raw)
+    if (!parsed.success || parsed.data.cityId !== cityId || parsed.data.date !== local.localDate
+      || parsed.data.timezone !== city.timezone || new Set(parsed.data.models.map((model) => model.key)).size !== parsed.data.models.length) {
+      throw new WeatherToolError('INVALID_NWP', 'NWP 接口字段、城市、日期或时区无效；本次不能推断峰值。')
+    }
+    return {
+      checkedAt: now.toISOString(), city, marketDate: local.localDate, localTime: local.localTime,
+      timezone: city.timezone, airportCoordinates: { latitude: city.latitude, longitude: city.longitude },
+      sourceIssueTime: null,
+      sourceIssueTimeNote: '上游未提供可验证的模型发布时间；checkedAt 仅为 MCP 获取时间。接口可能使用 5–10 分钟缓存。',
+      ...analyzeNwpPeaks({
+        date: local.localDate, localTime: local.localTime, isUsCity: city.country === '美国',
+        models: parsed.data.models,
+        statuses: { qweather: parsed.data.qweatherStatus, tomorrow: parsed.data.tomorrowStatus, tomorrow15m: parsed.data.tomorrow15mStatus },
+        errors: parsed.data.errors,
+      }),
     }
   }
 

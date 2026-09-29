@@ -20,6 +20,7 @@ const MODEL_STYLE: Record<string, ModelStyle> = {
   ecmwf_ifs: { color: '#0f766e', label: 'ECMWF' },
   dwd_icon: { color: '#7c3aed', label: 'DWD' },
   gfs_global: { color: '#2563eb', label: 'GFS' },
+  hrrr_conus: { color: '#0891b2', label: 'HRRR' },
   qweather: { color: '#db2777', label: '和风' },
   tomorrow: { color: '#475569', label: 'Tomorrow.io 1 小时' },
   tomorrow_15m: { color: '#b45309', label: 'Tomorrow.io 15 分钟', dashArray: '5 4' },

@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 const MODELS = [
   { key: 'ecmwf_ifs', label: 'ECMWF IFS', endpoint: 'https://api.open-meteo.com/v1/ecmwf' },
   { key: 'dwd_icon', label: 'DWD ICON', endpoint: 'https://api.open-meteo.com/v1/dwd-icon' },
-  { key: 'gfs_global', label: 'NOAA GFS', endpoint: 'https://api.open-meteo.com/v1/gfs' },
+  { key: 'gfs_global', label: 'NOAA GFS', endpoint: 'https://api.open-meteo.com/v1/gfs', model: 'gfs_global' },
+  { key: 'hrrr_conus', label: 'NOAA HRRR', endpoint: 'https://api.open-meteo.com/v1/gfs', model: 'ncep_hrrr_conus', usOnly: true },
 ] as const
 
 type ForecastResponse = {
@@ -31,7 +32,8 @@ export async function GET(request: NextRequest) {
   const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
   const qweatherConfigured = qweatherAvailability() === 'ready'
   const tomorrowConfigured = tomorrowAvailability() === 'ready'
-  const [results, qweatherResult, tomorrowResult, tomorrow15mResult] = await Promise.all([Promise.allSettled(MODELS.map(async (model) => {
+  const availableModels = MODELS.filter((model) => !('usOnly' in model) || city.country === '美国')
+  const [results, qweatherResult, tomorrowResult, tomorrow15mResult] = await Promise.all([Promise.allSettled(availableModels.map(async (model) => {
     const params = new URLSearchParams({
       latitude: String(city.latitude),
       longitude: String(city.longitude),
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
       start_date: date,
       end_date: date,
     })
+    if ('model' in model) params.set('models', model.model)
     const response = await fetch(`${model.endpoint}?${params}`, {
       ...(forceRefresh ? { cache: 'no-store' as const } : { next: { revalidate: 600 } }),
       signal: AbortSignal.timeout(10_000),
@@ -95,7 +98,7 @@ export async function GET(request: NextRequest) {
     ? tomorrow15mResult.model.points.length ? 'available' : 'no_today'
     : tomorrow15mResult.status === 'rejected' ? 'failed' : 'unconfigured'
   const errors = results.flatMap((result, index) => result.status === 'rejected'
-    ? [`${MODELS[index].label}: ${result.reason instanceof Error ? result.reason.message : '请求失败'}`]
+    ? [`${availableModels[index].label}: ${result.reason instanceof Error ? result.reason.message : '请求失败'}`]
     : [])
   if (qweatherResult.status === 'rejected') {
     const message = qweatherResult.error instanceof Error && /^HTTP \d{3}$/.test(qweatherResult.error.message)

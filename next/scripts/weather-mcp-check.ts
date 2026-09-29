@@ -21,6 +21,7 @@ async function main() {
       ...(process.argv.includes('--live') ? [
         { name: 'get_market_snapshot', arguments: { cityId: 6 } },
         { name: 'get_weather_reports', arguments: { cityId: 6, limit: 3 } },
+        { name: 'get_nwp_peak_outlook', arguments: { cityId: 6 } },
         { name: 'get_backtest_study', arguments: { cityId: 6, checkpointLocal: '16:05', thresholdCents: 80 } },
       ] : []),
     ]

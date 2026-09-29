@@ -2,12 +2,13 @@
 
 ## 当前实现与边界
 
-一个 `poly-weather` MCP Server 提供六个工具。Hermes 通过 stdio 启动本地子进程；该进程只通过固定的本机 HTTP GET 路径访问 Next.js 天气接口，不直接连接 SQLite，不加载 `.env.production`，不提供任意 SQL、URL、文件路径、交易或写入工具。
+一个 `poly-weather` MCP Server 提供七个工具。Hermes 通过 stdio 启动本地子进程；该进程只通过固定的本机 HTTP GET 路径访问 Next.js 天气接口，不直接连接 SQLite，不加载 `.env.production`，不提供任意 SQL、URL、文件路径、交易或写入工具。
 
 ```text
 Hermes（保留现有 systemd 托管）
   → 本地 stdio 天气 MCP（Hermes 管理其生命周期）
   → http://127.0.0.1:3000/api/weather-dashboard
+  → http://127.0.0.1:3000/api/weather-dashboard/nwp?cityId=<cityId>
   → http://127.0.0.1:3000/api/weather-backtests/<cityId>
 ```
 
@@ -18,6 +19,7 @@ Hermes（保留现有 systemd 托管）
 | `list_watch_candidates` | 配置中的城市、机场、当地时间、研究窗口、用户自评分、回测注册情况；按亚洲/欧洲/美洲分组，组内按分数排序。支持区域、最低评分和研究窗口筛选。实时市场状态明确为未查询。 |
 | `get_market_snapshot` | 默认显示价最高的前五档，可选 `limit: 3` 或 `limit: "all"`；返回实际档位总数和截断标记、准确合约标签、订单状态与获取时间。 |
 | `get_weather_reports` | METAR 原文、温度、provider reportTime、获取时间、旧缓存标记和预计出报分钟。 |
+| `get_nwp_peak_outlook` | 和风、Tomorrow.io 1 小时及 15 分钟的今日峰值和剩余时段峰值；美国城市另含 NOAA GFS、HRRR。返回模型覆盖时段、缺口和当地时间范围。 |
 | `get_backtest_overview` | 整张回测字符热力图、各阈值/半小时区域的正负分布、样本信号范围、当前当地时点整列；保留原最优配置和审计信息。 |
 | `get_backtest_study` | 完整摘要和审计字段；可按城市当地 checkpoint 和价格阈值查询网格。默认不返回整个网格。 |
 | `get_city_context` | 用户经验原文、时区、机场信息；尚无今日观察计划或反馈存储。 |
@@ -33,6 +35,7 @@ Hermes（保留现有 systemd 托管）
 - `fetchedAt` 是抓取时间，`snapshotGeneratedAt` 是接口生成时间；都不是成交时间。`updatedAt` 是来源的市场元数据更新时间，不是订单簿时间戳。
 - 盘口获取超过 90 秒或未来时间标为 stale；METAR 获取超过 120 秒、未来时间或回退旧缓存标为 stale。这是第一版获取新鲜度检查，不代表气象报告已过期或报价必然可成交；报告本身另有 `reportAgeSeconds`。
 - 现有 METAR 接口用 `reportTime`，工具明确命名 `providerReportTimeUtc`。尚未分别接入观测时间、发布时间和接收时间。预计出报分钟是配置时刻表，不保证新报告已经发布。
+- NWP 峰值在各模型实际覆盖点内计算；Tomorrow.io 1 小时与 15 分钟属于同一提供商，不算两份独立证据。15 分钟曲线只有未来约 6 小时，不能把它的最高点当作全天最高点。`checkedAt` 是 MCP 获取时间，上游模型发布时间不可验证；Next.js 可使用 5–10 分钟缓存。峰值只用于安排观察，不能单独形成下单信号。
 - Next.js 重启期间，调用返回明确错误，不把错误伪装为“没有信号”。MCP 不缓存失败；服务恢复后下一次调用会重新请求。
 
 ## 部署与接入
@@ -74,7 +77,7 @@ systemctl --user status hermes-gateway.service --no-pager
 
 在 Telegram 验收：
 
-> 请使用 poly_weather 的 MCP 工具列出亚洲评分至少 4 分的城市，再查询重庆（cityId=6）的市场快照、最近三条 METAR、城市经验，以及当地 16:05 / 80¢ 的回测。逐项注明数据来源、时间和缺口，只做模拟观察。没有连续价格数据就不要说“急拉”或“正在下跌”。不要创建定时任务或下单。
+> 请使用 poly_weather 的 MCP 工具列出亚洲评分至少 4 分的城市，再查询重庆（cityId=6）的市场快照、最近三条 METAR、NWP 峰值展望、城市经验，以及当地 16:05 / 80¢ 的回测。逐项注明数据来源、时间和缺口，只做模拟观察。没有连续价格数据就不要说“急拉”或“正在下跌”。不要创建定时任务或下单。
 
 ## 尚未完成
 

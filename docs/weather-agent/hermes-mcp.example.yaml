@@ -13,6 +13,7 @@ mcp_servers:
         - list_watch_candidates
         - get_market_snapshot
         - get_weather_reports
+        - get_nwp_peak_outlook
         - get_backtest_overview
         - get_backtest_study
         - get_city_context
