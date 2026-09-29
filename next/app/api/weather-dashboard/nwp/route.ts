@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities } from '@/app/weather/cities'
 import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
-import { fetchTomorrowHourly, tomorrowAvailability } from './tomorrow'
+import { fetchTomorrowHourly, fetchTomorrowQuarterHourly, tomorrowAvailability } from './tomorrow'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
   const qweatherConfigured = qweatherAvailability() === 'ready'
   const tomorrowConfigured = tomorrowAvailability() === 'ready'
-  const [results, qweatherResult, tomorrowResult] = await Promise.all([Promise.allSettled(MODELS.map(async (model) => {
+  const [results, qweatherResult, tomorrowResult, tomorrow15mResult] = await Promise.all([Promise.allSettled(MODELS.map(async (model) => {
     const params = new URLSearchParams({
       latitude: String(city.latitude),
       longitude: String(city.longitude),
@@ -69,6 +69,9 @@ export async function GET(request: NextRequest) {
     : Promise.resolve({ status: 'unconfigured' as const }), tomorrowConfigured ? fetchTomorrowHourly(city, date, forceRefresh)
     .then((model) => ({ status: 'fulfilled' as const, model }))
     .catch((error: unknown) => ({ status: 'rejected' as const, error }))
+    : Promise.resolve({ status: 'unconfigured' as const }), tomorrowConfigured ? fetchTomorrowQuarterHourly(city, date, forceRefresh)
+    .then((model) => ({ status: 'fulfilled' as const, model }))
+    .catch((error: unknown) => ({ status: 'rejected' as const, error }))
     : Promise.resolve({ status: 'unconfigured' as const })])
 
   const models: Array<{ key: string; label: string; points: Array<{ time: string; temperature: number }> }> = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
@@ -81,12 +84,16 @@ export async function GET(request: NextRequest) {
     models.push({ ...qweatherResult.model, points: qweatherChartPoints })
   }
   if (tomorrowResult.status === 'fulfilled' && tomorrowResult.model.points.length) models.push(tomorrowResult.model)
+  if (tomorrow15mResult.status === 'fulfilled' && tomorrow15mResult.model.points.length) models.push(tomorrow15mResult.model)
   const qweatherStatus = qweatherResult.status === 'fulfilled'
     ? qweatherChartPoints.length ? 'available' : 'no_today'
     : qweatherResult.status === 'rejected' ? 'failed' : 'unconfigured'
   const tomorrowStatus = tomorrowResult.status === 'fulfilled'
     ? tomorrowResult.model.points.length ? 'available' : 'no_today'
     : tomorrowResult.status === 'rejected' ? 'failed' : 'unconfigured'
+  const tomorrow15mStatus = tomorrow15mResult.status === 'fulfilled'
+    ? tomorrow15mResult.model.points.length ? 'available' : 'no_today'
+    : tomorrow15mResult.status === 'rejected' ? 'failed' : 'unconfigured'
   const errors = results.flatMap((result, index) => result.status === 'rejected'
     ? [`${MODELS[index].label}: ${result.reason instanceof Error ? result.reason.message : '请求失败'}`]
     : [])
@@ -100,7 +107,12 @@ export async function GET(request: NextRequest) {
       ? tomorrowResult.error.message : '请求失败'
     errors.push(`Tomorrow.io: ${message}`)
   }
+  if (tomorrow15mResult.status === 'rejected') {
+    const message = tomorrow15mResult.error instanceof Error && /^HTTP \d{3}$/.test(tomorrow15mResult.error.message)
+      ? tomorrow15mResult.error.message : '请求失败'
+    errors.push(`Tomorrow.io 15 分钟: ${message}`)
+  }
   if (!models.length) return NextResponse.json({ success: false, error: '模型温度暂不可用', errors }, { status: 502 })
 
-  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, tomorrowStatus })
+  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, tomorrowStatus, tomorrow15mStatus })
 }

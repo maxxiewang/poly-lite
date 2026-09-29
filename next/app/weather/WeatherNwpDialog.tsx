@@ -8,19 +8,21 @@ import type { WeatherCity } from './cities'
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
 type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
-type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus }
+type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
 function formatTemperature(value: number | null | undefined) {
   return value == null ? '—' : `${value.toFixed(1)}°C`
 }
 
-const MODEL_STYLE: Record<string, { color: string; label: string }> = {
+type ModelStyle = { color: string; label: string; dashArray?: string }
+const MODEL_STYLE: Record<string, ModelStyle> = {
   ecmwf_ifs: { color: '#0f766e', label: 'ECMWF' },
   dwd_icon: { color: '#7c3aed', label: 'DWD' },
   gfs_global: { color: '#2563eb', label: 'GFS' },
   qweather: { color: '#db2777', label: '和风' },
-  tomorrow: { color: '#b45309', label: 'Tomorrow.io' },
+  tomorrow: { color: '#475569', label: 'Tomorrow.io 1 小时' },
+  tomorrow_15m: { color: '#b45309', label: 'Tomorrow.io 15 分钟', dashArray: '5 4' },
 }
 const METAR_COLOR = '#f97316'
 
@@ -34,7 +36,7 @@ const CHART_TOP = 28
 const CHART_BOTTOM = 38
 
 type ChartPoint = { hour: number; value: number; time: string }
-type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[]; peak: ChartPoint | null }
+type ChartSeries = { key: string; label: string; color: string; dashArray?: string; points: ChartPoint[]; peak: ChartPoint | null }
 
 function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows: MetarRow[]; date: string }) {
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
@@ -42,16 +44,16 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
   }
   const series: ChartSeries[] = models.map((model) => {
-    const style = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
+    const style: ModelStyle = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
     const points = model.points.flatMap((point) => {
       if (!point.time.startsWith(`${date}T`) || !Number.isFinite(point.temperature)) return []
-      const hour = Number(point.time.slice(11, 13))
-      return Number.isInteger(hour) && hour >= START_HOUR && hour <= END_HOUR
+      const hour = Number(point.time.slice(11, 13)) + Number(point.time.slice(14, 16)) / 60
+      return Number.isFinite(hour) && hour >= START_HOUR && hour <= END_HOUR
         ? [{ hour, value: point.temperature, time: point.time.slice(11, 16) }]
         : []
     }).sort((a, b) => a.hour - b.hour)
     const peak = points.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
-    return { key: model.key, label: style.label, color: style.color, points, peak }
+    return { key: model.key, label: style.label, color: style.color, dashArray: style.dashArray, points, peak }
   }).filter((model) => model.points.length)
 
   const metarPoints = metarRows.flatMap((row) => {
@@ -90,7 +92,7 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
         })}
       </div>
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场实况与逐小时模型温度曲线，06:00–21:00`}>
+      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 Tomorrow.io 15 分钟预报，06:00–21:00`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
           <text x={x(hour)} y={CHART_HEIGHT - 10} textAnchor="middle" fontSize="10" fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
@@ -102,13 +104,13 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
         <line x1={CHART_LEFT} x2={CHART_LEFT} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={CHART_HEIGHT - CHART_BOTTOM} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         {visibleSeries.map((model) => <g key={model.key}>
-          <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 2.5 : 3} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />
           {model.points.map((point) => {
             const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR
-            const labelBelow = model.key === 'ecmwf_ifs'
+            const labelOffset = model.key === 'tomorrow_15m' ? 32 : model.key === 'ecmwf_ifs' ? 19 : -10
             return <g key={point.time}>
-              <circle cx={x(point.hour)} cy={y(point.value)} r={point === model.peak ? 4 : 3} fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>
-              {labelled ? <text x={x(point.hour)} y={y(point.value) + (labelBelow ? 19 : -10)} textAnchor="middle" fontSize="10" fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
+              <circle cx={x(point.hour)} cy={y(point.value)} r={point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>
+              {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize="10" fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
             </g>
           })}
         </g>)}
@@ -193,7 +195,8 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {response?.qweatherStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
           {response?.tomorrowStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 暂未启用。</p> : null}
           {response?.tomorrowStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
-          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">模型数据来自 Open-Meteo{response?.qweatherStatus === 'available' ? <>；和风数据由 <a href="https://www.qweather.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">和风天气</a> 提供</> : null}{response?.tomorrowStatus === 'available' ? <>；Tomorrow.io 数据由 <a href="https://www.tomorrow.io" target="_blank" rel="noreferrer" className="underline underline-offset-2">Tomorrow.io</a> 提供</> : null}。机场坐标处的预报不等于市场最终结算温度，也不是历史预报快照。</p>
+          {response?.tomorrow15mStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 15 分钟预报仅覆盖未来约 6 小时，今天的图表时段暂无数据。</p> : null}
+          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">模型数据来自 Open-Meteo{response?.qweatherStatus === 'available' ? <>；和风数据由 <a href="https://www.qweather.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">和风天气</a> 提供</> : null}{response?.tomorrowStatus === 'available' || response?.tomorrow15mStatus === 'available' ? <>；Tomorrow.io 数据由 <a href="https://www.tomorrow.io" target="_blank" rel="noreferrer" className="underline underline-offset-2">Tomorrow.io</a> 提供</> : null}。15 分钟预报仅覆盖未来约 6 小时。机场坐标处的预报不等于市场最终结算温度，也不是历史预报快照。</p>
         </div>
       </section>
     </div>
