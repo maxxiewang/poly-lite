@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
@@ -36,10 +36,25 @@ const CHART_RIGHT = 24
 const CHART_TOP = 28
 const CHART_BOTTOM = 38
 
+function subscribeToMobileViewport(onChange: () => void) {
+  const media = window.matchMedia('(max-width: 639px)')
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+function useMobileViewport() {
+  return useSyncExternalStore(subscribeToMobileViewport, () => window.matchMedia('(max-width: 639px)').matches, () => false)
+}
+
 type ChartPoint = { hour: number; value: number; time: string }
 type ChartSeries = { key: string; label: string; color: string; dashArray?: string; points: ChartPoint[]; peak: ChartPoint | null }
 
 function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows: MetarRow[]; date: string }) {
+  const mobile = useMobileViewport()
+  const chartWidth = mobile ? 350 : CHART_WIDTH
+  const chartHeight = mobile ? 330 : CHART_HEIGHT
+  const chartLeft = mobile ? 48 : CHART_LEFT
+  const chartRight = mobile ? 12 : CHART_RIGHT
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
@@ -73,45 +88,47 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
   const maximum = Math.ceil(Math.max(...(values.length ? values : [0])) + 1)
   const range = Math.max(maximum - minimum, 1)
   const temperatureTicks = Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
-  const x = (hour: number) => CHART_LEFT + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (CHART_WIDTH - CHART_LEFT - CHART_RIGHT)
-  const y = (value: number) => CHART_TOP + (maximum - value) / range * (CHART_HEIGHT - CHART_TOP - CHART_BOTTOM)
+  const x = (hour: number) => chartLeft + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (chartWidth - chartLeft - chartRight)
+  const y = (value: number) => CHART_TOP + (maximum - value) / range * (chartHeight - CHART_TOP - CHART_BOTTOM)
   const metarPeak = visibleMetarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
+  const highestVisibleModel = visibleSeries.reduce<ChartSeries | null>((best, model) =>
+    model.peak && (!best?.peak || model.peak.value > best.peak.value) ? model : best, null)
 
   const legend = [
-    ...(metarPoints.length ? [{ key: 'metar', label: 'METAR', color: METAR_COLOR }] : []),
-    ...series.map(({ key, label, color }) => ({ key, label, color })),
+    ...(metarPoints.length ? [{ key: 'metar', label: 'METAR', color: METAR_COLOR, peak: metarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null) }] : []),
+    ...series.map(({ key, label, color, peak }) => ({ key, label, color, peak })),
   ]
 
-  return <div className="p-3 sm:p-4">
-    <div className="rounded-xl border border-border bg-surface-muted/50 px-3 py-3 sm:px-4">
+  return <div className="p-2 sm:p-4">
+    <div className="rounded-xl border border-border bg-surface-muted/50 px-2 py-3 sm:px-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-muted-foreground">
         {legend.map((item) => {
           const hidden = hiddenSeriesKeys.includes(item.key)
           return <button key={item.key} type="button" onClick={() => toggleSeries(item.key)} aria-pressed={!hidden} title={`${hidden ? '显示' : '隐藏'} ${item.label} 曲线`} className={`inline-flex cursor-pointer items-center gap-1.5 transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${hidden ? 'text-subtle-foreground line-through opacity-60' : ''}`}>
-            <span className="h-2.5 w-2.5 rounded-full border" style={{ backgroundColor: hidden ? 'transparent' : item.color, borderColor: item.color }} />{item.label}
+            <span className="h-2.5 w-2.5 rounded-full border" style={{ backgroundColor: hidden ? 'transparent' : item.color, borderColor: item.color }} />{item.label}{mobile && item.peak ? <span className="font-mono text-[11px] tabular-nums">{formatTemperature(item.peak.value)}</span> : null}
           </button>
         })}
       </div>
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 Tomorrow.io 15 分钟预报，06:00–21:00`}>
-        {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
-          <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
-          <text x={x(hour)} y={CHART_HEIGHT - 10} textAnchor="middle" fontSize="10" fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 Tomorrow.io 15 分钟预报，06:00–21:00`}>
+        {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).filter((hour) => !mobile || (hour - START_HOUR) % 3 === 0).map((hour) => <g key={hour}>
+          <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
+          <text x={x(hour)} y={chartHeight - 10} textAnchor="middle" fontSize={mobile ? 12 : 10} fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
         </g>)}
         {temperatureTicks.map((value) => <g key={value}>
-          <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
-          <text x={CHART_LEFT - 8} y={y(value) + 4} textAnchor="end" fontSize="10" fill="#94a3b8">{value.toFixed(1)}°C</text>
+          <line x1={chartLeft} x2={chartWidth - chartRight} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
+          <text x={chartLeft - 8} y={y(value) + 4} textAnchor="end" fontSize={mobile ? 12 : 10} fill="#94a3b8">{value.toFixed(1)}°C</text>
         </g>)}
-        <line x1={CHART_LEFT} x2={CHART_LEFT} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
-        <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={CHART_HEIGHT - CHART_BOTTOM} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
+        <line x1={chartLeft} x2={chartLeft} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
+        <line x1={chartLeft} x2={chartWidth - chartRight} y1={chartHeight - CHART_BOTTOM} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         {visibleSeries.map((model) => <g key={model.key}>
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 2.5 : 3} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />
           {model.points.map((point) => {
-            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR
-            const labelOffset = model.key === 'tomorrow_15m' ? 32 : model.key === 'ecmwf_ifs' ? 19 : -10
+            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (!mobile || model.key === highestVisibleModel?.key)
+            const labelOffset = mobile && model.key === 'dwd_icon' ? 24 : model.key === 'tomorrow_15m' ? 32 : model.key === 'ecmwf_ifs' ? 19 : -10
             return <g key={point.time}>
               <circle cx={x(point.hour)} cy={y(point.value)} r={point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>
-              {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize="10" fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
+              {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
             </g>
           })}
         </g>)}
@@ -119,7 +136,7 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
           {visibleMetarPoints.length > 1 ? <polyline points={visibleMetarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
           {visibleMetarPoints.map((point, index) => <g key={`${point.time}-${index}`}>
             <circle cx={x(point.hour)} cy={y(point.value)} r={point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
-            {point.hour !== START_HOUR && point.hour !== END_HOUR && (visibleMetarPoints.length <= 8 || index === 0 || index === visibleMetarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
+            {point.hour !== START_HOUR && point.hour !== END_HOUR && (visibleMetarPoints.length <= 8 || index === 0 || index === visibleMetarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
           </g>)}
         </g> : null}
       </svg>
@@ -175,7 +192,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
       <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 温度曲线`} className="flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-3 py-3 sm:px-5">
           <div>
-            <h2 className="text-base font-semibold text-foreground">机场实况与模型温度曲线</h2>
+            <h2 className="text-sm font-semibold text-foreground sm:text-base">机场实况与模型温度曲线</h2>
             <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
