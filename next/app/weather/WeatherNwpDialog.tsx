@@ -7,7 +7,7 @@ import type { WeatherCity } from './cities'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
-type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string }
+type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: 'available' | 'no_today' | 'failed' | 'unconfigured' }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
 function formatTemperature(value: number | null | undefined) {
@@ -18,6 +18,7 @@ const MODEL_STYLE: Record<string, { color: string; label: string }> = {
   ecmwf_ifs: { color: '#0f766e', label: 'ECMWF' },
   dwd_icon: { color: '#7c3aed', label: 'DWD' },
   gfs_global: { color: '#2563eb', label: 'GFS' },
+  qweather: { color: '#db2777', label: '和风' },
 }
 const METAR_COLOR = '#f97316'
 
@@ -72,7 +73,7 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
         {series.map((model) => <span key={model.key} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: model.color }} />{model.label}</span>)}
       </div>
       <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场 METAR 实况和 ECMWF、DWD、GFS 06:00–21:00 温度曲线`}>
+      <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full min-w-[760px]" role="img" aria-label={`${date} 机场实况与逐小时模型温度曲线，06:00–21:00`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
           <text x={x(hour)} y={CHART_HEIGHT - 10} textAnchor="middle" fontSize="10" fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
@@ -85,8 +86,8 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
         <line x1={CHART_LEFT} x2={CHART_WIDTH - CHART_RIGHT} y1={CHART_HEIGHT - CHART_BOTTOM} y2={CHART_HEIGHT - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         {series.map((model) => <g key={model.key}>
           <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          {model.points.map((point, index) => {
-            const labelled = index === 0 || index === model.points.length - 1 || point === model.peak
+          {model.points.map((point) => {
+            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR
             const labelBelow = model.key === 'ecmwf_ifs'
             return <g key={point.time}>
               <circle cx={x(point.hour)} cy={y(point.value)} r={point === model.peak ? 4 : 3} fill={model.color}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}`}</title></circle>
@@ -98,7 +99,7 @@ function CombinedCurve({ models, metarRows, date }: { models: Model[]; metarRows
           {metarPoints.length > 1 ? <polyline points={metarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
           {metarPoints.map((point, index) => <g key={`${point.time}-${index}`}>
             <circle cx={x(point.hour)} cy={y(point.value)} r={point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
-            {(metarPoints.length <= 8 || index === 0 || index === metarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
+            {point.hour !== START_HOUR && point.hour !== END_HOUR && (metarPoints.length <= 8 || index === 0 || index === metarPoints.length - 1 || point === metarPeak) ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize="10" fontWeight="600" fill={METAR_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{Number.isInteger(point.value) ? `${point.value}°C` : formatTemperature(point.value)}</text> : null}
           </g>)}
         </g> : null}
       </svg>
@@ -165,13 +166,15 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {error ? <p className="m-4 border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400">{error}</p> : null}
-          {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取 ECMWF、DWD 和 GFS…</p> : null}
+          {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
 
           {!loading && (models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
-          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">来源：Open-Meteo 当前模型预报，机场坐标处逐小时温度；它不等于市场最终结算温度，也不是历史预报快照。</p>
+          {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}
+          {response?.qweatherStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
+          <p className="border-t border-border-muted px-3 py-2 text-[11px] leading-5 text-subtle-foreground sm:px-5">模型数据来自 Open-Meteo{response?.qweatherStatus === 'available' ? <>；和风数据由 <a href="https://www.qweather.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">和风天气</a> 提供</> : null}。机场坐标处的预报不等于市场最终结算温度，也不是历史预报快照。</p>
         </div>
       </section>
     </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities } from '@/app/weather/cities'
+import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,8 @@ export async function GET(request: NextRequest) {
 
   const date = cityLocalDate(city.timezone)
   const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
-  const results = await Promise.allSettled(MODELS.map(async (model) => {
+  const qweatherConfigured = qweatherAvailability() === 'ready'
+  const [results, qweatherResult] = await Promise.all([Promise.allSettled(MODELS.map(async (model) => {
     const params = new URLSearchParams({
       latitude: String(city.latitude),
       longitude: String(city.longitude),
@@ -59,13 +61,32 @@ export async function GET(request: NextRequest) {
       label: model.label,
       points,
     }
-  }))
+  })), qweatherConfigured ? fetchQWeatherHourly(city, date, forceRefresh)
+    .then((model) => ({ status: 'fulfilled' as const, model }))
+    .catch((error: unknown) => ({ status: 'rejected' as const, error }))
+    : Promise.resolve({ status: 'unconfigured' as const })])
 
-  const models = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
+  const models: Array<{ key: string; label: string; points: Array<{ time: string; temperature: number }> }> = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
+  const qweatherChartPoints = qweatherResult.status === 'fulfilled'
+    ? qweatherResult.model.points.filter((point) => {
+      const hour = Number(point.time.slice(11, 13))
+      return hour >= 6 && hour <= 21
+    }) : []
+  if (qweatherResult.status === 'fulfilled' && qweatherChartPoints.length) {
+    models.push({ ...qweatherResult.model, points: qweatherChartPoints })
+  }
+  const qweatherStatus = qweatherResult.status === 'fulfilled'
+    ? qweatherChartPoints.length ? 'available' : 'no_today'
+    : qweatherResult.status === 'rejected' ? 'failed' : 'unconfigured'
   const errors = results.flatMap((result, index) => result.status === 'rejected'
     ? [`${MODELS[index].label}: ${result.reason instanceof Error ? result.reason.message : '请求失败'}`]
     : [])
+  if (qweatherResult.status === 'rejected') {
+    const message = qweatherResult.error instanceof Error && /^HTTP \d{3}$/.test(qweatherResult.error.message)
+      ? qweatherResult.error.message : '请求失败'
+    errors.push(`和风天气: ${message}`)
+  }
   if (!models.length) return NextResponse.json({ success: false, error: '模型温度暂不可用', errors }, { status: 502 })
 
-  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors })
+  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus })
 }
