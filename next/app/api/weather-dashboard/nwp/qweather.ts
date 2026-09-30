@@ -21,7 +21,7 @@ export function parseQWeatherHours(hours: QWeatherHour[] | undefined, timezone: 
     const time = hour.forecastTime && localForecastTime(hour.forecastTime, timezone)
     if (typeof value !== 'number' || !Number.isFinite(value) || !time?.startsWith(`${date}T`)) return []
     if (hour.temperature?.unit && hour.temperature.unit !== '°C' && hour.temperature.unit !== 'C') return []
-    return [{ time, temperature: value }]
+    return [{ time, temperature: value, forecastAtUtc: new Date(hour.forecastTime!).toISOString() }]
   }).sort((left, right) => left.time.localeCompare(right.time))
 }
 

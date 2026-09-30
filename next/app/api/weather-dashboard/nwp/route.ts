@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities } from '@/app/weather/cities'
+import { readArchivedQWeatherPoints } from './qweather-archive'
 import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
 import { fetchTomorrowHourly, fetchTomorrowQuarterHourly, tomorrowAvailability } from './tomorrow'
 
@@ -77,18 +78,28 @@ export async function GET(request: NextRequest) {
     .catch((error: unknown) => ({ status: 'rejected' as const, error }))
     : Promise.resolve({ status: 'unconfigured' as const })])
 
-  const models: Array<{ key: string; label: string; points: Array<{ time: string; temperature: number }> }> = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
+  const models: Array<{ key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }> = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
+  const now = new Date()
+  let qweatherArchivedPoints: ReturnType<typeof readArchivedQWeatherPoints> = []
+  let qweatherArchiveError = false
+  if ((city.experience.score ?? -1) >= 3) {
+    try { qweatherArchivedPoints = readArchivedQWeatherPoints(city.id, date, city.timezone, now) }
+    catch { qweatherArchiveError = true }
+  }
   const qweatherChartPoints = qweatherResult.status === 'fulfilled'
     ? qweatherResult.model.points.filter((point) => {
       const hour = Number(point.time.slice(11, 13))
-      return hour >= 6 && hour <= 21
+      return hour >= 6 && hour <= 21 && point.forecastAtUtc > now.toISOString()
     }) : []
+  if (qweatherArchivedPoints.length) {
+    models.push({ key: 'qweather_archive', label: '和风留痕', points: qweatherArchivedPoints })
+  }
   if (qweatherResult.status === 'fulfilled' && qweatherChartPoints.length) {
     models.push({ ...qweatherResult.model, points: qweatherChartPoints })
   }
   if (tomorrowResult.status === 'fulfilled' && tomorrowResult.model.points.length) models.push(tomorrowResult.model)
   if (tomorrow15mResult.status === 'fulfilled' && tomorrow15mResult.model.points.length) models.push(tomorrow15mResult.model)
-  const qweatherStatus = qweatherResult.status === 'fulfilled'
+  const qweatherStatus = qweatherArchivedPoints.length ? 'available' : qweatherResult.status === 'fulfilled'
     ? qweatherChartPoints.length ? 'available' : 'no_today'
     : qweatherResult.status === 'rejected' ? 'failed' : 'unconfigured'
   const tomorrowStatus = tomorrowResult.status === 'fulfilled'
@@ -100,6 +111,7 @@ export async function GET(request: NextRequest) {
   const errors = results.flatMap((result, index) => result.status === 'rejected'
     ? [`${availableModels[index].label}: ${result.reason instanceof Error ? result.reason.message : '请求失败'}`]
     : [])
+  if (qweatherArchiveError) errors.push('和风留痕: 本地归档暂不可用')
   if (qweatherResult.status === 'rejected') {
     const message = qweatherResult.error instanceof Error && /^HTTP \d{3}$/.test(qweatherResult.error.message)
       ? qweatherResult.error.message : '请求失败'
@@ -117,5 +129,5 @@ export async function GET(request: NextRequest) {
   }
   if (!models.length) return NextResponse.json({ success: false, error: '模型温度暂不可用', errors }, { status: 502 })
 
-  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, tomorrowStatus, tomorrow15mStatus })
+  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, qweatherArchiveCoverage: qweatherArchivedPoints.length, tomorrowStatus, tomorrow15mStatus })
 }

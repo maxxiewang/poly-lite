@@ -26,7 +26,7 @@ test('QWeather UTC forecast hours align to the airport local market date', () =>
   ], 'Asia/Shanghai', '2026-09-29')
 
   assert.deepEqual(points, [
-    { time: '2026-09-29T07:00', temperature: 17.2 },
-    { time: '2026-09-29T14:00', temperature: 28.4 },
+    { time: '2026-09-29T07:00', temperature: 17.2, forecastAtUtc: '2026-09-28T23:00:00.000Z' },
+    { time: '2026-09-29T14:00', temperature: 28.4, forecastAtUtc: '2026-09-29T06:00:00.000Z' },
   ])
 })

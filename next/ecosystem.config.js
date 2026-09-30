@@ -30,5 +30,17 @@ module.exports = {
         SPORTS_MIDDLE_MAX_UNWIND_LOSS_PER_SHARE: '0.04',
       },
     },
+    {
+      name: 'qweather-archive',
+      script: 'node',
+      args: '--env-file=.env.production --import tsx scripts/qweather-archive.ts',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/qweather-archive.log',
+      error_file: '/var/log/poly-lite/qweather-archive-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: { NODE_ENV: 'production' },
+    },
   ],
 }
