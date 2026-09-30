@@ -7,10 +7,11 @@ import type { WeatherCity } from './cities'
 import type { NwsObservation } from './nws-observations'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }
+type QWeatherSnapshot = { capturedAtUtc: string; capturedAtLocal: string; points: Array<{ time: string; temperature: number }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
 type NwsCard = { status: 'available' | 'empty' | 'failed' | 'unconfigured' | 'stale'; rows: NwsObservation[]; high: NwsObservation | null; sourceHref: string }
 type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
-type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
+type NwpResponse = { success: boolean; date?: string; models?: Model[]; qweatherSnapshots?: QWeatherSnapshot[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[]; nws: NwsCard | null }
 
 function formatTemperature(value: number | null | undefined) {
@@ -25,6 +26,7 @@ const MODEL_STYLE: Record<string, ModelStyle> = {
   hrrr_conus: { color: '#0891b2', label: 'HRRR' },
   qweather: { color: '#db2777', label: '和风' },
   qweather_archive: { color: '#db2777', label: '和风留痕', dashArray: '4 4' },
+  qweather_snapshot: { color: '#c2410c', label: '和风历史快照', dashArray: '8 4' },
   tomorrow: { color: '#475569', label: 'Tomorrow.io 1 小时' },
   tomorrow_15m: { color: '#b45309', label: 'Tomorrow.io 15 分钟', dashArray: '5 4' },
 }
@@ -83,7 +85,7 @@ function CombinedCurve({ models, metarRows, nwsRows, date, selectedReading, onSe
     const style: ModelStyle = MODEL_STYLE[model.key] ?? { color: '#64748b', label: model.label }
     const points = chartPoints(model, date)
     const peak = points.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
-    return { key: model.key, label: style.label, color: style.color, dashArray: style.dashArray, points, peak }
+    return { key: model.key, label: model.key === 'qweather_snapshot' ? model.label : style.label, color: style.color, dashArray: style.dashArray, points, peak }
   }).filter((model) => model.points.length)
 
   const metarPoints = metarRows.flatMap((row) => {
@@ -155,7 +157,7 @@ function CombinedCurve({ models, metarRows, nwsRows, date, selectedReading, onSe
             })
             : <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 2.5 : 3} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />}
           {model.points.map((point) => {
-            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (model.key === 'qweather' || model.key === 'qweather_archive' || model.key === 'tomorrow')
+            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (model.key === 'qweather' || model.key === 'qweather_archive' || model.key === 'qweather_snapshot' || model.key === 'tomorrow')
             const labelOffset = model.key === 'qweather' || model.key === 'qweather_archive' ? 20 : -10
             const selected = selectedReading?.key === model.key && selectedReading.time === point.time
             return <g key={point.time} onClick={() => onSelectReading({ key: model.key, label: model.label, color: model.color, value: point.value, time: point.time, detail: point.capturedAtLocal ? `${point.capturedAtLocal.slice(11)} 抓取` : undefined })} className="cursor-pointer">
@@ -196,6 +198,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
   const [selectedReading, setSelectedReading] = useState<SelectedReading | null>(null)
+  const [selectedSnapshotUtc, setSelectedSnapshotUtc] = useState('')
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -214,11 +217,13 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
     setError(null)
     setResponse(null)
     setSelectedReading(null)
+    setSelectedSnapshotUtc('')
     fetch(`/api/weather-dashboard/nwp?cityId=${city.id}${refreshKey ? '&refresh=1' : ''}`, { signal: controller.signal, cache: 'no-store' })
       .then(async (result) => {
         const payload = await result.json() as NwpResponse
         if (!result.ok || !payload.success) throw new Error(payload.error || '模型请求失败')
         if (payload.date !== date) throw new Error('模型日期与市场当地日期不一致，请刷新卡片')
+        if (!payload.models?.length && payload.qweatherSnapshots?.length) setSelectedSnapshotUtc(payload.qweatherSnapshots[0].capturedAtUtc)
         setResponse(payload)
       })
       .catch((cause: unknown) => {
@@ -228,9 +233,15 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
     return () => controller.abort()
   }, [city.id, date, refreshKey])
 
-  const models = response?.models ?? []
+  const snapshots = response?.qweatherSnapshots ?? []
+  const selectedSnapshot = snapshots.find((snapshot) => snapshot.capturedAtUtc === selectedSnapshotUtc)
+  const models = selectedSnapshot ? [...(response?.models ?? []), {
+    key: 'qweather_snapshot', label: `和风快照 ${selectedSnapshot.capturedAtLocal.slice(11, 16)}`,
+    points: selectedSnapshot.points.map((point) => ({ ...point, capturedAtLocal: selectedSnapshot.capturedAtLocal })),
+  }] : response?.models ?? []
   const qweatherPeak = modelPeak(models, 'qweather', date)
   const qweatherArchivedPeak = modelPeak(models, 'qweather_archive', date)
+  const qweatherSnapshotPeak = modelPeak(models, 'qweather_snapshot', date)
   const tomorrowPeak = modelPeak(models, 'tomorrow', date)
 
   return (
@@ -251,9 +262,17 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {!loading && !error && (city.experience.score ?? -1) >= 3 ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-muted px-3 py-2 text-[12px] sm:px-5">
+            <label htmlFor="qweather-snapshot" className="font-medium text-foreground">和风历史抓取</label>
+            <select id="qweather-snapshot" value={selectedSnapshotUtc} onChange={(event) => { setSelectedSnapshotUtc(event.target.value); setSelectedReading(null) }} disabled={!snapshots.length} className="max-w-full rounded-sm border border-border bg-surface px-2 py-1 font-mono text-foreground disabled:opacity-50">
+              <option value="">不叠加快照</option>
+              {snapshots.map((snapshot) => <option key={snapshot.capturedAtUtc} value={snapshot.capturedAtUtc}>{snapshot.capturedAtLocal.slice(11, 16)} 抓取 · {snapshot.points.length} 个时点</option>)}
+            </select>
+            <span className="text-subtle-foreground">{snapshots.length ? '选中后显示该次抓取时看到的后续预报' : '今天尚无抓取记录'}</span>
+          </div> : null}
           {error ? <p className="m-4 border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400">{error}</p> : null}
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
-          {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
+          {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报或历史快照</p> : null}
 
           {!loading && (models.length || card.metarRows.length || card.nws?.rows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} nwsRows={card.nws?.rows ?? []} date={date} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
@@ -266,6 +285,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {response ? <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-muted px-3 py-2 font-mono text-[12px] tabular-nums sm:px-5">
             <span className="text-pink-700 dark:text-pink-400">和风留痕：{qweatherArchivedPeak ? `最高 ${formatTemperature(qweatherArchivedPeak.value)} · ${qweatherArchivedPeak.time}` : '暂无已过时段数据'}</span>
             <span className="text-pink-700 dark:text-pink-400">和风剩余预报：{qweatherPeak ? `最高 ${formatTemperature(qweatherPeak.value)} · ${qweatherPeak.time}` : '暂无剩余时段数据'}</span>
+            {selectedSnapshot ? <span className="text-orange-700 dark:text-orange-400">{selectedSnapshot.capturedAtLocal.slice(11, 16)} 快照：{qweatherSnapshotPeak ? `最高 ${formatTemperature(qweatherSnapshotPeak.value)} · ${qweatherSnapshotPeak.time}` : '暂无当日数据'}</span> : null}
             <span className="text-slate-700 dark:text-slate-300">Tomorrow.io 1 小时：{tomorrowPeak ? `最高 ${formatTemperature(tomorrowPeak.value)} · ${tomorrowPeak.time}` : '暂无当日数据'}</span>
           </div> : null}
         </div>

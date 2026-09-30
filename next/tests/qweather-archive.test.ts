@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { weatherCities } from '../app/weather/cities'
 import { qweatherArchiveSlot } from '../app/api/weather-dashboard/nwp/qweather-archive-schedule'
-import { selectArchivedQWeatherPoints } from '../app/api/weather-dashboard/nwp/qweather-archive'
+import { selectArchivedQWeatherPoints, selectQWeatherSnapshots } from '../app/api/weather-dashboard/nwp/qweather-archive'
 
 test('archive schedule follows the city clock and includes a pre-06:00 capture', () => {
   const qingdao = weatherCities.find((city) => city.id === 49)!
@@ -25,4 +25,19 @@ test('an elapsed hour uses the last forecast captured before that hour', () => {
   assert.equal(archived.length, 1)
   assert.equal(archived[0].temperature, 27.1)
   assert.equal(archived[0].capturedAtLocal, '2026-09-30T10:50')
+})
+
+test('historical snapshots keep each successful capture, even when forecasts are unchanged', () => {
+  const points = [
+    { time: '2026-09-30T10:00', temperature: 25, forecastAtUtc: '2026-09-30T02:00:00.000Z' },
+    { time: '2026-09-30T11:00', temperature: 27, forecastAtUtc: '2026-09-30T03:00:00.000Z' },
+  ]
+  const snapshots = selectQWeatherSnapshots([
+    { checked_at_utc: '2026-09-30T01:50:00.000Z', points_json: JSON.stringify(points) },
+    { checked_at_utc: '2026-09-30T01:40:00.000Z', points_json: JSON.stringify(points) },
+  ], '2026-09-30', 'Asia/Shanghai')
+  assert.equal(snapshots.length, 2)
+  assert.equal(snapshots[0].capturedAtLocal, '2026-09-30T09:50')
+  assert.deepEqual(snapshots[0].points, points)
+  assert.equal(snapshots[1].capturedAtLocal, '2026-09-30T09:40')
 })

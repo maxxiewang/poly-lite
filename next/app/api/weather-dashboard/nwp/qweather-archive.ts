@@ -8,6 +8,7 @@ export type ArchivedQWeatherPoint = QWeatherPoint & { capturedAtUtc: string; cap
 
 type RevisionRow = { id: number; content_hash: string }
 export type QWeatherArchivedPoll = { checked_at_utc: string; points_json: string }
+export type QWeatherSnapshot = { capturedAtUtc: string; capturedAtLocal: string; points: QWeatherPoint[] }
 let schemaReady = false
 
 function database() {
@@ -91,6 +92,28 @@ export function readArchivedQWeatherPoints(cityId: number, date: string, timezon
     WHERE p.city_id = ? AND p.local_date = ? AND p.checked_at_utc < ?
     ORDER BY p.checked_at_utc DESC`).all(cityId, date, now.toISOString()) as QWeatherArchivedPoll[]
   return selectArchivedQWeatherPoints(polls, timezone, now)
+}
+
+/** Every successful capture remains selectable, including unchanged forecasts. */
+export function readQWeatherSnapshots(cityId: number, date: string, timezone: string, now = new Date()): QWeatherSnapshot[] {
+  const polls = database().prepare(`SELECT p.checked_at_utc, r.points_json
+    FROM qweather_forecast_polls p JOIN qweather_forecast_revisions r ON r.id = p.revision_id
+    WHERE p.city_id = ? AND p.local_date = ? AND p.checked_at_utc <= ?
+    ORDER BY p.checked_at_utc DESC`).all(cityId, date, now.toISOString()) as QWeatherArchivedPoll[]
+  return selectQWeatherSnapshots(polls, date, timezone)
+}
+
+export function selectQWeatherSnapshots(polls: QWeatherArchivedPoll[], date: string, timezone: string): QWeatherSnapshot[] {
+  return polls.flatMap((poll) => {
+    let points: QWeatherPoint[]
+    try { points = JSON.parse(poll.points_json) as QWeatherPoint[] } catch { return [] }
+    if (!Array.isArray(points)) return []
+    const valid = points.filter((point) => point && typeof point.time === 'string' && point.time.startsWith(`${date}T`)
+      && typeof point.temperature === 'number' && Number.isFinite(point.temperature)
+      && typeof point.forecastAtUtc === 'string' && Number.isFinite(Date.parse(point.forecastAtUtc)))
+    if (!valid.length) return []
+    return [{ capturedAtUtc: poll.checked_at_utc, capturedAtLocal: localForecastTime(poll.checked_at_utc, timezone) ?? poll.checked_at_utc, points: valid }]
+  })
 }
 
 export function selectArchivedQWeatherPoints(polls: QWeatherArchivedPoll[], timezone: string, now: Date): ArchivedQWeatherPoint[] {

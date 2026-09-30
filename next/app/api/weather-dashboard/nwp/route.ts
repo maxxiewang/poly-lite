@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities } from '@/app/weather/cities'
-import { readArchivedQWeatherPoints } from './qweather-archive'
+import { readArchivedQWeatherPoints, readQWeatherSnapshots } from './qweather-archive'
 import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
 import { fetchTomorrowHourly, fetchTomorrowQuarterHourly, tomorrowAvailability } from './tomorrow'
 
@@ -81,9 +81,13 @@ export async function GET(request: NextRequest) {
   const models: Array<{ key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }> = results.flatMap((result) => result.status === 'fulfilled' && result.value.points.length ? [result.value] : [])
   const now = new Date()
   let qweatherArchivedPoints: ReturnType<typeof readArchivedQWeatherPoints> = []
+  let qweatherSnapshots: ReturnType<typeof readQWeatherSnapshots> = []
   let qweatherArchiveError = false
   if ((city.experience.score ?? -1) >= 3) {
-    try { qweatherArchivedPoints = readArchivedQWeatherPoints(city.id, date, city.timezone, now) }
+    try {
+      qweatherArchivedPoints = readArchivedQWeatherPoints(city.id, date, city.timezone, now)
+      qweatherSnapshots = readQWeatherSnapshots(city.id, date, city.timezone, now)
+    }
     catch { qweatherArchiveError = true }
   }
   const qweatherChartPoints = qweatherResult.status === 'fulfilled'
@@ -127,7 +131,7 @@ export async function GET(request: NextRequest) {
       ? tomorrow15mResult.error.message : '请求失败'
     errors.push(`Tomorrow.io 15 分钟: ${message}`)
   }
-  if (!models.length) return NextResponse.json({ success: false, error: '模型温度暂不可用', errors }, { status: 502 })
+  if (!models.length && !qweatherSnapshots.length) return NextResponse.json({ success: false, error: '模型温度暂不可用', errors }, { status: 502 })
 
-  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, qweatherArchiveCoverage: qweatherArchivedPoints.length, tomorrowStatus, tomorrow15mStatus })
+  return NextResponse.json({ success: true, cityId, date, timezone: city.timezone, models, errors, qweatherStatus, qweatherArchiveCoverage: qweatherArchivedPoints.length, qweatherSnapshots, tomorrowStatus, tomorrow15mStatus })
 }
