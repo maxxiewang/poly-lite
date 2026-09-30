@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Info, RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
+import type { NwsObservation } from './nws-observations'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
+type NwsCard = { status: 'available' | 'empty' | 'failed' | 'unconfigured' | 'stale'; rows: NwsObservation[]; high: NwsObservation | null; sourceHref: string }
 type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
 type NwpResponse = { success: boolean; date?: string; models?: Model[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
-type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
+type Card = { city: WeatherCity; date: string; metarRows: MetarRow[]; nws: NwsCard | null }
 
 function formatTemperature(value: number | null | undefined) {
   return value == null ? '—' : `${value.toFixed(1)}°C`
@@ -26,6 +28,7 @@ const MODEL_STYLE: Record<string, ModelStyle> = {
   tomorrow_15m: { color: '#b45309', label: 'Tomorrow.io 15 分钟', dashArray: '5 4' },
 }
 const METAR_COLOR = '#f97316'
+const NWS_COLOR = 'rgb(var(--foreground))'
 
 const START_HOUR = 6
 const END_HOUR = 21
@@ -46,9 +49,9 @@ function useMobileViewport() {
   return useSyncExternalStore(subscribeToMobileViewport, () => window.matchMedia('(max-width: 639px)').matches, () => false)
 }
 
-type ChartPoint = { hour: number; value: number; time: string }
+type ChartPoint = { hour: number; value: number; time: string; settlementValue?: number }
 type ChartSeries = { key: string; label: string; color: string; dashArray?: string; points: ChartPoint[]; peak: ChartPoint | null }
-type SelectedReading = { key: string; label: string; color: string; value: number; time: string }
+type SelectedReading = { key: string; label: string; color: string; value: number; time: string; detail?: string }
 
 function chartPoints(model: Model, date: string): ChartPoint[] {
   return model.points.flatMap((point) => {
@@ -65,13 +68,13 @@ function modelPeak(models: Model[], key: string, date: string): ChartPoint | nul
   return model ? chartPoints(model, date).reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null) : null
 }
 
-function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; date: string; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
+function CombinedCurve({ models, metarRows, nwsRows, date, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; nwsRows: NwsObservation[]; date: string; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
   const mobile = useMobileViewport()
   const chartWidth = mobile ? 350 : CHART_WIDTH
   const chartHeight = mobile ? 330 : CHART_HEIGHT
   const chartLeft = mobile ? 48 : CHART_LEFT
   const chartRight = mobile ? 12 : CHART_RIGHT
-  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(() => nwsRows.length ? ['metar'] : [])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
   }
@@ -89,11 +92,19 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
     return hour >= START_HOUR && hour <= END_HOUR ? [{ hour, value: row.tempC, time }] : []
   }).sort((a, b) => a.hour - b.hour)
 
-  if (!series.length && !metarPoints.length) return <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的温度数据。</p>
+  const nwsPoints = nwsRows.flatMap((row) => {
+    if (!row.observedAtLocal.startsWith(`${date} `)) return []
+    const time = row.observedAtLocal.slice(11, 16)
+    const hour = Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60
+    return hour >= START_HOUR && hour <= END_HOUR ? [{ hour, value: row.rawTempC, settlementValue: row.settlementTempC, time }] : []
+  }).sort((a, b) => a.hour - b.hour)
+
+  if (!series.length && !metarPoints.length && !nwsPoints.length) return <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">当前没有 06:00–21:00 的温度数据。</p>
 
   const visibleSeries = series.filter((model) => !hiddenSeriesKeys.includes(model.key))
   const visibleMetarPoints = hiddenSeriesKeys.includes('metar') ? [] : metarPoints
-  const values = [...visibleSeries.flatMap((model) => model.points.map((point) => point.value)), ...visibleMetarPoints.map((point) => point.value)]
+  const visibleNwsPoints = hiddenSeriesKeys.includes('nws') ? [] : nwsPoints
+  const values = [...visibleSeries.flatMap((model) => model.points.map((point) => point.value)), ...visibleMetarPoints.map((point) => point.value), ...visibleNwsPoints.map((point) => point.value)]
   const minimum = Math.floor(Math.min(...(values.length ? values : [0])) - 1)
   const maximum = Math.ceil(Math.max(...(values.length ? values : [0])) + 1)
   const range = Math.max(maximum - minimum, 1)
@@ -101,8 +112,10 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
   const x = (hour: number) => chartLeft + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (chartWidth - chartLeft - chartRight)
   const y = (value: number) => CHART_TOP + (maximum - value) / range * (chartHeight - CHART_TOP - CHART_BOTTOM)
   const metarPeak = visibleMetarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
+  const nwsPeak = visibleNwsPoints.reduce<ChartPoint | null>((best, point) => best == null || (point.settlementValue ?? point.value) > (best.settlementValue ?? best.value) ? point : best, null)
 
   const legend = [
+    ...(nwsPoints.length ? [{ key: 'nws', label: 'NWS 实况', color: NWS_COLOR, peak: nwsPoints.reduce<ChartPoint | null>((best, point) => best == null || (point.settlementValue ?? point.value) > (best.settlementValue ?? best.value) ? point : best, null) }] : []),
     ...(metarPoints.length ? [{ key: 'metar', label: 'METAR', color: METAR_COLOR, peak: metarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null) }] : []),
     ...series.map(({ key, label, color, peak }) => ({ key, label, color, peak })),
   ]
@@ -117,12 +130,12 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
             <button type="button" onClick={() => toggleSeries(item.key)} aria-pressed={!hidden} title={`${hidden ? '显示' : '隐藏'} ${item.label} 曲线`} className={`inline-flex cursor-pointer items-center gap-1.5 transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${hidden ? 'text-subtle-foreground line-through opacity-60' : ''}`}>
               <span className="h-2.5 w-2.5 rounded-full border" style={{ backgroundColor: hidden ? 'transparent' : item.color, borderColor: item.color }} />{item.label}
             </button>
-            {peak && item.key !== 'qweather' && item.key !== 'tomorrow' ? <button type="button" onClick={() => onSelectReading({ key: item.key, label: item.label, color: item.color, value: peak.value, time: peak.time })} aria-label={`查看 ${item.label} 最高温`} title={`查看 ${item.label} 最高温`} className="inline-flex rounded-sm p-0.5 text-subtle-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"><Info size={12} /></button> : null}
+            {peak && item.key !== 'qweather' && item.key !== 'tomorrow' ? <button type="button" onClick={() => onSelectReading({ key: item.key, label: item.label, color: item.color, value: item.key === 'nws' ? peak.settlementValue ?? peak.value : peak.value, time: peak.time, detail: item.key === 'nws' ? `原始 ${formatTemperature(peak.value)}` : undefined })} aria-label={`查看 ${item.label} 最高温`} title={`查看 ${item.label} 最高温`} className="inline-flex rounded-sm p-0.5 text-subtle-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"><Info size={12} /></button> : null}
           </span>
         })}
       </div>
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 Tomorrow.io 15 分钟预报，06:00–21:00`}>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 NWS 实况和 Tomorrow.io 15 分钟预报，06:00–21:00`}>
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).filter((hour) => !mobile || (hour - START_HOUR) % 3 === 0).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
           <text x={x(hour)} y={chartHeight - 10} textAnchor="middle" fontSize={mobile ? 12 : 10} fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
@@ -151,6 +164,14 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
           {visibleMetarPoints.map((point, index) => <g key={`${point.time}-${index}`} onClick={() => onSelectReading({ key: 'metar', label: 'METAR', color: METAR_COLOR, value: point.value, time: point.time })} className="cursor-pointer">
             <circle cx={x(point.hour)} cy={y(point.value)} r={selectedReading?.key === 'metar' && selectedReading.time === point.time ? 5 : point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
             <circle cx={x(point.hour)} cy={y(point.value)} r={mobile ? 9 : 7} fill="transparent" />
+          </g>)}
+        </g> : null}
+        {visibleNwsPoints.length ? <g>
+          {visibleNwsPoints.length > 1 ? <polyline points={visibleNwsPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={NWS_COLOR} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /> : null}
+          {visibleNwsPoints.map((point, index) => <g key={`${point.time}-${index}`} onClick={() => onSelectReading({ key: 'nws', label: 'NWS 实况', color: NWS_COLOR, value: point.settlementValue ?? point.value, time: point.time, detail: `原始 ${formatTemperature(point.value)}` })} className="cursor-pointer">
+            <circle cx={x(point.hour)} cy={y(point.value)} r={selectedReading?.key === 'nws' && selectedReading.time === point.time ? 5 : point === nwsPeak ? 4 : 3} fill={NWS_COLOR}><title>{`NWS ${point.time} ${point.settlementValue}°C · 原始 ${formatTemperature(point.value)}`}</title></circle>
+            <circle cx={x(point.hour)} cy={y(point.value)} r={mobile ? 10 : 8} fill="transparent" />
+            {point === nwsPeak && point.hour !== START_HOUR && point.hour !== END_HOUR ? <text x={x(point.hour)} y={y(point.value) - 11} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={NWS_COLOR} paintOrder="stroke" stroke="white" strokeWidth="3">{point.settlementValue}°C</text> : null}
           </g>)}
         </g> : null}
       </svg>
@@ -212,7 +233,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h2 className="text-sm font-semibold text-foreground sm:text-base">机场实况与模型温度曲线</h2>
-              {selectedReading ? <span aria-live="polite" className="font-mono text-[12px] font-semibold tabular-nums" style={{ color: selectedReading.color }}>{selectedReading.label}: {formatTemperature(selectedReading.value)} {selectedReading.time}</span> : null}
+              {selectedReading ? <span aria-live="polite" className="font-mono text-[12px] font-semibold tabular-nums" style={{ color: selectedReading.color }}>{selectedReading.label}: {selectedReading.key === 'nws' ? `${selectedReading.value}°C` : formatTemperature(selectedReading.value)} · {selectedReading.time}{selectedReading.detail ? ` · ${selectedReading.detail}` : ''}</span> : null}
             </div>
             <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p>
           </div>
@@ -227,7 +248,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报</p> : null}
 
-          {!loading && (models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
+          {!loading && (models.length || card.metarRows.length || card.nws?.rows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} nwsRows={card.nws?.rows ?? []} date={date} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}

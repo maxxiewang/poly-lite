@@ -4,12 +4,16 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { WEATHER_BACKTEST_FILES, parseWeatherBacktestStudy, type WeatherBacktestHighlight } from '@/app/weather/backtest-studies'
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
+import { nwsHigh, parseNwsObservations, type NwsObservation } from '@/app/weather/nws-observations'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+const SYNOPTIC_TIMESERIES_URL = 'https://api.synopticdata.com/v2/stations/timeseries'
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
+// Only ZSQD has had its market resolution station and metric unit checked against the rules.
+const NWS_SETTLEMENT_CITY_ID = 49
 
 type AviationMetarRecord = { icaoId?: string; reportTime?: string; rawOb?: string }
 type GammaMarket = {
@@ -73,15 +77,18 @@ function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
 }
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
+type NwsResult = { status: 'available' | 'empty' | 'failed' | 'unconfigured' | 'stale'; rows: NwsObservation[]; fetchedAt: string | null }
 type WeatherCard = ReturnType<typeof makeCityCard>
 type MarketResult = { event: GammaEvent | null; error: string | null; fetchedAt: string | null }
-type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; markets: string }; cards: WeatherCard[] }
+type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; nws: string; markets: string }; cards: WeatherCard[] }
 type TimedCache<T> = { fetchedAt: number; value: T }
 
 const METAR_FRESH_TTL_MS = 60_000
 const METAR_STALE_TTL_MS = 20 * 60_000
 const MARKET_FRESH_TTL_MS = 45_000
 const DASHBOARD_FRESH_TTL_MS = 20_000
+const NWS_FRESH_TTL_MS = 60_000
+const NWS_STALE_TTL_MS = 20 * 60_000
 const METAR_BATCH_SIZE = 20
 const MARKET_CONCURRENCY = 6
 
@@ -90,6 +97,7 @@ const runtimeState = globalThis as typeof globalThis & {
   __weatherDashboardMarketCache?: Map<string, TimedCache<MarketResult>>
   __weatherDashboardSnapshot?: TimedCache<DashboardSnapshot>
   __weatherDashboardInFlight?: Promise<DashboardSnapshot>
+  __weatherDashboardNwsCache?: TimedCache<NwsObservation[]>
 }
 const metarCache = runtimeState.__weatherDashboardMetarCache ?? new Map<string, TimedCache<MetarRow[]>>()
 const marketCache = runtimeState.__weatherDashboardMarketCache ?? new Map<string, TimedCache<MarketResult>>()
@@ -188,6 +196,41 @@ async function loadMetarRows() {
   return { rows, errors, freshness }
 }
 
+async function loadNwsRows(city: WeatherCity, forceRefresh: boolean): Promise<NwsResult> {
+  const token = process.env.SYNOPTIC_API_TOKEN?.trim()
+  if (!token) return { status: 'unconfigured', rows: [], fetchedAt: null }
+  const cached = runtimeState.__weatherDashboardNwsCache
+  const today = localDate(new Date(), city.timezone)
+  // A cache from before the station's local midnight must never supply today's high.
+  const sameDay = cached && localDate(new Date(cached.fetchedAt), city.timezone) === today
+  const fresh = !forceRefresh && sameDay ? cacheValue(cached, NWS_FRESH_TTL_MS) : null
+  if (fresh) return { status: fresh.length ? 'available' : 'empty', rows: fresh, fetchedAt: new Date(cached!.fetchedAt).toISOString() }
+
+  try {
+    const query = new URLSearchParams({
+      stid: city.airportCode,
+      recent: '4320', // The WRH page's default window is 72 hours; filter to the airport's local date below.
+      vars: 'air_temp',
+      units: 'metric',
+      obtimezone: 'UTC',
+      showemptystations: '1',
+      hfmetars: '1',
+      token,
+    })
+    const response = await fetch(`${SYNOPTIC_TIMESERIES_URL}?${query}`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) })
+    if (!response.ok) throw new Error(`Synoptic ${response.status}`)
+    const rows = parseNwsObservations(await response.json(), city.airportCode, city.timezone, today)
+    const fetchedAt = Date.now()
+    runtimeState.__weatherDashboardNwsCache = { fetchedAt, value: rows }
+    return { status: rows.length ? 'available' : 'empty', rows, fetchedAt: new Date(fetchedAt).toISOString() }
+  } catch {
+    const stale = sameDay ? cacheValue(cached, NWS_STALE_TTL_MS) : null
+    return stale
+      ? { status: 'stale', rows: stale, fetchedAt: new Date(cached!.fetchedAt).toISOString() }
+      : { status: 'failed', rows: [], fetchedAt: null }
+  }
+}
+
 async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<MarketResult> {
   const now = new Date()
   const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
@@ -239,7 +282,7 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, mapper: (item
   return results
 }
 
-function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult, backtest: WeatherBacktestHighlight | null, metarFreshness: { fetchedAt: string | null; staleFallback: boolean }) {
+function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: string | undefined, marketResult: MarketResult, backtest: WeatherBacktestHighlight | null, metarFreshness: { fetchedAt: string | null; staleFallback: boolean }, nwsResult: NwsResult | null) {
   const now = new Date()
   const date = localDate(now, city.timezone)
   const slug = `highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${eventDateSlug(now, city.timezone)}`
@@ -271,11 +314,14 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
 
   return {
     city, date, eventHref, eventTitle: event?.title || null, metarRows,
+    nws: nwsResult ? { ...nwsResult, high: nwsHigh(nwsResult.rows), stationId: city.airportCode, sourceHref: `https://www.weather.gov/wrh/timeseries?site=${city.airportCode.toLowerCase()}&units=metric` } : null,
     markets: allMarkets.slice(0, 3), allMarkets, errors, backtest,
     dataQuality: {
       marketFetchedAt: marketResult.fetchedAt,
       metarFetchedAt: metarFreshness.fetchedAt,
       metarStaleFallback: metarFreshness.staleFallback,
+      nwsFetchedAt: nwsResult?.fetchedAt ?? null,
+      nwsStatus: nwsResult?.status ?? null,
       marketCoverage: 'all_active_non_archived_markets',
       priceBasis: 'Gamma outcomePrices; display prices, not executable bid/ask or depth',
       metarTimeBasis: 'observedAtUtc currently uses provider reportTime; distinct observation/publication timestamps are not yet exposed',
@@ -283,18 +329,20 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
   }
 }
 
-async function buildDashboard(): Promise<DashboardSnapshot> {
+async function buildDashboard(forceRefresh: boolean): Promise<DashboardSnapshot> {
   const marketController = new AbortController()
   const marketTimeout = setTimeout(() => marketController.abort(), 10_000)
   const metarTask = loadMetarRows()
   const marketTask = mapWithConcurrency(weatherCities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
   const backtestTask = loadBacktestHighlights()
-  const [{ rows, errors, freshness }, markets, backtestHighlights] = await Promise.all([metarTask, marketTask, backtestTask]).finally(() => clearTimeout(marketTimeout))
+  const nwsCity = weatherCities.find((city) => city.id === NWS_SETTLEMENT_CITY_ID)
+  const nwsTask = nwsCity ? loadNwsRows(nwsCity, forceRefresh) : Promise.resolve(null)
+  const [{ rows, errors, freshness }, markets, backtestHighlights, nwsResult] = await Promise.all([metarTask, marketTask, backtestTask, nwsTask]).finally(() => clearTimeout(marketTimeout))
   return {
     success: true,
     generatedAt: new Date().toISOString(),
-    source: { metar: 'AviationWeather.gov', markets: 'Polymarket Gamma API' },
-    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null, freshness.get(city.id) ?? { fetchedAt: null, staleFallback: false })),
+    source: { metar: 'AviationWeather.gov', nws: 'NWS WRH / Synoptic', markets: 'Polymarket Gamma API' },
+    cards: weatherCities.map((city, index) => makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null, freshness.get(city.id) ?? { fetchedAt: null, staleFallback: false }, city.id === NWS_SETTLEMENT_CITY_ID ? nwsResult : null)),
   }
 }
 
@@ -303,7 +351,7 @@ export async function GET(request: NextRequest) {
   const cached = forceRefresh ? null : cacheValue(runtimeState.__weatherDashboardSnapshot, DASHBOARD_FRESH_TTL_MS)
   if (cached) return NextResponse.json(cached)
   if (!runtimeState.__weatherDashboardInFlight) {
-    runtimeState.__weatherDashboardInFlight = buildDashboard()
+    runtimeState.__weatherDashboardInFlight = buildDashboard(forceRefresh)
       .then((snapshot) => {
         runtimeState.__weatherDashboardSnapshot = { fetchedAt: Date.now(), value: snapshot }
         return snapshot
