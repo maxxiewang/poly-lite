@@ -1,6 +1,6 @@
 export type TafReport = { id: string; rawTaf: string; issueTimeUtc: string | null; validFromUtc: string | null; validToUtc: string | null; mostRecent: boolean }
 export type TafMaximum = { tempC: number; atUtc: string; token: string }
-export type TafSummary = { status: 'available' | 'no_taf' | 'no_maximum' | 'expired' | 'cancelled' | 'failed'; maxima: TafMaximum[]; issueTimeUtc: string | null; validFromUtc: string | null; validToUtc: string | null }
+export type TafSummary = { status: 'available' | 'no_taf' | 'no_maximum' | 'expired' | 'cancelled' | 'failed' | 'pending'; maxima: TafMaximum[]; issueTimeUtc: string | null; validFromUtc: string | null; validToUtc: string | null; checkedAtUtc?: string | null; refreshError?: string | null; staleFallback?: boolean }
 
 /** Resolve day/hour against the actual validity interval, including month/year rollover and 24Z. */
 export function tafMaxima(report: TafReport): TafMaximum[] {

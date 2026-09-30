@@ -1,10 +1,32 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { NextRequest } from 'next/server'
 import { weatherCities } from '../app/weather/cities'
 import { GET } from '../app/api/weather-dashboard/route'
 
-test('dashboard preserves top-three UI, exposes all active bins and marks stale METAR fallback', async () => {
+test('dashboard preserves top-three UI, exposes all active bins and marks stale METAR fallback', async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'taf-dashboard-'))
+  const originalPath = process.env.DB_PATH
+  process.env.DB_PATH = path.join(directory, 'dashboard.sqlite')
+  t.after(async () => {
+    const { closeDatabase } = await import('../database/db')
+    closeDatabase()
+    if (originalPath === undefined) delete process.env.DB_PATH
+    else process.env.DB_PATH = originalPath
+    rmSync(directory, { recursive: true, force: true })
+  })
+  const { initializeTafArchive, claimTafRefresh, finishTafRefresh } = await import('../app/api/weather-dashboard/taf/archive')
+  initializeTafArchive()
+  const capturedAt = new Date()
+  const peak = new Date(capturedAt.getTime() + 3_600_000)
+  const dayHour = `${String(peak.getUTCDate()).padStart(2, '0')}${String(peak.getUTCHours()).padStart(2, '0')}`
+  claimTafRefresh('ZUCK', capturedAt.toISOString(), capturedAt)
+  finishTafRefresh('ZUCK', capturedAt.toISOString(), [{ id: 'taf-test', rawTaf: `TAF ZUCK TX23/${dayHour}Z`,
+    issueTimeUtc: capturedAt.toISOString(), validFromUtc: new Date(capturedAt.getTime() - 3_600_000).toISOString(),
+    validToUtc: new Date(capturedAt.getTime() + 30 * 3_600_000).toISOString(), mostRecent: true }], null, capturedAt)
   const originalFetch = globalThis.fetch
   type Cache = Map<string, { fetchedAt: number; value: unknown }>
   const state = globalThis as typeof globalThis & {
@@ -16,16 +38,13 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
   state.__weatherDashboardMarketCache?.clear()
   state.__weatherDashboardSnapshot = undefined
   let failMetar = false
+  let tafRequests = 0
   globalThis.fetch = async (input) => {
     const url = new URL(String(input))
     if (url.hostname === 'aviationweather.gov') {
       if (url.pathname.endsWith('/taf')) {
-        const peak = new Date(Date.now() + 3_600_000)
-        const dayHour = `${String(peak.getUTCDate()).padStart(2, '0')}${String(peak.getUTCHours()).padStart(2, '0')}`
-        return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
-          icaoId, issueTime: new Date().toISOString(), rawTAF: `TAF ${icaoId} TX23/${dayHour}Z`,
-          validTimeFrom: Math.floor(Date.now() / 1000) - 3600, validTimeTo: Math.floor(Date.now() / 1000) + 30 * 3600,
-        })))
+        tafRequests++
+        throw new Error('dashboard must never request upstream TAF')
       }
       if (failMetar) throw new Error('simulated METAR outage')
       return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
@@ -52,6 +71,7 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     assert.equal(card.metarRows.length, 1)
     assert.equal(card.taf.status, 'available')
     assert.equal(card.taf.maxima[0].tempC, 23)
+    assert.equal(tafRequests, 0)
     const originalFetchedAt = state.__weatherDashboardMetarCache!.get('ZUCK')!
     originalFetchedAt.fetchedAt -= 120_000
     failMetar = true
@@ -60,6 +80,7 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     assert.equal(stale.dataQuality.metarStaleFallback, true)
     assert.equal(stale.dataQuality.metarFetchedAt, new Date(originalFetchedAt.fetchedAt).toISOString())
     assert.ok(stale.errors.some((error: string) => error.includes('旧缓存')))
+    assert.equal(tafRequests, 0, 'refresh=1 also reads TAF only from database')
   } finally {
     globalThis.fetch = originalFetch
     state.__weatherDashboardMetarCache?.clear()

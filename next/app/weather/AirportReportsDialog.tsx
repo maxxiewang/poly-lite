@@ -6,10 +6,10 @@ import { AlertTriangle } from 'lucide-react'
 import type { WeatherCity } from './cities'
 import { translateMetar, translateTaf } from './airport-report-translator'
 import { ConsoleMessage, ReportDrawer } from './weather-ui'
+import type { TafReport, TafSummary } from './taf'
 
 type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
-type TafReport = { id: string; rawTaf: string; issueTimeUtc: string | null; validFromUtc: string | null; validToUtc: string | null; mostRecent: boolean }
-type TafResponse = { success: boolean; reports?: TafReport[]; error?: string; detail?: string }
+type TafResponse = { success: boolean; reports?: TafReport[]; summary?: TafSummary; error?: string; detail?: string }
 
 const TABS: Array<{ id: 'metar' | 'taf'; label: string }> = [
   { id: 'metar', label: 'METAR' },
@@ -30,6 +30,7 @@ export function AirportReportsDialog({
   const [tab, setTab] = useState(initialTab)
   const [tafReports, setTafReports] = useState<TafReport[] | null>(null)
   const [tafError, setTafError] = useState<string | null>(null)
+  const [tafSummary, setTafSummary] = useState<TafSummary | null>(null)
   const unit = city.country === '美国' ? 'F' : 'C'
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function AirportReportsDialog({
         const response = await fetch(`/api/weather-dashboard/taf?cityId=${city.id}`, { cache: 'no-store' })
         const payload = await response.json() as TafResponse
         if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || 'TAF 报文加载失败')
-        if (!cancelled) setTafReports(payload.reports ?? [])
+        if (!cancelled) { setTafReports(payload.reports ?? []); setTafSummary(payload.summary ?? null) }
       } catch (error) {
         if (!cancelled) setTafError(error instanceof Error ? error.message : 'TAF 报文加载失败')
       }
@@ -80,7 +81,7 @@ export function AirportReportsDialog({
           )
         })}
       </div>
-      {tab === 'metar' ? <MetarList rows={metarRows} unit={unit} /> : <TafList reports={tafReports} error={tafError} city={city} unit={unit} />}
+      {tab === 'metar' ? <MetarList rows={metarRows} unit={unit} /> : <TafList reports={tafReports} summary={tafSummary} error={tafError} city={city} unit={unit} />}
     </ReportDrawer>
   )
 }
@@ -123,12 +124,14 @@ function MetarList({ rows, unit }: { rows: MetarRow[]; unit: 'C' | 'F' }) {
   )
 }
 
-function TafList({ reports, error, city, unit }: { reports: TafReport[] | null; error: string | null; city: WeatherCity; unit: 'C' | 'F' }) {
+function TafList({ reports, summary, error, city, unit }: { reports: TafReport[] | null; summary: TafSummary | null; error: string | null; city: WeatherCity; unit: 'C' | 'F' }) {
   if (error) return <ConsoleMessage tone="warn" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} />
-  if (!reports) return <ConsoleMessage text="正在读取当前 TAF…" />
-  if (!reports.length) return <ConsoleMessage text="上游当前未提供该机场 TAF 报文" />
+  if (!reports) return <ConsoleMessage text="正在读取已采集 TAF…" />
+  if (!reports.length) return <ConsoleMessage text={summary?.status === 'pending' ? '等待后台每小时分批采集 TAF，打开页面不会触发上游请求' : '后台最近一次成功采集未获得该机场 TAF 报文'} />
   return (
     <div className="divide-y divide-border-muted">
+      {summary?.staleFallback ? <ConsoleMessage tone="warn" text="后台数据已陈旧或更新失败，以下为上次成功采集的报文；请核对签发时间与有效期" /> : null}
+      {summary?.status === 'expired' ? <ConsoleMessage tone="warn" text="已存储 TAF 报文已过期，不能作为当前有效预报" /> : null}
       {reports.map((report) => {
         const translation = translateTaf(report.rawTaf, report.issueTimeUtc, report.validFromUtc, report.validToUtc, city.timezone, unit)
         return (
@@ -152,7 +155,7 @@ function TafList({ reports, error, city, unit }: { reports: TafReport[] | null; 
           </article>
         )
       })}
-      <p className="px-3 py-2 font-mono text-[11px] leading-5 text-subtle-foreground">公开 AviationWeather 接口仅返回当前可用 TAF；原系统的入库历史版本不再依赖。</p>
+      <p className="px-3 py-2 font-mono text-[11px] leading-5 text-subtle-foreground">数据来自后台每小时分批采集的 AviationWeather TAF，页面只读数据库。{summary?.checkedAtUtc ? `最近成功采集：${new Intl.DateTimeFormat('zh-CN', { timeZone: city.timezone, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(summary.checkedAtUtc))}（城市当地时间）。` : ''}</p>
     </div>
   )
 }

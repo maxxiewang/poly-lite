@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { NextRequest } from 'next/server'
 
 import { GET } from '../app/api/weather-dashboard/route'
 
 test('Qingdao dashboard exposes a separate NWS settlement reference without replacing METAR', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'nws-dashboard-'))
+  const originalPath = process.env.DB_PATH
+  process.env.DB_PATH = path.join(directory, 'missing.sqlite')
   const originalFetch = globalThis.fetch
   const originalToken = process.env.SYNOPTIC_API_TOKEN
   const state = globalThis as typeof globalThis & {
@@ -55,5 +61,8 @@ test('Qingdao dashboard exposes a separate NWS settlement reference without repl
     state.__weatherDashboardNwsCache = undefined
     state.__weatherDashboardMetarCache?.clear()
     state.__weatherDashboardMarketCache?.clear()
+    if (originalPath === undefined) delete process.env.DB_PATH
+    else process.env.DB_PATH = originalPath
+    rmSync(directory, { recursive: true, force: true })
   }
 })

@@ -5,8 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { WEATHER_BACKTEST_FILES, parseWeatherBacktestStudy, type WeatherBacktestHighlight } from '@/app/weather/backtest-studies'
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
 import { nwsHigh, parseNwsObservations, type NwsObservation } from '@/app/weather/nws-observations'
-import { summarizeTaf } from '@/app/weather/taf'
-import { loadTafReports } from './taf/data'
+import { readTafSnapshots } from './taf/archive'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -339,17 +338,15 @@ async function buildDashboard(forceRefresh: boolean): Promise<DashboardSnapshot>
   const backtestTask = loadBacktestHighlights()
   const nwsCity = weatherCities.find((city) => city.id === NWS_SETTLEMENT_CITY_ID)
   const nwsTask = nwsCity ? loadNwsRows(nwsCity, forceRefresh) : Promise.resolve(null)
-  const tafTask = loadTafReports(weatherCities.map((city) => city.airportCode), forceRefresh)
-  const [{ rows, errors, freshness }, markets, backtestHighlights, nwsResult, tafResult] = await Promise.all([metarTask, marketTask, backtestTask, nwsTask, tafTask]).finally(() => clearTimeout(marketTimeout))
+  const tafSnapshots = readTafSnapshots(weatherCities.map((city) => city.airportCode))
+  const [{ rows, errors, freshness }, markets, backtestHighlights, nwsResult] = await Promise.all([metarTask, marketTask, backtestTask, nwsTask]).finally(() => clearTimeout(marketTimeout))
   return {
     success: true,
     generatedAt: new Date().toISOString(),
     source: { metar: 'AviationWeather.gov', nws: 'NWS WRH / Synoptic', markets: 'Polymarket Gamma API' },
     cards: weatherCities.map((city, index) => ({
       ...makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null, freshness.get(city.id) ?? { fetchedAt: null, staleFallback: false }, city.id === NWS_SETTLEMENT_CITY_ID ? nwsResult : null),
-      taf: tafResult.failed.has(city.airportCode)
-        ? { status: 'failed' as const, maxima: [], issueTimeUtc: null, validFromUtc: null, validToUtc: null }
-        : summarizeTaf(tafResult.reports.get(city.airportCode) ?? []),
+      taf: tafSnapshots.get(city.airportCode)!.summary,
     })),
   }
 }
