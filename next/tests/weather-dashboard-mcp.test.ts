@@ -19,6 +19,14 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
   globalThis.fetch = async (input) => {
     const url = new URL(String(input))
     if (url.hostname === 'aviationweather.gov') {
+      if (url.pathname.endsWith('/taf')) {
+        const peak = new Date(Date.now() + 3_600_000)
+        const dayHour = `${String(peak.getUTCDate()).padStart(2, '0')}${String(peak.getUTCHours()).padStart(2, '0')}`
+        return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
+          icaoId, issueTime: new Date().toISOString(), rawTAF: `TAF ${icaoId} TX23/${dayHour}Z`,
+          validTimeFrom: Math.floor(Date.now() / 1000) - 3600, validTimeTo: Math.floor(Date.now() / 1000) + 30 * 3600,
+        })))
+      }
       if (failMetar) throw new Error('simulated METAR outage')
       return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
         icaoId, reportTime: new Date().toISOString(), rawOb: `METAR ${icaoId} 170800Z 00000KT 9999 21/18 Q1013`,
@@ -42,6 +50,8 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     assert.ok(card.dataQuality.marketFetchedAt)
     assert.equal(card.dataQuality.metarStaleFallback, false)
     assert.equal(card.metarRows.length, 1)
+    assert.equal(card.taf.status, 'available')
+    assert.equal(card.taf.maxima[0].tempC, 23)
     const originalFetchedAt = state.__weatherDashboardMetarCache!.get('ZUCK')!
     originalFetchedAt.fetchedAt -= 120_000
     failMetar = true
