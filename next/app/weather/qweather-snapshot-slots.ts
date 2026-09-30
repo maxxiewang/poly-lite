@@ -7,7 +7,7 @@ export type QWeatherSnapshot = {
 export type QWeatherSnapshotSlot = { hour: number; snapshot: QWeatherSnapshot }
 
 /** A 09:50 capture belongs to the 10:00 forecast cohort; use its last successful capture. */
-export function qweatherSnapshotSlots(snapshots: QWeatherSnapshot[], date: string): QWeatherSnapshotSlot[] {
+export function hourlyForecastSnapshotSlots(snapshots: QWeatherSnapshot[], date: string): QWeatherSnapshotSlot[] {
   const latest = new Map<number, QWeatherSnapshot>()
   for (const snapshot of snapshots) {
     if (!snapshot.capturedAtLocal.startsWith(`${date}T`)) continue
@@ -20,3 +20,5 @@ export function qweatherSnapshotSlots(snapshots: QWeatherSnapshot[], date: strin
   }
   return Array.from(latest, ([hour, snapshot]) => ({ hour, snapshot })).sort((a, b) => a.hour - b.hour)
 }
+
+export const qweatherSnapshotSlots = hourlyForecastSnapshotSlots

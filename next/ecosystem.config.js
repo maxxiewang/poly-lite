@@ -42,5 +42,17 @@ module.exports = {
       time: true,
       env: { NODE_ENV: 'production' },
     },
+    {
+      name: 'tomorrow-hourly-archive',
+      script: 'node',
+      args: '--env-file=.env.production --import tsx scripts/tomorrow-hourly-archive.ts',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/tomorrow-hourly-archive.log',
+      error_file: '/var/log/poly-lite/tomorrow-hourly-archive-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: { NODE_ENV: 'production' },
+    },
   ],
 }
