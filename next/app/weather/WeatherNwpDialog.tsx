@@ -25,7 +25,6 @@ const MODEL_STYLE: Record<string, ModelStyle> = {
   gfs_global: { color: '#2563eb', label: 'GFS' },
   hrrr_conus: { color: '#0891b2', label: 'HRRR' },
   qweather: { color: '#db2777', label: '和风' },
-  qweather_archive: { color: '#db2777', label: '和风留痕', dashArray: '4 4' },
   tomorrow: { color: '#475569', label: 'Tomorrow.io 1 小时' },
   tomorrow_15m: { color: '#b45309', label: 'Tomorrow.io 15 分钟', dashArray: '5 4' },
 }
@@ -158,15 +157,15 @@ function CombinedCurve({ models, metarRows, nwsRows, date, selectedReading, onSe
         <line x1={chartLeft} x2={chartLeft} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         <line x1={chartLeft} x2={chartWidth - chartRight} y1={chartHeight - CHART_BOTTOM} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         {visibleSeries.map((model) => <g key={model.key}>
-          {model.key === 'qweather_archive' || model.key.startsWith('qweather_snapshot_')
+          {model.key.startsWith('qweather_snapshot_')
             ? model.points.slice(1).map((point, index) => {
               const previous = model.points[index]
               return point.hour - previous.hour <= 1.01 ? <line key={point.time} x1={x(previous.hour)} y1={y(previous.value)} x2={x(point.hour)} y2={y(point.value)} stroke={model.color} strokeWidth="3" strokeDasharray={model.dashArray} strokeLinecap="round" /> : null
             })
             : <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 2.5 : 3} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />}
           {model.points.map((point) => {
-            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (model.key === 'qweather' || model.key === 'qweather_archive' || model.key === 'tomorrow' || (model.key.startsWith('qweather_snapshot_') && visibleSnapshotCount === 1))
-            const labelOffset = model.key === 'qweather' || model.key === 'qweather_archive' ? 20 : -10
+            const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (model.key === 'qweather' || model.key === 'tomorrow' || (model.key.startsWith('qweather_snapshot_') && visibleSnapshotCount === 1))
+            const labelOffset = model.key === 'qweather' ? 20 : -10
             const selected = selectedReading?.key === model.key && selectedReading.time === point.time
             return <g key={point.time} onClick={() => onSelectReading({ key: model.key, label: model.label, color: model.color, value: point.value, time: point.time, detail: point.capturedAtLocal ? `${point.capturedAtLocal.slice(11)} 抓取` : undefined })} className="cursor-pointer">
               <circle cx={x(point.hour)} cy={y(point.value)} r={selected ? 5 : point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color} stroke={selected ? 'white' : 'none'} strokeWidth={selected ? 2 : 0}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}${point.capturedAtLocal ? ` · ${point.capturedAtLocal.slice(11)} 抓取` : ''}`}</title></circle>
@@ -252,7 +251,6 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
     points: snapshot.points.map((point) => ({ ...point, capturedAtLocal: snapshot.capturedAtLocal })),
   }))]
   const qweatherPeak = modelPeak(models, 'qweather', date)
-  const qweatherArchivedPeak = modelPeak(models, 'qweather_archive', date)
   const tomorrowPeak = modelPeak(models, 'tomorrow', date)
 
   return (
@@ -299,12 +297,11 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}
-          {response?.qweatherStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气只返回当前之后的预报；已过去的时段暂无采集留痕。</p> : null}
+          {response?.qweatherStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气只返回当前之后的预报；今天暂无可选的历史走势。</p> : null}
           {response?.tomorrowStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 暂未启用。</p> : null}
           {response?.tomorrowStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
           {response?.tomorrow15mStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 15 分钟预报仅覆盖未来约 6 小时，今天的图表时段暂无数据。</p> : null}
           {response ? <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-muted px-3 py-2 font-mono text-[12px] tabular-nums sm:px-5">
-            <span className="text-pink-700 dark:text-pink-400">和风留痕：{qweatherArchivedPeak ? `最高 ${formatTemperature(qweatherArchivedPeak.value)} · ${qweatherArchivedPeak.time}` : '暂无已过时段数据'}</span>
             <span className="text-pink-700 dark:text-pink-400">和风剩余预报：{qweatherPeak ? `最高 ${formatTemperature(qweatherPeak.value)} · ${qweatherPeak.time}` : '暂无剩余时段数据'}</span>
             {visibleSnapshotSlots.map(({ hour, snapshot }) => {
               const peak = modelPeak(models, `qweather_snapshot_${hour}`, date)
