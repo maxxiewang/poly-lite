@@ -201,6 +201,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest, onOpenNwp }: { car
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
+  const tafMaxima = card.taf?.status === 'available' ? card.taf.maxima : []
   const nwsUpdatedAt = card.nws?.fetchedAt ? new Intl.DateTimeFormat('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(card.nws.fetchedAt)) : null
   const beijingCheckpoint = card.backtest ? beijingClock(card.backtest.checkpoint_local, city.timezone, now) : null
   // 与北京同时区的城市（如青岛）不标注时差，避免出现「15:50 BJ 15:50」这类重复。
@@ -243,10 +244,10 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest, onOpenNwp }: { car
               <span className="text-[12px] text-subtle-foreground">{card.nws.status === 'available' ? '暂定' : card.nws.status === 'stale' ? `旧缓存${nwsUpdatedAt ? ` · 更新于 ${nwsUpdatedAt}` : ''}` : card.nws.status === 'empty' ? '暂无当日观测' : card.nws.status === 'unconfigured' ? '待配置数据接口' : '获取失败'}</span>
             </span> : null}
             <span className="whitespace-nowrap">{card.nws ? 'METAR 高点' : '当日高点'} <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
-            {card.taf ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-[13px] text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
+            {tafMaxima.length > 0 ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-[13px] text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf?.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
               <span className="whitespace-nowrap">TAF 预报最高</span>
-              {card.taf.status === 'available' ? card.taf.maxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>) : <span className="text-subtle-foreground">{{ no_taf: '暂无报文', no_maximum: '未报最高温', expired: '报文已过期', cancelled: '报文已取消', failed: '采集或读取失败', pending: '等待后台采集', available: '' }[card.taf.status]}</span>}
-              {card.taf.staleFallback ? <span className="whitespace-nowrap text-[12px] text-amber-700 dark:text-amber-400" title={card.taf.checkedAtUtc ? `上次成功采集：${formatLocalTime(city, new Date(card.taf.checkedAtUtc))}` : undefined}>旧缓存{card.taf.refreshError ? ' · 更新失败' : ''}</span> : null}
+              {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}
+              {card.taf?.staleFallback ? <span className="whitespace-nowrap text-[12px] text-amber-700 dark:text-amber-400" title={card.taf.checkedAtUtc ? `上次成功采集：${formatLocalTime(city, new Date(card.taf.checkedAtUtc))}` : undefined}>旧缓存{card.taf.refreshError ? ' · 更新失败' : ''}</span> : null}
             </button> : null}
           </div>
         </div>
