@@ -18,6 +18,8 @@ type Market = { id: string; label: string; yesPrice: number | null; noPrice: num
 type NwsCard = { status: 'available' | 'empty' | 'failed' | 'unconfigured' | 'stale'; rows: NwsObservation[]; high: NwsObservation | null; fetchedAt: string | null; stationId: string; sourceHref: string }
 type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; nws: NwsCard | null; markets: Market[]; errors: string[]; backtest: WeatherBacktestHighlight | null }
 type DashboardResponse = { success: boolean; generatedAt: string; cards: WeatherCard[] }
+type TafForecast = { status: 'available' | 'no_tx' | 'no_report' | 'failed'; highC: number | null; highAtUtc: string | null; issueTimeUtc: string | null }
+type TafBatchResponse = { success: boolean; forecasts?: Record<string, TafForecast> }
 
 const REGION_OPTIONS: Array<{ key: WeatherCity['region']; label: string }> = [
   { key: 'asia', label: '亚' },
@@ -195,11 +197,12 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
   )
 }
 
-function CityCard({ card, now, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; onOpenReports: () => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
+function CityCard({ card, now, taf, onOpenReports, onOpenTaf, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; taf: TafForecast | null; onOpenReports: () => void; onOpenTaf: () => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
   const nwsUpdatedAt = card.nws?.fetchedAt ? new Intl.DateTimeFormat('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(card.nws.fetchedAt)) : null
+  const tafHighTime = taf?.highAtUtc ? new Intl.DateTimeFormat('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(taf.highAtUtc)) : null
   const beijingCheckpoint = card.backtest ? beijingClock(card.backtest.checkpoint_local, city.timezone, now) : null
   // 与北京同时区的城市（如青岛）不标注时差，避免出现「15:50 BJ 15:50」这类重复。
   const beijingOffsetLabel = beijingCheckpoint && beijingCheckpoint.offsetMinutes !== 0 ? formatBeijingOffset(beijingCheckpoint.offsetMinutes) : null
@@ -241,6 +244,7 @@ function CityCard({ card, now, onOpenReports, onOpenBacktest, onOpenNwp }: { car
               <span className="text-[12px] text-subtle-foreground">{card.nws.status === 'available' ? '暂定' : card.nws.status === 'stale' ? `旧缓存${nwsUpdatedAt ? ` · 更新于 ${nwsUpdatedAt}` : ''}` : card.nws.status === 'empty' ? '暂无当日观测' : card.nws.status === 'unconfigured' ? '待配置数据接口' : '获取失败'}</span>
             </span> : null}
             <span className="whitespace-nowrap">{card.nws ? 'METAR 高点' : '当日高点'} <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={onOpenReports} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
+            <button type="button" onClick={onOpenTaf} className="whitespace-nowrap text-left hover:text-teal-700 dark:hover:text-teal-400" title="查看当前机场 TAF 原报文；仅在报文含目标当地日 TX 最高温组时显示数值">TAF 预报最高 <span className="font-mono font-semibold tabular-nums text-foreground">{taf?.status === 'available' ? formatTemperature(taf.highC) : '--'}</span> <span className="font-mono tabular-nums text-subtle-foreground">{taf?.status === 'available' ? tafHighTime : taf?.status === 'no_tx' ? '报文无当日 TX' : taf?.status === 'no_report' ? '暂无报文' : taf?.status === 'failed' ? '获取失败' : '读取中'}</span></button>
           </div>
         </div>
       </header>
@@ -279,9 +283,10 @@ export default function WeatherDashboard() {
   const [now, setNow] = useState(() => new Date())
   const [hiddenRegions, setHiddenRegions] = useState<WeatherCity['region'][]>([])
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>(null)
-  const [reportDialog, setReportDialog] = useState<{ card: WeatherCard } | null>(null)
+  const [reportDialog, setReportDialog] = useState<{ card: WeatherCard; initialTab?: 'metar' | 'taf' } | null>(null)
   const [backtestDialog, setBacktestDialog] = useState<{ city: WeatherCity; topTierPriceCents: number | null } | null>(null)
   const [nwpDialog, setNwpDialog] = useState<{ card: WeatherCard } | null>(null)
+  const [tafForecasts, setTafForecasts] = useState<Record<string, TafForecast>>({})
   const refreshInFlightRef = useRef(false)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
   const regionsHydratedRef = useRef(false)
@@ -337,6 +342,23 @@ export default function WeatherDashboard() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+  useEffect(() => {
+    const cityIds = data?.cards.map((card) => card.city.id) ?? []
+    if (!cityIds.length) return
+    const controller = new AbortController()
+    setTafForecasts({})
+    void (async () => {
+      try {
+        const response = await fetch(`/api/weather-dashboard/taf?cityIds=${cityIds.join(',')}`, { cache: 'no-store', signal: controller.signal })
+        const payload = await response.json() as TafBatchResponse
+        if (!response.ok || !payload.success || !payload.forecasts) throw new Error('TAF 加载失败')
+        setTafForecasts(payload.forecasts)
+      } catch {
+        if (!controller.signal.aborted) setTafForecasts(Object.fromEntries(cityIds.map((id) => [id, { status: 'failed', highC: null, highAtUtc: null, issueTimeUtc: null }])))
+      }
+    })()
+    return () => controller.abort()
+  }, [data])
   useEffect(() => {
     // 卡片时钟只显示到分钟（hh:mm），对齐下一个整分钟刷新，避免每秒重渲染整页城市卡片。
     let intervalId: number | undefined
@@ -402,14 +424,14 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} onOpenReports={() => setReportDialog({ card })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} taf={tafForecasts[card.city.id] ?? null} onOpenReports={() => setReportDialog({ card })} onOpenTaf={() => setReportDialog({ card, initialTab: 'taf' })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
           )
         })}</div>
       </div>
-      {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab="metar" onClose={() => setReportDialog(null)} /> : null}
+      {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab={reportDialog.initialTab ?? 'metar'} onClose={() => setReportDialog(null)} /> : null}
       {backtestDialog ? <WeatherBacktestDialog city={backtestDialog.city} topTierPriceCents={backtestDialog.topTierPriceCents} onClose={() => setBacktestDialog(null)} /> : null}
       {nwpDialog ? <WeatherNwpDialog key={`${nwpDialog.card.city.id}-${nwpDialog.card.date}`} card={nwpDialog.card} onClose={() => setNwpDialog(null)} /> : null}
     </div>
