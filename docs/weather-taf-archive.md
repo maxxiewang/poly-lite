@@ -4,7 +4,7 @@ TAF 卡片摘要首先读取 SQLite 中的 `weather_taf_snapshots`。后台尚�
 读取失败、报文过期或缓存陈旧时，`/api/weather-dashboard/taf` 会从公开
 AviationWeather TAF 接口读取当前报文作为页面回退；请求路径不会建表或写数据库。
 页面批量回退请求的上游响应缓存 60 秒。公开接口也失败时才显示获取失败。
-METAR、NWS 和盘口仍使用原有请求流程；该改动不表示已定位或修复所有 METAR 获取失败。
+METAR 和盘口仍使用原有请求流程；该改动不表示已定位或修复所有 METAR 获取失败。
 
 ## 后台行为
 
