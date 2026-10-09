@@ -41,3 +41,10 @@ The existing `sports-middle-live` PM2 entry now only scans public markets every
 20 seconds and updates `sports-middle/state/status.json` for the read-only
 `/sports-middle` dashboard. It does not load wallet credentials, sign orders,
 or submit orders. Historical audit files, if present, remain visible.
+
+Each successful scan also appends one row to `sports_middle_scans` in the shared
+SQLite database and one `sports_middle_candidate_sightings` row for every pair
+shown in Current Candidates (up to 20 per scan). Empty scans are recorded too.
+The archive write commits before `status.json` is updated, and the dashboard
+offers paginated scan history. This archive begins when the updated worker runs;
+older overwritten `status.json` snapshots cannot be recovered from it.

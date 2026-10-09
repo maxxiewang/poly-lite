@@ -1,26 +1,32 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DEFAULT_PRICE_RULES, findMiddlePairs } from '../sports-middle/core'
+import { archiveSportsMiddleScan } from '../sports-middle/archive'
 import { discoverSportsEvents, scanEvents } from '../sports-middle/data'
 import { STATE_DIR, writeStatus } from '../sports-middle/status'
 
 async function once() {
   const events = await discoverSportsEvents(Date.now(), 8)
   const snapshot = await scanEvents(events, DEFAULT_PRICE_RULES)
+  const candidates = snapshot.eligible.slice(0, 20).map(q => ({ pairId: q.pair.id,
+    eventSlug: q.pair.eventSlug, kind: q.pair.kind, middle: q.pair.middle,
+    legs: (q.pair.kind === 'total'
+      ? [`Over ${q.pair.legs[0].line}`, `Under ${q.pair.legs[1].line}`]
+      : [`${q.pair.legs[0].outcome} ${q.pair.legs[0].line}`,
+        `${q.pair.legs[1].outcome} +${Math.abs(q.pair.legs[1].line)}`]) as [string, string],
+    marketIds: [q.pair.legs[0].marketId, q.pair.legs[1].marketId] as [string, string],
+    prices: [q.legs[0].averagePrice, q.legs[1].averagePrice] as [number, number],
+    cappedAllInCost: q.cappedAllInCost }))
+  archiveSportsMiddleScan({ checkedAt: snapshot.checkedAt, events: snapshot.events,
+    logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,
+    eligibleCount: snapshot.eligible.length, displayedCandidates: candidates })
   writeStatus({ mode: 'scanning', checkedAt: snapshot.checkedAt, events: snapshot.events,
     logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,
     eligibleCount: snapshot.eligible.length,
     message: undefined,
     games: events.map(event => ({ eventSlug: event.slug, title: event.title || event.slug,
       logicalPairs: findMiddlePairs(event).length })),
-    candidates: snapshot.eligible.slice(0, 20).map(q => ({ pairId: q.pair.id,
-      eventSlug: q.pair.eventSlug, kind: q.pair.kind, middle: q.pair.middle,
-      legs: q.pair.kind === 'total'
-        ? [`Over ${q.pair.legs[0].line}`, `Under ${q.pair.legs[1].line}`]
-        : [`${q.pair.legs[0].outcome} ${q.pair.legs[0].line}`,
-          `${q.pair.legs[1].outcome} +${Math.abs(q.pair.legs[1].line)}`],
-      marketIds: [q.pair.legs[0].marketId, q.pair.legs[1].marketId],
-      prices: [q.legs[0].averagePrice, q.legs[1].averagePrice], cappedAllInCost: q.cappedAllInCost })) })
+    candidates })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
 }
 

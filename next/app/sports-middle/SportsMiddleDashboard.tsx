@@ -6,6 +6,9 @@ type Candidate = { pairId: string; eventSlug: string; kind: string; middle: numb
   legs: [string, string]; marketIds: [string, string]; prices: [number, number]; cappedAllInCost: number }
 type Trade = { pairId?: string; status?: string; fills?: [number, number];
   orderIds?: [string | null, string | null]; unwindOrderId?: string | null; reason?: string; modifiedAt: string }
+type ArchivedScan = { id: number; checkedAt: string; events: number; logicalPairs: number;
+  pricedPairs: number; eligibleCount: number; displayedCandidates: Candidate[] }
+type Archive = { scans: ArchivedScan[]; total: number; page: number; pageSize: number }
 type Dashboard = { success: boolean; workerOnline: boolean; paused: boolean;
   status: { mode: string; updatedAt: string; checkedAt?: string; events?: number;
     logicalPairs?: number; pricedPairs?: number; eligibleCount?: number;
@@ -21,6 +24,12 @@ function cents(value: number) { return `${(value * 100).toFixed(2)}¢` }
 
 export default function SportsMiddleDashboard() {
   const [data, setData] = useState<Dashboard | null>(null)
+  const [archive, setArchive] = useState<Archive | null>(null)
+  const [archivePage, setArchivePage] = useState(1)
+  const [onlyCandidates, setOnlyCandidates] = useState(true)
+  const [slugInput, setSlugInput] = useState('')
+  const [eventSlug, setEventSlug] = useState('')
+  const [archiveError, setArchiveError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const refresh = useCallback(async () => {
@@ -37,6 +46,23 @@ export default function SportsMiddleDashboard() {
     const timer = setInterval(() => { void refresh() }, 10_000)
     return () => clearInterval(timer)
   }, [refresh])
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      try {
+        const query = new URLSearchParams({ page: String(archivePage),
+          onlyCandidates: onlyCandidates ? '1' : '0', eventSlug })
+        const response = await fetch(`/api/sports-middle/archive?${query}`, { cache: 'no-store' })
+        if (!response.ok) throw new Error(`留痕接口 ${response.status}`)
+        if (active) { setArchive(await response.json() as Archive); setArchiveError(null) }
+      } catch (caught) {
+        if (active) setArchiveError(caught instanceof Error ? caught.message : '无法读取候选留痕')
+      }
+    }
+    void load()
+    const timer = setInterval(() => { void load() }, 20_000)
+    return () => { active = false; clearInterval(timer) }
+  }, [archivePage, onlyCandidates, eventSlug])
 
   const status = data?.status
   const mode = !data?.workerOnline ? '离线' : status?.mode === 'scanning' ? '扫描中' : '异常'
@@ -60,6 +86,38 @@ export default function SportsMiddleDashboard() {
 
     {status?.message && <div className="mt-5 rounded-lg border border-border bg-surface p-3 text-sm">{status.message}</div>}
     <section className="mt-7 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">当前候选</h2><p className="text-xs text-muted-foreground">报价仅为扫描快照，不代表可成交价格；此页面不下单</p></div>
+      {!status?.candidates?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有符合价格规则的交易对。</p> :
+        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th></tr></thead><tbody>{status.candidates.map(item =>
+          <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {item.middle}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
+    </section>
+
+    <section className="mt-7 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">候选留痕</h2><p className="text-xs text-muted-foreground">按扫描批次保存曾进入“当前候选”的报价快照；从启用留痕后开始记录</p></div>
+      <form className="flex flex-wrap items-center gap-3 border-b border-border-muted px-4 py-3 text-sm" onSubmit={event => { event.preventDefault(); setArchivePage(1); setEventSlug(slugInput.trim()) }}>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={onlyCandidates} onChange={event => { setArchivePage(1); setOnlyCandidates(event.target.checked) }} />只看有候选</label>
+        <input aria-label="搜索比赛 slug" value={slugInput} onChange={event => setSlugInput(event.target.value)} placeholder="搜索比赛 slug" className="min-w-[180px] rounded border border-border bg-surface px-2 py-1" />
+        <button type="submit" className="rounded border border-border px-3 py-1 hover:bg-surface-muted">搜索</button>
+      </form>
+      {archiveError && <p className="p-4 text-sm text-red-700">{archiveError}</p>}
+      {!archiveError && !archive && <p className="p-5 text-sm text-muted-foreground">读取中…</p>}
+      {!archiveError && archive?.total === 0 && <p className="p-5 text-sm text-muted-foreground">没有符合条件的扫描留痕。</p>}
+      {!archiveError && archive?.scans.map(scan => <details key={scan.id} className="border-b border-border-muted last:border-b-0">
+        <summary className="cursor-pointer px-4 py-3 text-sm hover:bg-surface-muted">
+          <span className="font-medium">{time(scan.checkedAt)}</span>
+          <span className="ml-3 text-muted-foreground">候选 {scan.displayedCandidates.length} 组 / 符合价格 {scan.eligibleCount} 组 · 比赛 {scan.events} 场 · 配对 {scan.logicalPairs} 组</span>
+        </summary>
+        {!scan.displayedCandidates.length ? <p className="px-4 pb-4 text-sm text-muted-foreground">本次没有候选。</p> :
+          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th></tr></thead><tbody>{scan.displayedCandidates.map(item =>
+            <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {item.middle}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
+      </details>)}
+      {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
+        <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} 次扫描</span>
+        <div className="flex gap-2"><button type="button" disabled={archivePage <= 1} onClick={() => setArchivePage(page => page - 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">上一页</button><button type="button" disabled={archivePage * archive.pageSize >= archive.total} onClick={() => setArchivePage(page => page + 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">下一页</button></div>
+      </div>}
+    </section>
+
+    <section className="mt-7 rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">扫描中的比赛</h2><p className="text-xs text-muted-foreground">共 {status?.events ?? '—'} 场，识别 {status?.logicalPairs ?? '—'} 组配对 · 点击打开 Polymarket 比赛页</p></div>
       {!status?.games?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有可显示的比赛；等待下一次扫描。</p> :
         <div className="divide-y divide-border-muted">{status.games.map(game =>
@@ -70,13 +128,6 @@ export default function SportsMiddleDashboard() {
             <span className="shrink-0 text-right"><span className="block font-semibold">{game.logicalPairs} 组</span><span className="text-xs text-teal-700 dark:text-teal-400">打开比赛 ↗</span></span>
           </a>)}</div>}
     </section>
-    <section className="mt-7 rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">当前候选</h2><p className="text-xs text-muted-foreground">报价仅为扫描快照，不代表可成交价格；此页面不下单</p></div>
-      {!status?.candidates?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有符合价格规则的交易对。</p> :
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th></tr></thead><tbody>{status.candidates.map(item =>
-          <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {item.middle}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
-    </section>
-
     <section className="mt-7 rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">历史下单审计</h2><p className="text-xs text-muted-foreground">仅展示此前留存的记录，当前 Worker 不会新增订单</p></div>
       {!data?.recentTrades.length ? <p className="p-5 text-sm text-muted-foreground">尚无实盘下单记录。</p> :
