@@ -8,7 +8,11 @@ type Candidate = { pairId: string; eventSlug: string; kind: string; middle: numb
 type Trade = { pairId?: string; status?: string; fills?: [number, number];
   orderIds?: [string | null, string | null]; unwindOrderId?: string | null; reason?: string; modifiedAt: string }
 type CandidatePeriod = { id: number; firstSeen: string; lastSeen: string;
-  seenCount: number; candidate: Candidate }
+  seenCount: number; candidate: Candidate;
+  settlement: { status: 'pending' | 'resolved'; checkedAt: string;
+    legPayouts: [number, number] | null; payoutPerShare: number | null;
+    capCostProxyPnlPerShare: number | null;
+    capCostProxyResult: 'profit' | 'loss' | 'flat' | null; reason: string | null } | null }
 type Archive = { periods: CandidatePeriod[]; total: number; page: number; pageSize: number }
 type Dashboard = { success: boolean; workerOnline: boolean; paused: boolean;
   status: { mode: string; updatedAt: string; checkedAt?: string; events?: number;
@@ -23,6 +27,7 @@ function time(value?: string) {
 }
 
 function cents(value: number) { return `${(value * 100).toFixed(2)}¢` }
+function signedCents(value: number) { return `${value > 0 ? '+' : ''}${(value * 100).toFixed(2)}¢` }
 function eventUrl(slug: string) { return `https://polymarket.com/event/${encodeURIComponent(slug)}` }
 function middleLabel(item: Candidate) {
   const range = item.middleRange
@@ -98,7 +103,7 @@ export default function SportsMiddleDashboard() {
     </section>
 
     <section className="mt-7 rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">候选留痕</h2><p className="text-xs text-muted-foreground">相同配对与报价连续出现时合并；价格变化或中断后重现会另记一条</p></div>
+      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">候选留痕</h2><p className="text-xs text-muted-foreground">相同配对与报价连续出现时合并；结算盈亏按历史含费限价成本上限估算，不代表实际成交收益</p></div>
       <form className="flex flex-wrap items-center gap-3 border-b border-border-muted px-4 py-3 text-sm" onSubmit={event => { event.preventDefault(); setArchivePage(1); setEventSlug(slugInput.trim()) }}>
         <input aria-label="搜索比赛 slug" value={slugInput} onChange={event => setSlugInput(event.target.value)} placeholder="搜索比赛 slug" className="min-w-[180px] rounded border border-border bg-surface px-2 py-1" />
         <button type="submit" className="rounded border border-border px-3 py-1 hover:bg-surface-muted">搜索</button>
@@ -106,9 +111,11 @@ export default function SportsMiddleDashboard() {
       {archiveError && <p className="p-4 text-sm text-red-700">{archiveError}</p>}
       {!archiveError && !archive && <p className="p-5 text-sm text-muted-foreground">读取中…</p>}
       {!archiveError && archive?.total === 0 && <p className="p-5 text-sm text-muted-foreground">没有符合条件的候选留痕。</p>}
-      {!archiveError && !!archive?.periods.length && <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th><th>首次 / 最近出现</th><th>次数</th></tr></thead><tbody>{archive.periods.map(period => {
+      {!archiveError && !!archive?.periods.length && <div className="overflow-x-auto"><table className="w-full min-w-[1320px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th><th>结算</th><th>上限成本代理盈亏</th><th>首次 / 最近出现</th><th>次数</th></tr></thead><tbody>{archive.periods.map(period => {
         const item = period.candidate
-        return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
+        const settlement = period.settlement
+        const pnl = settlement?.capCostProxyPnlPerShare
+        return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td>{settlement?.status === 'resolved' ? `已结算 ${settlement.legPayouts?.join(' + ')}` : <span>待结算{settlement?.reason && <span className="block max-w-[180px] text-xs text-muted-foreground">{settlement.reason}</span>}</span>}</td><td className={pnl == null ? '' : pnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}>{pnl == null ? '—' : <>{settlement?.capCostProxyResult === 'profit' ? '盈' : settlement?.capCostProxyResult === 'loss' ? '亏' : '平'} {signedCents(pnl)} / 份<div className="text-xs">5 份 {signedCents(pnl * 5)}</div></>}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
       })}</tbody></table></div>}
       {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
         <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} 条报价记录</span>

@@ -19,6 +19,16 @@ export type CandidatePeriod = {
   lastSeen: string
   seenCount: number
   candidate: ArchivedCandidate
+  settlement: CandidateSettlement | null
+}
+export type CandidateSettlement = {
+  status: 'pending' | 'resolved'
+  checkedAt: string
+  legPayouts: [number, number] | null
+  payoutPerShare: number | null
+  capCostProxyPnlPerShare: number | null
+  capCostProxyResult: 'profit' | 'loss' | 'flat' | null
+  reason: string | null
 }
 
 let schemaReady = false
@@ -36,10 +46,11 @@ function addCandidateObservation(db: Database.Database, scanId: number, checkedA
       .run(checkedAt, scanId, previous.id)
   } else {
     db.prepare(`INSERT INTO sports_middle_candidate_periods
-      (pair_id, event_slug, content_hash, candidate_json, first_seen, last_seen,
+      (pair_id, event_slug, market_ids_json, content_hash, candidate_json, first_seen, last_seen,
        first_scan_id, last_scan_id, seen_count)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`)
-      .run(candidate.pairId, candidate.eventSlug, hash, content, checkedAt, checkedAt, scanId, scanId)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+      .run(candidate.pairId, candidate.eventSlug, JSON.stringify(candidate.marketIds),
+        hash, content, checkedAt, checkedAt, scanId, scanId)
   }
 }
 
@@ -75,44 +86,75 @@ function backfillLegacySightings(db: Database.Database) {
 function database() {
   const db = getDatabase()
   if (!schemaReady) {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS sports_middle_scans (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        checked_at TEXT NOT NULL,
-        events INTEGER NOT NULL,
-        logical_pairs INTEGER NOT NULL,
-        priced_pairs INTEGER NOT NULL,
-        eligible_count INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS sports_middle_candidate_sightings (
-        scan_id INTEGER NOT NULL REFERENCES sports_middle_scans(id),
-        position INTEGER NOT NULL,
-        pair_id TEXT NOT NULL,
-        event_slug TEXT NOT NULL,
-        candidate_json TEXT NOT NULL,
-        PRIMARY KEY (scan_id, position)
-      );
-      CREATE TABLE IF NOT EXISTS sports_middle_candidate_periods (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        pair_id TEXT NOT NULL,
-        event_slug TEXT NOT NULL,
-        content_hash TEXT NOT NULL,
-        candidate_json TEXT NOT NULL,
-        first_seen TEXT NOT NULL,
-        last_seen TEXT NOT NULL,
-        first_scan_id INTEGER NOT NULL,
-        last_scan_id INTEGER NOT NULL,
-        seen_count INTEGER NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_pair
-        ON sports_middle_candidate_periods (pair_id, id);
-      CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_recent
-        ON sports_middle_candidate_periods (last_seen DESC, id DESC);
-      CREATE TABLE IF NOT EXISTS sports_middle_archive_meta (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
-    `)
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sports_middle_scans (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          checked_at TEXT NOT NULL,
+          events INTEGER NOT NULL,
+          logical_pairs INTEGER NOT NULL,
+          priced_pairs INTEGER NOT NULL,
+          eligible_count INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sports_middle_candidate_sightings (
+          scan_id INTEGER NOT NULL REFERENCES sports_middle_scans(id),
+          position INTEGER NOT NULL,
+          pair_id TEXT NOT NULL,
+          event_slug TEXT NOT NULL,
+          candidate_json TEXT NOT NULL,
+          PRIMARY KEY (scan_id, position)
+        );
+        CREATE TABLE IF NOT EXISTS sports_middle_candidate_periods (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          pair_id TEXT NOT NULL,
+          event_slug TEXT NOT NULL,
+          market_ids_json TEXT,
+          content_hash TEXT NOT NULL,
+          candidate_json TEXT NOT NULL,
+          first_seen TEXT NOT NULL,
+          last_seen TEXT NOT NULL,
+          first_scan_id INTEGER NOT NULL,
+          last_scan_id INTEGER NOT NULL,
+          seen_count INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_pair
+          ON sports_middle_candidate_periods (pair_id, id);
+        CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_recent
+          ON sports_middle_candidate_periods (last_seen DESC, id DESC);
+        CREATE TABLE IF NOT EXISTS sports_middle_archive_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sports_middle_candidate_settlements (
+          period_id INTEGER PRIMARY KEY REFERENCES sports_middle_candidate_periods(id),
+          status TEXT NOT NULL,
+          checked_at TEXT NOT NULL,
+          leg_payouts_json TEXT,
+          payout_per_share REAL,
+          cap_cost_proxy_pnl_per_share REAL,
+          cap_cost_proxy_result TEXT,
+          reason TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_sports_middle_settlements_pending
+          ON sports_middle_candidate_settlements (status, checked_at);
+      `)
+      const columns = db.prepare('PRAGMA table_info(sports_middle_candidate_periods)')
+        .all() as Array<{ name: string }>
+      if (!columns.some(column => column.name === 'market_ids_json')) {
+        db.exec('ALTER TABLE sports_middle_candidate_periods ADD COLUMN market_ids_json TEXT')
+      }
+      const oldRows = db.prepare(`SELECT id, candidate_json FROM sports_middle_candidate_periods
+        WHERE market_ids_json IS NULL`).all() as Array<{ id: number; candidate_json: string }>
+      if (oldRows.length) {
+        const update = db.prepare(`UPDATE sports_middle_candidate_periods SET market_ids_json = ? WHERE id = ?`)
+        for (const row of oldRows) {
+          const candidate = JSON.parse(row.candidate_json) as ArchivedCandidate
+          update.run(JSON.stringify(candidate.marketIds), row.id)
+        }
+      }
+      db.exec(`CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_market_ids
+        ON sports_middle_candidate_periods (pair_id, market_ids_json, id)`)
+    }).immediate()
     schemaReady = true
   }
   backfillLegacySightings(db)
@@ -144,16 +186,72 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
   const bindings = eventSlug ? [eventSlug] : []
   const total = (db.prepare(`SELECT COUNT(*) AS count FROM sports_middle_candidate_periods ${where}`)
     .get(...bindings) as { count: number }).count
-  const rows = db.prepare(`SELECT id, first_seen, last_seen, seen_count, candidate_json
-    FROM sports_middle_candidate_periods ${where}
-    ORDER BY last_seen DESC, id DESC LIMIT ? OFFSET ?`)
+  const rows = db.prepare(`SELECT p.id, p.first_seen, p.last_seen, p.seen_count, p.candidate_json,
+      s.status, s.checked_at, s.leg_payouts_json, s.payout_per_share,
+      s.cap_cost_proxy_pnl_per_share, s.cap_cost_proxy_result, s.reason
+    FROM sports_middle_candidate_periods p
+    LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
+    ${where.replaceAll('event_slug', 'p.event_slug')}
+    ORDER BY p.last_seen DESC, p.id DESC LIMIT ? OFFSET ?`)
     .all(...bindings, pageSize, (page - 1) * pageSize) as Array<{
-      id: number; first_seen: string; last_seen: string; seen_count: number; candidate_json: string
+      id: number; first_seen: string; last_seen: string; seen_count: number; candidate_json: string;
+      status: 'pending' | 'resolved' | null; checked_at: string | null;
+      leg_payouts_json: string | null; payout_per_share: number | null;
+      cap_cost_proxy_pnl_per_share: number | null;
+      cap_cost_proxy_result: 'profit' | 'loss' | 'flat' | null; reason: string | null
     }>
   return {
     periods: rows.map(row => ({ id: row.id, firstSeen: row.first_seen,
       lastSeen: row.last_seen, seenCount: row.seen_count,
-      candidate: JSON.parse(row.candidate_json) as ArchivedCandidate })),
+      candidate: JSON.parse(row.candidate_json) as ArchivedCandidate,
+      settlement: row.status ? { status: row.status, checkedAt: row.checked_at!,
+        legPayouts: row.leg_payouts_json ? JSON.parse(row.leg_payouts_json) as [number, number] : null,
+        payoutPerShare: row.payout_per_share,
+        capCostProxyPnlPerShare: row.cap_cost_proxy_pnl_per_share,
+        capCostProxyResult: row.cap_cost_proxy_result,
+        reason: row.reason } : null })),
     total, page, pageSize,
   }
+}
+
+/** A page of distinct unresolved pairs, oldest first, with a retry delay. */
+export function readUnsettledSportsMiddlePairs(limit: number, retryBefore: string): ArchivedCandidate[] {
+  const db = database()
+  const rows = db.prepare(`SELECT p.candidate_json FROM sports_middle_candidate_periods p
+    LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
+    WHERE s.status IS NULL OR (s.status = 'pending' AND s.checked_at < ?)
+    GROUP BY p.pair_id, p.market_ids_json
+    ORDER BY MIN(CASE WHEN s.status IS NULL THEN 0 ELSE 1 END) ASC,
+      MIN(p.first_seen) ASC LIMIT ?`)
+    .all(retryBefore, limit) as Array<{ candidate_json: string }>
+  return rows.map(row => JSON.parse(row.candidate_json) as ArchivedCandidate)
+}
+
+export function saveSportsMiddlePairSettlement(pairId: string, marketIds: [string, string], checkedAt: string,
+  result: { status: 'pending'; reason: string } |
+    { status: 'resolved'; legPayouts: [number, number] }) {
+  const db = database()
+  const rows = db.prepare(`SELECT p.id, p.candidate_json FROM sports_middle_candidate_periods p
+    LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
+    WHERE p.pair_id = ? AND p.market_ids_json = ?
+      AND (s.status IS NULL OR s.status = 'pending')`)
+    .all(pairId, JSON.stringify(marketIds)) as Array<{ id: number; candidate_json: string }>
+  const save = db.prepare(`INSERT INTO sports_middle_candidate_settlements
+    (period_id, status, checked_at, leg_payouts_json, payout_per_share,
+     cap_cost_proxy_pnl_per_share, cap_cost_proxy_result, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(period_id) DO UPDATE SET status = excluded.status, checked_at = excluded.checked_at,
+      leg_payouts_json = excluded.leg_payouts_json, payout_per_share = excluded.payout_per_share,
+      cap_cost_proxy_pnl_per_share = excluded.cap_cost_proxy_pnl_per_share,
+      cap_cost_proxy_result = excluded.cap_cost_proxy_result, reason = excluded.reason`)
+  db.transaction(() => {
+    for (const row of rows) {
+      const candidate = JSON.parse(row.candidate_json) as ArchivedCandidate
+      const payout = result.status === 'resolved' ? result.legPayouts[0] + result.legPayouts[1] : null
+      const pnl = payout == null ? null : payout - candidate.cappedAllInCost
+      save.run(row.id, result.status, checkedAt,
+        result.status === 'resolved' ? JSON.stringify(result.legPayouts) : null,
+        payout, pnl, pnl == null ? null : pnl > 1e-9 ? 'profit' : pnl < -1e-9 ? 'loss' : 'flat',
+        result.status === 'pending' ? result.reason : null)
+    }
+  })()
 }

@@ -17,6 +17,7 @@
     "polymarket:v2-preflight": "node --env-file=.env.production scripts/polymarket-v2-preflight.mjs",
     "sports-middle:scan": "tsx scripts/sports-middle-scan.ts",
     "sports-middle:live": "tsx scripts/sports-middle-live.ts",
+    "sports-middle:settle": "tsx scripts/sports-middle-settle.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"

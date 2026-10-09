@@ -53,3 +53,13 @@ recorded in `sports_middle_scans`. Existing per-scan sightings are migrated to
 periods on first access and retained as raw audit data. The archive write
 commits before `status.json` is updated, and the dashboard pages through quote
 periods. Older overwritten `status.json` snapshots cannot be recovered.
+
+The worker also checks archived candidates against public Gamma market results
+every five minutes, in bounded batches. It requires both market IDs, the
+selected outcomes and lines, closed markets, and resolved status before saving
+each leg's payout in `sports_middle_candidate_settlements`. Pending and
+unverifiable results are retried; no result is inferred from event scores.
+The dashboard shows payout minus the archived fee-inclusive FAK price cap per
+share, plus the five-share total, as a conservative quote-cap proxy. This is
+not executed PnL. Run `npm run sports-middle:settle` from `next/` to process
+one batch of up to 100 distinct historical pairs without running the scanner.

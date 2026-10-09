@@ -19,7 +19,12 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
       logical_pairs INTEGER NOT NULL, priced_pairs INTEGER NOT NULL, eligible_count INTEGER NOT NULL);
       CREATE TABLE sports_middle_candidate_sightings (
       scan_id INTEGER NOT NULL, position INTEGER NOT NULL, pair_id TEXT NOT NULL,
-      event_slug TEXT NOT NULL, candidate_json TEXT NOT NULL, PRIMARY KEY (scan_id, position));`)
+      event_slug TEXT NOT NULL, candidate_json TEXT NOT NULL, PRIMARY KEY (scan_id, position));
+      CREATE TABLE sports_middle_candidate_periods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, pair_id TEXT NOT NULL, event_slug TEXT NOT NULL,
+      content_hash TEXT NOT NULL, candidate_json TEXT NOT NULL, first_seen TEXT NOT NULL,
+      last_seen TEXT NOT NULL, first_scan_id INTEGER NOT NULL,
+      last_scan_id INTEGER NOT NULL, seen_count INTEGER NOT NULL);`)
     const insertLegacy = db.prepare(`INSERT INTO sports_middle_scans
       (checked_at, events, logical_pairs, priced_pairs, eligible_count) VALUES (?, 1, 1, 1, 1)`)
     const insertSighting = db.prepare(`INSERT INTO sports_middle_candidate_sightings
@@ -28,7 +33,8 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
       const id = Number(insertLegacy.run(checkedAt).lastInsertRowid)
       insertSighting.run(id, candidate.pairId, candidate.eventSlug, JSON.stringify(candidate))
     }
-    const { archiveSportsMiddleScan, readSportsMiddleArchive } = await import('../sports-middle/archive')
+    const { archiveSportsMiddleScan, readSportsMiddleArchive,
+      readUnsettledSportsMiddlePairs, saveSportsMiddlePairSettlement } = await import('../sports-middle/archive')
     assert.equal(readSportsMiddleArchive(1).total, 1)
     assert.equal(readSportsMiddleArchive(1).periods[0].seenCount, 2)
     const scan = (checkedAt: string, displayedCandidates: typeof candidate[]) =>
@@ -39,6 +45,9 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     scan('2026-10-09T00:01:20.000Z', [candidate])
     scan('2026-10-09T00:01:40.000Z', [{ ...candidate, prices: [0.52, 0.53] }])
     scan('2026-10-09T00:02:00.000Z', [{ ...candidate, prices: [0.52, 0.53] }])
+    assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:03:00.000Z').length, 1)
+    saveSportsMiddlePairSettlement(candidate.pairId, candidate.marketIds, '2026-10-09T00:03:00.000Z',
+      { status: 'resolved', legPayouts: [0, 1] })
     closeDatabase()
     const result = readSportsMiddleArchive(1, 2)
     assert.equal(result.total, 3)
@@ -46,12 +55,36 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.deepEqual(result.periods[0].candidate.prices, [0.52, 0.53])
     assert.equal(result.periods[0].firstSeen, '2026-10-09T00:01:40.000Z')
     assert.equal(result.periods[0].lastSeen, '2026-10-09T00:02:00.000Z')
+    assert.ok(Math.abs((result.periods[0].settlement?.capCostProxyPnlPerShare ?? 0) + 0.03) < 1e-9)
+    assert.equal(result.periods[0].settlement?.capCostProxyResult, 'loss')
+    assert.deepEqual(result.periods[0].settlement?.legPayouts, [0, 1])
+    assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:10:00.000Z').length, 0)
     assert.equal(readSportsMiddleArchive(2, 2).periods[0].seenCount, 3)
     assert.equal(readSportsMiddleArchive(1, 20, { eventSlug: 'unknown' }).total, 0)
     assert.equal(readSportsMiddleArchive(1, 20, { eventSlug: 'game-1' }).total, 3)
     assert.equal(readSportsMiddleArchive(1).total, 3) // Backfill is idempotent.
     assert.equal((getDatabase().prepare('SELECT COUNT(*) AS count FROM sports_middle_candidate_sightings')
       .get() as { count: number }).count, 2) // Old raw audit remains; new duplicates are not inserted.
+    const secondCandidate = { ...candidate, pairId: 'pair-2', eventSlug: 'game-2',
+      marketIds: ['m1', 'm2'] as [string, string] }
+    scan('2026-10-09T00:04:00.000Z', [secondCandidate])
+    const { refreshSportsMiddleSettlements } = await import('../sports-middle/settlement')
+    const refreshed = await refreshSportsMiddleSettlements(10, new Date('2026-10-09T00:05:00.000Z'),
+      async id => ({ id, slug: `game-2-total-${id}`, sportsMarketType: 'totals',
+        line: id === 'm1' ? 2.5 : 3.5, outcomes: '["Over","Under"]',
+        outcomePrices: id === 'm1' ? '["1","0"]' : '["0","1"]',
+        closed: true, umaResolutionStatus: 'resolved' }))
+    assert.deepEqual(refreshed, { checked: 1, resolved: 1, pending: 0 })
+    const graded = readSportsMiddleArchive(1, 20, { eventSlug: 'game-2' }).periods[0]
+    assert.deepEqual(graded.settlement?.legPayouts, [1, 1])
+    assert.equal(graded.settlement?.capCostProxyResult, 'profit')
+    assert.ok((graded.settlement?.capCostProxyPnlPerShare ?? 0) > 0.9)
+    const replacement = { ...candidate, marketIds: ['new-a', 'new-b'] as [string, string] }
+    scan('2026-10-09T00:06:00.000Z', [replacement])
+    assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:10:00.000Z').length, 1)
+    saveSportsMiddlePairSettlement(candidate.pairId, candidate.marketIds, '2026-10-09T00:07:00.000Z',
+      { status: 'resolved', legPayouts: [0, 1] })
+    assert.equal(readSportsMiddleArchive(1).periods[0].settlement, null)
   } finally {
     closeDatabase()
     if (previousPath === undefined) delete process.env.DB_PATH

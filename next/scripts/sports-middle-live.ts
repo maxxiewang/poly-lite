@@ -3,7 +3,10 @@ import { resolve } from 'node:path'
 import { DEFAULT_PRICE_RULES, findMiddlePairs } from '../sports-middle/core'
 import { archiveSportsMiddleScan } from '../sports-middle/archive'
 import { discoverSportsEvents, scanEvents } from '../sports-middle/data'
+import { refreshSportsMiddleSettlements } from '../sports-middle/settlement'
 import { STATE_DIR, writeStatus } from '../sports-middle/status'
+
+let nextSettlementAt = 0
 
 async function once() {
   const events = await discoverSportsEvents(Date.now(), 8)
@@ -33,6 +36,15 @@ async function once() {
     }),
     candidates })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
+  if (Date.now() >= nextSettlementAt) {
+    nextSettlementAt = Date.now() + 5 * 60_000
+    try {
+      const result = await refreshSportsMiddleSettlements(12)
+      process.stdout.write(`${new Date().toISOString()} settlement=${JSON.stringify(result)}\n`)
+    } catch (error) {
+      process.stderr.write(`Sports Middle settlement refresh failed: ${error instanceof Error ? error.message : String(error)}\n`)
+    }
+  }
 }
 
 function holdWorkerLock() {
