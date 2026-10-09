@@ -19,6 +19,7 @@ export function preparePairOrders(
   const current = findMiddlePairs(refreshedEvent).find(pair => pair.id === selected.id)
   if (!current || current.eventId !== selected.eventId || current.kind !== selected.kind ||
     current.middle !== selected.middle || current.subject !== selected.subject ||
+    current.middleRange[0] !== selected.middleRange[0] || current.middleRange[1] !== selected.middleRange[1] ||
     current.legs.some((leg, i) => leg.marketId !== selected.legs[i].marketId ||
       leg.conditionId !== selected.legs[i].conditionId ||
       leg.tokenId !== selected.legs[i].tokenId || leg.outcome !== selected.legs[i].outcome ||

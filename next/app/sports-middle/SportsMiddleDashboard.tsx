@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 type Candidate = { pairId: string; eventSlug: string; kind: string; middle: number;
+  middleRange?: [number, number];
   legs: [string, string]; marketIds: [string, string]; prices: [number, number]; cappedAllInCost: number }
 type Trade = { pairId?: string; status?: string; fills?: [number, number];
   orderIds?: [string | null, string | null]; unwindOrderId?: string | null; reason?: string; modifiedAt: string }
@@ -12,7 +13,8 @@ type Archive = { scans: ArchivedScan[]; total: number; page: number; pageSize: n
 type Dashboard = { success: boolean; workerOnline: boolean; paused: boolean;
   status: { mode: string; updatedAt: string; checkedAt?: string; events?: number;
     logicalPairs?: number; pricedPairs?: number; eligibleCount?: number;
-    games?: Array<{ eventSlug: string; title: string; logicalPairs: number }>;
+    games?: Array<{ eventSlug: string; title: string; logicalPairs: number;
+      totalPairs?: number; spreadPairs?: number }>;
     candidates?: Candidate[]; message?: string } | null;
   recentTrades: Trade[] }
 
@@ -21,6 +23,10 @@ function time(value?: string) {
 }
 
 function cents(value: number) { return `${(value * 100).toFixed(2)}¢` }
+function middleLabel(item: Candidate) {
+  const range = item.middleRange
+  return range ? range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}` : String(item.middle)
+}
 
 export default function SportsMiddleDashboard() {
   const [data, setData] = useState<Dashboard | null>(null)
@@ -89,7 +95,7 @@ export default function SportsMiddleDashboard() {
       <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">当前候选</h2><p className="text-xs text-muted-foreground">报价仅为扫描快照，不代表可成交价格；此页面不下单</p></div>
       {!status?.candidates?.length ? <p className="p-5 text-sm text-muted-foreground">当前没有符合价格规则的交易对。</p> :
         <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th></tr></thead><tbody>{status.candidates.map(item =>
-          <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {item.middle}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
+          <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
     </section>
 
     <section className="mt-7 rounded-xl border border-border bg-surface">
@@ -109,7 +115,7 @@ export default function SportsMiddleDashboard() {
         </summary>
         {!scan.displayedCandidates.length ? <p className="px-4 pb-4 text-sm text-muted-foreground">本次没有候选。</p> :
           <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th></tr></thead><tbody>{scan.displayedCandidates.map(item =>
-            <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {item.middle}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
+            <tr key={item.pairId} className="border-t border-border-muted"><td className="px-4 py-3">{item.eventSlug}</td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td></tr>)}</tbody></table></div>}
       </details>)}
       {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
         <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} 次扫描</span>
@@ -125,7 +131,7 @@ export default function SportsMiddleDashboard() {
             target="_blank" rel="noopener noreferrer"
             className="flex items-center justify-between gap-4 px-4 py-3 text-sm hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600">
             <span className="min-w-0"><span className="block font-medium">{game.title}</span><span className="block truncate text-xs text-muted-foreground">{game.eventSlug}</span></span>
-            <span className="shrink-0 text-right"><span className="block font-semibold">{game.logicalPairs} 组</span><span className="text-xs text-teal-700 dark:text-teal-400">打开比赛 ↗</span></span>
+            <span className="shrink-0 text-right"><span className="block font-semibold">{game.logicalPairs} 组</span><span className="block text-xs text-muted-foreground">{game.totalPairs == null ? '' : `总分 ${game.totalPairs} · 让分 ${game.spreadPairs ?? 0}`}</span><span className="text-xs text-teal-700 dark:text-teal-400">打开比赛 ↗</span></span>
           </a>)}</div>}
     </section>
     <section className="mt-7 rounded-xl border border-border bg-surface">

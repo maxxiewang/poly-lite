@@ -11,10 +11,12 @@ npm run sports-middle:scan -- --event fif-jpn-ven-2026-09-28-more-markets
 ```
 
 The initial allowlist covers full-game `totals` and two-outcome `spreads` only.
-It pairs Over at the lower line with Under at the upper line, or the named team
-at a shallower negative spread with the other team at the next deeper spread.
+It pairs Over at any lower line with Under at any higher line in the same
+market family, or the named team at a shallower negative spread with the other
+team at any deeper spread in the same team family.
 The two legs must have different market IDs and token IDs, matching event and
-market-family slug prefixes, and adjacent half-point lines. Period, team-total,
+market-family slug prefixes, and half-point lines with at least one overlapping
+integer score or margin. Period, team-total,
 and player-prop market types are excluded. Automatic discovery excludes events
 tagged Esports.
 Each leg is priced for five equal shares against public CLOB asks. The scanner

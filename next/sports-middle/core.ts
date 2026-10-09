@@ -22,6 +22,7 @@ export type MiddlePair = {
   eventSlug: string
   kind: 'total' | 'spread'
   middle: number
+  middleRange: [number, number]
   subject: string
   legs: [MiddleLeg, MiddleLeg]
 }
@@ -101,25 +102,31 @@ export function findMiddlePairs(event: SportsEvent): MiddlePair[] {
 
   for (const [family, ladder] of Array.from(totals.entries())) {
     for (const [lower, a] of Array.from(ladder.entries())) {
-      const b = ladder.get(lower + 1)
-      if (!b || a.id === b.id) continue
-      const first = leg(a, 0); const second = leg(b, 1)
-      if (!first || !second || first.tokenId === second.tokenId) continue
-      pairs.push({ id: `${event.id}:total:${family}:${lower + 0.5}`, eventId: event.id, eventSlug: event.slug,
-        kind: 'total', middle: lower + 0.5, subject: 'full-game total', legs: [first, second] })
+      for (const [upper, b] of Array.from(ladder.entries())) {
+        if (upper <= lower || a.id === b.id) continue
+        const first = leg(a, 0); const second = leg(b, 1)
+        if (!first || !second || first.tokenId === second.tokenId) continue
+        const middleRange: [number, number] = [lower + 0.5, upper - 0.5]
+        pairs.push({ id: `${event.id}:total:${family}:${lower}:${upper}`, eventId: event.id, eventSlug: event.slug,
+          kind: 'total', middle: (middleRange[0] + middleRange[1]) / 2,
+          middleRange, subject: 'full-game total', legs: [first, second] })
+      }
     }
   }
 
   for (const [familyAndTeam, ladder] of Array.from(spreads.entries())) {
     for (const [shallow, a] of Array.from(ladder.entries())) {
-      const b = ladder.get(shallow + 1)
-      if (!b || a.id === b.id) continue
-      const aOut = decodeTwo(a.outcomes); const bOut = decodeTwo(b.outcomes)
-      if (!aOut || !bOut || aOut[0] !== bOut[0] || aOut[1] !== bOut[1]) continue
-      const first = leg(a, 0); const second = leg(b, 1)
-      if (!first || !second || first.tokenId === second.tokenId) continue
-      pairs.push({ id: `${event.id}:spread:${familyAndTeam}:${shallow + 0.5}`, eventId: event.id, eventSlug: event.slug,
-        kind: 'spread', middle: shallow + 0.5, subject: aOut[0], legs: [first, second] })
+      for (const [deep, b] of Array.from(ladder.entries())) {
+        if (deep <= shallow || a.id === b.id) continue
+        const aOut = decodeTwo(a.outcomes); const bOut = decodeTwo(b.outcomes)
+        if (!aOut || !bOut || aOut[0] !== bOut[0] || aOut[1] !== bOut[1]) continue
+        const first = leg(a, 0); const second = leg(b, 1)
+        if (!first || !second || first.tokenId === second.tokenId) continue
+        const middleRange: [number, number] = [shallow + 0.5, deep - 0.5]
+        pairs.push({ id: `${event.id}:spread:${familyAndTeam}:${shallow}:${deep}`, eventId: event.id, eventSlug: event.slug,
+          kind: 'spread', middle: (middleRange[0] + middleRange[1]) / 2,
+          middleRange, subject: aOut[0], legs: [first, second] })
+      }
     }
   }
   return pairs

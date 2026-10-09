@@ -10,6 +10,7 @@ async function once() {
   const snapshot = await scanEvents(events, DEFAULT_PRICE_RULES)
   const candidates = snapshot.eligible.slice(0, 20).map(q => ({ pairId: q.pair.id,
     eventSlug: q.pair.eventSlug, kind: q.pair.kind, middle: q.pair.middle,
+    middleRange: q.pair.middleRange,
     legs: (q.pair.kind === 'total'
       ? [`Over ${q.pair.legs[0].line}`, `Under ${q.pair.legs[1].line}`]
       : [`${q.pair.legs[0].outcome} ${q.pair.legs[0].line}`,
@@ -24,8 +25,12 @@ async function once() {
     logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,
     eligibleCount: snapshot.eligible.length,
     message: undefined,
-    games: events.map(event => ({ eventSlug: event.slug, title: event.title || event.slug,
-      logicalPairs: findMiddlePairs(event).length })),
+    games: events.map(event => {
+      const pairs = findMiddlePairs(event)
+      return { eventSlug: event.slug, title: event.title || event.slug,
+        logicalPairs: pairs.length, totalPairs: pairs.filter(pair => pair.kind === 'total').length,
+        spreadPairs: pairs.filter(pair => pair.kind === 'spread').length }
+    }),
     candidates })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
 }

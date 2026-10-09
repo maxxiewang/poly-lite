@@ -31,6 +31,7 @@ test('totals pair buys Over at lower line and Under at upper line', () => {
   ]))
   assert.equal(pairs.length, 1)
   assert.equal(pairs[0].middle, 43)
+  assert.deepEqual(pairs[0].middleRange, [43, 43])
   assert.deepEqual(pairs[0].legs.map(x => x.tokenId), ['lo-0', 'hi-1'])
 })
 
@@ -46,14 +47,28 @@ test('spread pair buys shallow favorite and deep underdog outcome', () => {
   assert.deepEqual(pairs[0].legs.map(x => x.tokenId), ['lo-0', 'hi-1'])
 })
 
-test('rejects crossed outcomes and nonadjacent lines', () => {
+test('includes wider middle ranges while rejecting crossed spread outcomes', () => {
   const pairs = findMiddlePairs(event([
     market('a', 'totals', 42.5, ['Over', 'Under']),
     market('b', 'totals', 44.5, ['Over', 'Under']),
     market('c', 'spreads', -2.5, ['LA', 'Denver']),
     market('d', 'spreads', -3.5, ['LA', 'Another']),
   ]))
-  assert.deepEqual(pairs, [])
+  assert.equal(pairs.length, 1)
+  assert.deepEqual(pairs[0].middleRange, [43, 44])
+  assert.deepEqual(pairs[0].legs.map(leg => leg.marketId), ['a', 'b'])
+})
+
+test('six totals and two separate spread ladders produce seventeen logical pairs', () => {
+  const totals = [217.5, 219.5, 220.5, 221.5, 222.5, 223.5]
+    .map((line, index) => market(`total-${index}`, 'totals', line, ['Over', 'Under']))
+  const home = [-1.5, -2.5].map((line, index) => market(`home-${index}`, 'spreads', line, ['LA', 'Denver']))
+  const away = [-0.5, -3.5].map((line, index) => market(`away-${index}`, 'spreads', line, ['Denver', 'LA']))
+  const pairs = findMiddlePairs(event([...totals, ...home, ...away]))
+  assert.equal(pairs.filter(pair => pair.kind === 'total').length, 15)
+  assert.equal(pairs.filter(pair => pair.kind === 'spread').length, 2)
+  assert.deepEqual(pairs.find(pair => pair.legs[0].marketId === 'away-0')?.middleRange, [1, 3])
+  assert.equal(new Set(pairs.map(pair => pair.id)).size, 17)
 })
 
 test('never pairs outcomes from the same market or different spread families', () => {
