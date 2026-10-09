@@ -14,7 +14,6 @@ export async function GET(request: NextRequest) {
   if (eventSlug.length > 120) {
     return NextResponse.json({ error: 'Event slug is too long' }, { status: 400 })
   }
-  const onlyCandidates = request.nextUrl.searchParams.get('onlyCandidates') === '1'
-  return NextResponse.json(readSportsMiddleArchive(page, 20, { onlyCandidates, eventSlug }),
+  return NextResponse.json(readSportsMiddleArchive(page, 20, { eventSlug }),
     { headers: { 'Cache-Control': 'no-store' } })
 }

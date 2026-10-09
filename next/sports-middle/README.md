@@ -45,8 +45,11 @@ The existing `sports-middle-live` PM2 entry now only scans public markets every
 or submit orders. Historical audit files, if present, remain visible.
 
 Each successful scan also appends one row to `sports_middle_scans` in the shared
-SQLite database and one `sports_middle_candidate_sightings` row for every pair
-shown in Current Candidates (up to 20 per scan). Empty scans are recorded too.
-The archive write commits before `status.json` is updated, and the dashboard
-offers paginated scan history. This archive begins when the updated worker runs;
-older overwritten `status.json` snapshots cannot be recovered from it.
+SQLite database. Candidate quotes shown in Current Candidates (up to 20 per
+scan) are stored as consecutive periods in `sports_middle_candidate_periods`:
+the same pair and exact quote extends `last_seen` and `seen_count`, while a
+quote change or a scan without that pair starts a new period. Empty scans are
+recorded in `sports_middle_scans`. Existing per-scan sightings are migrated to
+periods on first access and retained as raw audit data. The archive write
+commits before `status.json` is updated, and the dashboard pages through quote
+periods. Older overwritten `status.json` snapshots cannot be recovered.
