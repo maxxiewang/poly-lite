@@ -74,7 +74,22 @@ async function main() {
   holdWorkerLock()
   ownsWorkerLock = true
   do {
-    await once()
+    if (watch) writeStatus({ mode: 'scanning', message: undefined })
+    const heartbeat = watch ? setInterval(() => {
+      try { writeStatus({ mode: 'scanning' }) }
+      catch (error) { process.stderr.write(`Sports Middle heartbeat failed: ${error instanceof Error ? error.message : String(error)}\n`) }
+    }, 30_000) : undefined
+    try {
+      await once()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (!watch) throw error
+      writeStatus({ mode: 'error', message, events: undefined, logicalPairs: undefined,
+        pricedPairs: undefined, eligibleCount: undefined, games: [], candidates: [] })
+      process.stderr.write(`${new Date().toISOString()} scan failed: ${message}\n`)
+    } finally {
+      if (heartbeat) clearInterval(heartbeat)
+    }
     if (!watch) return
     await new Promise(resolve => setTimeout(resolve, 20_000))
   } while (true)

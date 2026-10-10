@@ -35,26 +35,55 @@ async function mapLimited<T, U>(items: T[], limit: number, work: (item: T) => Pr
 }
 
 /** Fetch public sports events and retain live or soon-to-start games. */
-export async function discoverSportsEvents(now = Date.now(), horizonHours = 8, maxPages = 20): Promise<GammaEvent[]> {
-  const start = new Date(now - 12 * 3_600_000).toISOString()
-  const end = new Date(now + (horizonHours + 12) * 3_600_000).toISOString()
-  const events: GammaEvent[] = []
-  for (let offset = 0; offset < maxPages * 100; offset += 100) {
-    const url = new URL(`${GAMMA}/events`)
-    for (const [key, value] of Object.entries({ tag_id: '1', active: 'true', closed: 'false',
-      end_date_min: start, end_date_max: end, limit: '100', offset: String(offset), order: 'endDate', ascending: 'true' })) url.searchParams.set(key, value)
-    const page = await getJson<GammaEvent[]>(url.toString())
-    for (const event of page) {
-      if (event.closed || !event.markets?.length || event.tags?.some(tag => tag.id === '64' || tag.label?.toLowerCase() === 'esports')) continue
-      const relevant = event.markets.filter(m => m.active && !m.closed && m.acceptingOrders && (m.sportsMarketType === 'totals' || m.sportsMarketType === 'spreads'))
-      const starts = relevant.map(m => parseGameStart((m as typeof m & { gameStartTime?: string }).gameStartTime)).filter((t): t is number => t !== null)
-      if (!starts.length) continue
-      const kickoff = Math.min(...starts)
-      if (event.live === true || (kickoff >= now && kickoff <= now + horizonHours * 3_600_000)) events.push(event)
-    }
-    if (page.length < 100) return events
+export async function discoverSportsEvents(now = Date.now(), horizonHours = 8, maxPages = 20,
+  fetchPage: (url: string) => Promise<GammaEvent[]> = url => getJson<GammaEvent[]>(url)): Promise<GammaEvent[]> {
+  const start = now - 12 * 3_600_000
+  const end = now + (horizonHours + 12) * 3_600_000
+  const pageSize = 100
+  const initialWindowMs = 4 * 3_600_000
+  const minimumWindowMs = 15 * 60_000
+
+  const relevantEvent = (event: GammaEvent) => {
+    if (event.closed || !event.markets?.length ||
+      event.tags?.some(tag => tag.id === '64' || tag.label?.toLowerCase() === 'esports')) return false
+    const relevant = event.markets.filter(m => m.active && !m.closed && m.acceptingOrders &&
+      (m.sportsMarketType === 'totals' || m.sportsMarketType === 'spreads'))
+    const starts = relevant.map(m => parseGameStart(m.gameStartTime)).filter((t): t is number => t !== null)
+    if (!starts.length) return false
+    const kickoff = Math.min(...starts)
+    return event.live === true || (kickoff >= now && kickoff <= now + horizonHours * 3_600_000)
   }
-  throw new Error(`Gamma sports pagination exceeded ${maxPages} pages; scan is incomplete`)
+
+  async function fetchWindow(from: number, to: number): Promise<GammaEvent[]> {
+    const found: GammaEvent[] = []
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+      const url = new URL(`${GAMMA}/events`)
+      for (const [key, value] of Object.entries({ tag_id: '1', active: 'true', closed: 'false',
+        end_date_min: new Date(from).toISOString(), end_date_max: new Date(to).toISOString(),
+        limit: String(pageSize), offset: String(pageIndex * pageSize), order: 'endDate', ascending: 'true' })) {
+        url.searchParams.set(key, value)
+      }
+      const page = await fetchPage(url.toString())
+      found.push(...page.filter(relevantEvent))
+      if (page.length < pageSize) return found
+    }
+    if (to - from <= minimumWindowMs) {
+      throw new Error(`Gamma sports pagination exceeded ${maxPages} pages within ${new Date(from).toISOString()}–${new Date(to).toISOString()}; scan is incomplete`)
+    }
+    const middle = from + Math.floor((to - from) / 2)
+    const [left, right] = await Promise.all([fetchWindow(from, middle), fetchWindow(middle, to)])
+    return [...left, ...right]
+  }
+
+  const windows: Array<[number, number]> = []
+  for (let from = start; from < end; from += initialWindowMs) {
+    windows.push([from, Math.min(from + initialWindowMs, end)])
+  }
+  const events = new Map<string, GammaEvent>()
+  for (const [from, to] of windows) {
+    for (const event of await fetchWindow(from, to)) events.set(event.id || event.slug, event)
+  }
+  return Array.from(events.values())
 }
 
 export async function fetchSportsEvent(slug: string): Promise<GammaEvent> {
