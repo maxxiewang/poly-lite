@@ -98,7 +98,7 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
   const chartHeight = mobile ? 330 : CHART_HEIGHT
   const chartLeft = mobile ? 48 : CHART_LEFT
   const chartRight = mobile ? 12 : CHART_RIGHT
-  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(['dwd_icon', 'gfs_global'])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
   }
