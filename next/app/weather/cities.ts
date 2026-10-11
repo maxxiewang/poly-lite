@@ -117,7 +117,7 @@ const CITY_EXPERIENCE_BY_ID: Readonly<Record<number, CityExperience>> = {
   1: { score: 1, note: '1点20到2点半之前有一点小机会？但是后面太差了' },
   2: { score: 1, note: '1点到2点半之间有小机会' },
   3: { score: 5, note: null },
-  4: { score: 1, note: '三点半之后可能会好点，但利润率估计非常低' },
+  4: { score: 3, note: '三点半之后可能会好点，但利润率估计非常低' },
   5: { score: 2, note: '早盘75+高水有机会，估计是阴雨天那种吧' },
   6: { score: 2, note: '早盘高水，或是四点之后' },
   7: { score: 0, note: '稀稀拉拉，算了' },
