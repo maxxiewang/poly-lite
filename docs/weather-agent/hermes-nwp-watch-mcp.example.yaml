@@ -1,0 +1,15 @@
+# Merge this entry into the existing ~/.hermes/config.yaml mcp_servers mapping.
+# Keep poly_weather and poly_trading disabled. Do not replace Telegram or model settings.
+mcp_servers:
+  poly_nwp_watch:
+    enabled: true
+    command: /bin/bash
+    args:
+      - /var/www/next-app/poly-lite/next/scripts/nwp-watch-mcp.sh
+    env:
+      WEATHER_API_BASE_URL: http://127.0.0.1:3000
+    timeout: 40
+    tools:
+      include:
+        - get_nwp_watch_overview
+        - get_nwp_city_history
