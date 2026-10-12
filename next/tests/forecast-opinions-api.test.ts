@@ -45,6 +45,14 @@ test('NWP opinion API reads separate QWeather and Tomorrow.io archives including
     assert.equal(body.sources.qweather.hourly[0].peak.firstLocal, '13:00')
     assert.equal(body.sources.tomorrow.hourly[0].peak.firstLocal, '14:00')
     assert.ok(body.sources.qweather.missingHourlyCohorts.includes('10:00'))
+    const overviewResponse = await GET(new NextRequest(`http://localhost/api/weather-dashboard/nwp/opinions?overview=1&date=${date}`))
+    assert.equal(overviewResponse.status, 200)
+    const overview = await overviewResponse.json()
+    const qingdao = overview.cities.find((item: { cityId: number }) => item.cityId === cityId)
+    assert.equal(qingdao.status, 'available')
+    assert.equal(qingdao.sources.qweather.current.peak.firstLocal, '12:00')
+    assert.equal(qingdao.sources.tomorrow.current.peak.firstLocal, '14:00')
+    assert.equal(qingdao.sources.qweather.notableChanges.length, 1)
   } finally {
     closeDatabase()
     if (originalPath === undefined) delete process.env.DB_PATH
