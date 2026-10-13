@@ -32,8 +32,7 @@ export function NwpOpinionStatus({ city, date, now, overview, unread, loadFailed
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
   const missing = sources && SOURCES.some(({ key }) => sources[key].captureCount > 0 && sources[key].missingHourlyCohorts.length > 0)
   const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(city, now, sources[key].current.capturedAtUtc))
-  return <button type="button" onClick={onOpen} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-left text-[12px] hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
-    <span className="shrink-0 font-semibold text-foreground">预报观察</span>
+  return <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-left text-[12px] hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
     {sources ? <>
       <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
       <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
