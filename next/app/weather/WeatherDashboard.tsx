@@ -169,10 +169,7 @@ function CheckpointTimerText({ checkpointLocal, timezone, tick }: { checkpointLo
   )
 }
 
-/**
- * 回测摘要固定为两行：第一行是 checkpoint 与阈值，第二行是命中与代理收益。
- * 桌面端的最佳时点独占右侧列；移动端放在摘要下方，避免因 BJ 标签长短造成随机换行。
- */
+/** 回测摘要固定为一行；窄屏可横向滚动查看完整内容。 */
 function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen }: {
   backtest: WeatherBacktestHighlight
   beijingLabel: string | null
@@ -189,19 +186,15 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
       : 'font-semibold text-rose-700 dark:text-rose-400'
 
   return (
-    <div className="grid grid-cols-1 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-x-4">
-      <button type="button" onClick={onOpen} title={title} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
-        <span className="row-span-2 font-sans text-muted-foreground">回测</span>
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <span className="whitespace-nowrap">{backtest.checkpoint_local}{beijingLabel ? ` ${beijingLabel}` : ''}</span>
-          <span className="whitespace-nowrap">阈值 ≥{backtest.threshold_cents}¢</span>
-        </span>
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <span className="whitespace-nowrap">命中 {hitRate}</span>
-          <span className="whitespace-nowrap">代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
-        </span>
+    <div className="flex items-baseline gap-4 overflow-x-auto whitespace-nowrap">
+      <button type="button" onClick={onOpen} title={title} className="inline-flex shrink-0 items-baseline gap-3 rounded-none border-0 bg-transparent p-0 text-left font-mono text-[13px] tabular-nums text-subtle-foreground hover:text-teal-700 dark:hover:text-teal-400">
+        <span className="font-sans text-muted-foreground">回测</span>
+        <span>{backtest.checkpoint_local}{beijingLabel ? ` ${beijingLabel}` : ''}</span>
+        <span>阈值 ≥{backtest.threshold_cents}¢</span>
+        <span>命中 {hitRate}</span>
+        <span>代理 <span className={pnlTone}>{formatBacktestPnl(backtest.total_stake_proxy_pnl_usd)}</span></span>
       </button>
-      <span className="justify-self-start sm:justify-self-end"><CheckpointTimer checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} /></span>
+      <span className="ml-auto shrink-0"><CheckpointTimer checkpointLocal={backtest.checkpoint_local} timezone={timezone} minuteTick={now} /></span>
     </div>
   )
 }

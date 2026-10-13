@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Info, RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
+import { formatNwpPeak, type NwpHistory, type NwpSourceHistory } from './nwp-opinion-types'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot, type QWeatherSnapshotSlot } from './qweather-snapshot-slots'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }
@@ -90,6 +91,21 @@ function SnapshotPicker({ title, slots, selectedHours, onChange, source }: { tit
       </div>
     </div> : <p className="mt-2 text-subtle-foreground">今天尚无完整的小时走势留痕。</p>}
   </details>
+}
+
+function HourlyPeakList({ title, source }: { title: string; source: NwpSourceHistory }) {
+  return <section>
+    <h3 className="mb-1.5 text-[12px] font-semibold text-foreground">{title}</h3>
+    <div className="flex items-center justify-between gap-2 border-b border-border-muted pb-1 font-mono text-[11px] text-subtle-foreground">
+      <span>小时档</span><span>预测最高</span>
+    </div>
+    {source.hourly.length ? <ul className="divide-y divide-border-muted/70 font-mono text-[11px] tabular-nums">
+      {source.hourly.map((item) => <li key={item.hourLocal} className="flex items-baseline justify-between gap-2 py-1.5">
+        <span className="shrink-0 text-muted-foreground">{item.hourLocal}</span>
+        <span className="text-right text-foreground">{formatNwpPeak(item.peak)}</span>
+      </li>)}
+    </ul> : <p className="py-2 text-[11px] text-subtle-foreground">暂无小时档</p>}
+  </section>
 }
 
 function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; date: string; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
@@ -207,6 +223,8 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
   const [selectedReading, setSelectedReading] = useState<SelectedReading | null>(null)
   const [selectedSnapshotHours, setSelectedSnapshotHours] = useState<number[]>([])
   const [selectedTomorrowHours, setSelectedTomorrowHours] = useState<number[]>([])
+  const [opinionHistory, setOpinionHistory] = useState<NwpHistory | null>(null)
+  const [opinionError, setOpinionError] = useState<string | null>(null)
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -248,6 +266,24 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
     return () => controller.abort()
   }, [city.id, date, refreshKey])
 
+  useEffect(() => {
+    if ((city.experience.score ?? -1) < 3) return
+    const controller = new AbortController()
+    setOpinionHistory(null)
+    setOpinionError(null)
+    fetch(`/api/weather-dashboard/nwp/opinions?cityId=${city.id}&date=${date}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (result) => {
+        const payload = await result.json() as NwpHistory & { error?: string }
+        if (!result.ok) throw new Error(payload.error || '预报观察读取失败')
+        if (payload.cityId !== city.id || payload.date !== date) throw new Error('预报观察日期与城市不匹配')
+        if (!controller.signal.aborted) setOpinionHistory(payload)
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setOpinionError(cause instanceof Error ? cause.message : '预报观察读取失败')
+      })
+    return () => controller.abort()
+  }, [city.id, city.experience.score, date, refreshKey])
+
   const snapshots = response?.qweatherSnapshots ?? []
   const snapshotSlots = hourlyForecastSnapshotSlots(snapshots, date)
   const visibleSnapshotSlots = snapshotSlots.filter((slot) => selectedSnapshotHours.includes(slot.hour))
@@ -267,7 +303,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-2 sm:p-5" onMouseDown={onClose}>
-      <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 温度曲线`} className="flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+      <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 温度曲线`} className="flex max-h-[94vh] w-full max-w-[1360px] flex-col overflow-hidden border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-3 py-3 sm:px-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -282,7 +318,8 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex lg:overflow-hidden">
+          <div className="min-w-0 flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {!loading && !error && (city.experience.score ?? -1) >= 3 ? <>
             <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
             <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
@@ -311,6 +348,16 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
               return <span key={`tomorrow-${hour}`} style={{ color: snapshotColor(hour, 'tomorrow') }}>Tomorrow.io {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value)} · ${peak.time}` : '暂无当日数据'}</span>
             })}
           </div> : null}
+          </div>
+          {(city.experience.score ?? -1) >= 3 ? <aside aria-label="逐小时预报观察" className="border-t border-border px-3 py-3 lg:w-[250px] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+            <h2 className="mb-3 text-[12px] font-semibold text-foreground">逐小时预报观察</h2>
+            {opinionError ? <p className="text-[11px] text-amber-700 dark:text-amber-400">{opinionError}</p> : null}
+            {!opinionHistory && !opinionError ? <p className="text-[11px] text-subtle-foreground">正在读取小时档…</p> : null}
+            {opinionHistory ? <div className="space-y-4">
+              <HourlyPeakList title="和风" source={opinionHistory.sources.qweather} />
+              <HourlyPeakList title="Tomorrow.io" source={opinionHistory.sources.tomorrow} />
+            </div> : null}
+          </aside> : null}
         </div>
       </section>
     </div>
