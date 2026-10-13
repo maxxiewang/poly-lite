@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Eye, LineChart, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
-import { formatNwpPeak, type NwpCityOverview, type NwpHistory, type NwpOpinion, type NwpSourceHistory } from './nwp-opinion-types'
+import { formatNwpPeak, type NwpCityOverview, type NwpHistory, type NwpOpinion, type NwpPeak, type NwpSourceHistory } from './nwp-opinion-types'
 
 const SOURCES = [
   { key: 'qweather', label: '和风' },
@@ -44,18 +44,46 @@ export function NwpOpinionStatus({ city, date, now, overview, unread, loadFailed
   </button>
 }
 
+function exactPeak(peak: NwpPeak | null) {
+  if (!peak) return '—'
+  const time = peak.firstLocal === peak.lastLocal ? peak.firstLocal : `${peak.firstLocal}–${peak.lastLocal}`
+  return `${peak.temperatureC.toFixed(2)}°C · ${time}`
+}
+
+function PeakNeighbor({ opinion, offsetHours }: { opinion: NwpOpinion; offsetHours: number }) {
+  if (!opinion.peak) return <span className="text-subtle-foreground">—</span>
+  const [hour, minute] = opinion.peak.firstLocal.split(':').map(Number)
+  const targetHour = hour + offsetHours
+  if (targetHour < 0 || targetHour > 23) return <span className="text-subtle-foreground">—</span>
+  const targetTime = `${String(targetHour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+  const point = opinion.points.find((item) => item.time.slice(11, 16) === targetTime)
+  if (!point) return <span className="text-subtle-foreground">—</span>
+  const gap = Math.max(0, opinion.peak.temperatureC - point.temperature)
+  return <span className="flex flex-col whitespace-nowrap">
+    <span className="text-subtle-foreground">{targetTime}</span>
+    <span className="text-foreground">{point.temperature.toFixed(2)}°C</span>
+    <span className="text-[11px] text-muted-foreground">{gap < 0.005 ? '同峰值' : `低 ${gap.toFixed(2)}°C`}</span>
+  </span>
+}
+
 function HourlyTable({ source }: { source: NwpSourceHistory }) {
   if (!source.hourly.length) return <p className="text-[12px] text-subtle-foreground">今天尚无可用的小时档。</p>
   return <div className="overflow-x-auto">
-    <table className="w-full min-w-[500px] border-collapse text-left text-[12px]">
-      <thead className="text-subtle-foreground"><tr className="border-b border-border-muted"><th className="py-1 pr-3">小时档</th><th className="py-1 pr-3">抓取</th><th className="py-1 pr-3">预测最高</th><th className="py-1">覆盖至</th></tr></thead>
+    <table className="w-full min-w-[1000px] border-collapse text-left text-[12px]">
+      <thead className="text-subtle-foreground"><tr className="border-b border-border-muted">
+        <th className="py-1 pr-3">小时档</th><th className="py-1 pr-3">抓取</th><th className="py-1 pr-3">预测最高</th>
+        <th className="py-1 pr-3">峰前 3 小时</th><th className="py-1 pr-3">峰前 2 小时</th><th className="py-1 pr-3">峰前 1 小时</th><th className="py-1 pr-3">峰后 1 小时</th>
+        <th className="py-1">覆盖至</th>
+      </tr></thead>
       <tbody>{source.hourly.map((item) => <tr key={item.hourLocal} className="border-b border-border-muted/70">
-        <td className="py-1 pr-3 font-mono">{item.hourLocal}</td>
-        <td className="py-1 pr-3 font-mono">{item.capturedAtLocal.slice(11, 16)}</td>
-        <td className="py-1 pr-3 font-mono font-semibold">{formatNwpPeak(item.peak)}</td>
-        <td className="py-1 font-mono">{item.lastCoveredLocal ?? '—'}</td>
+        <td className="py-2 pr-3 font-mono">{item.hourLocal}</td>
+        <td className="py-2 pr-3 font-mono">{item.capturedAtLocal.slice(11, 16)}</td>
+        <td className="py-2 pr-3 whitespace-nowrap font-mono font-semibold">{exactPeak(item.peak)}</td>
+        {[-3, -2, -1, 1].map((offset) => <td key={offset} className="py-2 pr-3 font-mono"><PeakNeighbor opinion={item} offsetHours={offset} /></td>)}
+        <td className="py-2 font-mono">{item.lastCoveredLocal ?? '—'}</td>
       </tr>)}</tbody>
     </table>
+    <p className="mt-2 text-[11px] text-subtle-foreground">以首个预测最高时刻为中心；差值只比较同一小时档的完整曲线，“—”表示该次抓取未覆盖。</p>
   </div>
 }
 
@@ -124,7 +152,7 @@ export function NwpOpinionDialog({ city, date, unread, onMarkSeen, onOpenCurve, 
   }, [city.id, date])
 
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-2 sm:p-5" onMouseDown={onClose}>
-    <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 预报观察`} className="flex max-h-[94vh] w-full max-w-[900px] flex-col border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+    <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 预报观察`} className="flex max-h-[94vh] w-full max-w-[1180px] flex-col border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
       <header className="flex items-start justify-between gap-3 border-b border-border px-3 py-3 sm:px-5">
         <div><h2 className="text-sm font-semibold text-foreground sm:text-base">逐小时预报观察</h2><p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p></div>
         <div className="flex items-center gap-2">
@@ -134,7 +162,7 @@ export function NwpOpinionDialog({ city, date, unread, onMarkSeen, onOpenCurve, 
         </div>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 sm:px-5">
-        <p className="text-[12px] text-subtle-foreground">小时档与曲线页使用同一抓取版本；下方保留小时内每次成功抓取。最高温只代表该次预报实际覆盖的剩余时段，并非实测或交易信号。</p>
+        <p className="text-[12px] text-subtle-foreground">每个小时档都使用自己的完整曲线；表格按该档峰值时间比较前后温度，下方仍保留小时内每次成功抓取。预测最高只代表该次预报实际覆盖的剩余时段，并非实测或交易信号。</p>
         {error ? <p className="flex items-center gap-2 text-[12px] text-amber-700 dark:text-amber-400"><AlertTriangle size={13} />{error}</p> : null}
         {!history && !error ? <p className="text-[12px] text-subtle-foreground">正在读取预报历史…</p> : null}
         {history ? SOURCES.map(({ key, label }) => {
