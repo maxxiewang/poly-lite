@@ -48,7 +48,8 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
       }
       if (failMetar) throw new Error('simulated METAR outage')
       return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
-        icaoId, reportTime: new Date().toISOString(), rawOb: `METAR ${icaoId} 170800Z 00000KT 9999 21/18 Q1013`,
+        icaoId, reportTime: new Date().toISOString(), temp: 21.4, dewp: 17.6,
+        rawOb: `METAR ${icaoId} 170800Z 00000KT 9999 21/18 Q1013`,
       })))
     }
     if (url.hostname === 'gamma-api.polymarket.com') {
@@ -69,6 +70,9 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     assert.ok(card.dataQuality.marketFetchedAt)
     assert.equal(card.dataQuality.metarStaleFallback, false)
     assert.equal(card.metarRows.length, 1)
+    assert.equal(card.metarRows[0].tempC, 21.4)
+    assert.equal(card.metarRows[0].dewpointC, 17.6)
+    assert.equal(card.metarRows[0].tempCSource, 'aviationweather')
     assert.equal(card.taf.status, 'available')
     assert.equal(card.taf.maxima[0].tempC, 23)
     assert.equal(tafRequests, 0)

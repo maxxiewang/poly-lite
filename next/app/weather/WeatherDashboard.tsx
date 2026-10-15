@@ -14,8 +14,8 @@ import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
 import { useIntervalClock } from './use-interval-clock'
 import { beijingClock, checkpointRelativeState, formatPreciseCountdown, parseLocalClock } from './weather-clock'
+import { formatMetarTemperature, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
 
-type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type Market = { id: string; label: string; yesPrice: number | null; noPrice: number | null; volume: number | null; liquidity: number | null; acceptingOrders: boolean; updatedAt: string | null }
 type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; taf?: TafSummary; markets: Market[]; errors: string[]; backtest: WeatherBacktestHighlight | null }
 type DashboardResponse = { success: boolean; generatedAt: string; cards: WeatherCard[] }
@@ -62,7 +62,7 @@ function formatPrice(value: number | null) {
 }
 
 function formatTemperature(value: number | null) {
-  return value == null ? '--' : `${value.toFixed(0)}°C`
+  return formatMetarTemperature(value)
 }
 
 function formatBacktestPnl(value: number | null) {
@@ -238,7 +238,7 @@ function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpin
           <div className="col-span-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border-muted pt-1.5 text-[13px] text-muted-foreground">
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">报时 {formatMetarReportSchedule(city)}</span>
-            <span className="whitespace-nowrap">当日高点 <span className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
+            <span className="whitespace-nowrap">当日高点 <span title={metarTemperatureSourceLabel(metar.high?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
             {tafMaxima.length > 0 ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-[13px] text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf?.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
               <span className="whitespace-nowrap">TAF 预报最高</span>
               {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}

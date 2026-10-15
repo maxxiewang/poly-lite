@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { WEATHER_BACKTEST_FILES, parseWeatherBacktestStudy, type WeatherBacktestHighlight } from '@/app/weather/backtest-studies'
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
+import { parseMetarTemperature, type MetarRow } from '@/app/weather/metar-temperature'
 import { readTafSnapshots } from './taf/archive'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +13,7 @@ export const runtime = 'nodejs'
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 
-type AviationMetarRecord = { icaoId?: string; reportTime?: string; rawOb?: string }
+type AviationMetarRecord = { icaoId?: string; reportTime?: string; rawOb?: string; temp?: number | null; dewp?: number | null }
 type GammaMarket = {
   id?: string
   question?: string
@@ -38,13 +39,6 @@ function numberOrNull(value: unknown) {
     return Number.isFinite(parsed) ? parsed : null
   }
   return null
-}
-
-function parseTemperature(rawText: string) {
-  const match = rawText.match(/\s(M?\d{2})\/(M?\d{2})\s/)
-  if (!match) return { tempC: null, dewpointC: null }
-  const parse = (token: string) => numberOrNull(token.startsWith('M') ? `-${token.slice(1)}` : token)
-  return { tempC: parse(match[1]), dewpointC: parse(match[2]) }
 }
 
 function localParts(date: Date, timezone: string) {
@@ -73,7 +67,6 @@ function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
   return Array.isArray(raw) ? { yesPrice: numberOrNull(raw[0]), noPrice: numberOrNull(raw[1]) } : { yesPrice: null, noPrice: null }
 }
 
-type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type WeatherCard = ReturnType<typeof makeCityCard>
 type MarketResult = { event: GammaEvent | null; error: string | null; fetchedAt: string | null }
 type DashboardSnapshot = { success: true; generatedAt: string; source: { metar: string; markets: string }; cards: WeatherCard[] }
@@ -119,7 +112,7 @@ function metarRowsForCity(payload: AviationMetarRecord[], city: WeatherCity) {
         observedAtUtc: observedAt.toISOString(),
         observedAtLocal: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`,
         localDate: `${parts.year}-${parts.month}-${parts.day}`,
-        ...parseTemperature(record.rawOb),
+        ...parseMetarTemperature(record.rawOb, record),
         rawText: record.rawOb,
       }
     })

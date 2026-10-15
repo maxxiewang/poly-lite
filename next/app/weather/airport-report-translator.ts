@@ -1,3 +1,5 @@
+import { formatMetarTemperature, parseMetarTemperature } from './metar-temperature'
+
 export type TranslationItem = { label: string; raw: string; value: string }
 export type TafTranslation = { reportType: string; issuedLabel: string; validLabel: string; groups: Array<{ label: string; timeLabel: string; summary: string }> }
 
@@ -47,7 +49,7 @@ function temperature(token: string, unit: 'C' | 'F') {
   return unit === 'F' ? `${Math.round(value * 9 / 5 + 32)}°F` : `${value}°C`
 }
 
-export function translateMetar(raw: string, unit: 'C' | 'F') {
+export function translateMetar(raw: string, unit: 'C' | 'F', decoded: { temp?: number | null; dewp?: number | null } = {}) {
   const tokens = raw.trim().toUpperCase().replace(/=$/, '').split(/\s+/)
   const rmk = tokens.indexOf('RMK')
   const core = rmk >= 0 ? tokens.slice(0, rmk) : tokens
@@ -56,15 +58,16 @@ export function translateMetar(raw: string, unit: 'C' | 'F') {
   const visibilityToken = core.find((token) => visibility(token))
   const cloudTokens = core.map((token) => ({ token, value: cloud(token) })).filter((item): item is { token: string; value: string } => Boolean(item.value))
   const weatherTokens = core.map((token) => ({ token, value: weather(token) })).filter((item): item is { token: string; value: string } => Boolean(item.value))
-  const temperatureToken = core.find((token) => /^(M?\d{2}|\/\/)\/(M?\d{2}|\/\/)$/.test(token))
+  const temperatureToken = core.find((token) => /^(M?\d{2}|\/\/)\/(M?\d{2}|\/\/)?$/.test(token))
+  const preciseTemperatureToken = rmk >= 0 ? tokens.slice(rmk + 1).find((token) => /^T[01]\d{3}[01]\d{3}$/.test(token)) : undefined
   const pressure = core.find((token) => /^(Q\d{4}|A\d{4})$/.test(token))
   if (windToken) items.push({ label: '风', raw: windToken, value: wind(windToken)! })
   if (visibilityToken) items.push({ label: '能见度', raw: visibilityToken, value: visibility(visibilityToken)! })
   if (weatherTokens.length) items.push({ label: '天气', raw: weatherTokens.map((item) => item.token).join(' '), value: weatherTokens.map((item) => item.value).join('，') })
   if (cloudTokens.length) items.push({ label: '云', raw: cloudTokens.map((item) => item.token).join(' '), value: cloudTokens.map((item) => item.value).join('；') })
-  if (temperatureToken) {
-    const [temp, dewpoint] = temperatureToken.split('/')
-    items.push({ label: '温度', raw: temperatureToken, value: `气温 ${temp === '//' ? '--' : temperature(temp, unit)}，露点 ${dewpoint === '//' ? '--' : temperature(dewpoint, unit)}` })
+  const { tempC, dewpointC } = parseMetarTemperature(raw, decoded)
+  if (temperatureToken || preciseTemperatureToken || tempC !== null || dewpointC !== null) {
+    items.push({ label: '温度', raw: preciseTemperatureToken || temperatureToken || 'AviationWeather', value: `气温 ${formatMetarTemperature(tempC, unit)}，露点 ${formatMetarTemperature(dewpointC, unit)}` })
   }
   if (pressure) items.push({ label: '气压', raw: pressure, value: pressure.startsWith('Q') ? `QNH ${Number(pressure.slice(1))} hPa` : `高度表 ${pressure.slice(1, 3)}.${pressure.slice(3)} inHg` })
   return { reportType: tokens.includes('SPECI') ? '特殊观测 SPECI' : '例行观测 METAR', items, remarks: rmk >= 0 ? tokens.slice(rmk + 1).join(' ') : null }

@@ -7,8 +7,8 @@ import type { WeatherCity } from './cities'
 import { translateMetar, translateTaf } from './airport-report-translator'
 import { ConsoleMessage, ReportDrawer } from './weather-ui'
 import type { TafReport, TafSummary } from './taf'
+import { formatMetarTemperature, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
 
-type MetarRow = { observedAtUtc: string; observedAtLocal: string; tempC: number | null; dewpointC: number | null; rawText: string }
 type TafResponse = { success: boolean; reports?: TafReport[]; summary?: TafSummary; source?: 'archive' | 'live'; error?: string; detail?: string }
 
 const TABS: Array<{ id: 'metar' | 'taf'; label: string }> = [
@@ -92,7 +92,7 @@ function MetarList({ rows, unit }: { rows: MetarRow[]; unit: 'C' | 'F' }) {
   return (
     <div className="divide-y divide-border-muted">
       {rows.map((row) => {
-        const translation = translateMetar(row.rawText, unit)
+        const translation = translateMetar(row.rawText, unit, { temp: row.tempC, dewp: row.dewpointC })
         return (
           <article key={`${row.observedAtUtc}-${row.rawText}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
@@ -100,8 +100,9 @@ function MetarList({ rows, unit }: { rows: MetarRow[]; unit: 'C' | 'F' }) {
                 <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{row.observedAtLocal}</span>
                 <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-subtle-foreground">{translation.reportType}</span>
               </div>
-              <span className="font-mono text-[13px] tabular-nums text-muted-foreground">气温 <span className="font-semibold text-foreground">{row.tempC == null ? '--' : `${row.tempC}°C`}</span> · 露点 <span className="font-semibold text-foreground">{row.dewpointC == null ? '--' : `${row.dewpointC}°C`}</span></span>
+              <span className="font-mono text-[13px] tabular-nums text-muted-foreground">气温 <span title={metarTemperatureSourceLabel(row.tempCSource)} className="font-semibold text-foreground">{formatMetarTemperature(row.tempC)}</span> · 露点 <span title={metarTemperatureSourceLabel(row.dewpointCSource)} className="font-semibold text-foreground">{formatMetarTemperature(row.dewpointC)}</span></span>
             </div>
+            <p className="px-3 pb-1.5 text-[11px] text-subtle-foreground">气温来源：{metarTemperatureSourceLabel(row.tempCSource)} · 露点来源：{metarTemperatureSourceLabel(row.dewpointCSource)}</p>
             <pre className="overflow-x-auto border-y border-border-muted bg-slate-950 px-3 py-2 font-mono text-[13px] leading-5 text-slate-100">{row.rawText}</pre>
             <dl className="divide-y divide-border-muted bg-surface">
               {translation.items.map((item) => (
