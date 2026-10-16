@@ -104,6 +104,22 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.equal(readSportsMiddleArchive(1, 20, { uniquePairs: true, eventSlug: 'game-1' }).total, 2)
     assert.equal(readSportsMiddleArchive(1, 1, { uniquePairs: true }).periods[0].candidate.marketIds[0], 'new-a')
     assert.equal(readSportsMiddleArchive(2, 1, { uniquePairs: true }).periods[0].candidate.pairId, 'pair-2')
+    const profitable = readSportsMiddleArchive(1, 1, { uniquePairs: true, profitableOnly: true })
+    assert.equal(profitable.total, 1)
+    assert.equal(profitable.periods[0].candidate.pairId, 'pair-2')
+    assert.equal(readSportsMiddleArchive(2, 1, { profitableOnly: true }).periods.length, 0)
+    assert.equal(readSportsMiddleArchive(1, 20,
+      { profitableOnly: true, eventSlug: 'game-1' }).total, 0)
+    // Profit filtering must not replace a losing first quote with a later winning quote.
+    const changing = { ...candidate, pairId: 'changing', eventSlug: 'game-changing' }
+    scan('2026-10-09T00:08:00.000Z', [changing])
+    scan('2026-10-09T00:09:00.000Z', [{ ...changing, prices: [0.47, 0.48], cappedAllInCost: 0.98 }])
+    saveSportsMiddlePairSettlement(changing.pairId, changing.marketIds, '2026-10-09T00:10:00.000Z',
+      { status: 'resolved', legPayouts: [0, 1] })
+    assert.equal(readSportsMiddleArchive(1, 20,
+      { profitableOnly: true, eventSlug: 'game-changing' }).total, 1)
+    assert.equal(readSportsMiddleArchive(1, 20,
+      { uniquePairs: true, profitableOnly: true, eventSlug: 'game-changing' }).total, 0)
   } finally {
     closeDatabase()
     if (previousPath === undefined) delete process.env.DB_PATH

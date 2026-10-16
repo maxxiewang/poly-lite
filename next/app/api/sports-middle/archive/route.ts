@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Event slug is too long' }, { status: 400 })
   }
   const uniquePairs = request.nextUrl.searchParams.get('uniquePairs') === 'true'
-  return NextResponse.json(readSportsMiddleArchive(page, 20, { eventSlug, uniquePairs }),
+  const profitableOnly = request.nextUrl.searchParams.get('profitableOnly') === 'true'
+  return NextResponse.json(readSportsMiddleArchive(page, 20, { eventSlug, uniquePairs, profitableOnly }),
     { headers: { 'Cache-Control': 'no-store' } })
 }

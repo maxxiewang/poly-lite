@@ -40,6 +40,7 @@ export default function SportsMiddleDashboard() {
   const [archive, setArchive] = useState<Archive | null>(null)
   const [archivePage, setArchivePage] = useState(1)
   const [uniquePairs, setUniquePairs] = useState(true)
+  const [profitableOnly, setProfitableOnly] = useState(false)
   const [slugInput, setSlugInput] = useState('')
   const [eventSlug, setEventSlug] = useState('')
   const [archiveError, setArchiveError] = useState<string | null>(null)
@@ -63,7 +64,7 @@ export default function SportsMiddleDashboard() {
     let active = true
     const load = async () => {
       try {
-        const query = new URLSearchParams({ page: String(archivePage), eventSlug, uniquePairs: String(uniquePairs) })
+        const query = new URLSearchParams({ page: String(archivePage), eventSlug, uniquePairs: String(uniquePairs), profitableOnly: String(profitableOnly) })
         const response = await fetch(`/api/sports-middle/archive?${query}`, { cache: 'no-store' })
         if (!response.ok) throw new Error(`留痕接口 ${response.status}`)
         if (active) { setArchive(await response.json() as Archive); setArchiveError(null) }
@@ -74,7 +75,7 @@ export default function SportsMiddleDashboard() {
     void load()
     const timer = setInterval(() => { void load() }, 20_000)
     return () => { active = false; clearInterval(timer) }
-  }, [archivePage, eventSlug, uniquePairs])
+  }, [archivePage, eventSlug, uniquePairs, profitableOnly])
 
   const pagePnl = (archive?.periods ?? []).reduce((total, period) => {
     const pnl = period.settlement?.capCostProxyPnlPerShare
@@ -119,6 +120,7 @@ export default function SportsMiddleDashboard() {
         <input aria-label="搜索比赛 slug" value={slugInput} onChange={event => setSlugInput(event.target.value)} placeholder="搜索比赛 slug" className="min-w-[180px] rounded border border-border bg-surface px-2 py-1" />
         <button type="submit" className="rounded border border-border px-3 py-1 hover:bg-surface-muted">搜索</button>
         <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={uniquePairs} onChange={event => { setUniquePairs(event.target.checked); setArchivePage(1); setArchive(null) }} />同一盘口只显示一次</label>
+        <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={profitableOnly} onChange={event => { setProfitableOnly(event.target.checked); setArchivePage(1); setArchive(null); setArchiveError(null) }} />只看盈利比赛</label>
         {uniquePairs && <span className="text-xs text-muted-foreground">保留首次报价及对应盈亏，汇总出现时间和次数</span>}
       </form>
       {archiveError && <p className="p-4 text-sm text-red-700">{archiveError}</p>}

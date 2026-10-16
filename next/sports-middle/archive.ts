@@ -177,7 +177,7 @@ export function archiveSportsMiddleScan(scan: Omit<ArchivedScan, 'id'>): number 
 }
 
 export function readSportsMiddleArchive(page: number, pageSize = 20,
-  filters: { eventSlug?: string; uniquePairs?: boolean } = {}): {
+  filters: { eventSlug?: string; uniquePairs?: boolean; profitableOnly?: boolean } = {}): {
   periods: CandidatePeriod[]; total: number; page: number; pageSize: number
 } {
   const db = database()
@@ -197,13 +197,16 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
     SELECT id, first_seen, latest_seen AS last_seen, total_seen AS seen_count, candidate_json
     FROM ranked WHERE quote_rank = 1
   )` : `WITH periods AS (SELECT * FROM sports_middle_candidate_periods ${where})`
-  const total = (db.prepare(`${source} SELECT COUNT(*) AS count FROM periods`)
+  // Filter the representative quote after grouping, before counting and pagination.
+  const matching = `FROM periods p
+    LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
+    ${filters.profitableOnly ? "WHERE s.status = 'resolved' AND s.cap_cost_proxy_pnl_per_share > 0" : ''}`
+  const total = (db.prepare(`${source} SELECT COUNT(*) AS count ${matching}`)
     .get(...bindings) as { count: number }).count
   const rows = db.prepare(`${source} SELECT p.id, p.first_seen, p.last_seen, p.seen_count, p.candidate_json,
       s.status, s.checked_at, s.leg_payouts_json, s.payout_per_share,
       s.cap_cost_proxy_pnl_per_share, s.cap_cost_proxy_result, s.reason
-    FROM periods p
-    LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
+    ${matching}
     ORDER BY p.last_seen DESC, p.id DESC LIMIT ? OFFSET ?`)
     .all(...bindings, pageSize, (page - 1) * pageSize) as Array<{
       id: number; first_seen: string; last_seen: string; seen_count: number; candidate_json: string;
