@@ -76,6 +76,15 @@ export default function SportsMiddleDashboard() {
     return () => { active = false; clearInterval(timer) }
   }, [archivePage, eventSlug, uniquePairs])
 
+  const pagePnl = (archive?.periods ?? []).reduce((total, period) => {
+    const pnl = period.settlement?.capCostProxyPnlPerShare
+    if (period.settlement?.status === 'resolved' && typeof pnl === 'number' && Number.isFinite(pnl)) {
+      total.usd += pnl * 5
+      total.count++
+    }
+    return total
+  }, { usd: 0, count: 0 })
+
   const status = data?.status
   const mode = !data?.workerOnline ? '离线' : status?.mode === 'scanning' ? '扫描中' : '异常'
   const color = mode === '扫描中' ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'
@@ -121,8 +130,13 @@ export default function SportsMiddleDashboard() {
         const pnl = settlement?.capCostProxyPnlPerShare
         return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td className={pnl == null ? '' : pnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}>{pnl == null ? '—' : <><span className="whitespace-nowrap">{signedUsd(pnl * 5)}</span><div className="whitespace-nowrap text-xs text-muted-foreground">回款 {usd((settlement?.payoutPerShare ?? 0) * 5)} − 成本 {usd(item.cappedAllInCost * 5)}</div></>}</td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td>{settlement?.status === 'resolved' ? `已结算 ${settlement.legPayouts?.join(' + ')}` : <span>待结算{settlement?.reason && <span className="block max-w-[180px] text-xs text-muted-foreground">{settlement.reason}</span>}</span>}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
       })}</tbody></table></div>}
-      {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
+      {!archiveError && !!archive?.total && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
         <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} {uniquePairs ? '组盘口' : '条报价记录'}</span>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span>本页合计盈亏</span>
+          <span className={`font-semibold tabular-nums ${pagePnl.count === 0 ? 'text-muted-foreground' : pagePnl.usd >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}`}>{pagePnl.count ? signedUsd(pagePnl.usd) : '—'}</span>
+          <span className="text-xs text-muted-foreground">已计 {pagePnl.count} 条 · 未计 {archive.periods.length - pagePnl.count} 条待结算或盈亏缺失 · 历史成本代理</span>
+        </div>
         <div className="flex gap-2"><button type="button" disabled={archivePage <= 1} onClick={() => setArchivePage(page => page - 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">上一页</button><button type="button" disabled={archivePage * archive.pageSize >= archive.total} onClick={() => setArchivePage(page => page + 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">下一页</button></div>
       </div>}
     </section>
