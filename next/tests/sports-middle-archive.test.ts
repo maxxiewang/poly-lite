@@ -78,7 +78,10 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     const graded = readSportsMiddleArchive(1, 20, { eventSlug: 'game-2' }).periods[0]
     assert.deepEqual(graded.settlement?.legPayouts, [1, 1])
     assert.equal(graded.settlement?.capCostProxyResult, 'profit')
-    assert.ok((graded.settlement?.capCostProxyPnlPerShare ?? 0) > 0.9)
+    assert.equal(graded.settlement?.payoutPerShare, 2)
+    assert.ok(Math.abs((graded.settlement?.capCostProxyPnlPerShare ?? 0) - 0.97) < 1e-9)
+    // Both legs hold five shares: $10 payout minus $5.15 all-in cost = $4.85 net profit.
+    assert.ok(Math.abs((graded.settlement?.capCostProxyPnlPerShare ?? 0) * 5 - 4.85) < 1e-9)
     const replacement = { ...candidate, marketIds: ['new-a', 'new-b'] as [string, string] }
     scan('2026-10-09T00:06:00.000Z', [replacement])
     assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:10:00.000Z').length, 1)
