@@ -177,21 +177,33 @@ export function archiveSportsMiddleScan(scan: Omit<ArchivedScan, 'id'>): number 
 }
 
 export function readSportsMiddleArchive(page: number, pageSize = 20,
-  filters: { eventSlug?: string } = {}): {
+  filters: { eventSlug?: string; uniquePairs?: boolean } = {}): {
   periods: CandidatePeriod[]; total: number; page: number; pageSize: number
 } {
   const db = database()
   const eventSlug = filters.eventSlug?.trim()
   const where = eventSlug ? 'WHERE instr(event_slug, ?) > 0' : ''
   const bindings = eventSlug ? [eventSlug] : []
-  const total = (db.prepare(`SELECT COUNT(*) AS count FROM sports_middle_candidate_periods ${where}`)
+  // Group before pagination and keep the first observed quote and its own settlement cost.
+  const source = filters.uniquePairs ? `WITH ranked AS (
+    SELECT *,
+      ROW_NUMBER() OVER (
+        PARTITION BY event_slug, pair_id, market_ids_json ORDER BY first_seen ASC, id ASC
+      ) AS quote_rank,
+      MAX(last_seen) OVER (PARTITION BY event_slug, pair_id, market_ids_json) AS latest_seen,
+      SUM(seen_count) OVER (PARTITION BY event_slug, pair_id, market_ids_json) AS total_seen
+    FROM sports_middle_candidate_periods ${where}
+  ), periods AS (
+    SELECT id, first_seen, latest_seen AS last_seen, total_seen AS seen_count, candidate_json
+    FROM ranked WHERE quote_rank = 1
+  )` : `WITH periods AS (SELECT * FROM sports_middle_candidate_periods ${where})`
+  const total = (db.prepare(`${source} SELECT COUNT(*) AS count FROM periods`)
     .get(...bindings) as { count: number }).count
-  const rows = db.prepare(`SELECT p.id, p.first_seen, p.last_seen, p.seen_count, p.candidate_json,
+  const rows = db.prepare(`${source} SELECT p.id, p.first_seen, p.last_seen, p.seen_count, p.candidate_json,
       s.status, s.checked_at, s.leg_payouts_json, s.payout_per_share,
       s.cap_cost_proxy_pnl_per_share, s.cap_cost_proxy_result, s.reason
-    FROM sports_middle_candidate_periods p
+    FROM periods p
     LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
-    ${where.replaceAll('event_slug', 'p.event_slug')}
     ORDER BY p.last_seen DESC, p.id DESC LIMIT ? OFFSET ?`)
     .all(...bindings, pageSize, (page - 1) * pageSize) as Array<{
       id: number; first_seen: string; last_seen: string; seen_count: number; candidate_json: string;

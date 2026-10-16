@@ -43,8 +43,8 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     scan('2026-10-09T00:00:40.000Z', [candidate])
     scan('2026-10-09T00:01:00.000Z', [])
     scan('2026-10-09T00:01:20.000Z', [candidate])
-    scan('2026-10-09T00:01:40.000Z', [{ ...candidate, prices: [0.52, 0.53] }])
-    scan('2026-10-09T00:02:00.000Z', [{ ...candidate, prices: [0.52, 0.53] }])
+    scan('2026-10-09T00:01:40.000Z', [{ ...candidate, prices: [0.52, 0.53], cappedAllInCost: 1.04 }])
+    scan('2026-10-09T00:02:00.000Z', [{ ...candidate, prices: [0.52, 0.53], cappedAllInCost: 1.04 }])
     assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:03:00.000Z').length, 1)
     saveSportsMiddlePairSettlement(candidate.pairId, candidate.marketIds, '2026-10-09T00:03:00.000Z',
       { status: 'resolved', legPayouts: [0, 1] })
@@ -55,7 +55,7 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.deepEqual(result.periods[0].candidate.prices, [0.52, 0.53])
     assert.equal(result.periods[0].firstSeen, '2026-10-09T00:01:40.000Z')
     assert.equal(result.periods[0].lastSeen, '2026-10-09T00:02:00.000Z')
-    assert.ok(Math.abs((result.periods[0].settlement?.capCostProxyPnlPerShare ?? 0) + 0.03) < 1e-9)
+    assert.ok(Math.abs((result.periods[0].settlement?.capCostProxyPnlPerShare ?? 0) + 0.04) < 1e-9)
     assert.equal(result.periods[0].settlement?.capCostProxyResult, 'loss')
     assert.deepEqual(result.periods[0].settlement?.legPayouts, [0, 1])
     assert.equal(readUnsettledSportsMiddlePairs(10, '2026-10-09T00:10:00.000Z').length, 0)
@@ -63,6 +63,16 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.equal(readSportsMiddleArchive(1, 20, { eventSlug: 'unknown' }).total, 0)
     assert.equal(readSportsMiddleArchive(1, 20, { eventSlug: 'game-1' }).total, 3)
     assert.equal(readSportsMiddleArchive(1).total, 3) // Backfill is idempotent.
+    const unique = readSportsMiddleArchive(1, 1, { uniquePairs: true, eventSlug: 'game-1' })
+    assert.equal(unique.total, 1)
+    assert.equal(unique.periods[0].seenCount, 6)
+    assert.equal(unique.periods[0].firstSeen, '2026-10-09T00:00:00.000Z')
+    assert.equal(unique.periods[0].lastSeen, '2026-10-09T00:02:00.000Z')
+    assert.deepEqual(unique.periods[0].candidate.prices, [0.5, 0.51])
+    assert.equal(unique.periods[0].candidate.cappedAllInCost, 1.03)
+    assert.ok(Math.abs((unique.periods[0].settlement?.capCostProxyPnlPerShare ?? 0) + 0.03) < 1e-9)
+    assert.equal(readSportsMiddleArchive(2, 1, { uniquePairs: true }).periods.length, 0)
+    assert.equal(readSportsMiddleArchive(1, 1, { uniquePairs: true, eventSlug: 'unknown' }).total, 0)
     assert.equal((getDatabase().prepare('SELECT COUNT(*) AS count FROM sports_middle_candidate_sightings')
       .get() as { count: number }).count, 2) // Old raw audit remains; new duplicates are not inserted.
     const secondCandidate = { ...candidate, pairId: 'pair-2', eventSlug: 'game-2',
@@ -88,6 +98,12 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     saveSportsMiddlePairSettlement(candidate.pairId, candidate.marketIds, '2026-10-09T00:07:00.000Z',
       { status: 'resolved', legPayouts: [0, 1] })
     assert.equal(readSportsMiddleArchive(1).periods[0].settlement, null)
+    // A different market pair in the same event is still a separate opportunity.
+    const grouped = readSportsMiddleArchive(1, 20, { uniquePairs: true })
+    assert.equal(grouped.total, 3)
+    assert.equal(readSportsMiddleArchive(1, 20, { uniquePairs: true, eventSlug: 'game-1' }).total, 2)
+    assert.equal(readSportsMiddleArchive(1, 1, { uniquePairs: true }).periods[0].candidate.marketIds[0], 'new-a')
+    assert.equal(readSportsMiddleArchive(2, 1, { uniquePairs: true }).periods[0].candidate.pairId, 'pair-2')
   } finally {
     closeDatabase()
     if (previousPath === undefined) delete process.env.DB_PATH

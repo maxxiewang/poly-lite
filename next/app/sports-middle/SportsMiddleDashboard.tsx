@@ -39,6 +39,7 @@ export default function SportsMiddleDashboard() {
   const [data, setData] = useState<Dashboard | null>(null)
   const [archive, setArchive] = useState<Archive | null>(null)
   const [archivePage, setArchivePage] = useState(1)
+  const [uniquePairs, setUniquePairs] = useState(true)
   const [slugInput, setSlugInput] = useState('')
   const [eventSlug, setEventSlug] = useState('')
   const [archiveError, setArchiveError] = useState<string | null>(null)
@@ -62,7 +63,7 @@ export default function SportsMiddleDashboard() {
     let active = true
     const load = async () => {
       try {
-        const query = new URLSearchParams({ page: String(archivePage), eventSlug })
+        const query = new URLSearchParams({ page: String(archivePage), eventSlug, uniquePairs: String(uniquePairs) })
         const response = await fetch(`/api/sports-middle/archive?${query}`, { cache: 'no-store' })
         if (!response.ok) throw new Error(`留痕接口 ${response.status}`)
         if (active) { setArchive(await response.json() as Archive); setArchiveError(null) }
@@ -73,7 +74,7 @@ export default function SportsMiddleDashboard() {
     void load()
     const timer = setInterval(() => { void load() }, 20_000)
     return () => { active = false; clearInterval(timer) }
-  }, [archivePage, eventSlug])
+  }, [archivePage, eventSlug, uniquePairs])
 
   const status = data?.status
   const mode = !data?.workerOnline ? '离线' : status?.mode === 'scanning' ? '扫描中' : '异常'
@@ -108,6 +109,8 @@ export default function SportsMiddleDashboard() {
       <form className="flex flex-wrap items-center gap-3 border-b border-border-muted px-4 py-3 text-sm" onSubmit={event => { event.preventDefault(); setArchivePage(1); setEventSlug(slugInput.trim()) }}>
         <input aria-label="搜索比赛 slug" value={slugInput} onChange={event => setSlugInput(event.target.value)} placeholder="搜索比赛 slug" className="min-w-[180px] rounded border border-border bg-surface px-2 py-1" />
         <button type="submit" className="rounded border border-border px-3 py-1 hover:bg-surface-muted">搜索</button>
+        <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={uniquePairs} onChange={event => { setUniquePairs(event.target.checked); setArchivePage(1); setArchive(null) }} />同一盘口只显示一次</label>
+        {uniquePairs && <span className="text-xs text-muted-foreground">保留首次报价及对应盈亏，汇总出现时间和次数</span>}
       </form>
       {archiveError && <p className="p-4 text-sm text-red-700">{archiveError}</p>}
       {!archiveError && !archive && <p className="p-5 text-sm text-muted-foreground">读取中…</p>}
@@ -119,7 +122,7 @@ export default function SportsMiddleDashboard() {
         return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td className={pnl == null ? '' : pnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}>{pnl == null ? '—' : <><span className="whitespace-nowrap">{signedUsd(pnl * 5)}</span><div className="whitespace-nowrap text-xs text-muted-foreground">回款 {usd((settlement?.payoutPerShare ?? 0) * 5)} − 成本 {usd(item.cappedAllInCost * 5)}</div></>}</td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td>{settlement?.status === 'resolved' ? `已结算 ${settlement.legPayouts?.join(' + ')}` : <span>待结算{settlement?.reason && <span className="block max-w-[180px] text-xs text-muted-foreground">{settlement.reason}</span>}</span>}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
       })}</tbody></table></div>}
       {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
-        <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} 条报价记录</span>
+        <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} {uniquePairs ? '组盘口' : '条报价记录'}</span>
         <div className="flex gap-2"><button type="button" disabled={archivePage <= 1} onClick={() => setArchivePage(page => page - 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">上一页</button><button type="button" disabled={archivePage * archive.pageSize >= archive.total} onClick={() => setArchivePage(page => page + 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">下一页</button></div>
       </div>}
     </section>
