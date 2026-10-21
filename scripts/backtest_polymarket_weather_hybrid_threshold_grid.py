@@ -377,7 +377,7 @@ def archived_states(
 
 def process_archived_event(
     metadata: list[dict[str, str]], histories: dict[str, list[dict[str, Any]]], checkpoint_times: list[time],
-    thresholds: list[int], zone: ZoneInfo, max_age: int,
+    thresholds: list[int], zone: ZoneInfo, max_age: int, *, cutoff_clock: time = time(17),
 ) -> list[dict[str, Any]]:
     """Replay one event from the local full-history CSV archive, with no API calls."""
     event = {"slug": metadata[0]["event_slug"]}
@@ -401,7 +401,7 @@ def process_archived_event(
         for row in rows:
             row["status"] = "archive_close_time_missing"
         return rows
-    monitor_end = monitor_cutoff(market_day, zone, closed_time)
+    monitor_end = min(closed_time, int(datetime.combine(market_day, cutoff_clock, tzinfo=zone).timestamp()))
     panel = [
         {
             "token": item["yes_token"], "title": item["bucket_title"],
@@ -415,7 +415,9 @@ def process_archived_event(
             row["status"] = "price_history_empty"
         return rows
     threshold_values = [float(threshold) / 100 for threshold in thresholds]
-    snapshots, signals = archived_states(panel, histories, checkpoints, threshold_values, monitor_end, max_age)
+    # Allow an immediate decision at the final checkpoint, but never use a
+    # settlement/close point. Later monitoring remains strictly before cutoff.
+    snapshots, signals = archived_states(panel, histories, checkpoints, threshold_values, min(closed_time, monitor_end + 1), max_age)
     for checkpoint in checkpoints:
         checkpoint_ts = int(checkpoint.timestamp())
         group = [row for row in rows if row["checkpoint_local"] == checkpoint.isoformat()]
@@ -435,7 +437,7 @@ def process_archived_event(
                 continue
             signal_times, signal_ranks = signals[threshold]
             signal_index = bisect_right(signal_times, checkpoint_ts)
-            if signal_index >= len(signal_times):
+            if signal_index >= len(signal_times) or signal_times[signal_index] >= monitor_end:
                 row["status"] = "no_signal_before_end"
             else:
                 entry_ts, entry_ranked = signal_times[signal_index], signal_ranks[signal_index]

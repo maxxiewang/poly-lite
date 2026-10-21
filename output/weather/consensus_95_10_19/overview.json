@@ -1,0 +1,107 @@
+[
+  {
+    "city": {
+      "id": 3,
+      "name": "Tokyo",
+      "name_cn": "东京",
+      "timezone": "Asia/Tokyo",
+      "score": 5
+    },
+    "days": 223,
+    "discovered": 223,
+    "partial": false,
+    "gzip_bytes": 29922126,
+    "estimated_csv_bytes": 1678619705,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/tokyo/summary.json"
+  },
+  {
+    "city": {
+      "id": 4,
+      "name": "Beijing",
+      "name_cn": "北京",
+      "timezone": "Asia/Shanghai",
+      "score": 3
+    },
+    "days": 213,
+    "discovered": 213,
+    "partial": false,
+    "gzip_bytes": 29748370,
+    "estimated_csv_bytes": 1707959879,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/beijing/summary.json"
+  },
+  {
+    "city": {
+      "id": 8,
+      "name": "Shenzhen",
+      "name_cn": "深圳",
+      "timezone": "Asia/Shanghai",
+      "score": 3
+    },
+    "days": 213,
+    "discovered": 213,
+    "partial": false,
+    "gzip_bytes": 28876591,
+    "estimated_csv_bytes": 1675094786,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/shenzhen/summary.json"
+  },
+  {
+    "city": {
+      "id": 9,
+      "name": "Taipei",
+      "name_cn": "台北",
+      "timezone": "Asia/Taipei",
+      "score": 3
+    },
+    "days": 218,
+    "discovered": 218,
+    "partial": false,
+    "gzip_bytes": 29941912,
+    "estimated_csv_bytes": 1700912699,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/taipei/summary.json"
+  },
+  {
+    "city": {
+      "id": 49,
+      "name": "Qingdao",
+      "name_cn": "青岛",
+      "timezone": "Asia/Shanghai",
+      "score": 5
+    },
+    "days": 176,
+    "discovered": 176,
+    "partial": false,
+    "gzip_bytes": 22530046,
+    "estimated_csv_bytes": 1309469301,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/qingdao/summary.json"
+  },
+  {
+    "city": {
+      "id": 50,
+      "name": "Manila",
+      "name_cn": "马尼拉",
+      "timezone": "Asia/Manila",
+      "score": 4
+    },
+    "days": 188,
+    "discovered": 188,
+    "partial": false,
+    "gzip_bytes": 23740037,
+    "estimated_csv_bytes": 1371234338,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/manila/summary.json"
+  },
+  {
+    "city": {
+      "id": 51,
+      "name": "Karachi",
+      "name_cn": "卡拉奇",
+      "timezone": "Asia/Karachi",
+      "score": 4
+    },
+    "days": 188,
+    "discovered": 188,
+    "partial": false,
+    "gzip_bytes": 24239423,
+    "estimated_csv_bytes": 1426354303,
+    "summary": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/consensus_95_10_19/karachi/summary.json"
+  }
+]

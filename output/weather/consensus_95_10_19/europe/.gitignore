@@ -1,0 +1,5 @@
+# Large reproducible public API archives remain local; keep study summaries.
+*/days/
+*/events.json
+*.log
+*.part

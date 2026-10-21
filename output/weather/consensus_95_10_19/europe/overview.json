@@ -1,0 +1,47 @@
+[
+  {
+    "city": {
+      "id": 16,
+      "name": "Istanbul",
+      "name_cn": "伊斯坦布尔",
+      "timezone": "Europe/Istanbul",
+      "score": 4
+    },
+    "days": 204,
+    "discovered": 204,
+    "partial": false,
+    "gzip_bytes": 29401099,
+    "estimated_csv_bytes": 1726708824,
+    "summary": "output/weather/consensus_95_10_19/europe/istanbul/summary.json"
+  },
+  {
+    "city": {
+      "id": 17,
+      "name": "Tel Aviv",
+      "name_cn": "特拉维夫",
+      "timezone": "Asia/Jerusalem",
+      "score": 5
+    },
+    "days": 223,
+    "discovered": 223,
+    "partial": false,
+    "gzip_bytes": 32868390,
+    "estimated_csv_bytes": 1936954342,
+    "summary": "output/weather/consensus_95_10_19/europe/tel_aviv/summary.json"
+  },
+  {
+    "city": {
+      "id": 22,
+      "name": "Madrid",
+      "name_cn": "马德里",
+      "timezone": "Europe/Madrid",
+      "score": 4
+    },
+    "days": 216,
+    "discovered": 216,
+    "partial": false,
+    "gzip_bytes": 32636130,
+    "estimated_csv_bytes": 1865630331,
+    "summary": "output/weather/consensus_95_10_19/europe/madrid/summary.json"
+  }
+]
