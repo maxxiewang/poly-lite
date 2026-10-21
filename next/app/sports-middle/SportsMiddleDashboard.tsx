@@ -27,7 +27,8 @@ function time(value?: string) {
 }
 
 function cents(value: number) { return `${(value * 100).toFixed(2)}¢` }
-function signedCents(value: number) { return `${value > 0 ? '+' : ''}${(value * 100).toFixed(2)}¢` }
+function usd(value: number) { return `$${value.toFixed(2)}` }
+function signedUsd(value: number) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${usd(Math.abs(value))}` }
 function eventUrl(slug: string) { return `https://polymarket.com/event/${encodeURIComponent(slug)}` }
 function middleLabel(item: Candidate) {
   const range = item.middleRange
@@ -38,6 +39,8 @@ export default function SportsMiddleDashboard() {
   const [data, setData] = useState<Dashboard | null>(null)
   const [archive, setArchive] = useState<Archive | null>(null)
   const [archivePage, setArchivePage] = useState(1)
+  const [uniquePairs, setUniquePairs] = useState(true)
+  const [profitableOnly, setProfitableOnly] = useState(false)
   const [slugInput, setSlugInput] = useState('')
   const [eventSlug, setEventSlug] = useState('')
   const [archiveError, setArchiveError] = useState<string | null>(null)
@@ -61,7 +64,7 @@ export default function SportsMiddleDashboard() {
     let active = true
     const load = async () => {
       try {
-        const query = new URLSearchParams({ page: String(archivePage), eventSlug })
+        const query = new URLSearchParams({ page: String(archivePage), eventSlug, uniquePairs: String(uniquePairs), profitableOnly: String(profitableOnly) })
         const response = await fetch(`/api/sports-middle/archive?${query}`, { cache: 'no-store' })
         if (!response.ok) throw new Error(`留痕接口 ${response.status}`)
         if (active) { setArchive(await response.json() as Archive); setArchiveError(null) }
@@ -72,7 +75,16 @@ export default function SportsMiddleDashboard() {
     void load()
     const timer = setInterval(() => { void load() }, 20_000)
     return () => { active = false; clearInterval(timer) }
-  }, [archivePage, eventSlug])
+  }, [archivePage, eventSlug, uniquePairs, profitableOnly])
+
+  const pagePnl = (archive?.periods ?? []).reduce((total, period) => {
+    const pnl = period.settlement?.capCostProxyPnlPerShare
+    if (period.settlement?.status === 'resolved' && typeof pnl === 'number' && Number.isFinite(pnl)) {
+      total.usd += pnl * 5
+      total.count++
+    }
+    return total
+  }, { usd: 0, count: 0 })
 
   const status = data?.status
   const mode = !data?.workerOnline ? '离线' : status?.mode === 'scanning' ? '扫描中' : '异常'
@@ -103,22 +115,30 @@ export default function SportsMiddleDashboard() {
     </section>
 
     <section className="mt-7 rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">候选留痕</h2><p className="text-xs text-muted-foreground">相同配对与报价连续出现时合并；结算盈亏按历史含费限价成本上限估算，不代表实际成交收益</p></div>
+      <div className="border-b border-border px-4 py-3"><h2 className="font-semibold">候选留痕</h2><p className="text-xs text-muted-foreground">相同配对与报价连续出现时合并；净利润按每边各 5 份的结算回款减去两边含费限价总成本估算，不代表实际成交收益</p></div>
       <form className="flex flex-wrap items-center gap-3 border-b border-border-muted px-4 py-3 text-sm" onSubmit={event => { event.preventDefault(); setArchivePage(1); setEventSlug(slugInput.trim()) }}>
         <input aria-label="搜索比赛 slug" value={slugInput} onChange={event => setSlugInput(event.target.value)} placeholder="搜索比赛 slug" className="min-w-[180px] rounded border border-border bg-surface px-2 py-1" />
         <button type="submit" className="rounded border border-border px-3 py-1 hover:bg-surface-muted">搜索</button>
+        <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={uniquePairs} onChange={event => { setUniquePairs(event.target.checked); setArchivePage(1); setArchive(null) }} />同一盘口只显示一次</label>
+        <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={profitableOnly} onChange={event => { setProfitableOnly(event.target.checked); setArchivePage(1); setArchive(null); setArchiveError(null) }} />只看盈利比赛</label>
+        {uniquePairs && <span className="text-xs text-muted-foreground">保留首次报价及对应盈亏，汇总出现时间和次数</span>}
       </form>
       {archiveError && <p className="p-4 text-sm text-red-700">{archiveError}</p>}
       {!archiveError && !archive && <p className="p-5 text-sm text-muted-foreground">读取中…</p>}
       {!archiveError && archive?.total === 0 && <p className="p-5 text-sm text-muted-foreground">没有符合条件的候选留痕。</p>}
-      {!archiveError && !!archive?.periods.length && <div className="overflow-x-auto"><table className="w-full min-w-[1320px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>5 Shares 平均价</th><th>含费限价总成本</th><th>结算</th><th>上限成本代理盈亏</th><th>首次 / 最近出现</th><th>次数</th></tr></thead><tbody>{archive.periods.map(period => {
+      {!archiveError && !!archive?.periods.length && <div className="overflow-x-auto"><table className="w-full min-w-[1320px] text-left text-sm"><thead className="bg-surface-muted text-xs text-muted-foreground"><tr><th className="px-4 py-3">比赛</th><th>类型 / Middle</th><th>两腿</th><th>上限成本代理盈亏</th><th>5 Shares 平均价</th><th>含费限价总成本</th><th>结算</th><th>首次 / 最近出现</th><th>次数</th></tr></thead><tbody>{archive.periods.map(period => {
         const item = period.candidate
         const settlement = period.settlement
         const pnl = settlement?.capCostProxyPnlPerShare
-        return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td>{settlement?.status === 'resolved' ? `已结算 ${settlement.legPayouts?.join(' + ')}` : <span>待结算{settlement?.reason && <span className="block max-w-[180px] text-xs text-muted-foreground">{settlement.reason}</span>}</span>}</td><td className={pnl == null ? '' : pnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}>{pnl == null ? '—' : <>{settlement?.capCostProxyResult === 'profit' ? '盈' : settlement?.capCostProxyResult === 'loss' ? '亏' : '平'} {signedCents(pnl)} / 份<div className="text-xs">5 份 {signedCents(pnl * 5)}</div></>}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
+        return <tr key={period.id} className="border-t border-border-muted"><td className="px-4 py-3"><a href={eventUrl(item.eventSlug)} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline focus-visible:underline dark:text-teal-400">{item.eventSlug} ↗</a></td><td>{item.kind === 'total' ? '大小分' : '让分'} / {middleLabel(item)}</td><td>{item.legs.join(' + ')}<div className="mt-1 font-mono text-[10px] text-subtle-foreground">{item.marketIds.join(' / ')}</div></td><td className={pnl == null ? '' : pnl >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}>{pnl == null ? '—' : <><span className="whitespace-nowrap">{signedUsd(pnl * 5)}</span><div className="whitespace-nowrap text-xs text-muted-foreground">回款 {usd((settlement?.payoutPerShare ?? 0) * 5)} − 成本 {usd(item.cappedAllInCost * 5)}</div></>}</td><td>{item.prices.map(cents).join(' + ')}</td><td>{cents(item.cappedAllInCost)}</td><td>{settlement?.status === 'resolved' ? `已结算 ${settlement.legPayouts?.join(' + ')}` : <span>待结算{settlement?.reason && <span className="block max-w-[180px] text-xs text-muted-foreground">{settlement.reason}</span>}</span>}</td><td className="whitespace-nowrap">{time(period.firstSeen)}<br />{time(period.lastSeen)}</td><td>{period.seenCount}</td></tr>
       })}</tbody></table></div>}
-      {!archiveError && !!archive?.total && <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
-        <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} 条报价记录</span>
+      {!archiveError && !!archive?.total && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
+        <span>第 {archive.page} / {Math.ceil(archive.total / archive.pageSize)} 页 · 共 {archive.total} {uniquePairs ? '组盘口' : '条报价记录'}</span>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span>本页合计盈亏</span>
+          <span className={`font-semibold tabular-nums ${pagePnl.count === 0 ? 'text-muted-foreground' : pagePnl.usd >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-red-700 dark:text-red-400'}`}>{pagePnl.count ? signedUsd(pagePnl.usd) : '—'}</span>
+          <span className="text-xs text-muted-foreground">已计 {pagePnl.count} 条 · 未计 {archive.periods.length - pagePnl.count} 条待结算或盈亏缺失 · 历史成本代理</span>
+        </div>
         <div className="flex gap-2"><button type="button" disabled={archivePage <= 1} onClick={() => setArchivePage(page => page - 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">上一页</button><button type="button" disabled={archivePage * archive.pageSize >= archive.total} onClick={() => setArchivePage(page => page + 1)} className="rounded border border-border px-3 py-1 disabled:opacity-40">下一页</button></div>
       </div>}
     </section>
