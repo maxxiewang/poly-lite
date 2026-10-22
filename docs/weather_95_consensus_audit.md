@@ -62,3 +62,10 @@ python3 scripts/build_weather_95_hourly_report.py --region europe --input-dir ou
 ```
 
 报告生成器只读取压缩本地数据，逐日回放单一10:00规则，校验价格点数、日唯一性、原网格对应规则的信号与失败合计，然后生成REPORT.md和hourly_first_signal.json。不生成大型分钟CSV。
+
+美洲区按同一地区分类及评分≥3范围处理九城：布宜诺斯艾利斯、圣保罗、多伦多、亚特兰大、芝加哥、休斯顿、洛杉矶、旧金山、巴拿马城。沿用相同请求截止日及数据质量规则。
+
+```sh
+python3 scripts/audit_polymarket_weather_95.py --region america --end-date 2026-10-20 --output-dir output/weather/consensus_95_10_19/america
+python3 scripts/build_weather_95_hourly_report.py --region america --input-dir output/weather/consensus_95_10_19/america
+```

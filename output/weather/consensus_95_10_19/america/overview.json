@@ -1,0 +1,137 @@
+[
+  {
+    "city": {
+      "id": 24,
+      "name": "Buenos Aires",
+      "name_cn": "布宜诺斯艾利斯",
+      "timezone": "America/Argentina/Buenos_Aires",
+      "score": 5
+    },
+    "days": 312,
+    "discovered": 312,
+    "partial": false,
+    "gzip_bytes": 39705289,
+    "estimated_csv_bytes": 2386899071,
+    "summary": "output/weather/consensus_95_10_19/america/buenos_aires/summary.json"
+  },
+  {
+    "city": {
+      "id": 25,
+      "name": "Sao Paulo",
+      "name_cn": "圣保罗",
+      "timezone": "America/Sao_Paulo",
+      "score": 4
+    },
+    "days": 244,
+    "discovered": 244,
+    "partial": false,
+    "gzip_bytes": 33837811,
+    "estimated_csv_bytes": 2014843936,
+    "summary": "output/weather/consensus_95_10_19/america/sao_paulo/summary.json"
+  },
+  {
+    "city": {
+      "id": 26,
+      "name": "Toronto",
+      "name_cn": "多伦多",
+      "timezone": "America/Toronto",
+      "score": 4
+    },
+    "days": 315,
+    "discovered": 315,
+    "partial": false,
+    "gzip_bytes": 40170519,
+    "estimated_csv_bytes": 2268012060,
+    "summary": "output/weather/consensus_95_10_19/america/toronto/summary.json"
+  },
+  {
+    "city": {
+      "id": 47,
+      "name": "Panama City",
+      "name_cn": "巴拿马城",
+      "timezone": "America/Panama",
+      "score": 4
+    },
+    "days": 197,
+    "discovered": 197,
+    "partial": false,
+    "gzip_bytes": 25767347,
+    "estimated_csv_bytes": 1553205222,
+    "summary": "output/weather/consensus_95_10_19/america/panama_city/summary.json"
+  },
+  {
+    "city": {
+      "id": 29,
+      "name": "Atlanta",
+      "name_cn": "亚特兰大",
+      "timezone": "America/New_York",
+      "score": 3
+    },
+    "days": 315,
+    "discovered": 315,
+    "partial": false,
+    "gzip_bytes": 40866379,
+    "estimated_csv_bytes": 2367540326,
+    "summary": "output/weather/consensus_95_10_19/america/atlanta/summary.json"
+  },
+  {
+    "city": {
+      "id": 30,
+      "name": "Chicago",
+      "name_cn": "芝加哥",
+      "timezone": "America/Chicago",
+      "score": 5
+    },
+    "days": 271,
+    "discovered": 271,
+    "partial": false,
+    "gzip_bytes": 37244893,
+    "estimated_csv_bytes": 2159432824,
+    "summary": "output/weather/consensus_95_10_19/america/chicago/summary.json"
+  },
+  {
+    "city": {
+      "id": 33,
+      "name": "Houston",
+      "name_cn": "休斯顿",
+      "timezone": "America/Chicago",
+      "score": 4
+    },
+    "days": 208,
+    "discovered": 208,
+    "partial": false,
+    "gzip_bytes": 29830339,
+    "estimated_csv_bytes": 1750454245,
+    "summary": "output/weather/consensus_95_10_19/america/houston/summary.json"
+  },
+  {
+    "city": {
+      "id": 36,
+      "name": "Los Angeles",
+      "name_cn": "洛杉矶",
+      "timezone": "America/Los_Angeles",
+      "score": 3
+    },
+    "days": 210,
+    "discovered": 210,
+    "partial": false,
+    "gzip_bytes": 30739009,
+    "estimated_csv_bytes": 1858906375,
+    "summary": "output/weather/consensus_95_10_19/america/los_angeles/summary.json"
+  },
+  {
+    "city": {
+      "id": 37,
+      "name": "San Francisco",
+      "name_cn": "旧金山",
+      "timezone": "America/Los_Angeles",
+      "score": 3
+    },
+    "days": 208,
+    "discovered": 208,
+    "partial": false,
+    "gzip_bytes": 30558651,
+    "estimated_csv_bytes": 1889938674,
+    "summary": "output/weather/consensus_95_10_19/america/san_francisco/summary.json"
+  }
+]
