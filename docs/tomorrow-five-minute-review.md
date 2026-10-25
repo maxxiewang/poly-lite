@@ -35,3 +35,16 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 ```
 
 测试使用临时目录和模拟 fetch，不读取生产数据库、不发真实天气 API 请求。该功能是预报观察工具，不涉及城市市场回测或下单。
+
+## 天气 MCP 只读接入
+
+现有 `poly-weather` 服务新增 `get_five_minute_review`，通过本地 Next.js 的 GET 接口读取同一份归档，不触发抓取，也不修改原 1 小时/15 分钟工具。
+
+- `{ "cityId": <城市ID> }`：查看今天当前可用快照及未来半小时对照。
+- `{ "cityId": <城市ID>, "date": "2026-10-24", "checkpointLocal": "16:00" }`：按目标城市当地 16:00 回看对 16:30 的判断。
+- 只指定历史 `date`：列出已有快照时间，便于选择判断时刻。
+- `decisionAtUtc` 可替代 `checkpointLocal`，例如 `2026-10-25T02:00:00+02:00`；用于夏令时重复小时，两个参数不能同时提供。
+
+城市 ID 先通过 `list_watch_candidates` 获取。输出包括选中快照及当地时间、当时已知参考最高、未来半小时预报峰值及其时刻、后续报文最高、精确+30分钟对照误差、5分钟预报点和后续报文点，以及缺失/过旧状态和抓取失败数量。`receivedReportsExceedReference=false` 仅表示已收到的报文未超过参考最高，不代表报文间绝对没有更高温度。
+
+需要部署新版 Next.js 并重启天气 MCP 才能发现新增工具；归档仍需持续运行前述采集脚本。MCP 不会增加 Tomorrow.io 抓取频率。

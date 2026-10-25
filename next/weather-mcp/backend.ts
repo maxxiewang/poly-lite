@@ -4,6 +4,8 @@ import { hasWeatherBacktest, parseWeatherBacktestStudy } from '../app/weather/ba
 import { experienceFor } from './city-context'
 import { backtestOverview } from './backtest-overview'
 import { analyzeNwpPeaks } from './nwp-peaks'
+import { fineArchiveSchema, fineReviewFields } from './fine-review'
+import { fineCheckpoints, fineReview, FINE_STALE_MS, OBSERVATION_STALE_MS } from '../app/weather/tomorrow-fine-review'
 
 const isoTime = z.string().datetime({ offset: true })
 const price = z.number().min(0).max(1).nullable()
@@ -209,6 +211,94 @@ export class WeatherBackend {
     }
   }
 
+  async fiveMinuteReview(cityId: number, date?: string, checkpointLocal?: string, decisionAtUtc?: string) {
+    const city = requireCity(cityId)
+    const args = z.object(fineReviewFields).safeParse({ date, checkpointLocal, decisionAtUtc })
+    if (!args.success || (checkpointLocal && decisionAtUtc)) throw new WeatherToolError('INVALID_FINE_ARGUMENTS', '日期或时刻无效；checkpointLocal 与 decisionAtUtc 二选一。')
+    const now = this.clock()
+    const today = cityClock(city.timezone, now).localDate
+    const targetDate = date ?? (decisionAtUtc ? cityClock(city.timezone, new Date(decisionAtUtc)).localDate : today)
+    if (!Number.isFinite(Date.parse(`${targetDate}T00:00Z`)) || new Date(`${targetDate}T00:00Z`).toISOString().slice(0, 10) !== targetDate || targetDate > today) {
+      throw new WeatherToolError('INVALID_FINE_DATE', '日期无效或晚于该城市今天。')
+    }
+    let decision = decisionAtUtc ? new Date(decisionAtUtc).toISOString() : null
+    if (checkpointLocal) {
+      const checkpoints = fineCheckpoints(targetDate, city.timezone, Date.parse(`${targetDate}T00:00Z`) + 48 * 3600_000)
+      const matches = checkpoints.filter((p) => p.label.slice(0, 5) === checkpointLocal)
+      if (matches.length !== 1) throw new WeatherToolError('AMBIGUOUS_FINE_TIME', '当地时刻不存在或夏令时重复，请用带明确UTC偏移的 decisionAtUtc。')
+      decision = matches[0].utc
+    }
+    if (!decision && targetDate === today) decision = now.toISOString()
+    if (decision && (Date.parse(decision) > now.getTime() || cityClock(city.timezone, new Date(decision)).localDate !== targetDate)) {
+      throw new WeatherToolError('INVALID_FINE_TIME', '判断时刻晚于现在或不属于指定城市当地日期。')
+    }
+    const raw = await this.getJson(`/api/weather-dashboard/nwp/fine?${new URLSearchParams({ cityId: String(cityId), date: targetDate })}`)
+    const parsed = fineArchiveSchema.safeParse(raw)
+    if (!parsed.success || parsed.data.cityId !== cityId || parsed.data.date !== targetDate || parsed.data.timezone !== city.timezone
+      || Date.parse(parsed.data.now) > now.getTime() + 60_000) {
+      throw new WeatherToolError('INVALID_FINE_ARCHIVE', '5分钟归档字段、城市、日期、时区或服务时钟无效。')
+    }
+    const archive = parsed.data
+    const clockLocal = (time: string) => {
+      const local = cityClock(city.timezone, new Date(time))
+      return `${local.localDate}T${local.localTime}`
+    }
+    // Never use archive entries timestamped after either the service or MCP read time.
+    const availableThrough = Math.min(now.getTime(), Date.parse(archive.now))
+    archive.snapshots = archive.snapshots.filter((s) => Date.parse(s.capturedAtUtc) <= availableThrough)
+    archive.observations = archive.observations.filter((p) => Date.parse(p.firstSeenAt) <= availableThrough
+      && Date.parse(p.time) <= Date.parse(p.firstSeenAt) && cityClock(city.timezone, new Date(p.time)).localDate === targetDate)
+    archive.polls = archive.polls.filter((p) => Date.parse(p.capturedAtUtc) <= availableThrough)
+    const metadata = {
+      checkedAt: now.toISOString(), archiveReadAt: archive.now, cityId, cityName: city.nameCn, airportCode: city.airportCode,
+      date: targetDate, timezone: city.timezone, providerGroup: 'tomorrow', resolutionMinutes: 5,
+      mode: 'read_only_archive', captureTriggered: false, sourceIssueTime: null,
+      snapshotMaxAgeMinutes: FINE_STALE_MS / 60_000, observationMaxAgeMinutes: OBSERVATION_STALE_MS / 60_000,
+      coverage: {
+        forecastSnapshots: archive.snapshots.length, polls: archive.polls.length,
+        forecastFailures: archive.polls.filter((p) => p.forecastError !== null).length,
+        observationFailures: archive.polls.filter((p) => p.observationError !== null).length,
+        firstPollAtUtc: archive.polls.map((p) => p.capturedAtUtc).sort()[0] ?? null,
+        latestPollAtUtc: archive.polls.map((p) => p.capturedAtUtc).sort().at(-1) ?? null,
+      },
+      notes: [
+        '只读取既有归档，不请求新预报。缺少归档不表示没有创新高风险；归档开始前的数据不可恢复。',
+        '抓取完成时间表示本归档可用时间，不是模型发布时间。Tomorrow.io 1小时、15分钟、5分钟属于同一个提供商。',
+        '参考最高仅限当时已收到的当天报文；后续对照只代表可得METAR，非报文间连续最高温或市场结算值。',
+        '预报是否超过参考最高是数值比较，不是创新高概率，也不是交易信号。',
+      ],
+    }
+    if (!decision) return {
+      ...metadata, status: 'checkpoint_required', review: null,
+      availableSnapshots: archive.snapshots.map((s) => ({ capturedAtUtc: s.capturedAtUtc, capturedAtLocal: clockLocal(s.capturedAtUtc), pointCount: s.points.length })),
+    }
+    const review = fineReview(archive, decision, availableThrough)
+    const boundary = Date.parse(decision)
+    const until = boundary + 1800_000
+    const forecastPoints = review.snapshot?.points.filter((p) => Date.parse(p.time) >= boundary
+      && cityClock(city.timezone, new Date(p.time)).localDate === targetDate).map((p) => ({ ...p, timeLocal: clockLocal(p.time) })) ?? []
+    const observedPoints = archive.observations.filter((p) => Date.parse(p.time) > boundary && Date.parse(p.time) <= until)
+      .map((p) => ({ ...p, timeLocal: clockLocal(p.time), firstSeenAtLocal: clockLocal(p.firstSeenAt) }))
+    return {
+      ...metadata,
+      status: !review.snapshot ? 'missing_or_stale_snapshot' : !review.complete ? 'incomplete_forecast' : review.baseline === null ? 'missing_or_stale_reference' : 'available',
+      decisionAtUtc: decision, decisionAtLocal: clockLocal(decision), targetAtUtc: new Date(until).toISOString(), targetAtLocal: clockLocal(new Date(until).toISOString()),
+      review: {
+        snapshotCapturedAtUtc: review.snapshot?.capturedAtUtc ?? null,
+        snapshotCapturedAtLocal: review.snapshot ? clockLocal(review.snapshot.capturedAtUtc) : null,
+        snapshotAgeSeconds: review.snapshot ? (boundary - Date.parse(review.snapshot.capturedAtUtc)) / 1000 : null,
+        referenceHighC: review.baseline, latestKnownObservationAtUtc: review.latest === null ? null : new Date(review.latest).toISOString(),
+        forecast30mComplete: review.complete, forecastHighC: review.predicted,
+        forecastHighTimesLocal: forecastPoints.filter((p) => Date.parse(p.time) <= until && p.temperature === review.predicted).map((p) => p.timeLocal),
+        forecastExceedsReference: review.predictedNewHigh,
+        observedReportHighC: review.observed, receivedReportsExceedReference: review.observedNewHigh,
+        horizonElapsed: review.settled, observedThroughUtc: review.verifiedThrough === null ? null : new Date(review.verifiedThrough).toISOString(),
+        targetForecastC: review.predictedTarget?.temperature ?? null, targetObservedC: review.target?.temperature ?? null,
+        targetErrorC: review.predictedTarget && review.target ? review.predictedTarget.temperature - review.target.temperature : null,
+        forecastPoints, observedPoints,
+      },
+    }
+  }
   private async loadStudy(cityId: number) {
     const city = requireCity(cityId)
     if (!hasWeatherBacktest(cityId)) throw new WeatherToolError('BACKTEST_NOT_REGISTERED', '该城市未注册统一口径回测；不是零收益或没有信号。')
