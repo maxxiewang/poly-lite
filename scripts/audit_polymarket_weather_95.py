@@ -125,17 +125,21 @@ def fresh_through(histories, tokens, start, end, max_age, coverage=None):
     return True
 
 
-def replay(payload, zone, max_age, *, checkpoint_times=None):
+def replay(payload, zone, max_age, *, checkpoint_times=None, thresholds=None, cutoff_clock=time(19)):
     checkpoint_times = CHECKPOINTS if checkpoint_times is None else checkpoint_times
+    thresholds = [95] if thresholds is None else thresholds
     if payload['exclusion']:
         day = market_date_from_slug(payload['event'])
-        return [dict(market_date=day.isoformat(), checkpoint_local=datetime.combine(day, c, zone).isoformat(), threshold_cents=95, event_slug=payload['event']['slug'], status=payload['exclusion']) for c in checkpoint_times]
+        return [dict(market_date=day.isoformat(), checkpoint_local=datetime.combine(day, c, zone).isoformat(), threshold_cents=h, event_slug=payload['event']['slug'], status=payload['exclusion']) for c in checkpoint_times for h in thresholds]
     meta, histories = payload['metadata'], payload['histories']
     tokens = [m['yes_token'] for m in meta]
     coverage = coverage_intervals(histories, tokens, max_age)
-    rows = process_archived_event(meta, histories, checkpoint_times, [95], zone, max_age, cutoff_clock=time(19))
+    rows = process_archived_event(meta, histories, checkpoint_times, thresholds, zone, max_age, cutoff_clock=cutoff_clock)
     day = date.fromisoformat(meta[0]['market_date'])
-    cutoff = min(parse_time(meta[0]['event_closed_utc']), int(datetime.combine(day, time(19), zone).timestamp()))
+    actual_close = parse_time(meta[0]['event_closed_utc'])
+    if actual_close is None:
+        return rows
+    cutoff = min(actual_close, int(datetime.combine(day, cutoff_clock, zone).timestamp()))
     for row in rows:
         if row['status'] not in ('signal', 'no_signal_before_end'):
             continue

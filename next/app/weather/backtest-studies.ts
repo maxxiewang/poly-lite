@@ -11,6 +11,11 @@ export type BacktestGridPoint = {
   mean_stake_proxy_pnl_usd: number | null
   checkpoint_entries: number
   later_entries: number
+  losses?: number
+  failure_rate?: number | null
+  failure_rate_upper_95?: number | null
+  excluded_days?: number
+  statuses?: Record<string, number>
 }
 
 export type WeatherBacktestHighlight = Pick<
@@ -87,6 +92,13 @@ export const WEATHER_BACKTEST_FILES: Record<number, string> = {
 export function hasWeatherBacktest(cityId: number) {
   return Object.prototype.hasOwnProperty.call(WEATHER_BACKTEST_FILES, cityId)
 }
+
+// Separate from the standard 60--85c study: user-requested 80--95c grid,
+// replayed offline against the frozen 2026-10-20 archive.
+export const WEATHER_HIGH_PRICE_BACKTEST_FILES: Record<number, string> = Object.fromEntries(
+  [3, 4, 8, 9, 16, 17, 22, 24, 25, 26, 29, 30, 33, 36, 37, 47, 49, 50, 51]
+    .map((id) => [id, `high_price_80_95/${id}/closed_time_full_archive.summary.json`]),
+)
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)

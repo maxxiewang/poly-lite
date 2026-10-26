@@ -1,0 +1,11 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2026-06-17,2026-06-17T13:25:00+08:00,80,later_first_reach,2026-06-17T13:53:04+08:00,2026-06-17T13:53:04+08:00,36°C,80.0,37°C,18.7,61.3,37°C,false,-80.0,-1.0,highest-temperature-in-manila-on-june-17-2026,signal
+2026-07-04,2026-07-04T13:25:00+08:00,80,later_first_reach,2026-07-04T13:25:03+08:00,2026-07-04T13:25:03+08:00,33°C,80.5,34°C,31.5,49.0,34°C,false,-80.5,-1.0,highest-temperature-in-manila-on-july-4-2026,signal
+2026-07-08,2026-07-08T13:25:00+08:00,80,later_first_reach,2026-07-08T13:59:04+08:00,2026-07-08T13:59:04+08:00,32°C,80.0,33°C,11.0,69.0,33°C,false,-80.0,-1.0,highest-temperature-in-manila-on-july-8-2026,signal
+2026-07-30,2026-07-30T13:25:00+08:00,80,checkpoint,2026-07-30T13:25:00+08:00,2026-07-30T13:24:10+08:00,32°C,89.0,33°C,6.5,82.5,33°C,false,-89.0,-1.0,highest-temperature-in-manila-on-july-30-2026,signal
+2026-08-02,2026-08-02T13:25:00+08:00,80,later_first_reach,2026-08-02T13:43:09+08:00,2026-08-02T13:43:09+08:00,29°C,91.05,30°C,11.5,79.55,30°C,false,-91.05,-1.0,highest-temperature-in-manila-on-august-2-2026,signal
+2026-08-07,2026-08-07T13:25:00+08:00,80,checkpoint,2026-08-07T13:25:00+08:00,2026-08-07T13:24:10+08:00,28°C,88.0,29°C,6.5,81.5,29°C,false,-88.0,-1.0,highest-temperature-in-manila-on-august-7-2026,signal
+2026-08-29,2026-08-29T13:25:00+08:00,80,checkpoint,2026-08-29T13:25:00+08:00,2026-08-29T13:24:13+08:00,26°C,81.0,27°C,11.5,69.5,27°C,false,-81.0,-1.0,highest-temperature-in-manila-on-august-29-2026,signal
+2026-09-15,2026-09-15T13:25:00+08:00,80,checkpoint,2026-09-15T13:25:00+08:00,2026-09-15T13:24:12+08:00,30°C,88.1,31°C,9.5,78.6,31°C,false,-88.1,-1.0,highest-temperature-in-manila-on-september-15-2026,signal
+2026-09-20,2026-09-20T13:25:00+08:00,80,later_first_reach,2026-09-20T13:33:26+08:00,2026-09-20T13:33:26+08:00,33°C,80.5,32°C,21.2,59.3,32°C,false,-80.5,-1.0,highest-temperature-in-manila-on-september-20-2026,signal
+2026-10-07,2026-10-07T13:25:00+08:00,80,checkpoint,2026-10-07T13:25:00+08:00,2026-10-07T13:24:20+08:00,33°C,82.5,34°C,16.5,66.0,34°C,false,-82.5,-1.0,highest-temperature-in-manila-on-october-7-2026,signal

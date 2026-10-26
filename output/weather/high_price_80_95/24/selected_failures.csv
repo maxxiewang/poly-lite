@@ -1,0 +1,4 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2026-07-14,2026-07-14T16:05:00-03:00,80,checkpoint,2026-07-14T16:05:00-03:00,2026-07-14T16:04:04-03:00,15°C,93.5,16°C,5.95,87.55,16°C,false,-93.5,-1.0,highest-temperature-in-buenos-aires-on-july-14-2026,signal
+2026-07-31,2026-07-31T16:05:00-03:00,80,later_first_reach,2026-07-31T16:06:06-03:00,2026-07-31T16:06:06-03:00,23°C,81.5,24°C,29.0,52.5,25°C,false,-81.5,-1.0,highest-temperature-in-buenos-aires-on-july-31-2026,signal
+2026-08-21,2026-08-21T16:05:00-03:00,80,checkpoint,2026-08-21T16:05:00-03:00,2026-08-21T16:04:12-03:00,12°C,98.5,13°C,5.5,93.0,13°C,false,-98.5,-1.0,highest-temperature-in-buenos-aires-on-august-21-2026,signal

@@ -1,0 +1,8 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2026-05-17,2026-05-17T13:55:00+03:00,80,later_first_reach,2026-05-17T15:34:07+03:00,2026-05-17T15:34:07+03:00,33°C,86.95,34°C,25.5,61.45,35°C or higher,false,-86.95,-1.0,arch-highest-temperature-in-tel-aviv-on-may-17-2026,signal
+2026-06-29,2026-06-29T13:55:00+03:00,80,checkpoint,2026-06-29T13:55:00+03:00,2026-06-29T13:54:06+03:00,31°C,94.5,32°C,4.0,90.5,32°C,false,-94.5,-1.0,highest-temperature-in-tel-aviv-on-june-29-2026,signal
+2026-07-06,2026-07-06T13:55:00+03:00,80,checkpoint,2026-07-06T13:55:00+03:00,2026-07-06T13:54:04+03:00,32°C,86.5,33°C,13.4,73.1,33°C,false,-86.5,-1.0,highest-temperature-in-tel-aviv-on-july-6-2026,signal
+2026-07-11,2026-07-11T13:55:00+03:00,80,checkpoint,2026-07-11T13:55:00+03:00,2026-07-11T13:54:04+03:00,31°C,82.0,32°C,14.0,68.0,32°C,false,-82.0,-1.0,highest-temperature-in-tel-aviv-on-july-11-2026,signal
+2026-07-21,2026-07-21T13:55:00+03:00,80,later_first_reach,2026-07-21T14:01:07+03:00,2026-07-21T14:01:07+03:00,32°C,81.5,33°C,14.0,67.5,33°C,false,-81.5,-1.0,highest-temperature-in-tel-aviv-on-july-21-2026,signal
+2026-07-29,2026-07-29T13:55:00+03:00,80,later_first_reach,2026-07-29T14:25:29+03:00,2026-07-29T14:25:29+03:00,32°C,84.5,33°C,20.0,64.5,33°C,false,-84.5,-1.0,highest-temperature-in-tel-aviv-on-july-29-2026,signal
+2026-10-17,2026-10-17T13:55:00+03:00,80,checkpoint,2026-10-17T13:55:00+03:00,2026-10-17T13:54:21+03:00,26°C,93.0,27°C,9.0,84.0,27°C,false,-93.0,-1.0,highest-temperature-in-tel-aviv-on-october-17-2026,signal

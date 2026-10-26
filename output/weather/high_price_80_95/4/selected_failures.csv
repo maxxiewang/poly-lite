@@ -1,0 +1,7 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2026-07-21,2026-07-21T15:50:00+08:00,82,checkpoint,2026-07-21T15:50:00+08:00,2026-07-21T15:49:18+08:00,31°C,85.5,32°C,14.5,71.0,32°C,false,-85.5,-1.0,highest-temperature-in-beijing-on-july-21-2026,signal
+2026-08-08,2026-08-08T15:50:00+08:00,82,later_first_reach,2026-08-08T16:03:10+08:00,2026-08-08T16:03:10+08:00,31°C,86.5,32°C,12.5,74.0,32°C,false,-86.5,-1.0,highest-temperature-in-beijing-on-august-8-2026,signal
+2026-09-02,2026-09-02T15:50:00+08:00,82,later_first_reach,2026-09-02T15:59:13+08:00,2026-09-02T15:59:13+08:00,30°C,84.5,31°C,22.5,62.0,31°C,false,-84.5,-1.0,highest-temperature-in-beijing-on-september-2-2026,signal
+2026-09-10,2026-09-10T15:50:00+08:00,82,checkpoint,2026-09-10T15:50:00+08:00,2026-09-10T15:49:15+08:00,30°C,86.0,31°C,14.0,72.0,31°C,false,-86.0,-1.0,highest-temperature-in-beijing-on-september-10-2026,signal
+2026-10-05,2026-10-05T15:50:00+08:00,82,checkpoint,2026-10-05T15:50:00+08:00,2026-10-05T15:49:15+08:00,24°C,83.0,25°C,3.7,79.3,25°C,false,-83.0,-1.0,highest-temperature-in-beijing-on-october-5-2026,signal
+2026-10-17,2026-10-17T15:50:00+08:00,82,checkpoint,2026-10-17T15:50:00+08:00,2026-10-17T15:49:27+08:00,17°C,93.3,18°C,6.95,86.35,18°C,false,-93.3,-1.0,highest-temperature-in-beijing-on-october-17-2026,signal

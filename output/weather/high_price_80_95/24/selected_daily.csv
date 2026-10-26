@@ -1,0 +1,313 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2025-12-06,2025-12-06T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-6,no_fresh_panel_at_checkpoint
+2025-12-09,2025-12-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-9,no_fresh_panel_at_checkpoint
+2025-12-10,2025-12-10T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-10,no_fresh_panel_at_checkpoint
+2025-12-11,2025-12-11T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-11,no_fresh_panel_at_checkpoint
+2025-12-12,2025-12-12T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-12,no_fresh_panel_at_checkpoint
+2025-12-13,2025-12-13T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-13,no_fresh_panel_at_checkpoint
+2025-12-14,2025-12-14T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-14,no_fresh_panel_at_checkpoint
+2025-12-15,2025-12-15T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-15,no_signal_before_end
+2025-12-16,2025-12-16T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-16,no_fresh_panel_at_checkpoint
+2025-12-17,2025-12-17T16:05:00-03:00,80,later_first_reach,2025-12-17T16:24:08-03:00,2025-12-17T16:24:08-03:00,31°C or below,80.5,32°C,6.5,74.0,31°C or below,true,19.5,0.242236,highest-temperature-in-buenos-aires-on-december-17,signal
+2025-12-18,2025-12-18T16:05:00-03:00,80,checkpoint,2025-12-18T16:05:00-03:00,2025-12-18T16:04:10-03:00,36°C or below,96.9,37°C,4.25,92.65,36°C or below,true,3.1,0.031992,highest-temperature-in-buenos-aires-on-december-18,signal
+2025-12-19,2025-12-19T16:05:00-03:00,80,checkpoint,2025-12-19T16:05:00-03:00,2025-12-19T16:04:09-03:00,33°C or below,89.5,36°C,13.95,75.55,33°C or below,true,10.5,0.117318,highest-temperature-in-buenos-aires-on-december-19,signal
+2025-12-20,2025-12-20T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-20,no_signal_before_end
+2025-12-21,2025-12-21T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-21,no_fresh_panel_at_checkpoint
+2025-12-22,2025-12-22T16:05:00-03:00,80,checkpoint,2025-12-22T16:05:00-03:00,2025-12-22T16:04:07-03:00,31°C,84.5,34°C,12.4,72.1,31°C,true,15.5,0.183432,highest-temperature-in-buenos-aires-on-december-22,signal
+2025-12-23,2025-12-23T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-23,no_fresh_panel_at_checkpoint
+2025-12-24,2025-12-24T16:05:00-03:00,80,checkpoint,2025-12-24T16:05:00-03:00,2025-12-24T16:04:18-03:00,35°C,89.5,37°C,27.3,62.2,35°C,true,10.5,0.117318,highest-temperature-in-buenos-aires-on-december-24,signal
+2025-12-25,2025-12-25T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-25,no_fresh_panel_at_checkpoint
+2025-12-26,2025-12-26T16:05:00-03:00,80,later_first_reach,2025-12-26T16:08:10-03:00,2025-12-26T16:08:10-03:00,35°C,96.5,36°C,3.5,93.0,35°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-december-26,signal
+2025-12-27,2025-12-27T16:05:00-03:00,80,checkpoint,2025-12-27T16:05:00-03:00,2025-12-27T16:04:11-03:00,35°C or below,83.0,36°C,49.0,34.0,35°C or below,true,17.0,0.204819,highest-temperature-in-buenos-aires-on-december-27,signal
+2025-12-28,2025-12-28T16:05:00-03:00,80,checkpoint,2025-12-28T16:05:00-03:00,2025-12-28T16:04:11-03:00,35°C or below,98.05,36°C,5.05,93.0,35°C or below,true,1.95,0.019888,highest-temperature-in-buenos-aires-on-december-28,signal
+2025-12-29,2025-12-29T16:05:00-03:00,80,later_first_reach,2025-12-29T16:05:23-03:00,2025-12-29T16:05:23-03:00,37°C or below,80.5,38°C,42.0,38.5,37°C or below,true,19.5,0.242236,highest-temperature-in-buenos-aires-on-december-29,signal
+2025-12-30,2025-12-30T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-december-30,no_signal_before_end
+2025-12-31,2025-12-31T16:05:00-03:00,80,checkpoint,2025-12-31T16:05:00-03:00,2025-12-31T16:04:25-03:00,40°C or below,88.6,41°C,12.5,76.1,40°C or below,true,11.4,0.128668,highest-temperature-in-buenos-aires-on-december-31,signal
+2026-01-01,2026-01-01T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-1,no_fresh_panel_at_checkpoint
+2026-01-02,2026-01-02T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-2,no_signal_before_end
+2026-01-03,2026-01-03T16:05:00-03:00,80,checkpoint,2026-01-03T16:05:00-03:00,2026-01-03T16:04:12-03:00,24°C or below,99.0,25°C,1.55,97.45,24°C or below,true,1.0,0.010101,highest-temperature-in-buenos-aires-on-january-3,signal
+2026-01-04,2026-01-04T16:05:00-03:00,80,checkpoint,2026-01-04T16:05:00-03:00,2026-01-04T16:04:09-03:00,26°C or below,99.25,27°C,0.75,98.5,26°C or below,true,0.75,0.007557,highest-temperature-in-buenos-aires-on-january-4,signal
+2026-01-05,2026-01-05T16:05:00-03:00,80,checkpoint,2026-01-05T16:05:00-03:00,2026-01-05T16:04:11-03:00,29°C or below,87.5,30°C,11.0,76.5,29°C or below,true,12.5,0.142857,highest-temperature-in-buenos-aires-on-january-5,signal
+2026-01-06,2026-01-06T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-6,no_signal_before_end
+2026-01-07,2026-01-07T16:05:00-03:00,80,checkpoint,2026-01-07T16:05:00-03:00,2026-01-07T16:04:09-03:00,33°C or below,99.65,34°C,0.25,99.4,33°C or below,true,0.35,0.003512,highest-temperature-in-buenos-aires-on-january-7,signal
+2026-01-08,2026-01-08T16:05:00-03:00,80,checkpoint,2026-01-08T16:05:00-03:00,2026-01-08T16:04:11-03:00,26°C or below,99.65,27°C,3.95,95.7,26°C or below,true,0.35,0.003512,highest-temperature-in-buenos-aires-on-january-8,signal
+2026-01-09,2026-01-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-9,no_fresh_panel_at_checkpoint
+2026-01-10,2026-01-10T16:05:00-03:00,80,checkpoint,2026-01-10T16:05:00-03:00,2026-01-10T16:04:13-03:00,26°C or below,99.8,27°C,0.2,99.6,26°C or below,true,0.2,0.002004,highest-temperature-in-buenos-aires-on-january-10,signal
+2026-01-11,2026-01-11T16:05:00-03:00,80,later_first_reach,2026-01-11T16:08:12-03:00,2026-01-11T16:08:12-03:00,35°C,96.45,36°C,7.1,89.35,35°C,true,3.55,0.036807,highest-temperature-in-buenos-aires-on-january-11,signal
+2026-01-12,2026-01-12T16:05:00-03:00,80,later_first_reach,2026-01-12T16:05:10-03:00,2026-01-12T16:05:10-03:00,39°C,87.5,40°C,6.3,81.2,39°C,true,12.5,0.142857,highest-temperature-in-buenos-aires-on-january-12,signal
+2026-01-13,2026-01-13T16:05:00-03:00,80,later_first_reach,2026-01-13T16:26:13-03:00,2026-01-13T16:26:13-03:00,33°C,81.5,34°C,21.0,60.5,33°C,true,18.5,0.226994,highest-temperature-in-buenos-aires-on-january-13,signal
+2026-01-14,2026-01-14T16:05:00-03:00,80,later_first_reach,2026-01-14T16:05:15-03:00,2026-01-14T16:05:15-03:00,36°C or below,91.5,37°C,9.0,82.5,36°C or below,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-january-14,signal
+2026-01-15,2026-01-15T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-15,no_fresh_panel_at_checkpoint
+2026-01-16,2026-01-16T16:05:00-03:00,80,later_first_reach,2026-01-16T16:14:16-03:00,2026-01-16T16:14:16-03:00,31°C,83.5,32°C,13.0,70.5,31°C,true,16.5,0.197605,highest-temperature-in-buenos-aires-on-january-16,signal
+2026-01-17,2026-01-17T16:05:00-03:00,80,checkpoint,2026-01-17T16:05:00-03:00,2026-01-17T16:04:10-03:00,35°C or below,88.95,36°C,12.0,76.95,35°C or below,true,11.05,0.124227,highest-temperature-in-buenos-aires-on-january-17,signal
+2026-01-18,2026-01-18T16:05:00-03:00,80,checkpoint,2026-01-18T16:05:00-03:00,2026-01-18T16:04:13-03:00,29°C or below,99.6,30°C,1.35,98.25,29°C or below,true,0.4,0.004016,highest-temperature-in-buenos-aires-on-january-18,signal
+2026-01-19,2026-01-19T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-19,no_fresh_panel_at_checkpoint
+2026-01-20,2026-01-20T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-20,no_fresh_panel_at_checkpoint
+2026-01-21,2026-01-21T16:05:00-03:00,80,checkpoint,2026-01-21T16:05:00-03:00,2026-01-21T16:04:13-03:00,32°C or below,99.8,33°C,2.55,97.25,32°C or below,true,0.2,0.002004,highest-temperature-in-buenos-aires-on-january-21,signal
+2026-01-22,2026-01-22T16:05:00-03:00,80,checkpoint,2026-01-22T16:05:00-03:00,2026-01-22T16:04:14-03:00,32°C or below,98.95,33°C,6.1,92.85,32°C or below,true,1.05,0.010611,highest-temperature-in-buenos-aires-on-january-22,signal
+2026-01-23,2026-01-23T16:05:00-03:00,80,checkpoint,2026-01-23T16:05:00-03:00,2026-01-23T16:04:10-03:00,34°C or below,98.35,35°C,8.0,90.35,34°C or below,true,1.65,0.016777,highest-temperature-in-buenos-aires-on-january-23,signal
+2026-01-24,2026-01-24T16:05:00-03:00,80,checkpoint,2026-01-24T16:05:00-03:00,2026-01-24T16:04:11-03:00,35°C or below,92.0,37°C,0.8,91.2,35°C or below,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-january-24,signal
+2026-01-25,2026-01-25T16:05:00-03:00,80,checkpoint,2026-01-25T16:05:00-03:00,2026-01-25T16:04:15-03:00,35°C or below,98.9,36°C,4.95,93.95,35°C or below,true,1.1,0.011122,highest-temperature-in-buenos-aires-on-january-25,signal
+2026-01-26,2026-01-26T16:05:00-03:00,80,checkpoint,2026-01-26T16:05:00-03:00,2026-01-26T16:04:17-03:00,38°C or below,99.45,40°C,0.95,98.5,38°C or below,true,0.55,0.00553,highest-temperature-in-buenos-aires-on-january-26,signal
+2026-01-27,2026-01-27T16:05:00-03:00,80,checkpoint,2026-01-27T16:05:00-03:00,2026-01-27T16:04:16-03:00,35°C or below,99.4,37°C,2.45,96.95,35°C or below,true,0.6,0.006036,highest-temperature-in-buenos-aires-on-january-27,signal
+2026-01-28,2026-01-28T16:05:00-03:00,80,checkpoint,2026-01-28T16:05:00-03:00,2026-01-28T16:04:12-03:00,34°C or below,98.85,35°C,0.5,98.35,34°C or below,true,1.15,0.011634,highest-temperature-in-buenos-aires-on-january-28,signal
+2026-01-29,2026-01-29T16:05:00-03:00,80,checkpoint,2026-01-29T16:05:00-03:00,2026-01-29T16:04:13-03:00,35°C,98.25,36°C,0.6,97.65,35°C,true,1.75,0.017812,highest-temperature-in-buenos-aires-on-january-29,signal
+2026-01-30,2026-01-30T16:05:00-03:00,80,checkpoint,2026-01-30T16:05:00-03:00,2026-01-30T16:04:16-03:00,31°C,92.0,32°C,2.8,89.2,31°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-january-30,signal
+2026-01-31,2026-01-31T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-january-31,no_fresh_panel_at_checkpoint
+2026-02-01,2026-02-01T16:05:00-03:00,80,checkpoint,2026-02-01T16:05:00-03:00,2026-02-01T16:04:14-03:00,34°C or below,97.55,35°C,2.55,95.0,34°C or below,true,2.45,0.025115,highest-temperature-in-buenos-aires-on-february-1,signal
+2026-02-02,2026-02-02T16:05:00-03:00,80,checkpoint,2026-02-02T16:05:00-03:00,2026-02-02T16:04:15-03:00,38°C or below,99.6,39°C,0.55,99.05,38°C or below,true,0.4,0.004016,highest-temperature-in-buenos-aires-on-february-2,signal
+2026-02-03,2026-02-03T16:05:00-03:00,80,checkpoint,2026-02-03T16:05:00-03:00,2026-02-03T16:04:14-03:00,37°C or below,99.95,38°C,0.1,99.85,37°C or below,true,0.05,0.0005,highest-temperature-in-buenos-aires-on-february-3-2026,signal
+2026-02-04,2026-02-04T16:05:00-03:00,80,checkpoint,2026-02-04T16:05:00-03:00,2026-02-04T16:04:27-03:00,31°C or below,99.05,32°C,1.15,97.9,31°C or below,true,0.95,0.009591,highest-temperature-in-buenos-aires-on-february-4-2026,signal
+2026-02-05,2026-02-05T16:05:00-03:00,80,later_first_reach,2026-02-05T16:15:16-03:00,2026-02-05T16:15:16-03:00,30°C,82.85,31°C,16.45,66.4,30°C,true,17.15,0.207001,highest-temperature-in-buenos-aires-on-february-5-2026,signal
+2026-02-06,2026-02-06T16:05:00-03:00,80,checkpoint,2026-02-06T16:05:00-03:00,2026-02-06T16:04:25-03:00,31°C,94.5,32°C,7.3,87.2,31°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-february-6-2026,signal
+2026-02-07,2026-02-07T16:05:00-03:00,80,checkpoint,2026-02-07T16:05:00-03:00,2026-02-07T16:04:19-03:00,33°C,94.5,34°C,7.95,86.55,33°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-february-7-2026,signal
+2026-02-08,2026-02-08T16:05:00-03:00,80,checkpoint,2026-02-08T16:05:00-03:00,2026-02-08T16:04:24-03:00,34°C or below,98.7,35°C,1.4,97.3,34°C or below,true,1.3,0.013171,highest-temperature-in-buenos-aires-on-february-8-2026,signal
+2026-02-09,2026-02-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-9-2026,no_fresh_panel_at_checkpoint
+2026-02-10,2026-02-10T16:05:00-03:00,80,later_first_reach,2026-02-10T16:05:19-03:00,2026-02-10T16:05:19-03:00,36°C,86.0,37°C,27.15,58.85,36°C,true,14.0,0.162791,highest-temperature-in-buenos-aires-on-february-10-2026,signal
+2026-02-11,2026-02-11T16:05:00-03:00,80,checkpoint,2026-02-11T16:05:00-03:00,2026-02-11T16:04:25-03:00,32°C or below,80.5,33°C,16.5,64.0,32°C or below,true,19.5,0.242236,highest-temperature-in-buenos-aires-on-february-11-2026,signal
+2026-02-12,2026-02-12T16:05:00-03:00,80,checkpoint,2026-02-12T16:05:00-03:00,2026-02-12T16:04:12-03:00,31°C,81.0,32°C,22.0,59.0,31°C,true,19.0,0.234568,highest-temperature-in-buenos-aires-on-february-12-2026,signal
+2026-02-13,2026-02-13T16:05:00-03:00,80,checkpoint,2026-02-13T16:05:00-03:00,2026-02-13T16:04:29-03:00,29°C,87.5,30°C,7.5,80.0,29°C,true,12.5,0.142857,highest-temperature-in-buenos-aires-on-february-13-2026,signal
+2026-02-14,2026-02-14T16:05:00-03:00,80,checkpoint,2026-02-14T16:05:00-03:00,2026-02-14T16:04:16-03:00,29°C,96.35,30°C,4.55,91.8,29°C,true,3.65,0.037883,highest-temperature-in-buenos-aires-on-february-14-2026,signal
+2026-02-15,2026-02-15T16:05:00-03:00,80,later_first_reach,2026-02-15T16:05:17-03:00,2026-02-15T16:05:17-03:00,30°C,81.95,31°C,10.6,71.35,30°C,true,18.05,0.220256,highest-temperature-in-buenos-aires-on-february-15-2026,signal
+2026-02-16,2026-02-16T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-16-2026,no_fresh_panel_at_checkpoint
+2026-02-17,2026-02-17T16:05:00-03:00,80,checkpoint,2026-02-17T16:05:00-03:00,2026-02-17T16:04:14-03:00,31°C,84.5,32°C,16.5,68.0,31°C,true,15.5,0.183432,highest-temperature-in-buenos-aires-on-february-17-2026,signal
+2026-02-18,2026-02-18T16:05:00-03:00,80,checkpoint,2026-02-18T16:05:00-03:00,2026-02-18T16:04:17-03:00,35°C or below,92.6,36°C,7.05,85.55,35°C or below,true,7.4,0.079914,highest-temperature-in-buenos-aires-on-february-18-2026,signal
+2026-02-19,2026-02-19T16:05:00-03:00,80,later_first_reach,2026-02-19T16:05:24-03:00,2026-02-19T16:05:24-03:00,32°C,85.5,33°C,12.7,72.8,32°C,true,14.5,0.169591,highest-temperature-in-buenos-aires-on-february-19-2026,signal
+2026-02-20,2026-02-20T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-20-2026,no_fresh_panel_at_checkpoint
+2026-02-21,2026-02-21T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-21-2026,no_fresh_panel_at_checkpoint
+2026-02-22,2026-02-22T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-22-2026,no_fresh_panel_at_checkpoint
+2026-02-23,2026-02-23T16:05:00-03:00,80,later_first_reach,2026-02-23T16:05:26-03:00,2026-02-23T16:05:26-03:00,31°C,96.5,30°C,0.5,96.0,31°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-february-23-2026,signal
+2026-02-24,2026-02-24T16:05:00-03:00,80,checkpoint,2026-02-24T16:05:00-03:00,2026-02-24T16:04:19-03:00,34°C or below,99.3,35°C,1.1,98.2,34°C or below,true,0.7,0.007049,highest-temperature-in-buenos-aires-on-february-24-2026,signal
+2026-02-25,2026-02-25T16:05:00-03:00,80,later_first_reach,2026-02-25T16:05:22-03:00,2026-02-25T16:05:22-03:00,26°C,82.5,25°C or below,24.0,58.5,26°C,true,17.5,0.212121,highest-temperature-in-buenos-aires-on-february-25-2026,signal
+2026-02-26,2026-02-26T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-26-2026,no_fresh_panel_at_checkpoint
+2026-02-27,2026-02-27T16:05:00-03:00,80,later_first_reach,2026-02-27T16:21:32-03:00,2026-02-27T16:21:32-03:00,29°C,80.0,30°C,18.5,61.5,29°C,true,20.0,0.25,highest-temperature-in-buenos-aires-on-february-27-2026,signal
+2026-02-28,2026-02-28T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-february-28-2026,monitoring_panel_gap
+2026-03-01,2026-03-01T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-1-2026,no_fresh_panel_at_checkpoint
+2026-03-02,2026-03-02T16:05:00-03:00,80,later_first_reach,2026-03-02T16:07:21-03:00,2026-03-02T16:07:21-03:00,31°C,85.5,32°C,20.0,65.5,31°C,true,14.5,0.169591,highest-temperature-in-buenos-aires-on-march-2-2026,signal
+2026-03-03,2026-03-03T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-3-2026,no_signal_before_end
+2026-03-04,2026-03-04T16:05:00-03:00,80,checkpoint,2026-03-04T16:05:00-03:00,2026-03-04T16:04:31-03:00,34°C,95.5,35°C,5.55,89.95,34°C,true,4.5,0.04712,highest-temperature-in-buenos-aires-on-march-4-2026,signal
+2026-03-05,2026-03-05T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-5-2026,market_ended_before_checkpoint
+2026-03-06,2026-03-06T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-6-2026,market_ended_before_checkpoint
+2026-03-07,2026-03-07T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-7-2026,no_fresh_panel_at_checkpoint
+2026-03-08,2026-03-08T16:05:00-03:00,80,checkpoint,2026-03-08T16:05:00-03:00,2026-03-08T16:04:21-03:00,27°C,97.5,28°C,3.55,93.95,27°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-march-8-2026,signal
+2026-03-09,2026-03-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-9-2026,no_fresh_panel_at_checkpoint
+2026-03-10,2026-03-10T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-10-2026,no_fresh_panel_at_checkpoint
+2026-03-11,2026-03-11T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-11-2026,no_fresh_panel_at_checkpoint
+2026-03-12,2026-03-12T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-12-2026,no_fresh_panel_at_checkpoint
+2026-03-13,2026-03-13T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-13-2026,no_fresh_panel_at_checkpoint
+2026-03-14,2026-03-14T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-14-2026,no_fresh_panel_at_checkpoint
+2026-03-15,2026-03-15T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-15-2026,no_fresh_panel_at_checkpoint
+2026-03-16,2026-03-16T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-16-2026,market_ended_before_checkpoint
+2026-03-17,2026-03-17T16:05:00-03:00,80,checkpoint,2026-03-17T16:05:00-03:00,2026-03-17T16:04:32-03:00,33°C or below,99.8,34°C,0.25,99.55,33°C or below,true,0.2,0.002004,highest-temperature-in-buenos-aires-on-march-17-2026,signal
+2026-03-18,2026-03-18T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-18-2026,no_fresh_panel_at_checkpoint
+2026-03-19,2026-03-19T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-19-2026,no_fresh_panel_at_checkpoint
+2026-03-20,2026-03-20T16:05:00-03:00,80,checkpoint,2026-03-20T16:05:00-03:00,2026-03-20T16:04:34-03:00,28°C,85.0,29°C,16.0,69.0,28°C,true,15.0,0.176471,highest-temperature-in-buenos-aires-on-march-20-2026,signal
+2026-03-21,2026-03-21T16:05:00-03:00,80,checkpoint,2026-03-21T16:05:00-03:00,2026-03-21T16:04:32-03:00,24°C or below,99.85,25°C,0.15,99.7,24°C or below,true,0.15,0.001502,highest-temperature-in-buenos-aires-on-march-21-2026,signal
+2026-03-22,2026-03-22T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-22-2026,no_fresh_panel_at_checkpoint
+2026-03-23,2026-03-23T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-23-2026,no_fresh_panel_at_checkpoint
+2026-03-24,2026-03-24T16:05:00-03:00,80,checkpoint,2026-03-24T16:05:00-03:00,2026-03-24T16:04:29-03:00,26°C,90.0,27°C,10.8,79.2,26°C,true,10.0,0.111111,highest-temperature-in-buenos-aires-on-march-24-2026,signal
+2026-03-25,2026-03-25T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-25-2026,no_fresh_panel_at_checkpoint
+2026-03-26,2026-03-26T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-26-2026,no_fresh_panel_at_checkpoint
+2026-03-27,2026-03-27T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-27-2026,no_fresh_panel_at_checkpoint
+2026-03-28,2026-03-28T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-28-2026,no_fresh_panel_at_checkpoint
+2026-03-29,2026-03-29T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-29-2026,no_fresh_panel_at_checkpoint
+2026-03-30,2026-03-30T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-march-30-2026,no_fresh_panel_at_checkpoint
+2026-04-01,2026-04-01T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-1-2026,no_fresh_panel_at_checkpoint
+2026-04-02,2026-04-02T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-2-2026,no_fresh_panel_at_checkpoint
+2026-04-03,2026-04-03T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-3-2026,no_fresh_panel_at_checkpoint
+2026-04-04,2026-04-04T16:05:00-03:00,80,later_first_reach,2026-04-04T16:06:00-03:00,2026-04-04T16:06:00-03:00,20°C,81.0,21°C,16.5,64.5,20°C,true,19.0,0.234568,highest-temperature-in-buenos-aires-on-april-4-2026,signal
+2026-04-05,2026-04-05T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-5-2026,no_fresh_panel_at_checkpoint
+2026-04-06,2026-04-06T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-6-2026,no_fresh_panel_at_checkpoint
+2026-04-07,2026-04-07T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-7-2026,no_fresh_panel_at_checkpoint
+2026-04-08,2026-04-08T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-8-2026,no_fresh_panel_at_checkpoint
+2026-04-09,2026-04-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-9-2026,no_fresh_panel_at_checkpoint
+2026-04-10,2026-04-10T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-10-2026,no_fresh_panel_at_checkpoint
+2026-04-11,2026-04-11T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-11-2026,no_fresh_panel_at_checkpoint
+2026-04-12,2026-04-12T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-12-2026,no_fresh_panel_at_checkpoint
+2026-04-13,2026-04-13T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-13-2026,no_fresh_panel_at_checkpoint
+2026-04-14,2026-04-14T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-14-2026,no_fresh_panel_at_checkpoint
+2026-04-15,2026-04-15T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-15-2026,no_fresh_panel_at_checkpoint
+2026-04-16,2026-04-16T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-16-2026,no_fresh_panel_at_checkpoint
+2026-04-17,2026-04-17T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-17-2026,no_fresh_panel_at_checkpoint
+2026-04-18,2026-04-18T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-18-2026,no_fresh_panel_at_checkpoint
+2026-04-19,2026-04-19T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-19-2026,no_fresh_panel_at_checkpoint
+2026-04-20,2026-04-20T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-20-2026,no_fresh_panel_at_checkpoint
+2026-04-21,2026-04-21T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-21-2026,no_fresh_panel_at_checkpoint
+2026-04-22,2026-04-22T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-22-2026,no_fresh_panel_at_checkpoint
+2026-04-23,2026-04-23T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-23-2026,no_fresh_panel_at_checkpoint
+2026-04-24,2026-04-24T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-24-2026,no_fresh_panel_at_checkpoint
+2026-04-25,2026-04-25T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-25-2026,no_fresh_panel_at_checkpoint
+2026-04-26,2026-04-26T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-26-2026,no_fresh_panel_at_checkpoint
+2026-04-27,2026-04-27T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-27-2026,no_fresh_panel_at_checkpoint
+2026-04-28,2026-04-28T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-28-2026,no_fresh_panel_at_checkpoint
+2026-04-29,2026-04-29T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-29-2026,no_fresh_panel_at_checkpoint
+2026-04-30,2026-04-30T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-april-30-2026,no_fresh_panel_at_checkpoint
+2026-05-01,2026-05-01T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-1-2026,no_fresh_panel_at_checkpoint
+2026-05-02,2026-05-02T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-2-2026,no_fresh_panel_at_checkpoint
+2026-05-03,2026-05-03T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-3-2026,no_fresh_panel_at_checkpoint
+2026-05-04,2026-05-04T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-4-2026,no_fresh_panel_at_checkpoint
+2026-05-05,2026-05-05T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-5-2026,no_fresh_panel_at_checkpoint
+2026-05-06,2026-05-06T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-6-2026,no_fresh_panel_at_checkpoint
+2026-05-07,2026-05-07T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-7-2026,no_fresh_panel_at_checkpoint
+2026-05-08,2026-05-08T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-8-2026,no_fresh_panel_at_checkpoint
+2026-05-09,2026-05-09T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-9-2026,no_fresh_panel_at_checkpoint
+2026-05-10,2026-05-10T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-10-2026,no_fresh_panel_at_checkpoint
+2026-05-11,2026-05-11T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-11-2026,no_fresh_panel_at_checkpoint
+2026-05-12,2026-05-12T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-12-2026,no_fresh_panel_at_checkpoint
+2026-05-13,2026-05-13T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-13-2026,no_fresh_panel_at_checkpoint
+2026-05-14,2026-05-14T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-14-2026,no_fresh_panel_at_checkpoint
+2026-05-15,2026-05-15T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-15-2026,no_fresh_panel_at_checkpoint
+2026-05-16,2026-05-16T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-16-2026,no_fresh_panel_at_checkpoint
+2026-05-17,2026-05-17T16:05:00-03:00,80,checkpoint,2026-05-17T16:05:00-03:00,2026-05-17T16:04:07-03:00,14°C,99.35,15°C,0.65,98.7,14°C,true,0.65,0.006543,arch-highest-temperature-in-buenos-aires-on-may-17-2026,signal
+2026-05-18,2026-05-18T16:05:00-03:00,80,,,,,,,,,,,,,arch-highest-temperature-in-buenos-aires-on-may-18-2026,invalid_actual_closed_time
+2026-05-19,2026-05-19T16:05:00-03:00,80,,,,,,,,,,,,,arch-highest-temperature-in-buenos-aires-on-may-19-2026,invalid_actual_closed_time
+2026-05-20,2026-05-20T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-20-2026,no_fresh_panel_at_checkpoint
+2026-05-21,2026-05-21T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-21-2026,market_ended_before_checkpoint
+2026-05-22,2026-05-22T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-22-2026,no_fresh_panel_at_checkpoint
+2026-05-23,2026-05-23T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-23-2026,no_fresh_panel_at_checkpoint
+2026-05-24,2026-05-24T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-24-2026,no_fresh_panel_at_checkpoint
+2026-05-25,2026-05-25T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-may-25-2026,no_fresh_panel_at_checkpoint
+2026-05-26,2026-05-26T16:05:00-03:00,80,checkpoint,2026-05-26T16:05:00-03:00,2026-05-26T16:04:04-03:00,14°C or below,95.25,15°C,3.3,91.95,14°C or below,true,4.75,0.049869,highest-temperature-in-buenos-aires-on-may-26-2026,signal
+2026-05-27,2026-05-27T16:05:00-03:00,80,checkpoint,2026-05-27T16:05:00-03:00,2026-05-27T16:04:05-03:00,15°C,97.5,16°C,1.25,96.25,15°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-may-27-2026,signal
+2026-05-28,2026-05-28T16:05:00-03:00,80,checkpoint,2026-05-28T16:05:00-03:00,2026-05-28T16:04:04-03:00,16°C,91.0,17°C,7.7,83.3,16°C,true,9.0,0.098901,highest-temperature-in-buenos-aires-on-may-28-2026,signal
+2026-05-29,2026-05-29T16:05:00-03:00,80,checkpoint,2026-05-29T16:05:00-03:00,2026-05-29T16:04:03-03:00,15°C,94.5,16°C,6.0,88.5,15°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-may-29-2026,signal
+2026-05-30,2026-05-30T16:05:00-03:00,80,checkpoint,2026-05-30T16:05:00-03:00,2026-05-30T16:04:03-03:00,16°C,92.5,17°C,5.5,87.0,16°C,true,7.5,0.081081,highest-temperature-in-buenos-aires-on-may-30-2026,signal
+2026-05-31,2026-05-31T16:05:00-03:00,80,checkpoint,2026-05-31T16:05:00-03:00,2026-05-31T16:04:04-03:00,18°C,96.55,19°C,3.8,92.75,18°C,true,3.45,0.035733,highest-temperature-in-buenos-aires-on-may-31-2026,signal
+2026-06-01,2026-06-01T16:05:00-03:00,80,checkpoint,2026-06-01T16:05:00-03:00,2026-06-01T16:04:04-03:00,14°C,98.95,15°C,0.6,98.35,14°C,true,1.05,0.010611,highest-temperature-in-buenos-aires-on-june-1-2026,signal
+2026-06-02,2026-06-02T16:05:00-03:00,80,checkpoint,2026-06-02T16:05:00-03:00,2026-06-02T16:04:04-03:00,17°C,99.65,18°C,0.45,99.2,17°C,true,0.35,0.003512,highest-temperature-in-buenos-aires-on-june-2-2026,signal
+2026-06-03,2026-06-03T16:05:00-03:00,80,checkpoint,2026-06-03T16:05:00-03:00,2026-06-03T16:04:04-03:00,17°C,98.5,18°C,1.5,97.0,17°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-june-3-2026,signal
+2026-06-04,2026-06-04T16:05:00-03:00,80,checkpoint,2026-06-04T16:05:00-03:00,2026-06-04T16:04:04-03:00,17°C,97.5,18°C,2.45,95.05,17°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-june-4-2026,signal
+2026-06-05,2026-06-05T16:05:00-03:00,80,later_first_reach,2026-06-05T16:06:03-03:00,2026-06-05T16:06:03-03:00,19°C,93.0,20°C,4.65,88.35,19°C,true,7.0,0.075269,highest-temperature-in-buenos-aires-on-june-5-2026,signal
+2026-06-06,2026-06-06T16:05:00-03:00,80,checkpoint,2026-06-06T16:05:00-03:00,2026-06-06T16:04:04-03:00,17°C,91.0,18°C,8.5,82.5,17°C,true,9.0,0.098901,highest-temperature-in-buenos-aires-on-june-6-2026,signal
+2026-06-07,2026-06-07T16:05:00-03:00,80,checkpoint,2026-06-07T16:05:00-03:00,2026-06-07T16:04:04-03:00,16°C,98.5,17°C,1.4,97.1,16°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-june-7-2026,signal
+2026-06-08,2026-06-08T16:05:00-03:00,80,checkpoint,2026-06-08T16:05:00-03:00,2026-06-08T16:04:03-03:00,13°C,92.0,14°C,8.5,83.5,13°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-june-8-2026,signal
+2026-06-09,2026-06-09T16:05:00-03:00,80,checkpoint,2026-06-09T16:05:00-03:00,2026-06-09T16:04:04-03:00,15°C,96.7,16°C,3.05,93.65,15°C,true,3.3,0.034126,highest-temperature-in-buenos-aires-on-june-9-2026,signal
+2026-06-10,2026-06-10T16:05:00-03:00,80,checkpoint,2026-06-10T16:05:00-03:00,2026-06-10T16:04:04-03:00,15°C,97.55,16°C,1.35,96.2,15°C,true,2.45,0.025115,highest-temperature-in-buenos-aires-on-june-10-2026,signal
+2026-06-11,2026-06-11T16:05:00-03:00,80,later_first_reach,2026-06-11T16:05:04-03:00,2026-06-11T16:05:04-03:00,18°C,89.5,19°C,7.35,82.15,18°C,true,10.5,0.117318,highest-temperature-in-buenos-aires-on-june-11-2026,signal
+2026-06-12,2026-06-12T16:05:00-03:00,80,checkpoint,2026-06-12T16:05:00-03:00,2026-06-12T16:04:04-03:00,17°C,96.0,18°C,2.5,93.5,17°C,true,4.0,0.041667,highest-temperature-in-buenos-aires-on-june-12-2026,signal
+2026-06-13,2026-06-13T16:05:00-03:00,80,checkpoint,2026-06-13T16:05:00-03:00,2026-06-13T16:04:05-03:00,15°C,99.6,16°C,0.2,99.4,15°C,true,0.4,0.004016,highest-temperature-in-buenos-aires-on-june-13-2026,signal
+2026-06-14,2026-06-14T16:05:00-03:00,80,checkpoint,2026-06-14T16:05:00-03:00,2026-06-14T16:04:04-03:00,10°C,89.5,11°C,7.5,82.0,10°C,true,10.5,0.117318,highest-temperature-in-buenos-aires-on-june-14-2026,signal
+2026-06-15,2026-06-15T16:05:00-03:00,80,checkpoint,2026-06-15T16:05:00-03:00,2026-06-15T16:04:07-03:00,14°C,92.0,15°C,7.5,84.5,14°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-june-15-2026,signal
+2026-06-16,2026-06-16T16:05:00-03:00,80,later_first_reach,2026-06-16T16:05:05-03:00,2026-06-16T16:05:05-03:00,19°C,96.5,20°C,4.9,91.6,19°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-june-16-2026,signal
+2026-06-17,2026-06-17T16:05:00-03:00,80,checkpoint,2026-06-17T16:05:00-03:00,2026-06-17T16:04:04-03:00,15°C,97.15,17°C,1.3,95.85,15°C,true,2.85,0.029336,highest-temperature-in-buenos-aires-on-june-17-2026,signal
+2026-06-19,2026-06-19T16:05:00-03:00,80,checkpoint,2026-06-19T16:05:00-03:00,2026-06-19T16:04:03-03:00,15°C,99.3,16°C,0.6,98.7,15°C,true,0.7,0.007049,highest-temperature-in-buenos-aires-on-june-19-2026,signal
+2026-06-20,2026-06-20T16:05:00-03:00,80,checkpoint,2026-06-20T16:05:00-03:00,2026-06-20T16:04:03-03:00,16°C,98.0,17°C,2.0,96.0,16°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-june-20-2026,signal
+2026-06-21,2026-06-21T16:05:00-03:00,80,checkpoint,2026-06-21T16:05:00-03:00,2026-06-21T16:04:04-03:00,15°C,91.5,16°C,9.0,82.5,15°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-june-21-2026,signal
+2026-06-23,2026-06-23T16:05:00-03:00,80,checkpoint,2026-06-23T16:05:00-03:00,2026-06-23T16:04:05-03:00,12°C,98.05,13°C,2.0,96.05,12°C,true,1.95,0.019888,highest-temperature-in-buenos-aires-on-june-23-2026,signal
+2026-06-24,2026-06-24T16:05:00-03:00,80,checkpoint,2026-06-24T16:05:00-03:00,2026-06-24T16:04:05-03:00,11°C,95.0,12°C,1.9,93.1,11°C,true,5.0,0.052632,highest-temperature-in-buenos-aires-on-june-24-2026,signal
+2026-06-25,2026-06-25T16:05:00-03:00,80,checkpoint,2026-06-25T16:05:00-03:00,2026-06-25T16:04:04-03:00,12°C,96.85,14°C,1.2,95.65,12°C,true,3.15,0.032525,highest-temperature-in-buenos-aires-on-june-25-2026,signal
+2026-06-26,2026-06-26T16:05:00-03:00,80,checkpoint,2026-06-26T16:05:00-03:00,2026-06-26T16:04:04-03:00,14°C,98.35,15°C,1.45,96.9,14°C,true,1.65,0.016777,highest-temperature-in-buenos-aires-on-june-26-2026,signal
+2026-06-27,2026-06-27T16:05:00-03:00,80,checkpoint,2026-06-27T16:05:00-03:00,2026-06-27T16:04:04-03:00,19°C,97.45,20°C or higher,2.2,95.25,19°C,true,2.55,0.026167,highest-temperature-in-buenos-aires-on-june-27-2026,signal
+2026-06-28,2026-06-28T16:05:00-03:00,80,checkpoint,2026-06-28T16:05:00-03:00,2026-06-28T16:04:04-03:00,15°C,98.0,16°C or higher,1.25,96.75,15°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-june-28-2026,signal
+2026-06-29,2026-06-29T16:05:00-03:00,80,checkpoint,2026-06-29T16:05:00-03:00,2026-06-29T16:04:06-03:00,15°C,96.5,16°C,3.0,93.5,15°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-june-29-2026,signal
+2026-06-30,2026-06-30T16:05:00-03:00,80,checkpoint,2026-06-30T16:05:00-03:00,2026-06-30T16:04:05-03:00,15°C,95.0,16°C,4.95,90.05,15°C,true,5.0,0.052632,highest-temperature-in-buenos-aires-on-june-30-2026,signal
+2026-07-01,2026-07-01T16:05:00-03:00,80,checkpoint,2026-07-01T16:05:00-03:00,2026-07-01T16:04:04-03:00,15°C,99.4,16°C,0.55,98.85,15°C,true,0.6,0.006036,highest-temperature-in-buenos-aires-on-july-1-2026,signal
+2026-07-02,2026-07-02T16:05:00-03:00,80,checkpoint,2026-07-02T16:05:00-03:00,2026-07-02T16:04:05-03:00,9°C,98.7,10°C,1.1,97.6,9°C,true,1.3,0.013171,highest-temperature-in-buenos-aires-on-july-2-2026,signal
+2026-07-03,2026-07-03T16:05:00-03:00,80,checkpoint,2026-07-03T16:05:00-03:00,2026-07-03T16:04:04-03:00,10°C,81.5,11°C,14.25,67.25,10°C,true,18.5,0.226994,highest-temperature-in-buenos-aires-on-july-3-2026,signal
+2026-07-04,2026-07-04T16:05:00-03:00,80,checkpoint,2026-07-04T16:05:00-03:00,2026-07-04T16:04:04-03:00,10°C,98.0,11°C,1.7,96.3,10°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-july-4-2026,signal
+2026-07-05,2026-07-05T16:05:00-03:00,80,checkpoint,2026-07-05T16:05:00-03:00,2026-07-05T16:04:04-03:00,9°C,93.5,10°C,7.25,86.25,9°C,true,6.5,0.069519,highest-temperature-in-buenos-aires-on-july-5-2026,signal
+2026-07-06,2026-07-06T16:05:00-03:00,80,later_first_reach,2026-07-06T16:05:05-03:00,2026-07-06T16:05:05-03:00,11°C,92.0,12°C,6.0,86.0,11°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-july-6-2026,signal
+2026-07-07,2026-07-07T16:05:00-03:00,80,checkpoint,2026-07-07T16:05:00-03:00,2026-07-07T16:04:05-03:00,18°C,92.0,19°C,5.35,86.65,18°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-july-7-2026,signal
+2026-07-08,2026-07-08T16:05:00-03:00,80,checkpoint,2026-07-08T16:05:00-03:00,2026-07-08T16:04:05-03:00,18°C,99.4,19°C,0.6,98.8,18°C,true,0.6,0.006036,highest-temperature-in-buenos-aires-on-july-8-2026,signal
+2026-07-10,2026-07-10T16:05:00-03:00,80,checkpoint,2026-07-10T16:05:00-03:00,2026-07-10T16:04:18-03:00,14°C,86.0,15°C,1.2,84.8,14°C,true,14.0,0.162791,highest-temperature-in-buenos-aires-on-july-10-2026,signal
+2026-07-11,2026-07-11T16:05:00-03:00,80,later_first_reach,2026-07-11T16:08:04-03:00,2026-07-11T16:08:04-03:00,12°C,92.15,13°C,8.5,83.65,12°C,true,7.85,0.085187,highest-temperature-in-buenos-aires-on-july-11-2026,signal
+2026-07-12,2026-07-12T16:05:00-03:00,80,checkpoint,2026-07-12T16:05:00-03:00,2026-07-12T16:04:04-03:00,12°C,91.5,13°C,10.0,81.5,12°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-july-12-2026,signal
+2026-07-13,2026-07-13T16:05:00-03:00,80,later_first_reach,2026-07-13T16:10:07-03:00,2026-07-13T16:10:07-03:00,9°C,85.95,10°C,15.5,70.45,9°C,true,14.05,0.163467,highest-temperature-in-buenos-aires-on-july-13-2026,signal
+2026-07-14,2026-07-14T16:05:00-03:00,80,checkpoint,2026-07-14T16:05:00-03:00,2026-07-14T16:04:04-03:00,15°C,93.5,16°C,5.95,87.55,16°C,false,-93.5,-1.0,highest-temperature-in-buenos-aires-on-july-14-2026,signal
+2026-07-15,2026-07-15T16:05:00-03:00,80,checkpoint,2026-07-15T16:05:00-03:00,2026-07-15T16:04:06-03:00,18°C,91.5,19°C,7.5,84.0,18°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-july-15-2026,signal
+2026-07-16,2026-07-16T16:05:00-03:00,80,checkpoint,2026-07-16T16:05:00-03:00,2026-07-16T16:04:04-03:00,24°C,95.45,25°C,4.7,90.75,24°C,true,4.55,0.047669,highest-temperature-in-buenos-aires-on-july-16-2026,signal
+2026-07-17,2026-07-17T16:05:00-03:00,80,checkpoint,2026-07-17T16:05:00-03:00,2026-07-17T16:04:05-03:00,24°C,87.5,25°C,10.55,76.95,24°C,true,12.5,0.142857,highest-temperature-in-buenos-aires-on-july-17-2026,signal
+2026-07-18,2026-07-18T16:05:00-03:00,80,checkpoint,2026-07-18T16:05:00-03:00,2026-07-18T16:04:05-03:00,19°C,99.35,20°C,0.65,98.7,19°C,true,0.65,0.006543,highest-temperature-in-buenos-aires-on-july-18-2026,signal
+2026-07-19,2026-07-19T16:05:00-03:00,80,checkpoint,2026-07-19T16:05:00-03:00,2026-07-19T16:04:06-03:00,13°C,83.5,14°C,15.5,68.0,13°C,true,16.5,0.197605,highest-temperature-in-buenos-aires-on-july-19-2026,signal
+2026-07-20,2026-07-20T16:05:00-03:00,80,checkpoint,2026-07-20T16:05:00-03:00,2026-07-20T16:04:06-03:00,15°C,97.35,16°C,1.75,95.6,15°C,true,2.65,0.027221,highest-temperature-in-buenos-aires-on-july-20-2026,signal
+2026-07-21,2026-07-21T16:05:00-03:00,80,later_first_reach,2026-07-21T16:05:05-03:00,2026-07-21T16:05:05-03:00,13°C,86.0,12°C,54.0,32.0,13°C,true,14.0,0.162791,highest-temperature-in-buenos-aires-on-july-21-2026,signal
+2026-07-22,2026-07-22T16:05:00-03:00,80,checkpoint,2026-07-22T16:05:00-03:00,2026-07-22T16:04:05-03:00,15°C,98.5,16°C,0.85,97.65,15°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-july-22-2026,signal
+2026-07-23,2026-07-23T16:05:00-03:00,80,checkpoint,2026-07-23T16:05:00-03:00,2026-07-23T16:04:10-03:00,16°C,94.3,17°C,5.5,88.8,16°C,true,5.7,0.060445,highest-temperature-in-buenos-aires-on-july-23-2026,signal
+2026-07-24,2026-07-24T16:05:00-03:00,80,checkpoint,2026-07-24T16:05:00-03:00,2026-07-24T16:04:07-03:00,17°C,90.0,18°C,7.0,83.0,17°C,true,10.0,0.111111,highest-temperature-in-buenos-aires-on-july-24-2026,signal
+2026-07-25,2026-07-25T16:05:00-03:00,80,checkpoint,2026-07-25T16:05:00-03:00,2026-07-25T16:04:07-03:00,18°C,97.5,20°C,1.05,96.45,18°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-july-25-2026,signal
+2026-07-26,2026-07-26T16:05:00-03:00,80,later_first_reach,2026-07-26T16:05:06-03:00,2026-07-26T16:05:06-03:00,20°C,93.5,21°C,19.0,74.5,20°C,true,6.5,0.069519,highest-temperature-in-buenos-aires-on-july-26-2026,signal
+2026-07-27,2026-07-27T16:05:00-03:00,80,later_first_reach,2026-07-27T16:52:06-03:00,2026-07-27T16:52:06-03:00,18°C,80.5,19°C,11.0,69.5,18°C,true,19.5,0.242236,highest-temperature-in-buenos-aires-on-july-27-2026,signal
+2026-07-28,2026-07-28T16:05:00-03:00,80,checkpoint,2026-07-28T16:05:00-03:00,2026-07-28T16:04:17-03:00,17°C,96.0,18°C,4.0,92.0,17°C,true,4.0,0.041667,highest-temperature-in-buenos-aires-on-july-28-2026,signal
+2026-07-29,2026-07-29T16:05:00-03:00,80,checkpoint,2026-07-29T16:05:00-03:00,2026-07-29T16:04:10-03:00,17°C,97.0,18°C,4.0,93.0,17°C,true,3.0,0.030928,highest-temperature-in-buenos-aires-on-july-29-2026,signal
+2026-07-30,2026-07-30T16:05:00-03:00,80,later_first_reach,2026-07-30T16:05:06-03:00,2026-07-30T16:05:06-03:00,17°C,94.5,16°C,60.0,34.5,17°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-july-30-2026,signal
+2026-07-31,2026-07-31T16:05:00-03:00,80,later_first_reach,2026-07-31T16:06:06-03:00,2026-07-31T16:06:06-03:00,23°C,81.5,24°C,29.0,52.5,25°C,false,-81.5,-1.0,highest-temperature-in-buenos-aires-on-july-31-2026,signal
+2026-08-01,2026-08-01T16:05:00-03:00,80,checkpoint,2026-08-01T16:05:00-03:00,2026-08-01T16:04:10-03:00,19°C,80.0,20°C,21.5,58.5,19°C,true,20.0,0.25,highest-temperature-in-buenos-aires-on-august-1-2026,signal
+2026-08-02,2026-08-02T16:05:00-03:00,80,later_first_reach,2026-08-02T16:06:08-03:00,2026-08-02T16:06:08-03:00,18°C,90.5,19°C or higher,7.75,82.75,18°C,true,9.5,0.104972,highest-temperature-in-buenos-aires-on-august-2-2026,signal
+2026-08-03,2026-08-03T16:05:00-03:00,80,checkpoint,2026-08-03T16:05:00-03:00,2026-08-03T16:04:09-03:00,17°C,98.5,18°C,2.0,96.5,17°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-august-3-2026,signal
+2026-08-04,2026-08-04T16:05:00-03:00,80,later_first_reach,2026-08-04T16:05:10-03:00,2026-08-04T16:05:10-03:00,16°C,80.5,17°C,18.0,62.5,16°C,true,19.5,0.242236,highest-temperature-in-buenos-aires-on-august-4-2026,signal
+2026-08-05,2026-08-05T16:05:00-03:00,80,checkpoint,2026-08-05T16:05:00-03:00,2026-08-05T16:04:10-03:00,16°C,91.0,17°C,7.5,83.5,16°C,true,9.0,0.098901,highest-temperature-in-buenos-aires-on-august-5-2026,signal
+2026-08-06,2026-08-06T16:05:00-03:00,80,checkpoint,2026-08-06T16:05:00-03:00,2026-08-06T16:04:10-03:00,14°C,98.5,15°C,2.0,96.5,14°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-august-6-2026,signal
+2026-08-07,2026-08-07T16:05:00-03:00,80,checkpoint,2026-08-07T16:05:00-03:00,2026-08-07T16:04:11-03:00,14°C,96.5,15°C,4.5,92.0,14°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-august-7-2026,signal
+2026-08-08,2026-08-08T16:05:00-03:00,80,later_first_reach,2026-08-08T16:05:10-03:00,2026-08-08T16:05:10-03:00,13°C,94.5,14°C,30.5,64.0,13°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-august-8-2026,signal
+2026-08-09,2026-08-09T16:05:00-03:00,80,later_first_reach,2026-08-09T16:05:11-03:00,2026-08-09T16:05:11-03:00,13°C,96.0,14°C,6.0,90.0,13°C,true,4.0,0.041667,highest-temperature-in-buenos-aires-on-august-9-2026,signal
+2026-08-10,2026-08-10T16:05:00-03:00,80,checkpoint,2026-08-10T16:05:00-03:00,2026-08-10T16:04:25-03:00,13°C,99.5,14°C,1.5,98.0,13°C,true,0.5,0.005025,highest-temperature-in-buenos-aires-on-august-10-2026,signal
+2026-08-11,2026-08-11T16:05:00-03:00,80,checkpoint,2026-08-11T16:05:00-03:00,2026-08-11T16:04:11-03:00,12°C,88.5,13°C,9.5,79.0,12°C,true,11.5,0.129944,highest-temperature-in-buenos-aires-on-august-11-2026,signal
+2026-08-12,2026-08-12T16:05:00-03:00,80,checkpoint,2026-08-12T16:05:00-03:00,2026-08-12T16:04:13-03:00,12°C,98.5,13°C,0.5,98.0,12°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-august-12-2026,signal
+2026-08-13,2026-08-13T16:05:00-03:00,80,checkpoint,2026-08-13T16:05:00-03:00,2026-08-13T16:04:11-03:00,10°C,82.0,11°C,20.0,62.0,10°C,true,18.0,0.219512,highest-temperature-in-buenos-aires-on-august-13-2026,signal
+2026-08-14,2026-08-14T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-august-14-2026,no_signal_before_end
+2026-08-15,2026-08-15T16:05:00-03:00,80,checkpoint,2026-08-15T16:05:00-03:00,2026-08-15T16:04:11-03:00,16°C,99.35,17°C,1.0,98.35,16°C,true,0.65,0.006543,highest-temperature-in-buenos-aires-on-august-15-2026,signal
+2026-08-16,2026-08-16T16:05:00-03:00,80,checkpoint,2026-08-16T16:05:00-03:00,2026-08-16T16:04:11-03:00,18°C,97.5,19°C,3.0,94.5,18°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-august-16-2026,signal
+2026-08-17,2026-08-17T16:05:00-03:00,80,checkpoint,2026-08-17T16:05:00-03:00,2026-08-17T16:04:12-03:00,15°C,99.5,16°C,0.6,98.9,15°C,true,0.5,0.005025,highest-temperature-in-buenos-aires-on-august-17-2026,signal
+2026-08-18,2026-08-18T16:05:00-03:00,80,later_first_reach,2026-08-18T16:38:12-03:00,2026-08-18T16:38:12-03:00,11°C,81.8,12°C,20.5,61.3,11°C,true,18.2,0.222494,highest-temperature-in-buenos-aires-on-august-18-2026,signal
+2026-08-19,2026-08-19T16:05:00-03:00,80,checkpoint,2026-08-19T16:05:00-03:00,2026-08-19T16:04:12-03:00,17°C,88.5,18°C,8.65,79.85,17°C,true,11.5,0.129944,highest-temperature-in-buenos-aires-on-august-19-2026,signal
+2026-08-20,2026-08-20T16:05:00-03:00,80,checkpoint,2026-08-20T16:05:00-03:00,2026-08-20T16:04:28-03:00,19°C,92.0,20°C,7.0,85.0,19°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-august-20-2026,signal
+2026-08-21,2026-08-21T16:05:00-03:00,80,checkpoint,2026-08-21T16:05:00-03:00,2026-08-21T16:04:12-03:00,12°C,98.5,13°C,5.5,93.0,13°C,false,-98.5,-1.0,highest-temperature-in-buenos-aires-on-august-21-2026,signal
+2026-08-22,2026-08-22T16:05:00-03:00,80,checkpoint,2026-08-22T16:05:00-03:00,2026-08-22T16:04:27-03:00,14°C,87.0,15°C,16.0,71.0,14°C,true,13.0,0.149425,highest-temperature-in-buenos-aires-on-august-22-2026,signal
+2026-08-23,2026-08-23T16:05:00-03:00,80,later_first_reach,2026-08-23T16:06:12-03:00,2026-08-23T16:06:12-03:00,12°C,88.5,13°C,16.0,72.5,12°C,true,11.5,0.129944,highest-temperature-in-buenos-aires-on-august-23-2026,signal
+2026-08-24,2026-08-24T16:05:00-03:00,80,checkpoint,2026-08-24T16:05:00-03:00,2026-08-24T16:04:13-03:00,13°C,91.5,14°C,6.0,85.5,13°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-august-24-2026,signal
+2026-08-25,2026-08-25T16:05:00-03:00,80,later_first_reach,2026-08-25T16:05:16-03:00,2026-08-25T16:05:16-03:00,14°C,92.0,15°C,50.5,41.5,14°C,true,8.0,0.086957,highest-temperature-in-buenos-aires-on-august-25-2026,signal
+2026-08-26,2026-08-26T16:05:00-03:00,80,checkpoint,2026-08-26T16:05:00-03:00,2026-08-26T16:04:14-03:00,17°C,95.0,18°C,5.5,89.5,17°C,true,5.0,0.052632,highest-temperature-in-buenos-aires-on-august-26-2026,signal
+2026-08-27,2026-08-27T16:05:00-03:00,80,later_first_reach,2026-08-27T16:05:29-03:00,2026-08-27T16:05:29-03:00,16°C,97.0,17°C,17.0,80.0,16°C,true,3.0,0.030928,highest-temperature-in-buenos-aires-on-august-27-2026,signal
+2026-08-28,2026-08-28T16:05:00-03:00,80,checkpoint,2026-08-28T16:05:00-03:00,2026-08-28T16:04:14-03:00,21°C,97.0,22°C,2.35,94.65,21°C,true,3.0,0.030928,highest-temperature-in-buenos-aires-on-august-28-2026,signal
+2026-08-29,2026-08-29T16:05:00-03:00,80,checkpoint,2026-08-29T16:05:00-03:00,2026-08-29T16:04:13-03:00,21°C,91.0,22°C,17.0,74.0,21°C,true,9.0,0.098901,highest-temperature-in-buenos-aires-on-august-29-2026,signal
+2026-08-30,2026-08-30T16:05:00-03:00,80,checkpoint,2026-08-30T16:05:00-03:00,2026-08-30T16:04:14-03:00,22°C,95.0,23°C or higher,7.0,88.0,22°C,true,5.0,0.052632,highest-temperature-in-buenos-aires-on-august-30-2026,signal
+2026-08-31,2026-08-31T16:05:00-03:00,80,checkpoint,2026-08-31T16:05:00-03:00,2026-08-31T16:04:25-03:00,19°C,86.5,20°C,8.5,78.0,19°C,true,13.5,0.156069,highest-temperature-in-buenos-aires-on-august-31-2026,signal
+2026-09-01,2026-09-01T16:05:00-03:00,80,later_first_reach,2026-09-01T16:06:08-03:00,2026-09-01T16:06:08-03:00,21°C,96.5,20°C,53.5,43.0,21°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-september-1-2026,signal
+2026-09-02,2026-09-02T16:05:00-03:00,80,checkpoint,2026-09-02T16:05:00-03:00,2026-09-02T16:04:10-03:00,24°C,93.0,25°C,6.0,87.0,24°C,true,7.0,0.075269,highest-temperature-in-buenos-aires-on-september-2-2026,signal
+2026-09-03,2026-09-03T16:05:00-03:00,80,,,,,,,,,,,,,highest-temperature-in-buenos-aires-on-september-3-2026,no_signal_before_end
+2026-09-04,2026-09-04T16:05:00-03:00,80,later_first_reach,2026-09-04T16:05:13-03:00,2026-09-04T16:05:13-03:00,18°C,93.5,19°C,16.5,77.0,18°C,true,6.5,0.069519,highest-temperature-in-buenos-aires-on-september-4-2026,signal
+2026-09-05,2026-09-05T16:05:00-03:00,80,checkpoint,2026-09-05T16:05:00-03:00,2026-09-05T16:04:14-03:00,13°C,98.5,14°C,2.0,96.5,13°C,true,1.5,0.015228,highest-temperature-in-buenos-aires-on-september-5-2026,signal
+2026-09-06,2026-09-06T16:05:00-03:00,80,checkpoint,2026-09-06T16:05:00-03:00,2026-09-06T16:04:12-03:00,12°C,91.5,13°C,15.1,76.4,12°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-september-6-2026,signal
+2026-09-07,2026-09-07T16:05:00-03:00,80,later_first_reach,2026-09-07T16:05:25-03:00,2026-09-07T16:05:25-03:00,13°C,83.0,14°C,11.5,71.5,13°C,true,17.0,0.204819,highest-temperature-in-buenos-aires-on-september-7-2026,signal
+2026-09-08,2026-09-08T16:05:00-03:00,80,checkpoint,2026-09-08T16:05:00-03:00,2026-09-08T16:04:15-03:00,19°C,86.0,20°C,32.5,53.5,19°C,true,14.0,0.162791,highest-temperature-in-buenos-aires-on-september-8-2026,signal
+2026-09-09,2026-09-09T16:05:00-03:00,80,checkpoint,2026-09-09T16:05:00-03:00,2026-09-09T16:04:10-03:00,20°C,97.5,21°C,3.5,94.0,20°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-september-9-2026,signal
+2026-09-10,2026-09-10T16:05:00-03:00,80,later_first_reach,2026-09-10T16:05:16-03:00,2026-09-10T16:05:16-03:00,21°C,94.5,22°C,22.0,72.5,21°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-september-10-2026,signal
+2026-09-11,2026-09-11T16:05:00-03:00,80,checkpoint,2026-09-11T16:05:00-03:00,2026-09-11T16:04:15-03:00,19°C,97.0,20°C,12.0,85.0,19°C,true,3.0,0.030928,highest-temperature-in-buenos-aires-on-september-11-2026,signal
+2026-09-12,2026-09-12T16:05:00-03:00,80,checkpoint,2026-09-12T16:05:00-03:00,2026-09-12T16:04:15-03:00,12°C,99.7,13°C,0.25,99.45,12°C,true,0.3,0.003009,highest-temperature-in-buenos-aires-on-september-12-2026,signal
+2026-09-13,2026-09-13T16:05:00-03:00,80,checkpoint,2026-09-13T16:05:00-03:00,2026-09-13T16:04:13-03:00,13°C,94.5,14°C,4.15,90.35,13°C,true,5.5,0.058201,highest-temperature-in-buenos-aires-on-september-13-2026,signal
+2026-09-14,2026-09-14T16:05:00-03:00,80,later_first_reach,2026-09-14T16:05:15-03:00,2026-09-14T16:05:15-03:00,16°C,91.5,17°C,9.5,82.0,16°C,true,8.5,0.092896,highest-temperature-in-buenos-aires-on-september-14-2026,signal
+2026-09-15,2026-09-15T16:05:00-03:00,80,checkpoint,2026-09-15T16:05:00-03:00,2026-09-15T16:04:12-03:00,19°C,99.5,20°C,1.5,98.0,19°C,true,0.5,0.005025,highest-temperature-in-buenos-aires-on-september-15-2026,signal
+2026-09-16,2026-09-16T16:05:00-03:00,80,later_first_reach,2026-09-16T16:31:09-03:00,2026-09-16T16:31:09-03:00,14°C,95.5,15°C,2.5,93.0,14°C,true,4.5,0.04712,highest-temperature-in-buenos-aires-on-september-16-2026,signal
+2026-09-17,2026-09-17T16:05:00-03:00,80,checkpoint,2026-09-17T16:05:00-03:00,2026-09-17T16:04:13-03:00,26°C or higher,99.85,17°C,0.05,99.8,26°C or higher,true,0.15,0.001502,highest-temperature-in-buenos-aires-on-september-17-2026,signal
+2026-09-18,2026-09-18T16:05:00-03:00,80,checkpoint,2026-09-18T16:05:00-03:00,2026-09-18T16:04:16-03:00,24°C,98.0,25°C,0.9,97.1,24°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-september-18-2026,signal
+2026-09-19,2026-09-19T16:05:00-03:00,80,checkpoint,2026-09-19T16:05:00-03:00,2026-09-19T16:04:15-03:00,25°C,92.5,27°C,6.0,86.5,25°C,true,7.5,0.081081,highest-temperature-in-buenos-aires-on-september-19-2026,signal
+2026-09-20,2026-09-20T16:05:00-03:00,80,checkpoint,2026-09-20T16:05:00-03:00,2026-09-20T16:04:08-03:00,25°C,99.85,27°C,0.3,99.55,25°C,true,0.15,0.001502,highest-temperature-in-buenos-aires-on-september-20-2026,signal
+2026-09-21,2026-09-21T16:05:00-03:00,80,checkpoint,2026-09-21T16:05:00-03:00,2026-09-21T16:04:13-03:00,16°C,99.7,17°C,0.3,99.4,16°C,true,0.3,0.003009,highest-temperature-in-buenos-aires-on-september-21-2026,signal
+2026-09-22,2026-09-22T16:05:00-03:00,80,checkpoint,2026-09-22T16:05:00-03:00,2026-09-22T16:04:13-03:00,14°C,92.5,15°C,8.0,84.5,14°C,true,7.5,0.081081,highest-temperature-in-buenos-aires-on-september-22-2026,signal
+2026-09-23,2026-09-23T16:05:00-03:00,80,checkpoint,2026-09-23T16:05:00-03:00,2026-09-23T16:04:11-03:00,20°C,94.0,21°C,4.5,89.5,20°C,true,6.0,0.06383,highest-temperature-in-buenos-aires-on-september-23-2026,signal
+2026-09-24,2026-09-24T16:05:00-03:00,80,checkpoint,2026-09-24T16:05:00-03:00,2026-09-24T16:04:27-03:00,26°C,99.35,27°C,0.4,98.95,26°C,true,0.65,0.006543,highest-temperature-in-buenos-aires-on-september-24-2026,signal
+2026-09-25,2026-09-25T16:05:00-03:00,80,checkpoint,2026-09-25T16:05:00-03:00,2026-09-25T16:04:17-03:00,27°C,84.5,28°C,2.0,82.5,27°C,true,15.5,0.183432,highest-temperature-in-buenos-aires-on-september-25-2026,signal
+2026-09-26,2026-09-26T16:05:00-03:00,80,checkpoint,2026-09-26T16:05:00-03:00,2026-09-26T16:04:16-03:00,24°C,98.0,25°C,1.05,96.95,24°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-september-26-2026,signal
+2026-09-27,2026-09-27T16:05:00-03:00,80,checkpoint,2026-09-27T16:05:00-03:00,2026-09-27T16:04:14-03:00,17°C,98.0,18°C,0.6,97.4,17°C,true,2.0,0.020408,highest-temperature-in-buenos-aires-on-september-27-2026,signal
+2026-09-28,2026-09-28T16:05:00-03:00,80,checkpoint,2026-09-28T16:05:00-03:00,2026-09-28T16:04:14-03:00,21°C,96.5,20°C,4.0,92.5,21°C,true,3.5,0.036269,highest-temperature-in-buenos-aires-on-september-28-2026,signal
+2026-09-29,2026-09-29T16:05:00-03:00,80,checkpoint,2026-09-29T16:05:00-03:00,2026-09-29T16:04:18-03:00,19°C,96.8,20°C,3.45,93.35,19°C,true,3.2,0.033058,highest-temperature-in-buenos-aires-on-september-29-2026,signal
+2026-09-30,2026-09-30T16:05:00-03:00,80,later_first_reach,2026-09-30T16:05:14-03:00,2026-09-30T16:05:14-03:00,17°C,95.45,18°C,4.0,91.45,17°C,true,4.55,0.047669,highest-temperature-in-buenos-aires-on-september-30-2026,signal
+2026-10-01,2026-10-01T16:05:00-03:00,80,later_first_reach,2026-10-01T16:08:16-03:00,2026-10-01T16:08:16-03:00,15°C,81.5,16°C,22.5,59.0,15°C,true,18.5,0.226994,highest-temperature-in-buenos-aires-on-october-1-2026,signal
+2026-10-02,2026-10-02T16:05:00-03:00,80,checkpoint,2026-10-02T16:05:00-03:00,2026-10-02T16:04:16-03:00,18°C,94.0,19°C,6.0,88.0,18°C,true,6.0,0.06383,highest-temperature-in-buenos-aires-on-october-2-2026,signal
+2026-10-03,2026-10-03T16:05:00-03:00,80,checkpoint,2026-10-03T16:05:00-03:00,2026-10-03T16:04:16-03:00,18°C,86.1,19°C,10.0,76.1,18°C,true,13.9,0.16144,highest-temperature-in-buenos-aires-on-october-3-2026,signal
+2026-10-04,2026-10-04T16:05:00-03:00,80,checkpoint,2026-10-04T16:05:00-03:00,2026-10-04T16:04:14-03:00,24°C,95.5,25°C,4.35,91.15,24°C,true,4.5,0.04712,highest-temperature-in-buenos-aires-on-october-4-2026,signal
+2026-10-05,2026-10-05T16:05:00-03:00,80,checkpoint,2026-10-05T16:05:00-03:00,2026-10-05T16:04:30-03:00,25°C,98.25,26°C or higher,2.05,96.2,25°C,true,1.75,0.017812,highest-temperature-in-buenos-aires-on-october-5-2026,signal
+2026-10-06,2026-10-06T16:05:00-03:00,80,checkpoint,2026-10-06T16:05:00-03:00,2026-10-06T16:04:20-03:00,23°C,99.7,24°C,0.35,99.35,23°C,true,0.3,0.003009,highest-temperature-in-buenos-aires-on-october-6-2026,signal
+2026-10-07,2026-10-07T16:05:00-03:00,80,later_first_reach,2026-10-07T16:10:39-03:00,2026-10-07T16:10:39-03:00,18°C,83.0,19°C,29.5,53.5,18°C,true,17.0,0.204819,highest-temperature-in-buenos-aires-on-october-7-2026,signal
+2026-10-08,2026-10-08T16:05:00-03:00,80,checkpoint,2026-10-08T16:05:00-03:00,2026-10-08T16:04:22-03:00,17°C,99.1,18°C,0.55,98.55,17°C,true,0.9,0.009082,highest-temperature-in-buenos-aires-on-october-8-2026,signal
+2026-10-09,2026-10-09T16:05:00-03:00,80,checkpoint,2026-10-09T16:05:00-03:00,2026-10-09T16:04:20-03:00,16°C,95.95,17°C,1.25,94.7,16°C,true,4.05,0.042209,highest-temperature-in-buenos-aires-on-october-9-2026,signal
+2026-10-10,2026-10-10T16:05:00-03:00,80,checkpoint,2026-10-10T16:05:00-03:00,2026-10-10T16:04:22-03:00,16°C,89.5,17°C,5.25,84.25,16°C,true,10.5,0.117318,highest-temperature-in-buenos-aires-on-october-10-2026,signal
+2026-10-11,2026-10-11T16:05:00-03:00,80,checkpoint,2026-10-11T16:05:00-03:00,2026-10-11T16:04:22-03:00,15°C,93.0,16°C,7.6,85.4,15°C,true,7.0,0.075269,highest-temperature-in-buenos-aires-on-october-11-2026,signal
+2026-10-12,2026-10-12T16:05:00-03:00,80,checkpoint,2026-10-12T16:05:00-03:00,2026-10-12T16:04:22-03:00,16°C,90.55,17°C,39.0,51.55,16°C,true,9.45,0.104362,highest-temperature-in-buenos-aires-on-october-12-2026,signal
+2026-10-13,2026-10-13T16:05:00-03:00,80,later_first_reach,2026-10-13T16:05:19-03:00,2026-10-13T16:05:19-03:00,19°C,97.5,20°C,3.0,94.5,19°C,true,2.5,0.025641,highest-temperature-in-buenos-aires-on-october-13-2026,signal
+2026-10-14,2026-10-14T16:05:00-03:00,80,later_first_reach,2026-10-14T16:05:25-03:00,2026-10-14T16:05:25-03:00,20°C,93.0,21°C,5.0,88.0,20°C,true,7.0,0.075269,highest-temperature-in-buenos-aires-on-october-14-2026,signal
+2026-10-15,2026-10-15T16:05:00-03:00,80,checkpoint,2026-10-15T16:05:00-03:00,2026-10-15T16:04:26-03:00,21°C,99.55,22°C,0.55,99.0,21°C,true,0.45,0.00452,highest-temperature-in-buenos-aires-on-october-15-2026,signal
+2026-10-16,2026-10-16T16:05:00-03:00,80,checkpoint,2026-10-16T16:05:00-03:00,2026-10-16T16:03:19-03:00,15°C,96.45,16°C,2.5,93.95,15°C,true,3.55,0.036807,highest-temperature-in-buenos-aires-on-october-16-2026,signal
+2026-10-17,2026-10-17T16:05:00-03:00,80,checkpoint,2026-10-17T16:05:00-03:00,2026-10-17T16:03:39-03:00,13°C,85.5,15°C,3.5,82.0,13°C,true,14.5,0.169591,highest-temperature-in-buenos-aires-on-october-17-2026,signal
+2026-10-18,2026-10-18T16:05:00-03:00,80,later_first_reach,2026-10-18T16:05:22-03:00,2026-10-18T16:05:22-03:00,16°C,99.5,17°C,1.0,98.5,16°C,true,0.5,0.005025,highest-temperature-in-buenos-aires-on-october-18-2026,signal
+2026-10-19,2026-10-19T16:05:00-03:00,80,checkpoint,2026-10-19T16:05:00-03:00,2026-10-19T16:04:19-03:00,19°C,99.5,20°C,0.15,99.35,19°C,true,0.5,0.005025,highest-temperature-in-buenos-aires-on-october-19-2026,signal

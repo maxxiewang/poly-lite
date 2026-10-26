@@ -1,0 +1,11 @@
+market_date,checkpoint_local,threshold_cents,entry_kind,entry_decision_local,entry_price_observed_local,selected_bucket,selected_price_cents,runner_up_bucket,runner_up_price_cents,favourite_lead_cents,winning_bucket,won,proxy_pnl_cents,stake_proxy_pnl_usd,event_slug,status
+2026-05-08,2026-05-08T15:40:00+02:00,80,checkpoint,2026-05-08T15:40:00+02:00,2026-05-08T15:39:04+02:00,18°C or below,86.55,19°C,10.95,75.6,19°C,false,-86.55,-1.0,highest-temperature-in-madrid-on-may-8-2026,signal
+2026-05-28,2026-05-28T15:40:00+02:00,80,later_first_reach,2026-05-28T16:35:05+02:00,2026-05-28T16:35:05+02:00,34°C,81.5,35°C,16.0,65.5,35°C,false,-81.5,-1.0,highest-temperature-in-madrid-on-may-28-2026,signal
+2026-06-23,2026-06-23T15:40:00+02:00,80,later_first_reach,2026-06-23T16:05:03+02:00,2026-06-23T16:05:03+02:00,40°C,84.5,41°C,31.1,53.4,41°C,false,-84.5,-1.0,highest-temperature-in-madrid-on-june-23-2026,signal
+2026-06-28,2026-06-28T15:40:00+02:00,80,checkpoint,2026-06-28T15:40:00+02:00,2026-06-28T15:39:04+02:00,35°C,81.5,36°C,22.55,58.95,36°C,false,-81.5,-1.0,highest-temperature-in-madrid-on-june-28-2026,signal
+2026-07-27,2026-07-27T15:40:00+02:00,80,later_first_reach,2026-07-27T16:28:07+02:00,2026-07-27T16:28:07+02:00,34°C,82.5,35°C,11.5,71.0,35°C,false,-82.5,-1.0,highest-temperature-in-madrid-on-july-27-2026,signal
+2026-07-30,2026-07-30T15:40:00+02:00,80,checkpoint,2026-07-30T15:40:00+02:00,2026-07-30T15:39:09+02:00,39°C,82.5,38°C,8.5,74.0,40°C,false,-82.5,-1.0,highest-temperature-in-madrid-on-july-30-2026,signal
+2026-08-14,2026-08-14T15:40:00+02:00,80,later_first_reach,2026-08-14T16:05:11+02:00,2026-08-14T16:05:11+02:00,38°C,82.5,37°C,17.0,65.5,39°C,false,-82.5,-1.0,highest-temperature-in-madrid-on-august-14-2026,signal
+2026-08-16,2026-08-16T15:40:00+02:00,80,later_first_reach,2026-08-16T16:21:12+02:00,2026-08-16T16:21:12+02:00,34°C,82.0,35°C,12.5,69.5,35°C,false,-82.0,-1.0,highest-temperature-in-madrid-on-august-16-2026,signal
+2026-09-11,2026-09-11T15:40:00+02:00,80,later_first_reach,2026-09-11T15:42:16+02:00,2026-09-11T15:42:16+02:00,31°C,80.0,30°C,14.0,66.0,32°C,false,-80.0,-1.0,highest-temperature-in-madrid-on-september-11-2026,signal
+2026-10-04,2026-10-04T15:40:00+02:00,80,checkpoint,2026-10-04T15:40:00+02:00,2026-10-04T15:39:18+02:00,23°C,80.0,24°C,19.0,61.0,24°C,false,-80.0,-1.0,highest-temperature-in-madrid-on-october-4-2026,signal

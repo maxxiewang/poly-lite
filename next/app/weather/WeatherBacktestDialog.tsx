@@ -5,17 +5,19 @@ import { AlertTriangle } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import type { BacktestGridPoint, WeatherBacktestStudy } from './backtest-studies'
+import { WEATHER_HIGH_PRICE_BACKTEST_FILES } from './backtest-studies'
 import { useIntervalClock } from './use-interval-clock'
 import { beijingClock, checkpointColumnIndex, countdownState, formatCountdown, localMinutesOfDay, zonedClockParts } from './weather-clock'
 import { ConsoleMessage, DetailRow, ReportDrawer, StatusPill, TableHeader } from './weather-ui'
 
 type BacktestResponse = { success: boolean; study?: WeatherBacktestStudy; error?: string }
-type Metric = 'pnl' | 'signals' | 'hitRate' | 'displayPrice'
+type Metric = 'pnl' | 'signals' | 'hitRate' | 'failureRate' | 'displayPrice'
 
 const METRICS: Array<{ id: Metric; label: string; short: string }> = [
   { id: 'pnl', label: '累计 1 USD 代理收益', short: '收益' },
   { id: 'signals', label: '信号数', short: '信号' },
   { id: 'hitRate', label: '命中率', short: '命中率' },
+  { id: 'failureRate', label: '最终落败率', short: '落败率' },
   { id: 'displayPrice', label: '平均显示价', short: '显示价' },
 ]
 
@@ -111,6 +113,7 @@ function valueFor(point: BacktestGridPoint, metric: Metric) {
   if (metric === 'pnl') return point.total_stake_proxy_pnl_usd
   if (metric === 'signals') return point.signals
   if (metric === 'hitRate') return point.hit_rate
+  if (metric === 'failureRate') return point.failure_rate ?? (point.signals ? (point.signals - point.wins) / point.signals : null)
   return point.mean_display_price_cents
 }
 
@@ -133,6 +136,7 @@ function heatColor(value: number | null, metric: Metric, all: BacktestGridPoint[
     return `hsl(173 56% ${92 - ratio * 45}%)`
   }
   const ratio = (value - minimum) / Math.max(maximum - minimum, 0.001)
+  if (metric === 'failureRate') return `hsl(2 66% ${94 - ratio * 42}%)`
   return metric === 'displayPrice'
     ? `hsl(38 82% ${94 - ratio * 38}%)`
     : `hsl(173 52% ${94 - ratio * 42}%)`
@@ -142,7 +146,7 @@ function metricValue(point: BacktestGridPoint, metric: Metric) {
   const value = valueFor(point, metric)
   if (value == null) return '—'
   if (metric === 'pnl') return formatPnl(value)
-  if (metric === 'hitRate') return `${(value * 100).toFixed(1)}%`
+  if (metric === 'hitRate' || metric === 'failureRate') return `${(value * 100).toFixed(1)}%`
   if (metric === 'displayPrice') return `${value.toFixed(1)}¢`
   return `${value}`
 }
@@ -152,15 +156,19 @@ export function WeatherBacktestDialog({ city, topTierPriceCents = null, onClose 
   const [error, setError] = useState<string | null>(null)
   const [metric, setMetric] = useState<Metric>('pnl')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [variant, setVariant] = useState<'standard' | 'high-price'>('standard')
   // 热力图游标需要秒级精度：它表示「该城市当地现在位于哪一格」。
   const now = useIntervalClock(1_000)
 
   useEffect(() => {
     const controller = new AbortController()
+    setStudy(null)
+    setError(null)
     void (async () => {
       try {
-        const response = await fetch(`/api/weather-backtests/${city.id}`, { cache: 'no-store', signal: controller.signal })
+        const response = await fetch(`/api/weather-backtests/${city.id}${variant === 'high-price' ? '?study=high-price' : ''}`, { cache: 'no-store', signal: controller.signal })
         const payload = await response.json() as BacktestResponse
+        if (controller.signal.aborted) return
         if (!response.ok || !payload.success || !payload.study) throw new Error(payload.error || '回测数据加载失败')
         setStudy(payload.study)
         setSelectedKey(`${payload.study.selected_by_full_sample_stake_proxy_pnl.checkpoint_local}/${payload.study.selected_by_full_sample_stake_proxy_pnl.threshold_cents}`)
@@ -169,7 +177,7 @@ export function WeatherBacktestDialog({ city, topTierPriceCents = null, onClose 
       }
     })()
     return () => controller.abort()
-  }, [city.id])
+  }, [city.id, variant])
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -199,6 +207,9 @@ export function WeatherBacktestDialog({ city, topTierPriceCents = null, onClose 
       meta={meta}
       onClose={onClose}
     >
+      {WEATHER_HIGH_PRICE_BACKTEST_FILES[city.id] ? <div className="flex gap-2 border-b border-border px-4 py-2" role="group" aria-label="回测范围">
+        {(['standard', 'high-price'] as const).map((value) => <button key={value} type="button" aria-pressed={variant === value} onClick={() => setVariant(value)} className={`rounded border border-border px-2 py-1 text-sm ${variant === value ? 'bg-teal-700 text-white' : ''}`}>{value === 'standard' ? '标准 60–85¢' : '高价研究 80–95¢'}</button>)}
+      </div> : null}
       {error ? <ConsoleMessage tone="warn" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
       {!study && !error ? <ConsoleMessage text="正在读取回测 JSON…" /> : null}
       {study && selected ? <BacktestMap study={study} metric={metric} onMetricChange={setMetric} selected={selected} onSelect={setSelectedKey} timezone={city.timezone} beijingNote={beijingNote} now={now} topTierPriceCents={topTierPriceCents} /> : null}
@@ -263,16 +274,21 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
           <DetailRow label="信号" value={`${selected.signals} 笔`} />
           <DetailRow label="命中 / 信号" value={`${selected.wins} / ${selected.signals} 笔`} />
           <DetailRow label="命中率" value={selected.hit_rate == null ? '—' : `${(selected.hit_rate * 100).toFixed(1)}%`} />
+          <DetailRow label="最终落败 / 信号" value={`${selected.signals - selected.wins} / ${selected.signals}`} />
+          <DetailRow label="最终落败率" value={metricValue(selected, 'failureRate')} />
+          {selected.failure_rate_upper_95 != null ? <DetailRow label="失败率单侧95%上界" value={`${(selected.failure_rate_upper_95 * 100).toFixed(1)}%（二项近似）`} /> : null}
           <DetailRow label="平均显示价" value={selected.mean_display_price_cents == null ? '—' : `${selected.mean_display_price_cents.toFixed(1)}¢`} />
           <DetailRow label="即时 / 后续触发" value={`${selected.checkpoint_entries} / ${selected.later_entries}`} />
           <DetailRow label="有效市场日" value={`${selected.checkpoint_days} / ${study.analysis_population.market_dates}`} />
+          {selected.excluded_days != null ? <DetailRow label="剔除市场日" value={`${selected.excluded_days}`} /> : null}
         </dl>
+        {selected.statuses ? <p className="mt-1 text-[13px] leading-5 text-muted-foreground">未触发 {selected.statuses.no_signal_before_end ?? 0} 日；起点缺新鲜面板 {selected.statuses.no_fresh_panel_at_checkpoint ?? 0} 日；监控缺口 {selected.statuses.monitoring_panel_gap ?? 0} 日。剔除日不计作未交易或成功。</p> : null}
       </div>
 
       <section className="border-b border-border px-3 py-2 sm:px-4">
         <TableHeader className="grid-cols-[minmax(0,1fr)_auto] border-b-0 bg-transparent px-0 py-0">
           <span>时间 × 阈值热力图</span>
-          <span className="text-right">{selectedMetric.label} · 红低绿高</span>
+          <span className="text-right">{selectedMetric.label} · {metric === 'failureRate' ? '红深表示落败率高' : '红低绿高'}</span>
         </TableHeader>
         <div className="mt-1.5 overflow-x-auto overscroll-x-contain pb-1">
           <div className="min-w-max">
@@ -331,6 +347,7 @@ function BacktestMap({ study, metric, onMetricChange, selected, onSelect, timezo
           <span className="text-right">描述性统计</span>
         </TableHeader>
         <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{study.market_date_range.start} 至 {study.market_date_range.end} · {study.analysis_population.market_dates} 个已结算市场日 · 1 分钟价格粒度 · 最长陈旧 {study.max_staleness_minutes} 分钟。{study.price_basis}</p>
+        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">最终落败指所选档位不是最终赢家，不代表已确认后续升温翻档。每条规则每天最多一次，不合并网格交易。全样本最优为历史描述；失败率上界未校正日间相关性与参数选择，不能保证未来表现。</p>
       </section>
     </div>
   )
