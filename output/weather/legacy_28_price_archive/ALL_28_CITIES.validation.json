@@ -1,0 +1,869 @@
+{
+  "generated_at_utc": "2026-10-26T13:49:47.287921+00:00",
+  "city_count": 28,
+  "expected_market_days": 5783,
+  "archived_market_days": 5783,
+  "price_points": 229072229,
+  "gzip_bytes": 1576040153,
+  "all_expected_files_present": true,
+  "offline_verify": true,
+  "requests": 0,
+  "retries": 0,
+  "cities": [
+    {
+      "city": {
+        "id": 1,
+        "name_cn": "惠灵顿",
+        "name": "Wellington",
+        "timezone": "Pacific/Auckland"
+      },
+      "requested_market_date_range": {
+        "start": "2026-01-22",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 235,
+      "archived_market_days": 235,
+      "all_expected_files_present": true,
+      "price_points": 7778977,
+      "gzip_bytes": 51265886,
+      "status_counts": {
+        "verified_with_data_gaps": 235
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/wellington"
+    },
+    {
+      "city": {
+        "id": 2,
+        "name_cn": "首尔",
+        "name": "Seoul",
+        "timezone": "Asia/Seoul"
+      },
+      "requested_market_date_range": {
+        "start": "2025-12-06",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 280,
+      "archived_market_days": 280,
+      "all_expected_files_present": true,
+      "price_points": 9176863,
+      "gzip_bytes": 61021438,
+      "status_counts": {
+        "verified_with_data_gaps": 280
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/seoul"
+    },
+    {
+      "city": {
+        "id": 5,
+        "name_cn": "成都",
+        "name": "Chengdu",
+        "timezone": "Asia/Shanghai"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-20",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 177,
+      "archived_market_days": 177,
+      "all_expected_files_present": true,
+      "price_points": 7088528,
+      "gzip_bytes": 47523013,
+      "status_counts": {
+        "verified_with_data_gaps": 177
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/chengdu"
+    },
+    {
+      "city": {
+        "id": 6,
+        "name_cn": "重庆",
+        "name": "Chongqing",
+        "timezone": "Asia/Shanghai"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-20",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 178,
+      "archived_market_days": 178,
+      "all_expected_files_present": true,
+      "price_points": 7158291,
+      "gzip_bytes": 49870852,
+      "status_counts": {
+        "verified_with_data_gaps": 178
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/chongqing"
+    },
+    {
+      "city": {
+        "id": 7,
+        "name_cn": "上海",
+        "name": "Shanghai",
+        "timezone": "Asia/Shanghai"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-13",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 185,
+      "archived_market_days": 185,
+      "all_expected_files_present": true,
+      "price_points": 7525584,
+      "gzip_bytes": 52807963,
+      "status_counts": {
+        "verified_with_data_gaps": 185
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/shanghai"
+    },
+    {
+      "city": {
+        "id": 10,
+        "name_cn": "武汉",
+        "name": "Wuhan",
+        "timezone": "Asia/Shanghai"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-20",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 178,
+      "archived_market_days": 178,
+      "all_expected_files_present": true,
+      "price_points": 7147371,
+      "gzip_bytes": 49772767,
+      "status_counts": {
+        "verified_with_data_gaps": 177,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/wuhan"
+    },
+    {
+      "city": {
+        "id": 11,
+        "name_cn": "香港",
+        "name": "Hong Kong",
+        "timezone": "Asia/Hong_Kong"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-13",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 183,
+      "archived_market_days": 183,
+      "all_expected_files_present": true,
+      "price_points": 10460848,
+      "gzip_bytes": 71857009,
+      "status_counts": {
+        "verified_with_data_gaps": 183
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/hong_kong"
+    },
+    {
+      "city": {
+        "id": 12,
+        "name_cn": "新加坡",
+        "name": "Singapore",
+        "timezone": "Asia/Singapore"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-13",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 185,
+      "archived_market_days": 185,
+      "all_expected_files_present": true,
+      "price_points": 7357288,
+      "gzip_bytes": 51135735,
+      "status_counts": {
+        "verified_with_data_gaps": 184,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 1,
+      "no_complete_fresh_panel_days": 1,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/singapore"
+    },
+    {
+      "city": {
+        "id": 13,
+        "name_cn": "勒克瑙",
+        "name": "Lucknow",
+        "timezone": "Asia/Kolkata"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-05",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 193,
+      "archived_market_days": 193,
+      "all_expected_files_present": true,
+      "price_points": 8440272,
+      "gzip_bytes": 58251212,
+      "status_counts": {
+        "verified_with_data_gaps": 193
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/lucknow"
+    },
+    {
+      "city": {
+        "id": 14,
+        "name_cn": "莫斯科",
+        "name": "Moscow",
+        "timezone": "Europe/Moscow"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-30",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 168,
+      "archived_market_days": 168,
+      "all_expected_files_present": true,
+      "price_points": 7133071,
+      "gzip_bytes": 49362592,
+      "status_counts": {
+        "verified_with_data_gaps": 168
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/moscow"
+    },
+    {
+      "city": {
+        "id": 15,
+        "name_cn": "安卡拉",
+        "name": "Ankara",
+        "timezone": "Europe/Istanbul"
+      },
+      "requested_market_date_range": {
+        "start": "2026-01-22",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 235,
+      "archived_market_days": 235,
+      "all_expected_files_present": true,
+      "price_points": 9461984,
+      "gzip_bytes": 65800348,
+      "status_counts": {
+        "verified_with_data_gaps": 235
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/ankara"
+    },
+    {
+      "city": {
+        "id": 18,
+        "name_cn": "华沙",
+        "name": "Warsaw",
+        "timezone": "Europe/Warsaw"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-16",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 182,
+      "archived_market_days": 182,
+      "all_expected_files_present": true,
+      "price_points": 7953497,
+      "gzip_bytes": 55140917,
+      "status_counts": {
+        "verified_with_data_gaps": 182
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/warsaw"
+    },
+    {
+      "city": {
+        "id": 20,
+        "name_cn": "米兰",
+        "name": "Milan",
+        "timezone": "Europe/Rome"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-16",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 182,
+      "archived_market_days": 182,
+      "all_expected_files_present": true,
+      "price_points": 7965194,
+      "gzip_bytes": 55360889,
+      "status_counts": {
+        "verified_with_data_gaps": 181,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/milan"
+    },
+    {
+      "city": {
+        "id": 21,
+        "name_cn": "慕尼黑",
+        "name": "Munich",
+        "timezone": "Europe/Berlin"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-05",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 193,
+      "archived_market_days": 193,
+      "all_expected_files_present": true,
+      "price_points": 8487221,
+      "gzip_bytes": 59210899,
+      "status_counts": {
+        "verified_with_data_gaps": 193
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/munich"
+    },
+    {
+      "city": {
+        "id": 23,
+        "name_cn": "伦敦",
+        "name": "London",
+        "timezone": "Europe/London"
+      },
+      "requested_market_date_range": {
+        "start": "2025-01-22",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 591,
+      "archived_market_days": 591,
+      "all_expected_files_present": true,
+      "price_points": 19108404,
+      "gzip_bytes": 129539730,
+      "status_counts": {
+        "verified_with_data_gaps": 591
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/london"
+    },
+    {
+      "city": {
+        "id": 39,
+        "name_cn": "釜山",
+        "name": "Busan",
+        "timezone": "Asia/Seoul"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-03",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 165,
+      "archived_market_days": 165,
+      "all_expected_files_present": true,
+      "price_points": 6208885,
+      "gzip_bytes": 42920410,
+      "status_counts": {
+        "verified_with_data_gaps": 164,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/busan"
+    },
+    {
+      "city": {
+        "id": 40,
+        "name_cn": "吉隆坡",
+        "name": "Kuala Lumpur",
+        "timezone": "Asia/Kuala_Lumpur"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-03",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 165,
+      "archived_market_days": 165,
+      "all_expected_files_present": true,
+      "price_points": 6325371,
+      "gzip_bytes": 43569123,
+      "status_counts": {
+        "verified_with_data_gaps": 164,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/kuala_lumpur"
+    },
+    {
+      "city": {
+        "id": 28,
+        "name_cn": "迈阿密",
+        "name": "Miami",
+        "timezone": "America/New_York"
+      },
+      "requested_market_date_range": {
+        "start": "2025-12-04",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 236,
+      "archived_market_days": 236,
+      "all_expected_files_present": true,
+      "price_points": 9356282,
+      "gzip_bytes": 65270724,
+      "status_counts": {
+        "verified_with_data_gaps": 235,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/miami"
+    },
+    {
+      "city": {
+        "id": 31,
+        "name_cn": "奥斯汀",
+        "name": "Austin",
+        "timezone": "America/Chicago"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-24",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 172,
+      "archived_market_days": 172,
+      "all_expected_files_present": true,
+      "price_points": 7152266,
+      "gzip_bytes": 49525209,
+      "status_counts": {
+        "verified_with_data_gaps": 172
+      },
+      "empty_token_days": 1,
+      "no_complete_fresh_panel_days": 1,
+      "metadata_excluded_days": 0,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/austin"
+    },
+    {
+      "city": {
+        "id": 32,
+        "name_cn": "达拉斯",
+        "name": "Dallas",
+        "timezone": "America/Chicago"
+      },
+      "requested_market_date_range": {
+        "start": "2025-12-04",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 281,
+      "archived_market_days": 281,
+      "all_expected_files_present": true,
+      "price_points": 10538840,
+      "gzip_bytes": 72745569,
+      "status_counts": {
+        "verified_with_data_gaps": 280,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/dallas"
+    },
+    {
+      "city": {
+        "id": 34,
+        "name_cn": "墨西哥城",
+        "name": "Mexico City",
+        "timezone": "America/Mexico_City"
+      },
+      "requested_market_date_range": {
+        "start": "2026-03-30",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 167,
+      "archived_market_days": 167,
+      "all_expected_files_present": true,
+      "price_points": 6741474,
+      "gzip_bytes": 46304710,
+      "status_counts": {
+        "verified_with_data_gaps": 166,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/mexico_city"
+    },
+    {
+      "city": {
+        "id": 35,
+        "name_cn": "丹佛",
+        "name": "Denver",
+        "timezone": "America/Denver"
+      },
+      "requested_market_date_range": {
+        "start": "2025-12-04",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 174,
+      "archived_market_days": 174,
+      "all_expected_files_present": true,
+      "price_points": 7329613,
+      "gzip_bytes": 50485943,
+      "status_counts": {
+        "verified_with_data_gaps": 173,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/denver"
+    },
+    {
+      "city": {
+        "id": 38,
+        "name_cn": "西雅图",
+        "name": "Seattle",
+        "timezone": "America/Los_Angeles"
+      },
+      "requested_market_date_range": {
+        "start": "2025-12-05",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 279,
+      "archived_market_days": 279,
+      "all_expected_files_present": true,
+      "price_points": 11024756,
+      "gzip_bytes": 76264621,
+      "status_counts": {
+        "verified_with_data_gaps": 278,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/seattle"
+    },
+    {
+      "city": {
+        "id": 42,
+        "name_cn": "吉达",
+        "name": "Jeddah",
+        "timezone": "Asia/Riyadh"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-09",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 159,
+      "archived_market_days": 159,
+      "all_expected_files_present": true,
+      "price_points": 6238001,
+      "gzip_bytes": 42637023,
+      "status_counts": {
+        "verified_with_data_gaps": 158,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 1,
+      "no_complete_fresh_panel_days": 1,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/jeddah"
+    },
+    {
+      "city": {
+        "id": 43,
+        "name_cn": "赫尔辛基",
+        "name": "Helsinki",
+        "timezone": "Europe/Helsinki"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-03",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 165,
+      "archived_market_days": 165,
+      "all_expected_files_present": true,
+      "price_points": 6869006,
+      "gzip_bytes": 47365419,
+      "status_counts": {
+        "verified_with_data_gaps": 164,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/helsinki"
+    },
+    {
+      "city": {
+        "id": 44,
+        "name_cn": "开普敦",
+        "name": "Cape Town",
+        "timezone": "Africa/Johannesburg"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-09",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 157,
+      "archived_market_days": 157,
+      "all_expected_files_present": true,
+      "price_points": 6342737,
+      "gzip_bytes": 43447770,
+      "status_counts": {
+        "verified_with_data_gaps": 156,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 1,
+      "no_complete_fresh_panel_days": 1,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/cape_town"
+    },
+    {
+      "city": {
+        "id": 45,
+        "name_cn": "阿姆斯特丹",
+        "name": "Amsterdam",
+        "timezone": "Europe/Amsterdam"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-03",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 165,
+      "archived_market_days": 165,
+      "all_expected_files_present": true,
+      "price_points": 7052606,
+      "gzip_bytes": 48682985,
+      "status_counts": {
+        "verified_with_data_gaps": 164,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/amsterdam"
+    },
+    {
+      "city": {
+        "id": 48,
+        "name_cn": "广州",
+        "name": "Guangzhou",
+        "timezone": "Asia/Shanghai"
+      },
+      "requested_market_date_range": {
+        "start": "2026-04-15",
+        "end": "2026-09-14"
+      },
+      "expected_market_days": 153,
+      "archived_market_days": 153,
+      "all_expected_files_present": true,
+      "price_points": 5648999,
+      "gzip_bytes": 38899397,
+      "status_counts": {
+        "verified_with_data_gaps": 152,
+        "metadata_excluded": 1
+      },
+      "empty_token_days": 0,
+      "no_complete_fresh_panel_days": 0,
+      "metadata_excluded_days": 1,
+      "invalid_point_days": 0,
+      "fresh_panel_max_staleness_seconds": 300,
+      "fidelity_minutes": 1,
+      "stop_basis": "actual event.closedTime",
+      "price_basis": "Historical display-price proxy, not executable bid/ask/depth/VWAP.",
+      "errors": [],
+      "archive_directory": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/legacy_28_price_archive/guangzhou"
+    }
+  ]
+}
