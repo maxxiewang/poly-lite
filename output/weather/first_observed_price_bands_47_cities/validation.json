@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "cities": 47,
+  "statistic_cells": 188,
+  "observations": 26179,
+  "independently_replayed_sample_days": 47,
+  "original_city_regressions": 19,
+  "archived_city_days": 10125,
+  "price_points": 403072020,
+  "partial": false
+}
