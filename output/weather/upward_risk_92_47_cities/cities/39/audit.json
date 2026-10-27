@@ -1,0 +1,2489 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "ad0abe2c56461ee845b05873f354bb259e02dd9612115bd9ebd9e2cd2803e69f"
+  },
+  "checkpoint_sha256": "cdb16bcaf667961e5537e53bdcb558ca5b2145d027b10ee5f8e91d82dfb5d50e",
+  "audits": [
+    {
+      "city_id": 39,
+      "market_date": "2026-04-03",
+      "price_points": 7529,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 1,
+        "missing_panel": 2,
+        "eligible": 64,
+        "price_above_cap": 10,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-03.json.gz",
+      "sha256": "452464cacb1fbdcf02f89f02cce219fd6304b6f8006d8d005c6fbe2a11afa53f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-04",
+      "price_points": 24202,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-04.json.gz",
+      "sha256": "6bbe578d1b0569be884488b946b445df2186c3161ea804529b339e2b88eaa7ee"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-05",
+      "price_points": 38986,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-05.json.gz",
+      "sha256": "ee2478fc742e54c163b072ba3a3183b28d462721aa8be2477874113e7fe41926"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-06",
+      "price_points": 54117,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-06.json.gz",
+      "sha256": "edfa39185dde12a875437f49ed88bae8035a3ad7886763abf5970582bc40dc78"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-07",
+      "price_points": 68482,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-07.json.gz",
+      "sha256": "88aa5946607ab0e31e601d4a4baacd182be9ab315e6adcac90141011ced94999"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-08",
+      "price_points": 86311,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-08.json.gz",
+      "sha256": "4814dca3b2246723c494c0f31e76160955fe65b2e2ed391b99fb5ed1a4305181"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-09",
+      "price_points": 62756,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-09.json.gz",
+      "sha256": "f4e15760effdd8ab94ebe750bd80d76ab3f737a952ac06c030a9202c613658f6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-10",
+      "price_points": 58552,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 58,
+        "closed": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-10.json.gz",
+      "sha256": "024228f9b6d7b3cb71a2db2da0f522752b40f3f965b4250c6c2cf3e86825a9d0"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-11",
+      "price_points": 64990,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-11.json.gz",
+      "sha256": "d974d22c9ffc20bea2bdb89d9c68c609a54c92b3d254c5d4c528eb2e12adac5a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-12",
+      "price_points": 66978,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-12.json.gz",
+      "sha256": "fb0dbd7e2faa8d48cd0582ddb450e3f45615f9e3705e0db32fa53ac51e70b386"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-13",
+      "price_points": 59578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 27,
+        "closed": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-13.json.gz",
+      "sha256": "f4e7dbc403186ce8a5616678ec8ebd011ff22a0a78f5ba13998b5af150338c55"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-14",
+      "price_points": 34758,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-14.json.gz",
+      "sha256": "83ae9f9310c650675b698aa4a6118ae2ed06dff189f041a8eecae2da4ed913ff"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-15",
+      "price_points": 34537,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-15.json.gz",
+      "sha256": "25f727bb063aa4aad2597c3fb0b300cc03569dc642ab95e03431487d56b9de3b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-16",
+      "price_points": 20745,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-16.json.gz",
+      "sha256": "39e7d14a1c73cdfaf5c6ced1549feb1acbf968e6ca883ea86e0244671461858e"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-17",
+      "price_points": 28611,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 83,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-17.json.gz",
+      "sha256": "dfac39dc2ca543791ccd391ded6b91b9a26eb9625a10ac8e7e665ce7a3cbe7a4"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-18",
+      "price_points": 33079,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-18.json.gz",
+      "sha256": "47bc6558d01f93f6482ab1ee9ead66efb29d72aec08e08fca9ee1bb96b0dacec"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-19",
+      "price_points": 33430,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-19.json.gz",
+      "sha256": "cd36966838e0643f5c37342df67244ccc696900f170f8a6e113f1a6485edd0b0"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-20",
+      "price_points": 32974,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-20.json.gz",
+      "sha256": "c43d50920fd67db1b9044bee07c5d2863446db73a0a0cc08670007a34e87b33a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-21",
+      "price_points": 35499,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-21.json.gz",
+      "sha256": "53f81a143ff33cbd0ab5421ad732e20815ede94313f51c258ad04089c7eeef7a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-22",
+      "price_points": 34289,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-22.json.gz",
+      "sha256": "dae0beda708a7f9233fc5be9b3d90b8971560827713acc465e2c4ca86f71b52c"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-23",
+      "price_points": 36480,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-23.json.gz",
+      "sha256": "6b8573286cddd78ad382ec4d2cb9897690e456c8074ea52978ecf3995bfb8c77"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-24",
+      "price_points": 34886,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-24.json.gz",
+      "sha256": "51038d4817eaa1217f542d3db515c52534eca27296d68c31ba3fce5d9f999863"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-25",
+      "price_points": 33634,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-25.json.gz",
+      "sha256": "41484fc99256b6ed9ae23dc06037518d3aa2df85c94f6907564070aa4b88203c"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-26",
+      "price_points": 35480,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-26.json.gz",
+      "sha256": "cdbc74de91240754fb836aa203e088c62b440de086c5dfec0b966679194ba07f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-27",
+      "price_points": 35546,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-27.json.gz",
+      "sha256": "f121057226285ed9fcf70a5d32739118e2cb6137b8d51955a53245f3cd91fe2b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-28",
+      "price_points": 35817,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-28.json.gz",
+      "sha256": "b27178bf34ce4ae3d99f82863974a6d45230c155b5d0ef1929660cbb44fff2d1"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-29",
+      "price_points": 34908,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-29.json.gz",
+      "sha256": "2da89a4f3bc75c92455250529ecc502006fb06a90ebb9d18159bf6e06d89be7b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-04-30",
+      "price_points": 28297,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-04-30.json.gz",
+      "sha256": "7a7688cc665d334cc8390c8771d273fe63e651e0e4c5ac4ef60350608157e326"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-01",
+      "price_points": 37321,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 17,
+        "stale_panel": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-01.json.gz",
+      "sha256": "ec7f67dca314d2ff0babd931ff40abc26dbcab3e598b9b9c4144a91e7400a19e"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-02",
+      "price_points": 34048,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-02.json.gz",
+      "sha256": "22819a3b4d440710176987574b670d1034b00244725ac71f344e3389697ef6d7"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-03",
+      "price_points": 31441,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-03.json.gz",
+      "sha256": "409b60da43924f9e386e33f993fee5e5324e1d42cf41da5c4624bab6672ae0f4"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-04",
+      "price_points": 33692,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-04.json.gz",
+      "sha256": "0a2b675f6f957a9c63174b8ec91966b8540f0df90faea3d6633bcfa2a3df7d6d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-05",
+      "price_points": 33991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-05.json.gz",
+      "sha256": "db9f62379568c9c3ecbf7e71664a9f81e9fd5b821d6918dc2d3e522d33492a2b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-06",
+      "price_points": 25579,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-06.json.gz",
+      "sha256": "c7c586e619390c250a6a278d7efab81e8116577b45d100691f5878d24ec75e35"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-07",
+      "price_points": 32318,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-07.json.gz",
+      "sha256": "04bca3c66c11e86dbbe314504f6a9f9fd65fff8f437ce4cc083a85d460973d79"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-08",
+      "price_points": 32331,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-08.json.gz",
+      "sha256": "ee10081bf11c647892e6fb1f1d6e579dc64e0e7e2a41c58c715829dc45255930"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-09",
+      "price_points": 37099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-09.json.gz",
+      "sha256": "667779769c829c34c4918b750a9aa34283511dbee9cb65e03042a30042254ba1"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-10",
+      "price_points": 36445,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-10.json.gz",
+      "sha256": "c2046e77c159b3208619d4557b193eb74d16d22cc0685852bfc5245827ee055f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-11",
+      "price_points": 27577,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-11.json.gz",
+      "sha256": "840290b9c7dee0698742579a50723dc99bfe49f0f89ff26b9e8cbffd51861be9"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-12",
+      "price_points": 32187,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-12.json.gz",
+      "sha256": "b991ffa1399559c6c27253eedc13827c0d717e9b912d20ea9f3e99e603b3031b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-13",
+      "price_points": 35809,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-13.json.gz",
+      "sha256": "7341a2f7fe0ff3ebf2f2842c92f6583ce3358923c742ade64c1e6200663854e3"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-14",
+      "price_points": 32342,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-14.json.gz",
+      "sha256": "e1833b948689aef63fc5303cf2d683a923a835b3a087daf1a6dbe94dae4db5db"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-15",
+      "price_points": 33317,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-15.json.gz",
+      "sha256": "ac097de761f6a29b1a18d4c733f28922a254f703869c729a7e3d5490ac26375f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-16",
+      "price_points": 34532,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-16.json.gz",
+      "sha256": "1e47dbdb507eb026f0c8bf27e93092da0a08f0d59f0aeddbd654d0e4487ed86b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-17",
+      "price_points": 43049,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-17.json.gz",
+      "sha256": "924f513c49138f55a896469f1d156abd6b57f4e87473bbdb3a44e71aecc8d372"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-18.json.gz",
+      "sha256": "f9d6dea6886ee01bf7715011a2edecf8d4280b36a5b6db1a6071d986d46c9a32"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-19",
+      "price_points": 7597,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-19.json.gz",
+      "sha256": "b3649fd022e22f6bc20d7017a7abce26e33015aa1df348162219eeaae599816b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-20",
+      "price_points": 12688,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 1,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-20.json.gz",
+      "sha256": "4b96475166dc9788448deacbb2d8dc92e3f79d32794cc39aadd29e9542c92382"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-21",
+      "price_points": 26594,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-21.json.gz",
+      "sha256": "61e85c9dcc9e901800657b154599871ae70b37a2a09c70b83b7e82be004df982"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-22",
+      "price_points": 36175,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-22.json.gz",
+      "sha256": "97778c10b0a8ce72c7715064de0f2b24328e0080c8a98e7adf3c52ad6ea25572"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-23",
+      "price_points": 31970,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-23.json.gz",
+      "sha256": "3574f0a49d6115f8688dcb2002f6cc84fb8232093211795e28c6477b5ffa539d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-24",
+      "price_points": 34926,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-24.json.gz",
+      "sha256": "bf06533074a20b3b9f96d6c29a3a97fa9ed443a4a8bd40ad5d02650352fef40a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-25",
+      "price_points": 32182,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-25.json.gz",
+      "sha256": "7edf8d4d5425191b837762676e26de855195cbd0f3cb932935cf652ea95c6cc2"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-26",
+      "price_points": 26485,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 26,
+        "closed": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-26.json.gz",
+      "sha256": "dc3466dfb452d8abec92e5b9b592698f6c48220fd22b03abe5b66ddf1285404f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-27",
+      "price_points": 32118,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-27.json.gz",
+      "sha256": "3cfa0c6124c3a1400ac588c5e8aa5a2b5009945c08dbe92d754b951ed5dd860f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-28",
+      "price_points": 43190,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-28.json.gz",
+      "sha256": "c012cf0e2778353485dd59e745597a89a6cd4e66a3b7a5fea5004095cbb95ede"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-29",
+      "price_points": 42874,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-29.json.gz",
+      "sha256": "4cd708643a83ab3a7893c87f0a8b4e2c30ca599874bc418cd76d391757376439"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-30",
+      "price_points": 45407,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-30.json.gz",
+      "sha256": "abe5fbc051ae01ae2da758e3bf160b732eba58a200475cb1386ed004a2085fd6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-05-31",
+      "price_points": 44618,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-05-31.json.gz",
+      "sha256": "724e715e0c8d75902afbcc9fd3dc28b246e46f63b05123e514c3b3c1b98cf1f0"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-01",
+      "price_points": 40470,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-01.json.gz",
+      "sha256": "8b6115e3b69b4d073a51bad2cff51e210b7e7e31cad62c9b6ede6fa61abf04d0"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-02",
+      "price_points": 39573,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-02.json.gz",
+      "sha256": "c2a09f1b8778a38a2252e8ee5e61705f6d999cb7b6e9928c550a88caac55b1f8"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-03",
+      "price_points": 38391,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-03.json.gz",
+      "sha256": "fbfb2d52598d0ed5803d0d93ca27c54c9550c80410f29fd5fda476ed77886c81"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-04",
+      "price_points": 38291,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-04.json.gz",
+      "sha256": "3c1436c5efdc05b754e611c5062d70a3761db23613175bd2d44d67535f0b1b87"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-05",
+      "price_points": 37862,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-05.json.gz",
+      "sha256": "7dce68b86ced1b3d481691b025ee95a78295fc5f399619b6bd5935cbd7a4412b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-06",
+      "price_points": 22935,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-06.json.gz",
+      "sha256": "f78f373e18dfadc5b7e050eab65efad742a6235cdfadc43ce611df370c8d20c8"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-07",
+      "price_points": 22590,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-07.json.gz",
+      "sha256": "c808a1ec4b08b8e0d76b33721eb6d39aa925ccdf3746e37d9d06d1dbcd40023e"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-08",
+      "price_points": 29084,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-08.json.gz",
+      "sha256": "7e6a8dd01ee91eef58d48047d2e0c2e750e475896dca8bafc1448e6b4c7a8d8d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-09",
+      "price_points": 38995,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-09.json.gz",
+      "sha256": "9cb81e5d5f25002929020f3c3b6b25d4d399557735711ef6ab84e35b143f6b97"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-10",
+      "price_points": 38643,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "stale_panel": 4,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-10.json.gz",
+      "sha256": "159f33cb029f2f103258e486debbdcdff19fc6fb22c028a7d4aa29517032878d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-11",
+      "price_points": 38768,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-11.json.gz",
+      "sha256": "b084983341831695638a426a994fb293856e8d3ca485dc5628167a467656dfa8"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-12",
+      "price_points": 38866,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-12.json.gz",
+      "sha256": "caa7c9a7594960295ed584ad648a2dcae3a133ada2c64b3d9499901518285041"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-13",
+      "price_points": 38145,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-13.json.gz",
+      "sha256": "5c1ef9ecbfd793d28ff96568714f10b15356200a09c0cd5b8ee685ca6ca3686b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-14",
+      "price_points": 38861,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-14.json.gz",
+      "sha256": "754243c7a153a68370d99c14f0998f3e5df30ffc955809dca2576725dac15b9f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-15",
+      "price_points": 38857,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-15.json.gz",
+      "sha256": "17f2d2e79ab3a04dec29790d55bac7a3777839185fca4dbd3f1da60d9a666fa4"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-16",
+      "price_points": 38742,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-16.json.gz",
+      "sha256": "8bde7d896a1b35709041713eceaf2eb91e7977d29318e6e738997d4683837246"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-17",
+      "price_points": 38972,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-17.json.gz",
+      "sha256": "9e990916d5fc28768b3a15be5dd76f67100bfa02e8d2c072088e7746a54828a2"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-18",
+      "price_points": 38819,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-18.json.gz",
+      "sha256": "3e2475c7276c46a6b1d81a6f0a4a44b1ae9d56020396de8506b95a381c2df700"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-19",
+      "price_points": 35300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 6,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-19.json.gz",
+      "sha256": "59b6dadcbaa49a5b7eaaaa714ab5962942488ab947a58d0958e0a459992324e8"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-20",
+      "price_points": 38415,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-20.json.gz",
+      "sha256": "5b53331dfba4685204a11f2292291d9105e4b43192d329a29f0836378f93aa67"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-21",
+      "price_points": 38726,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-21.json.gz",
+      "sha256": "b92df23cd75a4a9df0625da5f6bc14d62622747b7494bd100db174567571f5f8"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-22",
+      "price_points": 39011,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-22.json.gz",
+      "sha256": "109b44596aec2e6ea90c52931de2b4d9a110fcae8793b94e99137f24125724a6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-23",
+      "price_points": 38887,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-23.json.gz",
+      "sha256": "d292b77f6cea4eb266b66079fc065652bc88f51cca47f1a90977bd3386ffd346"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-24",
+      "price_points": 38530,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 63,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-24.json.gz",
+      "sha256": "a7f9bd0a9d7a7599ca8a2c0c42ea817813d1c4365297a88bf08a97e91be3feeb"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-25",
+      "price_points": 38484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-25.json.gz",
+      "sha256": "fed71a3dc65e541ff4ebe65987343961d875ae22c9cbaac0619b693d1bc1fed9"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-26",
+      "price_points": 38760,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-26.json.gz",
+      "sha256": "6eacf998b0df6166f22dc36c14c3cdc7a6eeb567e2188af735e731fcc4cf540f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-27",
+      "price_points": 39105,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-27.json.gz",
+      "sha256": "6fc47b59a051910f8b3f691800aa40286de359beeab002283259cf9c791003b0"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-28",
+      "price_points": 39130,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-28.json.gz",
+      "sha256": "57f7833065456353ff939a47b91d36cbd53caffad61ec9242cf3044de80a5ebe"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-29",
+      "price_points": 39115,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-29.json.gz",
+      "sha256": "5e8ef6fb2e953dbf9bef1d654a11df19e698416b0aa841a5ea115ac8d2504392"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-06-30",
+      "price_points": 39132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-06-30.json.gz",
+      "sha256": "f395c2ade9161d44e079c6449c858020f6aef2e6efbec271e1a28cf214edad48"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-01",
+      "price_points": 38741,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "stale_panel": 7,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-01.json.gz",
+      "sha256": "3094d5703f18b4c1e6ca5f6da9542e5ee7d5f8439b2c2cae0122e9e622e91e2d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-02",
+      "price_points": 38713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-02.json.gz",
+      "sha256": "4ffb10b0aae7e2fcd44ea3daeb32841802e2bd7d4ed780ccb796eba8640e4661"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-03",
+      "price_points": 38760,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-03.json.gz",
+      "sha256": "d1d5bbae799e8256e0a132bef1f4e04fbaedbda7e90999eb7cabb9ae9f750511"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-04",
+      "price_points": 39157,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-04.json.gz",
+      "sha256": "a76409a12bc159264b13930c944cb313a86c39cd01308c9cef61cdbe57a57ab7"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-05",
+      "price_points": 39120,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-05.json.gz",
+      "sha256": "338a3f54753c9c94c800880ac6156d13a164a1e2d566282021ae0c9f4f0fcfc3"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-06",
+      "price_points": 39128,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-06.json.gz",
+      "sha256": "7f77c510ce647ccce095fe82a80664992881f59ce5e7d83847f15e76d8cf2828"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-07",
+      "price_points": 39130,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-07.json.gz",
+      "sha256": "1ea617cae8172a142d4b689ce9d0eb2b6158420dea03a777af8dffb91c857d2b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-08",
+      "price_points": 39168,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-08.json.gz",
+      "sha256": "64392dd2cb8bbfe14df62b2c63d568ad2b04caded46ae60bf3b724acb13415ac"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-09",
+      "price_points": 39219,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-09.json.gz",
+      "sha256": "ddcd65f3111fac8177f16499f8508c9576a0787d66bd4eae9f31cc79ee6eb98f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-10",
+      "price_points": 39205,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-10.json.gz",
+      "sha256": "e2c652f973183f01a5d251f379620e09a436e5383fc3d8187a465d7e467b87ae"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-11",
+      "price_points": 38552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-11.json.gz",
+      "sha256": "969d8c9a4ae5d26ccce60ee46430f04d7e83e6b6dd7cc97e38b62494d60564cd"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-12",
+      "price_points": 38515,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-12.json.gz",
+      "sha256": "8c3f05d9e72d2f8a1c85b19fdab9f24ea705e10204309650e6b3ef6cc03b99e3"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-13",
+      "price_points": 39080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-13.json.gz",
+      "sha256": "2df5499af12a361a654091659b75317654b15eef1ed642fe5bbd38b048c8343a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-14",
+      "price_points": 38463,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-14.json.gz",
+      "sha256": "6b92388a122db52ee7e5b6ad11df9270bbe54b60020d06a82110e1315485b79c"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-15",
+      "price_points": 39203,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-15.json.gz",
+      "sha256": "04fe13e56d514a2d0e6fb8182dbf3bd74e2bfa4d47bd9a56f947a149bcbe7c72"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-16",
+      "price_points": 39123,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-16.json.gz",
+      "sha256": "f5fa787ee850d644803985556904fdd06c0376995d92628defdad2cba995df03"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-17",
+      "price_points": 39073,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-17.json.gz",
+      "sha256": "78f259ea02c9c48652680ca34aba958daed1561bb2fb631560b0b48e88861723"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-18",
+      "price_points": 39182,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-18.json.gz",
+      "sha256": "07f6bdf8828c285db7982d9caef34cb6ea9fd2225048a70ffffaa246b7c42828"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-19",
+      "price_points": 39140,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-19.json.gz",
+      "sha256": "e7ab682e5ef8911fb882c541e9f97d13c2ee5b177de22422f6c8ab11066798ed"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-20",
+      "price_points": 39080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-20.json.gz",
+      "sha256": "2da1fea4c0e6b39828dde6f95ceadf20a4904cbf8fff97b0b3118634081f12e9"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-21",
+      "price_points": 38740,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 65,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-21.json.gz",
+      "sha256": "0bff4757534c57ce5a4a47063ba1207ebe9201a4e6cf332cda58fe84ade017f6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-22",
+      "price_points": 38650,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-22.json.gz",
+      "sha256": "7614a6fe4563485145dbeb45cbfe595f83b31628987f741a793ffc2e8b8150ad"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-23",
+      "price_points": 38771,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-23.json.gz",
+      "sha256": "937e5aaf187ffd502b19e1a02e1172b971ec7b4a4c3aba095e03c551f15105aa"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-24",
+      "price_points": 39060,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-24.json.gz",
+      "sha256": "571aab2cebcf19e729eecedacc496fbfc6144f22bbf7539e0b19bc4acbfb8c01"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-25",
+      "price_points": 39083,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-25.json.gz",
+      "sha256": "d6979cec3d5995997c45c68aa01fc537ff86f84421b065bb0eb4fa46c040184d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-26",
+      "price_points": 39053,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-26.json.gz",
+      "sha256": "5642addd01cc0441ddfcb8fdc4693546c15362c21f93832da9ae381286699f98"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-27",
+      "price_points": 39176,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-27.json.gz",
+      "sha256": "e64998984ee302086bd168f328fea9f464b2335c1fdfdd2645f68a7b13532841"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-28",
+      "price_points": 36720,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 51,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-28.json.gz",
+      "sha256": "d8692fedb3e9f280e9f40898005c24c1c243b3bd6618140e47a2d85c0d5a91dc"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-29",
+      "price_points": 39701,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-29.json.gz",
+      "sha256": "1ff7b9ce030ab3ed9f47adfd7c4d11f30c2d8037806db4a74d875c666d2aaaf3"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-30",
+      "price_points": 38218,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-30.json.gz",
+      "sha256": "cc3416d7b40cca202da6df75e2b94d4b359f71359359a769ad16cb75bb94a199"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-31",
+      "price_points": 38890,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-07-31.json.gz",
+      "sha256": "25b5171ea270af1c0e03a97330eac8796f52d2f34d9b47549ba2520cc2da57a7"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-01",
+      "price_points": 39086,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-01.json.gz",
+      "sha256": "695528bcbda17ffcf019aa92e43e8b91ea8f1661fed78719d94637cab3dfdcee"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-02",
+      "price_points": 39497,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-02.json.gz",
+      "sha256": "424916044112c972fa71841ad1022eae876d8e02968507adae8ad5546414bbc4"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-03",
+      "price_points": 39102,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-03.json.gz",
+      "sha256": "a82ceba8f2243cf1a673e1b697bd4bdcd43b03b98967dc2a4fa4a27b241319aa"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-04",
+      "price_points": 39297,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-04.json.gz",
+      "sha256": "7ab6fbc3b259bdd4605a2fe5a6e1ce56f2323bd2eea4ddbe30b07edf7d442e1b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-05",
+      "price_points": 39039,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-05.json.gz",
+      "sha256": "9dd3d2933aab54ac9ff44c31deebf19a8214a207a5ef3958975043bd8d59a4ed"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-06",
+      "price_points": 39097,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-06.json.gz",
+      "sha256": "bfa8905b12d3b357267d65980124c8ee36059a77a2573949a8d1e8d0098a84a2"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-07",
+      "price_points": 39058,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-07.json.gz",
+      "sha256": "96a761d779afa25bc0ecc5af2cfbb139b04d880235fe58812212b03aafea84ea"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-08",
+      "price_points": 39123,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-08.json.gz",
+      "sha256": "a5995ee74c8cd3b7c54fede51f26d1340e8c6fda3600dc7a3174f7fc9aaf09b9"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-09",
+      "price_points": 39095,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-09.json.gz",
+      "sha256": "15c30fd85b180f79d8eb5cef6842565a0c88689ef726fd213056d4d0f87f49e7"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-10",
+      "price_points": 39509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-10.json.gz",
+      "sha256": "f0b438657e5c1bc28ff3f68b28b157c9a9f3580342a9ec64840350ed20f99f5a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-11",
+      "price_points": 39071,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-11.json.gz",
+      "sha256": "51222359ceb55844e1aa5f6e4424788f1342feeaf3d7717e61a041ff7ed4f5ed"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-12",
+      "price_points": 39099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-12.json.gz",
+      "sha256": "9bdf01f6b5233874be4e625f2217c6150107acd1de08616828a438fafae2e08e"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-13",
+      "price_points": 39090,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-13.json.gz",
+      "sha256": "49c19a6196b4c0671e1f6b3bded5a52349d874ba88832189cf2e6002396dda04"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-14",
+      "price_points": 39011,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-14.json.gz",
+      "sha256": "4b7b15372a8704af8f10723487b4731814983bb3f575c57cddcf46b82acffa97"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-15",
+      "price_points": 38433,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-15.json.gz",
+      "sha256": "6d1fc252bc6ceb115c007a2b7f489c073ce56bd80973491f6dadc67af9bdd80d"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-16",
+      "price_points": 38477,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-16.json.gz",
+      "sha256": "83ad6269987a0184eb22b91abe9cefb4d47665372108f74fad0fbfa65d35452c"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-17",
+      "price_points": 28508,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-17.json.gz",
+      "sha256": "a4cfc21dd67e33c2ed63d66ff7562d827612874975e87d1a976db5ba2d3fae18"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-18",
+      "price_points": 38499,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-18.json.gz",
+      "sha256": "2cf760e441f7d96959b25a8322933e3fbeee3ca649ddb88eec98eabf5eb6c540"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-19",
+      "price_points": 38921,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-19.json.gz",
+      "sha256": "5abdeb374166c92c7a76957d07f95cc20e675701d03f70b8ba46dcb4d25b6e76"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-20",
+      "price_points": 38469,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-20.json.gz",
+      "sha256": "d17962733d659ca04dbe76b28296406e0a52319b46d47b225150a20324d664ae"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-21",
+      "price_points": 38368,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-21.json.gz",
+      "sha256": "70a6dd814d39620c7f46f363906959747c6dfa5d134970d089b23f2f91c8ff22"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-22",
+      "price_points": 38465,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-22.json.gz",
+      "sha256": "53559d2e49800687db18030ee60e9a4e7d8230da56225ece31200dfe74a4a1d9"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-23",
+      "price_points": 38884,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-23.json.gz",
+      "sha256": "697f7f112f5783343b8db8870bd77aff003870e2b858f82b4e3f33e0afecac3a"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-24",
+      "price_points": 38907,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-24.json.gz",
+      "sha256": "58410d65161c656f0a49815dda9363e8ce755147b7c332add19dcc4bbc31cf2c"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-25",
+      "price_points": 38449,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-25.json.gz",
+      "sha256": "13528770bc551e169e9ba03b07836e93c72f6a2bdbf050520c404f3872664d06"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-26",
+      "price_points": 38522,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-26.json.gz",
+      "sha256": "eaedc8ebe7a5e86b8cf519c5c34f3bb87e5ecdd0a18be473758b812971490dc5"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-27",
+      "price_points": 38713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-27.json.gz",
+      "sha256": "1ff6a773025de58959531cdee448cc96e3af8e0b10bfa28f2dd76d555b214a26"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-28",
+      "price_points": 38331,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-28.json.gz",
+      "sha256": "08c5f4f62233e036418a818fedd9dab5727b4b14112a02ce4aac90f779dfac99"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-29",
+      "price_points": 38489,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-29.json.gz",
+      "sha256": "047c61a2212893bd7ee20309f28fbc7c7f25aa3cad5f25b9cacfb45b0ddbf7e6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-30",
+      "price_points": 38761,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-30.json.gz",
+      "sha256": "782a79c7d1113b043cd5745601cd61a11cea06db0da32eb6c41886afa0f5b72b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-08-31",
+      "price_points": 38488,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-08-31.json.gz",
+      "sha256": "353e202e27ffd690a23fdaa66998ab4a9aaeb564635e8301fa14d5f09d58a29f"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-01",
+      "price_points": 38787,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-01.json.gz",
+      "sha256": "6ab91d05db6ee57a3f8a3a99f254ab79f7414d36bd216e4b0276ce12c5af6aa7"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-02",
+      "price_points": 38527,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-02.json.gz",
+      "sha256": "62ebdc8d80a1ec1a169923bdc6362b3188f2581eea0c3bc30993c9fb48e9c950"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-03",
+      "price_points": 38058,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-03.json.gz",
+      "sha256": "d01704b1bb5005de24fe0782e40a8b4c1fb1b03f6f7aadebfedcf9c91f47b390"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-04",
+      "price_points": 38439,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-04.json.gz",
+      "sha256": "bab542a76e017420d88509d62bac47515323d00eff2a05f233f99dc80027b4d6"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-05",
+      "price_points": 39782,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-05.json.gz",
+      "sha256": "65a861c6606c2d083e60616c0775f87acb1b68ed95ef0dac2f40302f487dc207"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-06",
+      "price_points": 39188,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-06.json.gz",
+      "sha256": "ef7fdb7143af07709cdacb0f89b6ec7a7420f9a08d4cfd0e863da6480994f09b"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-07",
+      "price_points": 38504,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-07.json.gz",
+      "sha256": "f0728998bb96591323779b9fdf2f4e97ebaa254367b030603c005e2f1a6fc639"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-08",
+      "price_points": 38524,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-08.json.gz",
+      "sha256": "173deb5462da8fe63b6003f246abe4d519fd96b853d2ba5745495f7a976bddcc"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-09",
+      "price_points": 38437,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-09.json.gz",
+      "sha256": "8dae850b4437fbce072a12722a4e32299ce27595635b7531cce147b9fe4ad5f5"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-10",
+      "price_points": 38457,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-10.json.gz",
+      "sha256": "5dd6da6d9acf05b3a6d3820616325e2202c4219b5fbc09d696f13f0141ec2abf"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-11",
+      "price_points": 38503,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-11.json.gz",
+      "sha256": "f7154a613204c9c33ce5b98b6ca16523f1454df7e02343469e4660da01209388"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-12",
+      "price_points": 42581,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-12.json.gz",
+      "sha256": "454fdbe656f5e886fe339c65e7fc548807db31d8ee58f7d5963fa8e502ec9924"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-13",
+      "price_points": 38181,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-13.json.gz",
+      "sha256": "bb44481dce0577a26cca6fa0f143a6551e9795db70e73b033144947f5f0a13ae"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-09-14",
+      "price_points": 38433,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/busan/days/2026-09-14.json.gz",
+      "sha256": "aee2e8d75ecf88b7513463a6c75db445b713be4da5ad2884b7fbb7d4ccd6f6ca"
+    }
+  ]
+}

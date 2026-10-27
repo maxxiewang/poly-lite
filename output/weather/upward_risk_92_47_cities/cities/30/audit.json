@@ -1,0 +1,4040 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "c2b6ff3f0d4d1d1be62ea692df136984add6650d6ae1a29fff8aba25cf3c757b"
+  },
+  "checkpoint_sha256": "3c3bac407999ea2e751b78008fe2626cab250f83b7c5dc1b7d1d28ed15c84ef4",
+  "audits": [
+    {
+      "city_id": 30,
+      "market_date": "2025-12-04",
+      "price_points": 14180,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2025-12-04.json.gz",
+      "sha256": "98954e221c19c13d3acd5e8e1108660137899698d2f6ffc3fb4e0fe25f74d93f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2025-12-05",
+      "price_points": 22154,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 13,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2025-12-05.json.gz",
+      "sha256": "413dfc134694a3473266f50a8b4180a69abb82da016785b98d49b0fbb49f0c6c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-22",
+      "price_points": 23838,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-22.json.gz",
+      "sha256": "65bf15c35da2040c520808cc93afcb6bcbeb35cc6e74b6fdfee20e7c9332887e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-23",
+      "price_points": 26805,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-23.json.gz",
+      "sha256": "e8ab854f19bb1e5f056ec5e560a8db88f328a8049c72124bc95e057377645541"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-24",
+      "price_points": 28918,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-24.json.gz",
+      "sha256": "ad030de5f29b7b43ff886307ce6b589104651d0e8feef947bd4e5855521bee84"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-25",
+      "price_points": 29674,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-25.json.gz",
+      "sha256": "241745abad5c6f1572e7c1481d1a06ff29f7e35e9d10489198d18e4bf4d9b286"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-26",
+      "price_points": 29655,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-26.json.gz",
+      "sha256": "eda8c860167b81a1d737b2b61a901d7acd73f73d62919ee2d9c0ed0e8b39643a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-27",
+      "price_points": 25764,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-27.json.gz",
+      "sha256": "f31a8d66c72c3ea1d2383e274199cc8fc57ea12c3f7d62b561adabbd0ead5cc4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-28",
+      "price_points": 29630,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-28.json.gz",
+      "sha256": "aa9e9c97fd05bb03fc22e6746ab104aa9a8b1202fedcbd8f991b406daaab41fc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-29",
+      "price_points": 27281,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-29.json.gz",
+      "sha256": "75e012976362fc42a2b3a46449a3a4f4c659fb4650f3453b08f81ea9125c91fc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-30",
+      "price_points": 27219,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-30.json.gz",
+      "sha256": "0376adbf63be5633988f34ae81f28ea09ad4723b314bfe308eb2b4989ce89547"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-01-31",
+      "price_points": 27418,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-01-31.json.gz",
+      "sha256": "0f01b55d997a42b9c357945bef7124f921897a99b424bf39a56c842705a792c4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-01",
+      "price_points": 27609,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-01.json.gz",
+      "sha256": "301a4b710e7feca1125abc2c013db5a5496fb563b5d860f68c090a53e2606b6f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-02",
+      "price_points": 27965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-02.json.gz",
+      "sha256": "d7932eca143facb82d10b7033912cd8cbd6e66931d39c5a49abea742e3f51084"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-03",
+      "price_points": 26600,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-03.json.gz",
+      "sha256": "927730be90f5d22e1715c72d3a9d1694901846570f60af2a08841d909ef2f099"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-04",
+      "price_points": 28312,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-04.json.gz",
+      "sha256": "074c3b414b560734f4bd063d249a41f1021d31dca1a4f010179b7aa93550405a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-05",
+      "price_points": 27586,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-05.json.gz",
+      "sha256": "7552cbc6780f4f2d16e9af9f98acdc49f635232c8faca0373a08ca5696283f3c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-06",
+      "price_points": 26496,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-06.json.gz",
+      "sha256": "8109d65c860ffd0dc43dcceb03b5e6022a79459f220654fd0c408db42b54f750"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-07",
+      "price_points": 29122,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 15,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-07.json.gz",
+      "sha256": "c2cde7dcf3407d029a393b8ccd744843682fba6c34c411e46fda435c501d87f1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-08",
+      "price_points": 26707,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-08.json.gz",
+      "sha256": "8d551e18611aa4b22e4c1e6a36ae71fe89f4be2260111e724028bf6fd959eeaf"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-09",
+      "price_points": 27133,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-09.json.gz",
+      "sha256": "c648878c3b7c30656f65b8d64d8a1442ec16e39b85a5eb600abcb5a117f23aeb"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-10",
+      "price_points": 21487,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 44,
+        "closed": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-10.json.gz",
+      "sha256": "fb9b79bfef0fbdfec162588fd4ae09051601b812d36786e8cfe520a80d70df93"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-11",
+      "price_points": 26262,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-11.json.gz",
+      "sha256": "7dfa5a941a1486ed7087c133cfd2cea49de41b070480803aa5866a7be1f22e89"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-12",
+      "price_points": 25256,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-12.json.gz",
+      "sha256": "ab85ca105ee188fe0d1c6bbc3751b414b55b9a16ca65efae6be016db558abd8b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-13",
+      "price_points": 24132,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "stale_panel": 40,
+        "closed": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-13.json.gz",
+      "sha256": "dfd286883e098acd06e7e5a50b3705896d26da827af2c458e11a4dfb92500169"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-14",
+      "price_points": 33727,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 1,
+        "eligible": 50,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-14.json.gz",
+      "sha256": "4ee65a07d560dac5152ac89df9093d7ea50121fe2734f4cec3f627947a101bc9"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-15",
+      "price_points": 28940,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-15.json.gz",
+      "sha256": "c2cdfbacdb844595171784d0ad43b5876eb2b8b368709e7ebcfb6993185aeaf3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-16",
+      "price_points": 29188,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-16.json.gz",
+      "sha256": "c5c9278fabc82be581fbd19951ccaed35ce561017fe496a56c798f65d9d512f4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-17",
+      "price_points": 27585,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 88,
+        "closed": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-17.json.gz",
+      "sha256": "6f97f48a86fbd80b1df6e818837454dee830d97784ce45595a7890c47ddce785"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-18",
+      "price_points": 35898,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-18.json.gz",
+      "sha256": "4c2e79f3c4e7135de61016971cde2f5257b162522c319f3febf5b9590e2e9fb1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-19",
+      "price_points": 28529,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 57,
+        "closed": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-19.json.gz",
+      "sha256": "788d728f398e05230a9a100c393fd93792e1f0de35b31e5dec0ce843e7023fa6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-20",
+      "price_points": 32568,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-20.json.gz",
+      "sha256": "a20318e82d0354ad8cd354ea5ce916e47096342e59e1c66b69ee037845a45883"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-21",
+      "price_points": 37614,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-21.json.gz",
+      "sha256": "75a1a23fd948fd242ab7ccbfe8fcf227fd59d89d718f45a57fa0880d4dd76b3e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-22",
+      "price_points": 33997,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-22.json.gz",
+      "sha256": "1e328aafc8147f6ffb0cc9847a3c14d47b4f2e1614819423daa109d8069efcdc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-23",
+      "price_points": 36062,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-23.json.gz",
+      "sha256": "5426243526420905366490cf9f22b6c234817e7aecec8c961398ac878f50b03d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-24",
+      "price_points": 35528,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-24.json.gz",
+      "sha256": "676f91d87e5e10c2e237a5e06a099954410c5685cfd752a0fde15bb51fa95da5"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-25",
+      "price_points": 18559,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-25.json.gz",
+      "sha256": "4142a53c530df1be775cd7bf670fdfce133b4da8ba4345c0105eb72aa655560d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-26",
+      "price_points": 42580,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-26.json.gz",
+      "sha256": "ba5e5033a7a183ff87d8c312324b7eaeb43db13cda66402effec43b9bf2a55c9"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-27",
+      "price_points": 33636,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-27.json.gz",
+      "sha256": "923dfa4037d477adea6dee473b354cbec27b26aeae6be94835b4cc731163f098"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-02-28",
+      "price_points": 24814,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-02-28.json.gz",
+      "sha256": "9a2f71fe077ba2e768918da6acc79049432fe2f7366ef6a9f3ce90450a9ae88b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-01",
+      "price_points": 32695,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-01.json.gz",
+      "sha256": "54693f95bb783ad664515778dcfee303e00acfca82fe7eee32a85edb2ee4dd8f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-02",
+      "price_points": 33782,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-02.json.gz",
+      "sha256": "e23258a175e40e496c73cb5c4a39067ba92879a82fe9f638a220c95b7e375dd2"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-03",
+      "price_points": 31027,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-03.json.gz",
+      "sha256": "d15b6eb409c1869bc6e7907bd92746c506d14308827999208b9749627e764ecf"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-04",
+      "price_points": 33017,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-04.json.gz",
+      "sha256": "665b30104d11fd82dcc58b41627f05b0af03260593f521d27eee48bac74c050d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-05",
+      "price_points": 31550,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-05.json.gz",
+      "sha256": "2e6e997c7bb3d6d0bba1c5b2ebd160fa180e08a66d601b11d7b23648b1896a4d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-06",
+      "price_points": 35061,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-06.json.gz",
+      "sha256": "860c168039f88daffccca0ee4835b92d00ff0e05276ccfca983f622d04c82799"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-07",
+      "price_points": 24717,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-07.json.gz",
+      "sha256": "8bcbdc2f32e0491b8000a4efdb734900cb1f13267d046f4b8717a3cd277f2854"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-08",
+      "price_points": 35048,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 9,
+        "stale_panel": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-08.json.gz",
+      "sha256": "55e80b4b05124b250d198199ed095bea6a1d72877513c0b4c92fd8d50a1598f3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-09",
+      "price_points": 34019,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-09.json.gz",
+      "sha256": "a2e5a4df73ca17512ad090dd0059bfd126047aeb651c1fa5c5a4f62773115b79"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-10",
+      "price_points": 16325,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-10.json.gz",
+      "sha256": "b0d9bc63064d8ba0c5627a77a0adc03786677787ac7ded892f4a45379513571c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-11",
+      "price_points": 31856,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-11.json.gz",
+      "sha256": "490d2307a1902763fcd644ec61f789e806067d0089e2d84649dce2a5b9663c5d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-12",
+      "price_points": 35049,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-12.json.gz",
+      "sha256": "ebc63c488d7cb60ac8bff7921336d5035462a7102ca9f64e200bdff7fc1477f0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-13",
+      "price_points": 36185,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-13.json.gz",
+      "sha256": "825be3ed299d27c8adace2f2ac6d25e38c76ad6d6d284091b9f35619c814de27"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-14",
+      "price_points": 34835,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-14.json.gz",
+      "sha256": "dc22bc28f8221ed759a361846141475c7474c5eb1d0448f8d2d9f3bcd9eaeb55"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-15",
+      "price_points": 34201,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-15.json.gz",
+      "sha256": "7a4420b11981f2be64eacc41e6d4d592f14d4cf022959474cfc70188f47bedce"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-16",
+      "price_points": 45111,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-16.json.gz",
+      "sha256": "d3989fafdfc9707aeaa04e698067af27dd853f9484f2d5af4403e94930393e55"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-17",
+      "price_points": 65610,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-17.json.gz",
+      "sha256": "346e9a28db278d669cb7d4c38501aad853735153c1adc499c146ffd46975d33b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-18",
+      "price_points": 73512,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-18.json.gz",
+      "sha256": "3db480c230442329878ce6169002de1151a10488251cea1818d4eb1e684e8b14"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-19",
+      "price_points": 68316,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 14,
+        "stale_panel": 40,
+        "closed": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-19.json.gz",
+      "sha256": "29063b4221a2af9e50446ba3c863717da37808bd21af2efe59bcfdee51cabcd3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-20",
+      "price_points": 73161,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-20.json.gz",
+      "sha256": "e0195711326722e66c999861d0dd1fb3cd77c6701fdc40bf8a19970b35b2af7a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-21",
+      "price_points": 72339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-21.json.gz",
+      "sha256": "f15a8eabf8c1dacc1bf283ec9bb1f45bfcb96766660e17fe2b19c5a17a886ba1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-22",
+      "price_points": 73116,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-22.json.gz",
+      "sha256": "c9f15d4365d0b96c5741fe8c386bf4784c4c0b51dd8ecb93548f2d14832c7ebf"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-23",
+      "price_points": 75602,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-23.json.gz",
+      "sha256": "7148916356d23b2fe1baf6abad83e4e9c3bcc2ff38345721fe909a84a700ceda"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-24",
+      "price_points": 73406,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-24.json.gz",
+      "sha256": "a4e8ac19d8eea19dbf0d4352213e7c1d70853c90e81c2e4810a6673877582cdd"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-25",
+      "price_points": 70042,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 33,
+        "stale_panel": 58,
+        "closed": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-25.json.gz",
+      "sha256": "62d153c7ef4c30a2626b3c9d13fe9f9e1094277e56969848aa68cba26c1cfd64"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-26",
+      "price_points": 73878,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-26.json.gz",
+      "sha256": "0f970be057ecdfba7247ee592417d3cb40eafd7120ee4270388d74c695c84786"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-27",
+      "price_points": 73290,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-27.json.gz",
+      "sha256": "cce58747a1893bb0d1eaabf231338294b26b2a23a8fe581caa907911fa4cf1ef"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-28",
+      "price_points": 76209,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 5,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-28.json.gz",
+      "sha256": "d3b2d64fd68551b4a568f6c0305235b021e182372d94a4188a0269eaefb59f30"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-29",
+      "price_points": 74242,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-29.json.gz",
+      "sha256": "2c9f871e49ea2441270947eb0e6ec88d6951367afa25e9ec7fe33bb45d61b75f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-03-30",
+      "price_points": 17111,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-03-30.json.gz",
+      "sha256": "3af5ccd0fd536c02ae9e4cfc5076a29ef34a099508efce6ff0f0394785eb0ad5"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-01",
+      "price_points": 49879,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-01.json.gz",
+      "sha256": "15ecbf43b19473dd2755807d05a9a030f0eaeae4af987bf2f34a3acae49e6045"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-02",
+      "price_points": 59982,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-02.json.gz",
+      "sha256": "774fa237642eeba51bdce59cd253c8304cfb84fba4abe13ee31927e6175ba8ce"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-03",
+      "price_points": 71238,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-03.json.gz",
+      "sha256": "84957eb6d29a4a6221e9f6d012c91ee5dfb718fc84719613e9a8cc46b52d9395"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-04",
+      "price_points": 102391,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-04.json.gz",
+      "sha256": "cbdf311baefb800132601f24ff61571136f85a1a3ff41f421403977c916f5cd4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-05",
+      "price_points": 70676,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-05.json.gz",
+      "sha256": "78cbde2c0fad75259deca97a905c111cdb902d5be8ff8721acba719406f5ba32"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-06",
+      "price_points": 72047,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-06.json.gz",
+      "sha256": "231562eca82602ff3d4a8584999d7cfbbf28cba7ea82a078254741ef1143d29f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-07",
+      "price_points": 71249,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-07.json.gz",
+      "sha256": "a90981dc7ed61fc63ac09029e05f4bba057743ba4ace6c4c1ff763a06aa2c7d1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-08",
+      "price_points": 69354,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 43,
+        "closed": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-08.json.gz",
+      "sha256": "307c0c1344c4d4a3b83ca8c3ebac42d19ed9a46988c835be0402c047e9686012"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-09",
+      "price_points": 65389,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-09.json.gz",
+      "sha256": "1ac805d339c15054a60f80fcd588ed39b948b904908c7240efc4a8527f2f642b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-10",
+      "price_points": 72529,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-10.json.gz",
+      "sha256": "2454d5314ada8990aa2d1f95fc0394b9385a90f8fd5290df1d3dd9d71a50a540"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-11",
+      "price_points": 68168,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 61,
+        "closed": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-11.json.gz",
+      "sha256": "36326980acf6d754b6a4a7577d9e24ccb3b80cfe61e3e70410405182f117aae3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-12",
+      "price_points": 66090,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-12.json.gz",
+      "sha256": "453a82d72580511b295f792623d2c261490dbe5327af00bf3182e1dac223d495"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-13",
+      "price_points": 70548,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 92,
+        "closed": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-13.json.gz",
+      "sha256": "a9efcefa549e12769195bcb93864446bd55821391a743a65dc1c810c8c89daef"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-14",
+      "price_points": 33760,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-14.json.gz",
+      "sha256": "45e78f224fb3b412a43165ce66de6dfec3bd6d7fd0ea41080db9727aafc2fc58"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-15",
+      "price_points": 39291,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-15.json.gz",
+      "sha256": "3e8a88dc1b412e0aaa67f1d8a2fbce26e78a852a4189053df1ab4d368e96c550"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-16",
+      "price_points": 32363,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-16.json.gz",
+      "sha256": "a259eb1a39c22631d9c00d9da89a172b894a1c633c7add835f41ea4aee3357d8"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-17",
+      "price_points": 42976,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-17.json.gz",
+      "sha256": "65bc0c49301e8cc5587a1752b2c82d083bffab4f66c72a60353e1b49dcb2aa80"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-18",
+      "price_points": 42163,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-18.json.gz",
+      "sha256": "941ae7afb706b2875ac160790eae395eb0ae1f2210cefe29a1fb32be620cf638"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-19",
+      "price_points": 47743,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-19.json.gz",
+      "sha256": "a4194fff35a7f9d38a07f4aaf55baceb7565973d5e6136a74cfa9e98ab799b26"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-20",
+      "price_points": 48131,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "stale_panel": 16,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-20.json.gz",
+      "sha256": "529f61a37d710e14e7241ae98f251a6aa9f9a3bf3d4f9b40c60523aafd24dda9"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-21",
+      "price_points": 34727,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 22,
+        "closed": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-21.json.gz",
+      "sha256": "74d836a8473436d4ec503081a370b4bdb92f5ee2a7bd1706852adeba6af4c893"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-22",
+      "price_points": 33075,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-22.json.gz",
+      "sha256": "2718fb4773c208aedf0f2f334df0c859392127970ceb9b317ae0445e4ae2966c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-23",
+      "price_points": 36487,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 15,
+        "closed": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-23.json.gz",
+      "sha256": "35670d72a16d97cf8670c784996e70ecf42435aafb3ca4450280b46e559ddee3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-24",
+      "price_points": 40081,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-24.json.gz",
+      "sha256": "3c31de154042ac33858f3be406189cd3d108740fa0dd59fe70458c1ad9ff4fd3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-25",
+      "price_points": 43153,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-25.json.gz",
+      "sha256": "ffb36a323858bf5ab5feee534b1f91c75166757b2b065c46b4a673b1d9a206ff"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-26",
+      "price_points": 49801,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-26.json.gz",
+      "sha256": "d17fe1419f42c264ef2852afa138415c0d9b40fb50e07a07e93f53b0ae7305b4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-27",
+      "price_points": 44745,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-27.json.gz",
+      "sha256": "cba80a1e0c77eb2fc41f817a3daa914f3d33d4480fdd6e5718444a7f4ac00776"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-28",
+      "price_points": 33981,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-28.json.gz",
+      "sha256": "0f8d693579b97eec8c50f6c03121f775aa1dd75c616bbd39a76769aa6b058f77"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-29",
+      "price_points": 34857,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-29.json.gz",
+      "sha256": "2a26a0bb68090ab309a057f1675c628d0e629b1f7c2e13bf3cc1be163c08c2aa"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-04-30",
+      "price_points": 41608,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-04-30.json.gz",
+      "sha256": "2b5321a11422f5b8496d2bbaf0198d1dc6169b0b33537e23883d69d041694a3e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-01",
+      "price_points": 50036,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 102,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-01.json.gz",
+      "sha256": "fe97f34510d4f4dd415e2dbc28a2d4300a3c195070218a87dff2e244c226d753"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-02",
+      "price_points": 40288,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 96,
+        "closed": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-02.json.gz",
+      "sha256": "d7a35be8597b3b7c187063e03a30b7d761657e31c0175947ad7597f5baccb9ac"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-03",
+      "price_points": 35982,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 49,
+        "closed": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-03.json.gz",
+      "sha256": "74156e6a0c4c4745ab482b3fc14cb26754b9e51185588a7ab1adaed589270b4f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-04",
+      "price_points": 34380,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-04.json.gz",
+      "sha256": "b7a97b7b2ee9f5af7a91d56b8f246b72be60e35834cf7eed753f7e3999bc40ac"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-05",
+      "price_points": 34037,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-05.json.gz",
+      "sha256": "5df1000726330e0b4e8e0625acc8c2d97779d1269179a391cc9f97e99b742d56"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-06",
+      "price_points": 35763,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-06.json.gz",
+      "sha256": "ed93650acf85e128998df75cb3f87c4c0d6b65ff2d8e9525c728ec2cfda5c524"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-07",
+      "price_points": 47916,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-07.json.gz",
+      "sha256": "53b2b3e8defee8561cbb3867f07e0c1c223c8adfa3d88cf5d7117f584a2f04bc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-08",
+      "price_points": 40180,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-08.json.gz",
+      "sha256": "f3843231d249c5da006dd1b05bd221cdef347d82ff85e2ba80ec2b9ab79b3440"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-09",
+      "price_points": 33647,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-09.json.gz",
+      "sha256": "b6e13acd4ddb3f2d0be6401bd8248c0a180603252f67aa2af8f5645abb8668df"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-10",
+      "price_points": 40339,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-10.json.gz",
+      "sha256": "c33c0e403cbdd64b2d0da990f3edb04bdc0b418661d785f5016c8b5815a7ee72"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-11",
+      "price_points": 40091,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-11.json.gz",
+      "sha256": "6a60c495aa219d2224433af7fca0107f8cc986be0845b73a49aeb80d5ad995f3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-12",
+      "price_points": 39635,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 68,
+        "closed": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-12.json.gz",
+      "sha256": "40fb8f50ee1c231ab31673b8572325b61c0b7db44b8e9c3a4d3945ec79ccd670"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-13",
+      "price_points": 38355,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-13.json.gz",
+      "sha256": "72ad0c86ae79b6984c5676f016455e01914293b3bce10f1dadea3cb113cd3b21"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-14",
+      "price_points": 36788,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-14.json.gz",
+      "sha256": "79c71bb192d04f32da17610779794e0c1e4ee3a97ec1d6946baf2f004d772746"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-15",
+      "price_points": 41311,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-15.json.gz",
+      "sha256": "9772ae3342c2306f3a27baf7ddee170395a8dbae670ae320a19627c1cede429c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-16",
+      "price_points": 33296,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-16.json.gz",
+      "sha256": "98c789874a327db0870ed0601d919263bc53881622319d422b85671564256dfb"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-17",
+      "price_points": 43138,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 81,
+        "closed": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-17.json.gz",
+      "sha256": "188b1566216064ebb8426f24e36499001328e1a49d9d19b07b9f59e74a441076"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-18",
+      "price_points": 30236,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-18.json.gz",
+      "sha256": "ac97d36b896bd4a8b576e1a3fd1aa113e403806b58837dca841f85bfb6033c42"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-19.json.gz",
+      "sha256": "399cf5a0ec084db7c12df0ea3dabd2aaa65f89fdd62f9acd2e3df8afb1722983"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-20",
+      "price_points": 24536,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-20.json.gz",
+      "sha256": "b8b6f0b0c281d38deee609a97298656c36e9216ce1f64cf59391cc6d4454811e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-21",
+      "price_points": 40313,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-21.json.gz",
+      "sha256": "77be893a553256bea405dd360c80eb87f746b54d558ec8e1c375223ba38d2834"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-22",
+      "price_points": 39959,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-22.json.gz",
+      "sha256": "1eddc632ec5f15cc8dd022caddbb421bc2c2d687c7beb566f3d4a8d12b203a7a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-23",
+      "price_points": 40618,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-23.json.gz",
+      "sha256": "124be45c2d522d9e9248ddabf8d35616c20a3b0aa8fa9d7fac4e6fecd060a33c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-24",
+      "price_points": 35530,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 90,
+        "closed": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-24.json.gz",
+      "sha256": "ca622ef4dd9eccf7556843d3455368e974f9c5bba2ecf0e593f64d95b9b3db52"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-25",
+      "price_points": 36484,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 1,
+        "closed": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-25.json.gz",
+      "sha256": "41d9d9aeec5a3bd2e41c62962705ec60273923ae775d13c1603deb50dcbc6aa1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-26",
+      "price_points": 34562,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-26.json.gz",
+      "sha256": "e9bb54bc482cece7ad73d89ea55ce07453b356a5c336ebbec796c5e0edc6c4d1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-27",
+      "price_points": 52571,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-27.json.gz",
+      "sha256": "2a6529ce67c2d13120a3b1abff39cae3012dc6bdebea5a3b2d540db70c4ba810"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-28",
+      "price_points": 52645,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-28.json.gz",
+      "sha256": "88371babd5e61cd3f6d0e6887691974c477328383f543e2d5f777252feb60e12"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-29",
+      "price_points": 52627,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 107,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-29.json.gz",
+      "sha256": "e71cdc43d0519d5c03fa50ebdf811c8ebb26ef877c7ae158e09ee0758fe20c40"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-30",
+      "price_points": 52132,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 28,
+        "eligible": 39,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-30.json.gz",
+      "sha256": "1f96ff70c740d98e638ae13e5897656c7cc3aaa9d20df5134e2b8ecd3cbc42d8"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-05-31",
+      "price_points": 52141,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-05-31.json.gz",
+      "sha256": "42b2834d0b7757f93bc4540fbbf577827c8b24940aa81394621f780f1d7be446"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-01",
+      "price_points": 48709,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-01.json.gz",
+      "sha256": "79bf4a8515acd001b6cd62ed8d9b1cb9865618aebb81ac33502f75839add786e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-02",
+      "price_points": 49270,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-02.json.gz",
+      "sha256": "12a7c389f63bc95f98d472129062909f58af66fa462c20cfe1c70e5b9db2a8d8"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-03",
+      "price_points": 48113,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-03.json.gz",
+      "sha256": "f0306c7ca430c5a1421bbf4e444fc1ae8fa9b8f45fe341af29f31ef391df3e9b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-04",
+      "price_points": 48286,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-04.json.gz",
+      "sha256": "dc71200f5919009c4851f39874b0ce104a144a2a5ba87b712df79bca2491a485"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-05",
+      "price_points": 47947,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-05.json.gz",
+      "sha256": "85c0cea697449ed7b520e279e7d91e4191997a99c43312bba31071cf56fee901"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-06",
+      "price_points": 32836,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-06.json.gz",
+      "sha256": "d4663c0253cfa0805871f51c5be1f8af7b4a1a5a539995e98b92410d81ce8993"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-07",
+      "price_points": 33101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-07.json.gz",
+      "sha256": "e66dc3b9cb169e545540eb9c2195188e736b1a739d9774387bfc194fc7d1df4f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-08",
+      "price_points": 34712,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-08.json.gz",
+      "sha256": "f74fe2b2943f7b8a0c5007b2286350251e3466fbe73568371da02f5b8200c245"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-09",
+      "price_points": 34805,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-09.json.gz",
+      "sha256": "4a251d792306c2a0a1c5618da8c511b422163ad3edec615530cb31fe44306848"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-10",
+      "price_points": 33796,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-10.json.gz",
+      "sha256": "5f626533d495593081581811e30f125a990f8251157b896ad9e305713b820df5"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-11",
+      "price_points": 34684,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-11.json.gz",
+      "sha256": "5f232e8a13f906e7b97f2b9ab4b4f5bec52b6cf18155c11db48b9e81269ddeb6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-12",
+      "price_points": 34896,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-12.json.gz",
+      "sha256": "01a06a30b4afaa660479e664001ce09219295072126c1e49e596d36795943eff"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-13",
+      "price_points": 34588,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-13.json.gz",
+      "sha256": "064a5d4b283c1a2d8b203fc170cc2a66eaacb67ff48011adf4dcddab41b00dd5"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-14",
+      "price_points": 34936,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-14.json.gz",
+      "sha256": "01e1c327b62559d68d524b7a77fdfe410b5376085d59ad9e4fee848d0e1e0685"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-15",
+      "price_points": 34943,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-15.json.gz",
+      "sha256": "f0166c826271a0e3586780f6c2066fa5b22604272e855f1f92989ca255ab039c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-16",
+      "price_points": 35044,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-16.json.gz",
+      "sha256": "59ad37888fe250c6079cd5f92047a1660f170f42a43335981c419932a4b5b980"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-17",
+      "price_points": 35037,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 107,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-17.json.gz",
+      "sha256": "2496e18ed09d663f59732fb46d6a3317b38e6a2330f677a249d504aae3d68b90"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-19",
+      "price_points": 34555,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-19.json.gz",
+      "sha256": "6ca7b8768b04381d2ed38317e9a5d48869ada574bdfe60fbf049ba108f0ca89d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-20",
+      "price_points": 34564,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-20.json.gz",
+      "sha256": "7ca8dd281bbfd8925f990409671b9eb8eaa26dde865e6e635ba5fa878bcaa948"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-21",
+      "price_points": 34667,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-21.json.gz",
+      "sha256": "4c0111dfc7d3a2898fc370b11744f2cb04cf2922aa06286235af52e9d49f6cd0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-22",
+      "price_points": 35036,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-22.json.gz",
+      "sha256": "3e52c4ad8ad3dda6611fb1ec079f0cf98d72f8f6a2bad771195f14fa9f76b5fd"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-23",
+      "price_points": 34565,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-23.json.gz",
+      "sha256": "97a19850af771c03ad1e9a1e48b81c57335d8cd1ffecde650f03c485c8b83474"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-24",
+      "price_points": 33937,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-24.json.gz",
+      "sha256": "bf49cb5ad906ccaf209a7f767048165542456a04fb2d66bef66b7d41bffc9cef"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-25",
+      "price_points": 34489,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-25.json.gz",
+      "sha256": "c743bdd935e98d5e433f0425e7b0ff50728b00bd93d73c075e7b3ad9207c3d33"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-26",
+      "price_points": 35054,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-26.json.gz",
+      "sha256": "2159be5ee33ffb6c2d321706942ef8b3a06c8a1a832ee77b7e98da12ca6bdf21"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-27",
+      "price_points": 35120,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-27.json.gz",
+      "sha256": "72024485aad0d096e9cb2352fcb1967c6fe5569f82fedf244491a011ebda66a2"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-28",
+      "price_points": 35086,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-28.json.gz",
+      "sha256": "dea2c7dded692152c55370f78404057c9101ed98b8a62f63f95e12818ff14a7e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-29",
+      "price_points": 35077,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-29.json.gz",
+      "sha256": "0ae28a1c8e34dc0c9902ed31268e1816e97483ab9fdf30781c6bf4a309007a67"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-06-30",
+      "price_points": 33389,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-06-30.json.gz",
+      "sha256": "4ea7df3f4d83e3bf289c2f0320156f7f0f31d4b60e182dcd6526aeb054d47a1a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-01",
+      "price_points": 34683,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-01.json.gz",
+      "sha256": "4464393c15abf24613b0d47759d4d3cf65ea751212adf1241c511bb09e7172d1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-02",
+      "price_points": 34462,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-02.json.gz",
+      "sha256": "4138cec9165fe3d6902ceedbdb317d3ded2e857bb1edfc34d8fb168bc90eb40e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-03",
+      "price_points": 34556,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-03.json.gz",
+      "sha256": "25f0e582b8c28fd91e8e6681e6cea534c78ef60b1829c61cc5bfb11cde141be0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-04",
+      "price_points": 34566,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-04.json.gz",
+      "sha256": "b6696e5de517009757adb59efc11c242b5c0cde8de5e2230ab6f214f3bd9d921"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-05",
+      "price_points": 35073,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-05.json.gz",
+      "sha256": "54f48926f3da1493c001ddcc48cadc111b1e3079c6fc3addeb26a5716b2ef759"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-06",
+      "price_points": 35085,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-06.json.gz",
+      "sha256": "4db215f54ab57601885bf30440cf841350aee74c6286af6fca850be70f0bd6c6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-07",
+      "price_points": 35060,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-07.json.gz",
+      "sha256": "0702d8c7dde0d8b9b93dea5183da847805836fd072555b36b099d6b00333e764"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-08",
+      "price_points": 34445,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-08.json.gz",
+      "sha256": "05ae8ff042abb97bcdaa687c91756a951799170ecf90f01c28feb7fa189faab2"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-09",
+      "price_points": 34126,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-09.json.gz",
+      "sha256": "b9529da4ee64dc7f2db313ab9d564025d2e866f591275a33a77c5f879915a4a9"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-10",
+      "price_points": 34466,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 32,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-10.json.gz",
+      "sha256": "ecb6fe619561d5bf07e3561d49d0be221ed22808fe4420a439d1e53b4f746e1f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-11",
+      "price_points": 34404,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-11.json.gz",
+      "sha256": "7ec9b894ab96ebe6ccc2f372a1df4840cb5134336ca411f87e77f692bbc16483"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-12",
+      "price_points": 35009,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-12.json.gz",
+      "sha256": "6a79154e9d161431d7934427a931fd46132fb291ba2856f4a6d70a84e4831b03"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-13",
+      "price_points": 34978,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-13.json.gz",
+      "sha256": "0f5bb93113d1a5448919ac8940bc9ce34f9a8ec435d1ac4ffdcd069948b0b496"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-14",
+      "price_points": 35034,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-14.json.gz",
+      "sha256": "5ab06a4d18d2c898f50cdf067963ec48a99c1da68169fc0c890eaaffab5b516a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-15",
+      "price_points": 34370,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-15.json.gz",
+      "sha256": "2c75beab1ec5e0af879f5608033c28bba5338d2ca015247bba53818ded0d5cbe"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-16",
+      "price_points": 34976,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-16.json.gz",
+      "sha256": "69cc9402c73a1d9049207dd95ee5734ca5b33b0e803c1f758a89c72f674240d0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-17",
+      "price_points": 34933,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-17.json.gz",
+      "sha256": "5b1b87b1931b8718d59896843decf94ee996383dbb308f2abec3a34e3bff11c1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-18",
+      "price_points": 35068,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-18.json.gz",
+      "sha256": "85761d0cdc88935b22ac71eba84251fe861007fc641035c147c44c4fcaf6d033"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-19",
+      "price_points": 35038,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-19.json.gz",
+      "sha256": "3008c74b9892386236d385754ca880e6c0d1713d77fe342d8018b3715c0c08a6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-20",
+      "price_points": 34646,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-20.json.gz",
+      "sha256": "c93b457dfc5f1033f0c526567b6d1e55e0b442074c8f044e91ee8d6709c0d9a3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-21",
+      "price_points": 34591,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-21.json.gz",
+      "sha256": "96362c168d0a163dc4be314789ca0d3f3ef008f4c1907350f0cdf3bb4ebad83c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-22",
+      "price_points": 34675,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-22.json.gz",
+      "sha256": "edba72f583bc2843f4a885381e320aa2e3ccd81dbb41077fe89561b74b892f4d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-23",
+      "price_points": 35085,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-23.json.gz",
+      "sha256": "050d0cfbef2e91e4e22d25f31509dd63b325ed4f818d1adc0880490c6b32b639"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-24",
+      "price_points": 34993,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-24.json.gz",
+      "sha256": "af1fa7163fcfa969734219c71cbd086be5e32b11fb51ddf5aeb1b01f62170a2b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-25",
+      "price_points": 34733,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-25.json.gz",
+      "sha256": "790b20e73ce4ccd6785612fd74b145c432a6a857227dc6ba052edde08171aad6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-26",
+      "price_points": 35028,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-26.json.gz",
+      "sha256": "39e7e732e11eacc74d03c6cd307d47b435677554f60f45f507fac3cce97345b3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-27",
+      "price_points": 31061,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-27.json.gz",
+      "sha256": "2be2f7c9c9ecfe40559e9fde22afcdc9f5ea359be4111b5692394cc81b9cdac1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-28",
+      "price_points": 34398,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-28.json.gz",
+      "sha256": "0fdffca5a4fde15775b2d18ee786d7901eb46bfd5d39280111f0abeb1f7cd164"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-29",
+      "price_points": 34880,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 37,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-29.json.gz",
+      "sha256": "e6377366cd2c332beebc900e3807bdaa7fa1193f6620c04de6725133b289813b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-30",
+      "price_points": 34787,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-30.json.gz",
+      "sha256": "e3ca08d7e22e611e9d1e49cfab970b42931843c4a7b3b0df131720ceecf08442"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-31",
+      "price_points": 34385,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-07-31.json.gz",
+      "sha256": "d036a3d43faaeb604be93a6688b9da3408966ff31af0f22561d74727eece7aff"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-01",
+      "price_points": 35070,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-01.json.gz",
+      "sha256": "61d8180eaeb82fb21ddf2fd86df88699b0b7b45e300bb96027d97c645990d58c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-02",
+      "price_points": 34999,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-02.json.gz",
+      "sha256": "7090a86320b772c06040c026cb31e02b3e09e2cb3b6c1b50febb5a4ad64e1c9c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-03",
+      "price_points": 36385,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-03.json.gz",
+      "sha256": "a2ae14ed08c0b2f169db298086aefa302384357dd1cd235b7df95f6e20b11272"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-04",
+      "price_points": 34958,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-04.json.gz",
+      "sha256": "ff020ad1d9a48c95f3479f8c4cf467c47244c708b1d50c6933b949b00ca23ae9"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-05",
+      "price_points": 35176,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-05.json.gz",
+      "sha256": "cea7efba313d249936be4a6ad224b3cf1f7f01a4932f92e049dd44bcad010788"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-06",
+      "price_points": 34980,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-06.json.gz",
+      "sha256": "c4aea9d2d07c08e0b99aaa6a738467c0537b108bb310000b5e652af6d9c1db1a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-07",
+      "price_points": 35033,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-07.json.gz",
+      "sha256": "c20446764f4e99159d2e106e3644bc36d58e786d9b57ca05b2b16bb049326522"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-08",
+      "price_points": 35017,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-08.json.gz",
+      "sha256": "5d3406876e6af3882bb887f4959ac417a715a6ca8b931ee457a0605daa78c3b6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-09",
+      "price_points": 34770,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-09.json.gz",
+      "sha256": "d6c28039dd08c2b763ab5b809eb3f1091530c999de29647cab380f4c92a23b7a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-10",
+      "price_points": 34740,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-10.json.gz",
+      "sha256": "07a114c12413357cd28ab7ef74e69a63ec0d56db73a1b92914abab6b313ec6af"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-11",
+      "price_points": 35057,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-11.json.gz",
+      "sha256": "d146e8f5a1c51c25eaace02ffc945428f34f7d02756c00ef5e97eca739bd7134"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-12",
+      "price_points": 34991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-12.json.gz",
+      "sha256": "358607b1f2cda4e867fcd77316e1be859878f1871b539bc0f0df354e49f5952e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-13",
+      "price_points": 34991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-13.json.gz",
+      "sha256": "c368703e5303440472001196f8cffca11c5c54115bf1026d9e45d47ac4b45821"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-14",
+      "price_points": 35040,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-14.json.gz",
+      "sha256": "245a1ac97ea1f4ae4b643e5a035d8d2972ea27227e4297cce3109c0f4b522a03"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-15",
+      "price_points": 35097,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-15.json.gz",
+      "sha256": "10c666291cf945df23052705d1acdb9f12fcc2ac6e2530a81829fe7131908bd0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-16",
+      "price_points": 22466,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-16.json.gz",
+      "sha256": "896bd2f6d55e421a445ebb7184c93f0201dd9980c3fe256a29f2a51fe51e334d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-17",
+      "price_points": 34481,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-17.json.gz",
+      "sha256": "220a508700eb6fa0ad4cb2a2c8feaa3da82f67200bda07769d331336328ae3bf"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-18",
+      "price_points": 34440,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-18.json.gz",
+      "sha256": "b2f1130bd4bb0354f1ab9e8053bf7556b0670e2a891667f941babe52f5639d59"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-19",
+      "price_points": 34410,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-19.json.gz",
+      "sha256": "7d8e996d322c9695522622f630e2880968335f64db34eb0b7f0cd50417a9bd82"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-20",
+      "price_points": 34421,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-20.json.gz",
+      "sha256": "2f361692e81d20130c0069fa208c1798bfc5c608e06b5dc8af3b3610389d068d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-21",
+      "price_points": 34457,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-21.json.gz",
+      "sha256": "d749093e2af06be0525c8f497728f806321f681cbfcb0d3486536f6a3a902274"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-22",
+      "price_points": 35101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-22.json.gz",
+      "sha256": "3c3a929d9096d7ec48ef83fe642875cf2e13f2b211a9e9c364491fc5ff00880e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-23",
+      "price_points": 33089,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-23.json.gz",
+      "sha256": "65b222ec3d3f77370d158321a4e25ee763b22650cbb4053c0d844a86aeec1101"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-24",
+      "price_points": 35144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-24.json.gz",
+      "sha256": "a62397093185c357e2cfec426d825d29d143fc7feed6720683be48ebb9716f62"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-25",
+      "price_points": 35109,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-25.json.gz",
+      "sha256": "6eadcf8289c64e4db4b50c467fdead89ee59ccb5f294a1fd1ca923db484fc4f7"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-26",
+      "price_points": 35096,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-26.json.gz",
+      "sha256": "240470dd99b130fb23036edadbbac64828c3aee10e19ec7ff08331367f07257b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-27",
+      "price_points": 35062,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-27.json.gz",
+      "sha256": "bdd5ec41da50d7b8b043a0c8a81f2471d05a7c1887d791bbf313e2f79ec08781"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-28",
+      "price_points": 35709,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-28.json.gz",
+      "sha256": "ee27535921841b33340e6e26b479717721798f3140edbb167ccb2817b849b3fe"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-29",
+      "price_points": 35437,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-29.json.gz",
+      "sha256": "b041b595483a9019a4667188aabc253fd04112d30929ee543933d399bbf9003a"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-30",
+      "price_points": 41850,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-30.json.gz",
+      "sha256": "54ec61d6ea6f3981d13491aae1987573a18f81e64a39348dc871d5e0a1ebbe1b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-08-31",
+      "price_points": 46739,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-08-31.json.gz",
+      "sha256": "b06bcfc9b67e9d570fa340998a69be5b0cc7a7cb2e43224e7d01bc8142e12aa0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-01",
+      "price_points": 46531,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 27,
+        "stale_panel": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-01.json.gz",
+      "sha256": "8bb5b788442c0d1ef209a51243b44278fec03920f540d13ab59b35d58e181a96"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-02",
+      "price_points": 45724,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-02.json.gz",
+      "sha256": "6dd5a783e36c43cd57f296596ddf5b86c121b824dc2494e2b32ba062d0f3d174"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-03",
+      "price_points": 45763,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-03.json.gz",
+      "sha256": "84d7100bd372779a36925382d820d65f361690dc5e2fef2ff205a4a6137636cd"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-04",
+      "price_points": 46335,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-04.json.gz",
+      "sha256": "52f4ece07071841402dcb3acdf603e3defcdad9d4cb1c00d02e9dfb749d18939"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-05",
+      "price_points": 46435,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-05.json.gz",
+      "sha256": "0fa4256ea8eb16bea4c6aed29d2a4fda9887853796e030f66539a075d2441750"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-06",
+      "price_points": 47030,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-06.json.gz",
+      "sha256": "7715ac26e31d4074abfe0897770d72069f35900542583ae630b864ee8e462a59"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-07",
+      "price_points": 47026,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-07.json.gz",
+      "sha256": "bd465a6ea9e887171a2d4d7477cdc8d02a6efc0ca8be77ae7fe801f24a73cc9f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-08",
+      "price_points": 46956,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-08.json.gz",
+      "sha256": "7c4391bef93064eb883b7541cd8e9b8f21961b896a9c4770df01e3587c0c16ee"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-09",
+      "price_points": 46273,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-09.json.gz",
+      "sha256": "3dee313d400b5f78fdf91e5ee594b11c37234d5e6574b458535bfd87b1449c39"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-10",
+      "price_points": 46276,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-10.json.gz",
+      "sha256": "ecd0e7bb6e0847e7c837bb87140fdd5686a60a416891f27727b8da7f96eb1ad4"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-11",
+      "price_points": 46070,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "stale_panel": 4,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-11.json.gz",
+      "sha256": "1287d7224a5fc0216415b4ea256e37dc114e077121c88b80edc7b7cca21ac44b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-12",
+      "price_points": 47459,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-12.json.gz",
+      "sha256": "ae82f30ee6afb122f11830a8276381fed5db463e4d8e5ef88f2ceac0343b7e22"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-13",
+      "price_points": 46676,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-13.json.gz",
+      "sha256": "2ae4c501f435ba11e5331d725bb46573b8ae651eb51ac55b0ccd86b202cf7ffa"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-14",
+      "price_points": 46305,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-14.json.gz",
+      "sha256": "e53ad331b76af9844bb7a05d5cf2e1d437b0eb9f254bc8ac6c3ec628b3ff9da1"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-15",
+      "price_points": 40362,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-15.json.gz",
+      "sha256": "cd857b935a1168bd1088901112cd1ee15aa9837bfe4c29347b81a8e470746dbc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-16",
+      "price_points": 46189,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-16.json.gz",
+      "sha256": "a169302ccf65ccca886c9cb28d4d27275d705a835a98690427b96d27f959b411"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-17",
+      "price_points": 46220,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-17.json.gz",
+      "sha256": "adffed90f5fa2cb89ff4b923b4eceb6941358c534b6c7da5d057986ada1d6c07"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-18",
+      "price_points": 46271,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-18.json.gz",
+      "sha256": "3949c37f1233b432ab2aabffafd5de3b819b5e90729c5ba85b593c04b41e0365"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-19",
+      "price_points": 48082,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-19.json.gz",
+      "sha256": "bffbed7cee00295b13da5b0df197d45790dfc8b2e7d52a920603e80324be18d3"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-20",
+      "price_points": 46924,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "price_above_cap": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-20.json.gz",
+      "sha256": "8b4ec776babb3ac013623034cafdb08b0e72f99cc7022264efea5a1a1650e4ee"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-21",
+      "price_points": 46276,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-21.json.gz",
+      "sha256": "4c7a4e4d91e5b72f0842ad3e4099ab8763cf668da56d495984302bd1bbb2271d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-22",
+      "price_points": 46224,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-22.json.gz",
+      "sha256": "2f0f8dd0636158b9623b77dc4b27b40d596ae5aaeefa257cc361ab773f105cea"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-23",
+      "price_points": 46309,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-23.json.gz",
+      "sha256": "6654efa9e93843c6d96a0091505c8652d8d0a054151ffaca082d42ada84c82df"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-24",
+      "price_points": 46959,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-24.json.gz",
+      "sha256": "0128815ca439bff995aadd10427a2ab533c7cd85d6cd8b46d1dae7bb461830b5"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-25",
+      "price_points": 46412,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-25.json.gz",
+      "sha256": "8da6e6e0bf968fbd051c299932715063a52f505ea72785b1b3fdfccc3d350f30"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-26",
+      "price_points": 46298,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-26.json.gz",
+      "sha256": "28c0b414a3cae66365327674bcf52973b6acb920be182da7bfab6f9051d3accc"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-27",
+      "price_points": 46211,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-27.json.gz",
+      "sha256": "0128d8fcf81e79eb98650509abc74ebe886bfb59a973b772873419889822d65f"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-28",
+      "price_points": 46898,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-28.json.gz",
+      "sha256": "22ed597f07312160f7e094e90d841e7ddc720da8a6a7309686ea607a47b1914e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-29",
+      "price_points": 46239,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-29.json.gz",
+      "sha256": "e53785aff4c19ab0c9583122fb43dcfd8ff137b3716b1e0205688efd57aa54ef"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-09-30",
+      "price_points": 46924,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-09-30.json.gz",
+      "sha256": "eaa0839f0c6618040d101e6e314c74c8465caedab66c6615a45e94f26dd3a8d7"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-01",
+      "price_points": 45991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-01.json.gz",
+      "sha256": "a3cb368d2e8194e1f66783a797cb2d59949137a0074c3a627eaf4a7253a6ba6c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-02",
+      "price_points": 46300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-02.json.gz",
+      "sha256": "3aabc75cc9489633df3c519b8ec32511932e73be016b6667ff6d442b43180d0e"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-03",
+      "price_points": 46989,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-03.json.gz",
+      "sha256": "0e6065885f4525fbe64a775c15e50588eb8e27eb6cb15ca27ecabbbbe39f1351"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-04",
+      "price_points": 46902,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-04.json.gz",
+      "sha256": "902fa3e8cef629795cabd1acb8a5cf786d6ab6a85b160c731060baa7efbcc814"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-05",
+      "price_points": 46992,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-05.json.gz",
+      "sha256": "c03cd0869429beadf29a82d67d5501e830769c4ef9a78d3426c31cb9f4dd4c14"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-06",
+      "price_points": 46305,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-06.json.gz",
+      "sha256": "535b763a3831b101c45a28dc3117153c38568cdefae93616d73b3519ccfffb24"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-07",
+      "price_points": 46285,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-07.json.gz",
+      "sha256": "478ef883f67ea623c1a20af26228f3e7739fc2091902857a68e3552ba9e8d767"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-08",
+      "price_points": 46217,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-08.json.gz",
+      "sha256": "90c1cd99f4f381f0d92a4371b3e9ad65eb3a1ed622999896d3eae157f19aa482"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-09",
+      "price_points": 46223,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-09.json.gz",
+      "sha256": "05b06fa60aa6c97be8035c633619ff90d0440888b8dbb8a7b7924eb44bece33c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-10",
+      "price_points": 46925,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-10.json.gz",
+      "sha256": "6f760ee5a051539d2ce35360fb0f11580c54bf46e9bc7e0e2c4bab12ef044939"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-11",
+      "price_points": 46235,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-11.json.gz",
+      "sha256": "3d384fbe3fd1e28c3fda5dff258c6c34646d1e28e9bb908dc51fe5d0f243dffb"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-12",
+      "price_points": 47713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-12.json.gz",
+      "sha256": "98e621e8e430d7cc7dff19bc6e88611a778c2c3fc57c504f060c684585dbd95c"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-13",
+      "price_points": 46243,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-13.json.gz",
+      "sha256": "e245a4828897e4d825d4a64cd212b9de7ad6aa69b669bc559e66a17f8a08dd19"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-14",
+      "price_points": 45949,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "price_above_cap": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-14.json.gz",
+      "sha256": "5540217c90f2c8659e2c1d16661562f873fe858332cce0ee217017f77d586303"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-15",
+      "price_points": 45634,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-15.json.gz",
+      "sha256": "f4de8dda918f7bcc7ab8b467f1dfb868d86ed956c2d963595bbac52c5692095d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-16",
+      "price_points": 46519,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-16.json.gz",
+      "sha256": "84b74cc6edf316a79b44e416c14685c8839c0b4403d48770d4d2429eedd311d6"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-17",
+      "price_points": 45212,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-17.json.gz",
+      "sha256": "d2c9be8c57f9072dcb51dca0530cf9750a26eefaa5027e4cb8d534eeaffa47f0"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-18",
+      "price_points": 45914,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-18.json.gz",
+      "sha256": "a004a31b8f255db9a970ccb4c517f912f9e1e2932b396d93857c9378df1ce56b"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-10-19",
+      "price_points": 47658,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/chicago/days/2026-10-19.json.gz",
+      "sha256": "a5c626754e674b6a10961db3cee5e640066d935757a6d3a5f160fdd467ebedc8"
+    }
+  ]
+}

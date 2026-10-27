@@ -1,0 +1,2619 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "e285718059228902230b884f5c83ffedc06b57621f36734adfad964dc17d4f92"
+  },
+  "checkpoint_sha256": "d78749f3dfc06973be75c7a0f335ff891b8d8e3fee966726d77e5ae8fc5373c9",
+  "audits": [
+    {
+      "city_id": 35,
+      "market_date": "2025-12-04",
+      "price_points": 12522,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2025-12-04.json.gz",
+      "sha256": "721ec4318a48a89006061fcc4598ad26d7aa96f3cda8b14451b86ee38da149ef"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-24",
+      "price_points": 74955,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-24.json.gz",
+      "sha256": "384296c7fb31d1c536b30daa6930f78134e0db1539ba0cfc36641f48568b6244"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-25",
+      "price_points": 75482,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-25.json.gz",
+      "sha256": "4f24c6538f3efcfdea8a617f3943a15940f58d4c54272e3ce5e87b7a2e2504b6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-26",
+      "price_points": 78396,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-26.json.gz",
+      "sha256": "905ddd7b3ec1dcf19b643bc16b8fb7f291e456bcb63702d3f049f7e8fadd38a5"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-27",
+      "price_points": 77277,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 19,
+        "stale_panel": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-27.json.gz",
+      "sha256": "86d5e514ba073eb9ba56375f44828bfd95346b528b9010f491bda714c4ac96d1"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-28",
+      "price_points": 71256,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-28.json.gz",
+      "sha256": "6e8c23bb37736b45037b5fce25f48a4eef1925c99775aa4901d2f67a167a0902"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-29",
+      "price_points": 77150,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-29.json.gz",
+      "sha256": "591f3cc083a738f9fc20a1757652464b1d535985a609a6995bd6617e59df8cca"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-03-30",
+      "price_points": 25339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-03-30.json.gz",
+      "sha256": "f8c683cb8633d0df2587de481ae8996ed2d93a19ff876a6e85f99d59615ec616"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-01",
+      "price_points": 55275,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-01.json.gz",
+      "sha256": "700bbb3f4d8a1d3eda1450eba38ba0d384a2b7fe542d99753b4d9d811a73c830"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-02",
+      "price_points": 73595,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-02.json.gz",
+      "sha256": "8b605c540a30165361372758b81f0a155fcbcb7fdcab6dddbbc5a73d4eb976ce"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-03",
+      "price_points": 86132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-03.json.gz",
+      "sha256": "584900bb0ee576526cd23037969e3d5f40eda0fdbb3c46ff7ba8d2749fd7a920"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-04",
+      "price_points": 97638,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-04.json.gz",
+      "sha256": "965b90db0a91c1eee8473b1a5a2fd21b6a10543b776801a33b3d516c7aaf0095"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-05",
+      "price_points": 74725,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-05.json.gz",
+      "sha256": "eea737360a0fa114a10f9ab28bc9d4ec544bd0f2f16909b006648f33a0e69f34"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-06",
+      "price_points": 76156,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 20,
+        "stale_panel": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-06.json.gz",
+      "sha256": "108b636adde65c93ec1e097670b684cab0730ad2d90c5f5e532ba5893ee9355a"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-07",
+      "price_points": 75991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-07.json.gz",
+      "sha256": "c2521ec2c1440a87ff31a0b5cf15703a299ae61b32a39ea7b0131bed0e71d323"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-08",
+      "price_points": 67733,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 42,
+        "closed": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-08.json.gz",
+      "sha256": "e45afea8ffbb91b98fe672a290e1a54b6299abb430a8b19a83e7a9b9c1993634"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-09",
+      "price_points": 71609,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 60,
+        "closed": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-09.json.gz",
+      "sha256": "f641c8f78dd0b6dc289a66f9dd294f50ad533eb6ec703d6b48286356c2ce6c3d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-10",
+      "price_points": 74192,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-10.json.gz",
+      "sha256": "92e679816194f6372c8ab6c73085c0cd8c2a9740e0cf0786223effe141cee955"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-11",
+      "price_points": 68758,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-11.json.gz",
+      "sha256": "59729bc45c32f5e0c62c4269534d7a2643df7ec839ab798bc7e9059ffbf8c022"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-12",
+      "price_points": 72119,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 10,
+        "stale_panel": 50,
+        "closed": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-12.json.gz",
+      "sha256": "c06fb42f11f5a724a463a77831d89c5e077ceeb00695d3c707fd12cc2b6d6489"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-13",
+      "price_points": 69967,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 83,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-13.json.gz",
+      "sha256": "aca6b62a8155c1f6d857defe71e7746f39f6d0f43dc0ac6b16326783547feb76"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-14",
+      "price_points": 45243,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-14.json.gz",
+      "sha256": "d4a4078bb25a86423350eb8cbc30157cc46d6a8ea97987554f1178429c414c78"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-15",
+      "price_points": 47281,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-15.json.gz",
+      "sha256": "96c4bc0e8298cc47aa49b48011da7d8573173f60bea30991e6974805667deca3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-16",
+      "price_points": 35744,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-16.json.gz",
+      "sha256": "1ec609abb25858eb8be1c790bafdc38f7a9a8a5e1050fc52c9bf04e44d477e1d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-17",
+      "price_points": 30910,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-17.json.gz",
+      "sha256": "5382366965a2320b0d72be6e669b820ffc26e00d51cdf9a55cfb30047ba4920b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-18",
+      "price_points": 46680,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-18.json.gz",
+      "sha256": "732f9e926573bf3ee210e15d57747bf7e9fb5f94638173b5f6853f9855982ade"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-19",
+      "price_points": 45411,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-19.json.gz",
+      "sha256": "709e51b1622b60d4c351a7531b7a4859a1055e5841b5027a3bd0e45c2c0e95c8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-20",
+      "price_points": 36184,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-20.json.gz",
+      "sha256": "b1d53441231d227ef883cb2aa1d20dcc542e147bd9deb973b61b823308c833e9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-21",
+      "price_points": 36465,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 39,
+        "closed": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-21.json.gz",
+      "sha256": "b811756995875c12dadfde8b8da1c8805af68d7c4be080c9674a1e96ae8b1f20"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-22",
+      "price_points": 34074,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 3,
+        "closed": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-22.json.gz",
+      "sha256": "c46e78ed3dbcdffd243bd94dacc184a4e5c7d1d913b515b67b0aa915202be3b3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-23",
+      "price_points": 43075,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-23.json.gz",
+      "sha256": "feb794dc0c6fb93a8c47a864c4380ee368b0c442f81ddf3f13752817aa2ad327"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-24",
+      "price_points": 47467,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-24.json.gz",
+      "sha256": "79709c9e559529438774bc393298e036476fe5e9278264eca3ebfe806dd5e4cd"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-25",
+      "price_points": 50985,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 12,
+        "price_above_cap": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-25.json.gz",
+      "sha256": "6071f8a5a5c9a3ed640015e4dedb15e1e0a6bec30557fc8c2be9e88cdda5bf54"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-26",
+      "price_points": 48025,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-26.json.gz",
+      "sha256": "e2c82c9367eb6c905d40d430d6fdcceab170e7a62948a45d629fee90774c5173"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-27",
+      "price_points": 46846,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-27.json.gz",
+      "sha256": "17cc2cb6f23391d48ee1fa41f274c31aa07ade0afe0362fe50c7f3f68b3f1ea2"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-28",
+      "price_points": 39244,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 53,
+        "closed": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-28.json.gz",
+      "sha256": "9dee5496999514b0336dd0b10a80e6bf308d12f1ee2ba8e6037cfb43292a3756"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-29",
+      "price_points": 40016,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 74,
+        "closed": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-29.json.gz",
+      "sha256": "a34fc7c4568ee7168720a4fbf97f56d173d1998793f79ef2a3d23f01d6a7749d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-04-30",
+      "price_points": 34446,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-04-30.json.gz",
+      "sha256": "78ca3f862162c1a0e4bca2445883d13d57a5f3f504881b453bfbccd64a7c106f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-01",
+      "price_points": 41215,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 19,
+        "stale_panel": 59,
+        "closed": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-01.json.gz",
+      "sha256": "a647a1ce9870daf72610085fe88aa503ee318b211373efe4ab6f24ba1e42e35c"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-02",
+      "price_points": 38662,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 47,
+        "closed": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-02.json.gz",
+      "sha256": "9b3d2d44eda5580d2ae853394a4a60236ce3165d89e041e670154bdfe3a538d9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-03",
+      "price_points": 35709,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 22,
+        "closed": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-03.json.gz",
+      "sha256": "6ae18a9e842c37c1c9b448cdd5114e21842530309b1e70d094974cdf6a158dd2"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-04",
+      "price_points": 37335,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 30,
+        "closed": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-04.json.gz",
+      "sha256": "5461f4cc976812261c74d82a6fbfca6adffc1d5bb03a180bf96e9f95eaa57b87"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-05",
+      "price_points": 47959,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-05.json.gz",
+      "sha256": "5f64cc5305326a193171ae053bde6d92265ace781ccf8ba434985dc90587b1a9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-06",
+      "price_points": 39959,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-06.json.gz",
+      "sha256": "978381b76f0c32e98a963f9034c7ff7667c9f966af5b2f1902796fbc29ce941c"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-07",
+      "price_points": 40229,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 5,
+        "stale_panel": 39,
+        "closed": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-07.json.gz",
+      "sha256": "a370d729aca248e84261f4887db0bf8a1f8b382b4715bc888e7c69ae21b7bb50"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-08",
+      "price_points": 34004,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-08.json.gz",
+      "sha256": "a8719b3f28f6a89723be48fc08769cd9d01883125a07aaa5cfeafa3a9b117ef1"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-09",
+      "price_points": 34607,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-09.json.gz",
+      "sha256": "07903b1194fb208e33013914f7fc7fd70e4f8071b072ec50ceadc3a8c7485215"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-10",
+      "price_points": 43397,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-10.json.gz",
+      "sha256": "fd515aaa5583207979507f33e80c27cb6291ca9e00d0bac1ae2480d49ef314cb"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-11",
+      "price_points": 32461,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 34,
+        "closed": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-11.json.gz",
+      "sha256": "6eacc97f464bc59863a1334e4eb66e2d3529f69c79d791d2e38f599f057e8267"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-12",
+      "price_points": 35474,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-12.json.gz",
+      "sha256": "6b6998b13fa3a5f8f9185b9ea82dcc2d534d216d96a0d0688b54aed5d9aaa2ab"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-13",
+      "price_points": 36099,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 17,
+        "closed": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-13.json.gz",
+      "sha256": "ab03f3ee54abc5c85f793f64caea2ec74f74da26e104be333ecacdbc94e140f3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-14",
+      "price_points": 39061,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 58,
+        "closed": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-14.json.gz",
+      "sha256": "25424d9960aa3ae76bbcb87151833aef2fe3013267085e6e88e2b0ea312092bb"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-15",
+      "price_points": 37859,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-15.json.gz",
+      "sha256": "2e1102d723fd7b7c682f6cc92b34ce410443acd6305269dab528c480b668cc70"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-16",
+      "price_points": 45617,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-16.json.gz",
+      "sha256": "764b9799cd6ef1c21b54049307c7255e04ffd00cb15f4951fe63659b4a504b85"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-17",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-17.json.gz",
+      "sha256": "c2b298cc32c912135c36f225bb1311c2bf3a831879af5d517006ee29ba99b479"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-18",
+      "price_points": 30071,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-18.json.gz",
+      "sha256": "c7b31134bf9eeb11354b3378e2496e37ff170f91d444dc63f639d0de8957b124"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-19",
+      "price_points": 5609,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 77,
+        "missing_panel": 2,
+        "eligible": 14,
+        "price_above_cap": 2,
+        "stale_panel": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-19.json.gz",
+      "sha256": "fe23a712d677b08b5cf950a2523473e66b8685bdf3b70d005c7ad92fc9ae63a9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-20",
+      "price_points": 15889,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-20.json.gz",
+      "sha256": "a0040514d10d9c3e033f1a22dbc0476763b0d66dc2275e04f3324a9cad31f300"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-21",
+      "price_points": 27925,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 33,
+        "closed": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-21.json.gz",
+      "sha256": "c8f86b718b2cb925a0047d228b9f58a256dd522a95e2d2046401ead886e59cba"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-22",
+      "price_points": 37185,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 38,
+        "closed": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-22.json.gz",
+      "sha256": "4c418a6cb5c53eaafddcd2b9dbc5fc04348c7f1ae44e0acd264eeb380776de05"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-23",
+      "price_points": 43230,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-23.json.gz",
+      "sha256": "ea27485eddbbc383bb299969702b24e536c219d0989bbf361681b44e60a4a3be"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-24",
+      "price_points": 36005,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 24,
+        "closed": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-24.json.gz",
+      "sha256": "781e6b8ca9226e480465e737e7bab053de5c7c02663df1a2c22a599311bc5a1d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-25",
+      "price_points": 33613,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-25.json.gz",
+      "sha256": "e1e350169d39d137e4957317ffad6d435f1c71ddba8dfd941f8cd1967d665756"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-26",
+      "price_points": 40865,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 76,
+        "closed": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-26.json.gz",
+      "sha256": "b44528bbe66183a144f9f687df0ab284f012d49bc5748620ea8592af8133c18c"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-27",
+      "price_points": 51552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-27.json.gz",
+      "sha256": "4e14049020c1f9f0d311ccf4c67117b66c91a947a176c718f36372592ab12515"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-28",
+      "price_points": 51563,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-28.json.gz",
+      "sha256": "da56850e775bd5a4a028cf12d9681ad7b938f4caf44fc3e19aae1b178d6e10f0"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-29",
+      "price_points": 49339,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-29.json.gz",
+      "sha256": "54c49aa553e7190ba8f1715b259d981e766b3c39a2e7b02a5d51f541b9dd2cf2"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-30",
+      "price_points": 51451,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-30.json.gz",
+      "sha256": "a90646fd2f1248d127f772d03ccb5d00218b43fba24fcecc8a4c46e74937a182"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-05-31",
+      "price_points": 52671,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-05-31.json.gz",
+      "sha256": "105747935f2091b666e2daab6146963bfb86379385e4bdc3d0cf212b12285dd7"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-01",
+      "price_points": 51022,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-01.json.gz",
+      "sha256": "5b41fde2302c122a1be00c1b69473de15f5b339c5e044e392748dd06c6985089"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-02",
+      "price_points": 49422,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-02.json.gz",
+      "sha256": "911ace97e3ecbd34e7c372b5510b60e725ab24815247dc9c286246d92e4ecdcd"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-03",
+      "price_points": 48928,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-03.json.gz",
+      "sha256": "6a1f8afdcc9144f7e4b1712d70665b0c4af4f48344d4d75bf2554db0832f601c"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-04",
+      "price_points": 49424,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-04.json.gz",
+      "sha256": "5a968844a70080cdd21b9540024890cda81ebe64ce9d0061e64174044063974f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-05",
+      "price_points": 49292,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-05.json.gz",
+      "sha256": "01dc6f55a7ecdc4b696817cf764b5403082b650f189c3f90d23a4a61f63e686f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-06",
+      "price_points": 33286,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-06.json.gz",
+      "sha256": "319f6d079015f91ab21781b875da82b8d6aaddc0d3136ff258113a2afa1d6cdd"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-07",
+      "price_points": 34815,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-07.json.gz",
+      "sha256": "ca8bd52567e7f81cbecacbbd714945893ed11a1e5299cf0ba266df91bdfe03e6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-08",
+      "price_points": 37014,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-08.json.gz",
+      "sha256": "9be9b21dad7cc568f7d98a37497b42d8c15debc5f85a675f009dafc48c84123d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-09",
+      "price_points": 41901,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-09.json.gz",
+      "sha256": "ade698e274309f3a17e10c3b76b93467cf6bec1723768f590f330af9923eb8e8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-10",
+      "price_points": 34870,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-10.json.gz",
+      "sha256": "6c530f5116fa8b1682efa8ac8b3442a1d5b2a49cf918414f2f118d7ebcaf9db1"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-11",
+      "price_points": 36375,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-11.json.gz",
+      "sha256": "78e9e58f156a8ce8b4bf3e83f25532172450a220be7703e4fea52a69479cfff7"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-12",
+      "price_points": 36714,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-12.json.gz",
+      "sha256": "3a30f8e8e22d420750f786664f266aded09faa43f2991db7e689e2e3de7f632e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-13",
+      "price_points": 35726,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-13.json.gz",
+      "sha256": "9f50a35a6c072c72504eba7d5b3254d30c1da90a2f10e5e732e40a9a416e9cf3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-14",
+      "price_points": 36122,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-14.json.gz",
+      "sha256": "a85b93f57eac17aeb590376ad8a0a0650f510de9848e4ed997b57ad0d5de9c10"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-15",
+      "price_points": 36132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-15.json.gz",
+      "sha256": "45c83b85e26fd418c3ef042c09135cb4fea801db7ac4b8e79213601dc2c6f881"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-16",
+      "price_points": 35735,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-16.json.gz",
+      "sha256": "a61dd9915b3c734ae37d1e413e8ab68d0960ea3eb267429946021e57bd54d31e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-17",
+      "price_points": 35725,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-17.json.gz",
+      "sha256": "2f0df2c8322cf938aec0b5da1b7a59693d44f636bf90195968edb2b0d388b61b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-19",
+      "price_points": 36628,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-19.json.gz",
+      "sha256": "6c4bce9b7dcfb8555618096cc087a4ac298dd71d0f3493b285868b210da3c9c0"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-20",
+      "price_points": 35497,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-20.json.gz",
+      "sha256": "450163534d6a79a8791df3170347d5ab3a7ab75aed6a50810171a151df03a75b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-21",
+      "price_points": 36302,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-21.json.gz",
+      "sha256": "9096e86b4d70ae57c44ddaacac6904b9a89d7fd7de50a1691ab2789dd185fd40"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-22",
+      "price_points": 36289,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-22.json.gz",
+      "sha256": "a41be9813216ec1af83fea6f785d1889ad72cef9267d97c19869eb00654b8684"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-23",
+      "price_points": 35275,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-23.json.gz",
+      "sha256": "65d483a35c3a91629d9888aeb7bafbc44452eec1a0a54af79eb0be145a5e2415"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-24",
+      "price_points": 35805,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-24.json.gz",
+      "sha256": "f0f8bdb7f9a9cfb3d2b8410d1f4bd6e9a3b30aafdcceb83b637089909e769132"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-25",
+      "price_points": 36151,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-25.json.gz",
+      "sha256": "8eba43b0d868655b78979f53f893af2dfb5442ac151a299696433f99a2a11e5a"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-26",
+      "price_points": 37101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-26.json.gz",
+      "sha256": "ba1921ba7e770d39dfbdb095ba70b7cd71c2d472959ad83d5b91403057edd81d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-27",
+      "price_points": 36592,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-27.json.gz",
+      "sha256": "9257dbf014f6390a75dcd1b6c5f23587792b2da3cd9d558a335f36ad21011cec"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-28",
+      "price_points": 36431,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-28.json.gz",
+      "sha256": "3053eb169676e89afb945706cf262cb173f9b0119a06a80699770400d24fa25b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-29",
+      "price_points": 36433,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-29.json.gz",
+      "sha256": "ae42ba239a4195da8245cfa79034823a3f13b7c3719ebe179a3a9e44c9de9e59"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-06-30",
+      "price_points": 34229,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-06-30.json.gz",
+      "sha256": "62588e42a47b86c4e32748c2deafee46393b3084dfb60690d3be21e76cd7e302"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-01",
+      "price_points": 35509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-01.json.gz",
+      "sha256": "7d2b5d271ccc9b503106fa4c2c85765a63e560c98494812282f0f6fa0291629e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-02",
+      "price_points": 34871,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-02.json.gz",
+      "sha256": "f8a1eb1a7b3838045359c790d3f83d2726e65eeacadd86a1c9876d9fb0ba7a6b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-03",
+      "price_points": 35121,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-03.json.gz",
+      "sha256": "4eefc3f6cb54d5e426bfe702b13e563ad10b0fcd03ae9e3b71655025e1491361"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-04",
+      "price_points": 35816,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-04.json.gz",
+      "sha256": "9498b47463e2f91e3b7b9912bd42c82c6fdfea5b1c512dca1d2abeb244ce9b13"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-05",
+      "price_points": 36459,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-05.json.gz",
+      "sha256": "c9929d8b85d4db693909320d2484d7d7ab35f179e3424820a426df734dd088b6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-06",
+      "price_points": 37136,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-06.json.gz",
+      "sha256": "ef163ad9547f2d47d0b1b97e443653046e2fa500dfe6967474364bf697223712"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-07",
+      "price_points": 36017,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-07.json.gz",
+      "sha256": "203e17e32e0ac060b5f53e8e76a339b167bd95960ba1aa321ea53895b05b6fe6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-08",
+      "price_points": 35979,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-08.json.gz",
+      "sha256": "66c1763c375ff8a1bdf4c3850324557d21acf02acfb1bf929a5c1c112929985a"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-09",
+      "price_points": 35125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-09.json.gz",
+      "sha256": "e1ae516407744a4455b735a27f077a0126ecbbe32cc62b2d1f207fc4b9208d4b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-10",
+      "price_points": 35213,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 38,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-10.json.gz",
+      "sha256": "0d831436a53a617000d696f01aa62e2e422ebc9a67bcc7fa38acd68675679e1f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-11",
+      "price_points": 35231,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-11.json.gz",
+      "sha256": "642d1e05695b2443862f1ab649a336fa4dda08cd62148967f2adba0ae87afca1"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-12",
+      "price_points": 35804,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-12.json.gz",
+      "sha256": "b0ced8a881f5914dfee9587e6c88bb41768141f5eda2a6f73e8e85cea7a77e5f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-13",
+      "price_points": 36528,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-13.json.gz",
+      "sha256": "bc5900a33981f94fc8575e0017ebfe9909d3a9d20108bd13982cedf89edfe63d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-14",
+      "price_points": 35782,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-14.json.gz",
+      "sha256": "dae133821b4b7d6f8453f733eb0e056346ba05a4eec3626ca51270ae67d9129b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-15",
+      "price_points": 35173,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-15.json.gz",
+      "sha256": "4df4037a83b4e2cb0a2dd536bd5c4bc69d0f59cf303cb0f84cd5d9b8261a42c8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-16",
+      "price_points": 35823,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-16.json.gz",
+      "sha256": "3aa3599dc4e06c0ba5c864e30ff293514a114520c89fe0d9c21d8a865bc22267"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-17",
+      "price_points": 35770,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-17.json.gz",
+      "sha256": "f9efd0608a2405fed9682e8d8e731d462dac8b421f1769670f748455d7cc6547"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-18",
+      "price_points": 35881,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-18.json.gz",
+      "sha256": "d308ac2af11e1c601429b12b4354230e36693a5ad1aaac045648b06361f69e20"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-19",
+      "price_points": 37009,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-19.json.gz",
+      "sha256": "f7571a4d83a5f5bc0732c70f2009f6eba80c830abfc2e5412d191bf836089711"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-20",
+      "price_points": 36189,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-20.json.gz",
+      "sha256": "832190231eff40e35c7936e44400f24b3eb556b8181fbf7b81922bdcf37df800"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-21",
+      "price_points": 35979,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-21.json.gz",
+      "sha256": "b4091db18cf27064ea116f543ed3547eb193ce5a336f33f7eed88668c5b868e8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-22",
+      "price_points": 35817,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-22.json.gz",
+      "sha256": "05b0117e0c12fc4383514145e64a42bd1b97445d234e61a2536309c3d7892257"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-23",
+      "price_points": 35804,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-23.json.gz",
+      "sha256": "df2cdb9bf87abb2ea2cbb1f77801f518514aa67de405c6708e32a2f107f873a9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-24",
+      "price_points": 35905,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-24.json.gz",
+      "sha256": "d0ce2ce333909d8fd91073d3f584c881243dc0c58cd3747a8e1747a1b7a603c3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-25",
+      "price_points": 35913,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-25.json.gz",
+      "sha256": "aa8fac29a0e19697e363b523c037f1cfcefc16b8d20ef303a694ec04f20ee87a"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-26",
+      "price_points": 36360,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-26.json.gz",
+      "sha256": "58054b5b6d6e816f734e22f3d16aa8d66394ffa398c4a937b3e25ea338576f43"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-27",
+      "price_points": 33282,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-27.json.gz",
+      "sha256": "267506d357a9713452a6ef870e2d86fbeba948e321b570a99aef9f18d375ff16"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-28",
+      "price_points": 35965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-28.json.gz",
+      "sha256": "3556179d7c4b1b8ed3d0267cf8ec01fc6556ed213b978215d5fe1dd2df1b67ec"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-29",
+      "price_points": 35635,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 57,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-29.json.gz",
+      "sha256": "f83565a2497db3c8f388ad01b66da525e95ef5b4c010b2994f31b568bd35877b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-30",
+      "price_points": 36383,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-30.json.gz",
+      "sha256": "912251259a20002bb1420f3e1043b3e4f6aa1a9a47f1e776f2ee9de74472830f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-31",
+      "price_points": 36353,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-07-31.json.gz",
+      "sha256": "b02a22c89f9afa0afce6996c96af771ab0a9e0d86086088385554401159947c7"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-01",
+      "price_points": 36730,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-01.json.gz",
+      "sha256": "cc01ae16b78c5b5247a29d7ee49be4d6776d44621d73b66377af1120e73ca140"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-02",
+      "price_points": 36368,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-02.json.gz",
+      "sha256": "9190aee6f4f9a1898f5c89d6d83a5688ec65f64046eaa2c62c640c34c22c0233"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-03",
+      "price_points": 36795,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-03.json.gz",
+      "sha256": "c0661c35175465253e9add190b3a7ec9e8aad8e95c848ebde6d59df35117b147"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-04",
+      "price_points": 35851,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-04.json.gz",
+      "sha256": "7fe6fbfeb50725a3ebd49e1a19eb8ef571277cc88b9c69d37e68b9988a59941e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-05",
+      "price_points": 35984,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-05.json.gz",
+      "sha256": "932ecfc38a3b9e75a98818f4a25db605458c03441ee7b4c2f79247938558d7f3"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-06",
+      "price_points": 36064,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-06.json.gz",
+      "sha256": "8e93e9c7f5dfe9d1039b7a97f3d116ef83af5cdd633a2a56561ea41a645675b6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-07",
+      "price_points": 36225,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-07.json.gz",
+      "sha256": "7fe763a69bf511f7fde87b9a9feba782442007c14aecf8123da4b70da5a9d523"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-08",
+      "price_points": 36790,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-08.json.gz",
+      "sha256": "6cf6b71c4cc0ae2b0fec879b5d3a098144400f53be30de4c72205d7558a26fc1"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-09",
+      "price_points": 36442,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-09.json.gz",
+      "sha256": "b00db84eb6a300949dca398123bae34d366b975bca94a50039bd69bff21075ae"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-10",
+      "price_points": 36544,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-10.json.gz",
+      "sha256": "4293d16bb7c70301413922e6336f88fdd8f96a800681f6fb5679f8438f162974"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-11",
+      "price_points": 35753,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-11.json.gz",
+      "sha256": "81a220ac685dcaa9f0c5a25ee0078529dd5f8e8e3b913c10f6c67ced236eaeb9"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-12",
+      "price_points": 35827,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-12.json.gz",
+      "sha256": "50c25e73b9b4b07d6ad25a31c4cf67d69cb91287bb7f1df8ab1abd9125508351"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-13",
+      "price_points": 35750,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-13.json.gz",
+      "sha256": "7a8636ffee30fbd21841ce11fdd04a0883c38db7b6f4db108c48e0e6301af658"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-14",
+      "price_points": 36471,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-14.json.gz",
+      "sha256": "b54a31a3bb61802cfee41bd4406a4aace21cf8982b47affdbd51053b924364c8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-15",
+      "price_points": 36071,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-15.json.gz",
+      "sha256": "9e3d974c78002fc0d41b02bc01279cae0c7be082363cf6c630cde34faea8435e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-16",
+      "price_points": 23934,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-16.json.gz",
+      "sha256": "173cff0278517d90516969c96f7497ca723b08d1cd13aba23a2672841b7c9c47"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-17",
+      "price_points": 35743,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-17.json.gz",
+      "sha256": "65a5f1c4fdad32b6699b4bc18efd62788b7e0466d65ffbe706aa1429fe3f40cc"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-18",
+      "price_points": 35141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-18.json.gz",
+      "sha256": "b1085906bfdd900f4b0203ec9618a7ebd825fca2b183f02515e810a0a7d51921"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-19",
+      "price_points": 35206,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-19.json.gz",
+      "sha256": "7aa4b451572155026c9508464a5fc0b4b803110c1619148bb376fcf8a59530f8"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-20",
+      "price_points": 35180,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-20.json.gz",
+      "sha256": "aea7ec511c1a9fc1a7419c254cf1ef7a723e5b7a5ef6bfdeb00d3b2b9a978414"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-21",
+      "price_points": 35637,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-21.json.gz",
+      "sha256": "a7689ad4558504167462304d5b95ccc21f57cd0ca6f0713364c70e0e28e24c9a"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-22",
+      "price_points": 35895,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-22.json.gz",
+      "sha256": "cc86467ea235812badcebe446d4cf6f298c8c6ee639e75f22eaddc69cbba50c2"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-23",
+      "price_points": 36743,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-23.json.gz",
+      "sha256": "94be815e8cadd8c56d7e63472c539abb6ebb57be12febf3c90b2b18881897f89"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-24",
+      "price_points": 38205,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-24.json.gz",
+      "sha256": "3006fd68b608f1746211beaefd852c71086847c3fc990d8bd5f5a65060be6a1d"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-25",
+      "price_points": 35850,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-25.json.gz",
+      "sha256": "11f5361b8aaacc6138694396b3e990885a071eb14ac7957d46b822344fe367a6"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-26",
+      "price_points": 35922,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-26.json.gz",
+      "sha256": "3499ce9e5aca2cba655c8d7a240ddf4a93e95b8f0a4f570eef870cf654806c4e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-27",
+      "price_points": 35858,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-27.json.gz",
+      "sha256": "06e9fe899211afce336fca57e8097007c9a0bef9bbeb1c89483585096947d11f"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-28",
+      "price_points": 35838,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-28.json.gz",
+      "sha256": "c6d4931c649a7434297a4f42402ce4093f3f4638ae5342314ae3fbf20b4c1906"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-29",
+      "price_points": 36155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-29.json.gz",
+      "sha256": "d11f7aaacbe5a74d48258b2fa59ffea6da7bca5ee9d70402aa7d4f75c152170b"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-30",
+      "price_points": 43465,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-30.json.gz",
+      "sha256": "359b17e6e60af05095ce7af09df93b09fb5601986478bccfd5efe2841886d480"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-08-31",
+      "price_points": 47833,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-08-31.json.gz",
+      "sha256": "ab8e89028ea5ba5adabe121d7e8197da7e650d9096c57ef51954fa7c0225dcdc"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-01",
+      "price_points": 47458,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "stale_panel": 10,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-01.json.gz",
+      "sha256": "c6eee5d177a10fa0266b799e2564598e10a0cb08b25c1dd9596d115f8afda714"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-02",
+      "price_points": 46449,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-02.json.gz",
+      "sha256": "3738a8e55e1e9f7594afae026159f1025f1ec2f19c7e053c394f82343a11804c"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-03",
+      "price_points": 47125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-03.json.gz",
+      "sha256": "2d137e2cb1569164e63a01b4f1da6b579bde757d997abf92717d50fbdb34e95e"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-04",
+      "price_points": 47099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-04.json.gz",
+      "sha256": "2c8e45b825c9cdd82fd23c982d3b703621f1b4c026738fada4e0999a5e26c824"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-05",
+      "price_points": 47230,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-05.json.gz",
+      "sha256": "10fe9757c5e062dda91e4f1774218c66ed69539939983eb55a212471da5261ec"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-06",
+      "price_points": 47688,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-06.json.gz",
+      "sha256": "2377b8f55303b70f034d9e068494464923e7be82697f454a61b3e56572eb3f44"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-07",
+      "price_points": 49684,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-07.json.gz",
+      "sha256": "3e1aba82ca2c5b64e3c3bc6e91e92c29b99b08c9fe76c948afaa431ef1f42d36"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-08",
+      "price_points": 47116,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-08.json.gz",
+      "sha256": "7deb4e930aad535e75cc7abaaad524d1a59e79ef4502ae1dd8e67860e66afef4"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-09",
+      "price_points": 47712,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-09.json.gz",
+      "sha256": "f3fd2d31c7dce20809dbd80f905515f1555922736214c44efd71ee0dde1afbbe"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-10",
+      "price_points": 47741,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-10.json.gz",
+      "sha256": "0f7cd16e3dfec4b3a4676f4289c5b9f2e7a51bdc5c1f94c18911600ac30b22dc"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-11",
+      "price_points": 49541,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "stale_panel": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-11.json.gz",
+      "sha256": "8a79e16b29020e25c2019ae012512122b3bf433bec962ca4fa328caea094c741"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-12",
+      "price_points": 46837,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-12.json.gz",
+      "sha256": "5f073dab76d762f04eadb61b5d4275e686ebaae7b21ae9490ca03c2e238e9c79"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-13",
+      "price_points": 48008,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-13.json.gz",
+      "sha256": "ea14fc657c44519dbc8f4ff4dd6c3b772510f50cc05b9cfe404eafda8e184823"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-09-14",
+      "price_points": 47609,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/denver/days/2026-09-14.json.gz",
+      "sha256": "bbd28c2e8f49b725e185e9e2a891466cc053a7643e8bbfa7b70907eb09d95dc5"
+    }
+  ]
+}

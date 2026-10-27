@@ -1,0 +1,2311 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "1959e978450da139d5f2154d81b0c52eb9ac9d5ffe93eb31a58a70419ac9fc17"
+  },
+  "checkpoint_sha256": "cba8d23ec2d7bf4aa5c525c4528412b11e720982163e35fa95cd5bdc40b0a0e0",
+  "audits": [
+    {
+      "city_id": 48,
+      "market_date": "2026-04-15",
+      "price_points": 12965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 29,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-15.json.gz",
+      "sha256": "e9617d771b25dc9d8f48b99ed4d765b5a08f68bb2083d00e99feae063c3d0164"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-16",
+      "price_points": 27354,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 11,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-16.json.gz",
+      "sha256": "2a5b186e571f63d44aba8064ddc28e526352975c87c96d10a606b6900e14ed46"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-17",
+      "price_points": 40875,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-17.json.gz",
+      "sha256": "7e6913f456f9998cb3063341e3a61ad152d9813f468e5787dcb44ef6032be715"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-18",
+      "price_points": 38788,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 6,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-18.json.gz",
+      "sha256": "47bb8e25cf536631a4f5067bee80455ca1fb916665c01156b4391c36a5e8bca7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-19",
+      "price_points": 36698,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-19.json.gz",
+      "sha256": "112d660589d40f5d4a7272da1e029982f4786f0684b0974861c1deb0a8cbfe14"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-20",
+      "price_points": 37230,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-20.json.gz",
+      "sha256": "f3f4a345926c496a77d9546ad9f3ff1841f300b359bd3f8263502d0f93f21b3e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-21",
+      "price_points": 35488,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-21.json.gz",
+      "sha256": "2c486f7b30f1a67e25d24bf87c0bfabe460621ead163866fa7c9690f15a5e0ff"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-22",
+      "price_points": 36844,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-22.json.gz",
+      "sha256": "def231ac6e2cd4eea591943319ae7f276d0816af5e5f70181e91009ac93ae839"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-23",
+      "price_points": 29415,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-23.json.gz",
+      "sha256": "ac07e418fc232506eed2e247e4218ab39bf6ebb7f6e21c02e20453e996f77cd0"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-24",
+      "price_points": 33942,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-24.json.gz",
+      "sha256": "36f0b3ab918e9145ee6d9a799dd4ed41e0211561fee592354f89d64f27bf03d7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-25",
+      "price_points": 36912,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-25.json.gz",
+      "sha256": "ff8cf7763ee4105e8deda2482607688fcf6a1f2f91d6ed5c556a3177e45f214f"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-26",
+      "price_points": 36841,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-26.json.gz",
+      "sha256": "b4412386ae93dce9c2a732c93459d4046aab13c86004938e83b35c73890afc20"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-27",
+      "price_points": 36114,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-27.json.gz",
+      "sha256": "838198713c5ebeff8256e03ce75a73c2c743e3147d6aadcaf823e990142100ec"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-28",
+      "price_points": 38514,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-28.json.gz",
+      "sha256": "fc0e596fc6b32da3b4af50c259ffb0d2789c4f7dd20480ac393bba7b9ae78549"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-29",
+      "price_points": 26217,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 19,
+        "closed": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-29.json.gz",
+      "sha256": "1d64a50fff9333aafd26302604cd96e44d143bdb34635f05ea9c1b02c139f8d9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-04-30",
+      "price_points": 26858,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-04-30.json.gz",
+      "sha256": "2e9bcaee305a40dc0235526069d3e712fc6f3e41c852993908030e66a174ac88"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-01",
+      "price_points": 35620,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-01.json.gz",
+      "sha256": "89ce3743383d6dedead1ce2a2a4a9e6b4389bb57bdc2cf63479535bd42014d30"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-02",
+      "price_points": 35493,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-02.json.gz",
+      "sha256": "3e16fbca522d74efb16d4c5dbe6a544dd906483b7ad95df51f4daf492c83439b"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-03",
+      "price_points": 35531,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-03.json.gz",
+      "sha256": "65e571331f13401928616789d4eaf9a7b6692ae781701809c688678efda5a404"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-04",
+      "price_points": 35251,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-04.json.gz",
+      "sha256": "a400fc656ad38e0174c7c6ada8dc7b1707de61638b10b5bab09a35babec79069"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-05",
+      "price_points": 31193,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-05.json.gz",
+      "sha256": "0929953adb495b07cb6af4cee9894a2498c3374775c8003efc2edbd2a9e9464a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-06",
+      "price_points": 30814,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-06.json.gz",
+      "sha256": "0739c515453b6db18b684d2639fe2d44de7f61c59497dbe9ba9febbf73071619"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-07",
+      "price_points": 34312,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-07.json.gz",
+      "sha256": "3cd9555779be009c9067f5022a45b2fe42e214982becfa2ca5e10912fb337a81"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-08",
+      "price_points": 28765,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-08.json.gz",
+      "sha256": "dcfd1075f8ae5677e6b338f5360ebea645b9fe3133852b26ae0f9e283e4c34e7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-09",
+      "price_points": 28149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-09.json.gz",
+      "sha256": "152698511108d0e48f4d14b6e9fcd075e49443f7efdd909cb8b6bb8d5ec13cc0"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-10",
+      "price_points": 38667,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-10.json.gz",
+      "sha256": "ff33492124c250cc2825470ef806251b4186fba798202a7441ecc628ef498536"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-11",
+      "price_points": 29754,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-11.json.gz",
+      "sha256": "99717b9c6d848b026ea2c0ed3b44ca4fde9f6315f3d351fd578018b3e3ab6c54"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-12",
+      "price_points": 35103,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-12.json.gz",
+      "sha256": "5851a01f21a7712091fa349187dd88f238e2f98592e7ec1bedec34a17209840e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-13",
+      "price_points": 32024,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-13.json.gz",
+      "sha256": "59358a78279d97065a7f566958a8c6b7d2b5065e157feee258a37e7d8c8812d4"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-14",
+      "price_points": 32079,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-14.json.gz",
+      "sha256": "4e8ae05a810de41a868b1a14e5967afb4c8531f06eee2f07ed4f2349b250fc1f"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-15",
+      "price_points": 27818,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 21,
+        "closed": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-15.json.gz",
+      "sha256": "1d29ab8b902de041a8f88c81b93f30ed93817c173c897fa89816fdfb3b207c34"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-16",
+      "price_points": 27000,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 42,
+        "closed": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-16.json.gz",
+      "sha256": "675766be9700f7093e39204b453ffcab475f72dd7aa75a7768022f9d66f957de"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-17",
+      "price_points": 43091,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-17.json.gz",
+      "sha256": "5e1a34f022b2c1020c7f425e8fabc475fb69c7b1af98c4c1e8229308e0fac23a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-18.json.gz",
+      "sha256": "98ae0ab474a04597d72f1dd69e26ad8f92795e4380ce9c0a83bd3b33d07d7f0d"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-19",
+      "price_points": 14692,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-19.json.gz",
+      "sha256": "5e2698a5a260d59085005e54a4e989b36a775fe1c4ec8b2f961fea38c5d713d1"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-20",
+      "price_points": 9444,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-20.json.gz",
+      "sha256": "fe44ca72432f4d9f2084d45a81bd204d53ad16646682c13d119bbdb8c668c773"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-21",
+      "price_points": 70,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-21.json.gz",
+      "sha256": "8222057be32e34e1b7c282fd600f7812a51d17963f488b6b0f565f3d79293a99"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-22",
+      "price_points": 31816,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-22.json.gz",
+      "sha256": "82aabd5f401196f637dad32ba4a81c45ca61a14071e3e6b36c4feedc1141aae7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-23",
+      "price_points": 29444,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-23.json.gz",
+      "sha256": "87335433a7e2209e52c831188ae46fba4f52e370833791f1f615ee1d2f262a49"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-24",
+      "price_points": 35730,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-24.json.gz",
+      "sha256": "1fe3fb05733ac1988dd6d6682d9564c692dbe59e9c90487e3e6dd4d9852f6320"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-25",
+      "price_points": 33926,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-25.json.gz",
+      "sha256": "739ed8e06b7384a1c818974cbe19c7784a9df0bf3cca324a11871624a36df206"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-26",
+      "price_points": 37246,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-26.json.gz",
+      "sha256": "c303608510a2c4aa159da24bd0f033cc9c2f97084e867bdd0ce9c2fa338aec6a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-27",
+      "price_points": 43971,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-27.json.gz",
+      "sha256": "e23189aeee072565078a7b181b11801ce6ac45b528602f5d8acdeaaaf6f11528"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-28",
+      "price_points": 43454,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-28.json.gz",
+      "sha256": "f164e2eb9cbb8971eee1be528d3f7225bec6d1a0441fca1e96565a5628c39d22"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-29",
+      "price_points": 44625,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-29.json.gz",
+      "sha256": "114461b0f48e7e01dd364cd471303c903cd3fdb1ba625811ff69c94c762587cb"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-30",
+      "price_points": 45084,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-30.json.gz",
+      "sha256": "6a28fb641b1bc8db4a3450234e1374cd1c5daa84c6d04c92649035427dfa3c21"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-05-31",
+      "price_points": 46020,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-05-31.json.gz",
+      "sha256": "1effc875d68a469fe8f86bbccef850fb6e93befb9688af98299644f3d61873d4"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-01",
+      "price_points": 41636,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-01.json.gz",
+      "sha256": "37fc6b2bc5ee71df4a718d6cf86a21ff69915bbfccbfae26876e120686b937ed"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-02",
+      "price_points": 40346,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-02.json.gz",
+      "sha256": "bd13bec3b073b54e7b5ffcc2bce4df26ac9adf026f8ebd986a441afdea9a9e45"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-03",
+      "price_points": 39194,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-03.json.gz",
+      "sha256": "2e0c9334bbe34c66cd364237ae7a89d969f49908b85f1e840d0e7072ae17c955"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-04",
+      "price_points": 39179,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-04.json.gz",
+      "sha256": "851a56d9f662b9f90650a97301ddc91c401ed5fa7c84c136491706ff60949fa2"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-05",
+      "price_points": 38549,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-05.json.gz",
+      "sha256": "f959e7ddef8683bd5fe13b88e194bde6014dc62b2c2a7910c15b91a4352850cc"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-06",
+      "price_points": 23496,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-06.json.gz",
+      "sha256": "47a3a444c2aa9cc2cc8336a9d67fa29fac1f9c4d8e8f19526dcc31341307a028"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-07",
+      "price_points": 23901,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-07.json.gz",
+      "sha256": "af1d254ba9e7e38ae028da227dce522baa7b042e5f245e3529c6a2e6f31c4da9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-08",
+      "price_points": 29650,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-08.json.gz",
+      "sha256": "5b510d79cc879028a288cce512b9a90cf26a28173e96e76488e2348d7a459eb6"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-09",
+      "price_points": 39669,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-09.json.gz",
+      "sha256": "05fb369517439399c2876a19cd7cef209cbfd414020d943e6dca105a17fe1603"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-10",
+      "price_points": 39365,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "stale_panel": 4,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-10.json.gz",
+      "sha256": "3b2942a4cf079d1e127c692b4efd179797a73d4709bf8f140a7eabe4dab8cf91"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-11",
+      "price_points": 39364,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-11.json.gz",
+      "sha256": "e7c2862dcd27f06fdac2753a156bc44070240a24b353a537034f64e97b87359a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-12",
+      "price_points": 39521,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-12.json.gz",
+      "sha256": "56ddaa58228300a56f0b94989f3f718258e52eb1a0ff557c81771ac88dcd06cb"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-13",
+      "price_points": 39581,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-13.json.gz",
+      "sha256": "853f1b1110a17d6d50315b8ba391d125e01d2e2284a2e5f4678e60cbed278fb5"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-14",
+      "price_points": 39464,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-14.json.gz",
+      "sha256": "a7f9a984e902c00be3477e4e4f9136ac97a292d702b711cc03f419260b54e8f9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-15",
+      "price_points": 39368,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "upper_open_bucket": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-15.json.gz",
+      "sha256": "efbd4a94943cc7f8038421433f43bea7fb0d5c74f079bb34830368c9b1ff0a1e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-16",
+      "price_points": 39423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-16.json.gz",
+      "sha256": "ba5c320488cc0281691f95a3dc54eb2f4c8d5fcef07fddcbfd667267095206bc"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-17",
+      "price_points": 39316,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-17.json.gz",
+      "sha256": "8bfbea20caa1b1796449b964416f389afaf94dd29e6fc0311e40e93a4699626c"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-18",
+      "price_points": 39509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-18.json.gz",
+      "sha256": "ef54efc79425860dc8114dc33f44648c378ddbade748f814c80732a382b9ccda"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-19",
+      "price_points": 35913,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-19.json.gz",
+      "sha256": "04a943561639dd9d96e7265c6c3807f18c3acd8e771abe9583dc06c0f0d8e990"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-20",
+      "price_points": 39179,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-20.json.gz",
+      "sha256": "4178ce67c582ef91688263135eeacb43556422bda50279c4a56214c80c8d14ea"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-21",
+      "price_points": 39410,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-21.json.gz",
+      "sha256": "870a5647858cbcf25b8b4b41931d6bd4a8569ac352bab452eebf3729d06878d9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-22",
+      "price_points": 39430,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-22.json.gz",
+      "sha256": "4a4c1560094d03ab591a8d646ded29f1275bb136b971d521d8f926960f6faa4d"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-23",
+      "price_points": 39566,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-23.json.gz",
+      "sha256": "b311fa2422c23c8777c358784966386ab48f55dfd6cd4fcbba9ad1976dcf51cb"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-24",
+      "price_points": 39324,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 6,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-24.json.gz",
+      "sha256": "2db29b2e1c3706166461bf11705d01a15ea9375d92c00a2f3d34d8d5a62799fe"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-25",
+      "price_points": 39325,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-25.json.gz",
+      "sha256": "5c52e97910d776651ee02d98ff414daa989d5768d411bf0b59739d2c635e37b7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-26",
+      "price_points": 39443,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-26.json.gz",
+      "sha256": "98b6d741b13dd93230a34987cf9ba10e299596f3268583d9684ccac83d7f5db2"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-27",
+      "price_points": 39799,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 16,
+        "upper_open_bucket": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-27.json.gz",
+      "sha256": "362861912538431fc29269841342c749c1702999afbb3407c0cf135963ff9b8a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-28",
+      "price_points": 39795,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-28.json.gz",
+      "sha256": "d21c788d1b6a33c7e3a5cd631ea3770688519b164b3b1e9f9467d5c8e53ac5d9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-29",
+      "price_points": 39828,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-29.json.gz",
+      "sha256": "5c4c821532dfb74cbd4aba448c7ce3a50234affc7a21349bbcf95d7ff72f1d24"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-06-30",
+      "price_points": 39832,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-06-30.json.gz",
+      "sha256": "8f50eeddef94422ac7019983e5a08a61f1b14df60e014c5bfa768a5c70a59102"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-01",
+      "price_points": 39417,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "stale_panel": 7,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-01.json.gz",
+      "sha256": "2b06f56ecdb585b1fa5b36fd218625bc8958b3cbb9a78c0f9743e366d8b1e4a0"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-02",
+      "price_points": 39449,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-02.json.gz",
+      "sha256": "2430ddb0248d993db699ee9142a66575503aa79e1deeeff7d8e1761fdaf65a4a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-03",
+      "price_points": 39448,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-03.json.gz",
+      "sha256": "227f885d31fb4372218f45e869b6c94ea7a9c5818167bd82b2b44ed0b934fcbd"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-04",
+      "price_points": 39821,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-04.json.gz",
+      "sha256": "5732f12227e24f9121aabe8b739cf7bf6100659288fb6dc0e062b343270cfa6c"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-05",
+      "price_points": 39759,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 12,
+        "eligible": 64,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-05.json.gz",
+      "sha256": "64e709a774514669c5cb6c096710137f9ee8309c47a31ce20b763aad952d5456"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-06",
+      "price_points": 39771,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-06.json.gz",
+      "sha256": "fd6a78ee3f9d75be4d533561cb37cb4627a934c09398dd793530250dac5dff34"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-07",
+      "price_points": 39827,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-07.json.gz",
+      "sha256": "d8ba99012d41f72225d1f2ae7662a44ac74bd6f4b794cbae1190bc472b221e45"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-08",
+      "price_points": 39765,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-08.json.gz",
+      "sha256": "09f5dc3eee4f1d95e6fa9b64d5ec2e7aec79c034af873db4ace81b439f97a0c7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-09",
+      "price_points": 39887,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-09.json.gz",
+      "sha256": "807d5bec31d2935fdcb954b80cec2e594b69310c1538a9d651d163330c120c16"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-10",
+      "price_points": 39830,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-10.json.gz",
+      "sha256": "64511c69afc70417a071bf7865798b94e3df48ee1865e9e318d03174764cbf29"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-11",
+      "price_points": 39246,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-11.json.gz",
+      "sha256": "802c565e18d5b7f1908b317017a30ad33ae819da8295233cfaf652c4af5c3177"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-12",
+      "price_points": 39220,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-12.json.gz",
+      "sha256": "9f909ee871d33b2692961bd883cf63976ab53b1be36015d34cc35c9cc69c701c"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-13",
+      "price_points": 39843,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-13.json.gz",
+      "sha256": "2a40510e1c1873df064f95b9e578e6d91a7d74e850578b6c57a665c5bd4868c7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-14",
+      "price_points": 39080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "upper_open_bucket": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-14.json.gz",
+      "sha256": "43e4e5aafbc3297e773cafc27b73c8149e50c7ef066efd99021f7e96b4c9cd98"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-15",
+      "price_points": 39793,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-15.json.gz",
+      "sha256": "ef8a933058c6bbf8b573fa994a8b9857e3e0a63e0c4769a20cfee023306cc09e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-16",
+      "price_points": 39831,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-16.json.gz",
+      "sha256": "4200efb3a0367bb23a1f4c34453467493c5c5cff25734df85d7dfe908e70c0a5"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-17",
+      "price_points": 39761,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-17.json.gz",
+      "sha256": "4953b01c7ead2f35adedb5bc6d7cadf89853d8d81f09906ea02bba88b419332d"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-18",
+      "price_points": 46254,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-18.json.gz",
+      "sha256": "7ce6b37bc140c58946da2412f925ded04207bd0e46c98b40886977a7389a75fe"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-19",
+      "price_points": 39783,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-19.json.gz",
+      "sha256": "3a421a676017270953ba25f810563ef261cf408f9958f45c5b2ee49fd19de826"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-20",
+      "price_points": 39800,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-20.json.gz",
+      "sha256": "d7fc701fcf93b4f6df6650c7b2363e1d31037781fad10cac1f485d34891c3c24"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-21",
+      "price_points": 39431,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 7,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-21.json.gz",
+      "sha256": "7a7b272dfd467f36ef3a2bd2f18e4aa13794ea4e5633d221ef00075a564cd10a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-22",
+      "price_points": 39543,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-22.json.gz",
+      "sha256": "a1e8525ca95d9249fb1e5ffce656331b58eab978f382b902c4de1a83544b0626"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-23",
+      "price_points": 39413,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-23.json.gz",
+      "sha256": "de2482aa610659f394908d2d96a30c8cdec4facb252c4c6bde5ba4845707bca3"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-24",
+      "price_points": 39775,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-24.json.gz",
+      "sha256": "0e9d55bfec0a58a36d33b50630a00a58c48e57e98aae14b4473528b556665806"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-25",
+      "price_points": 40289,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-25.json.gz",
+      "sha256": "6230352120401a5ffd5a255abce13aeaf1cde7a6faea37dda92c300d3b2b74a8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-26",
+      "price_points": 39807,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-26.json.gz",
+      "sha256": "7cc37f753c8bde91d3855c6c61092410cb9f753a9767fac3220e9c30dd741f13"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-27",
+      "price_points": 39784,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-27.json.gz",
+      "sha256": "69b4ac9184e1ba54d61588d3f129dce05478d71566b44062c954d64a24f4cf36"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-28",
+      "price_points": 38423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 66,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-28.json.gz",
+      "sha256": "74c6ab8a8a47aac2c75e58b26b1c4e70276d86cbabd154cf38c0a2990a0f065e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-29",
+      "price_points": 39784,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-29.json.gz",
+      "sha256": "10ba733d4108c978ae5c8b87bd8ef257dd928d0e81b775a1ff343d0c80f9c822"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-30",
+      "price_points": 39170,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-30.json.gz",
+      "sha256": "e1aa98aff081d820f6eaf98447f05d09085382ad8069ec48038304c6aa31161a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-31",
+      "price_points": 39866,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-07-31.json.gz",
+      "sha256": "8c2d2cca2573dccc8a746ed823c16c2e9a4ceafe4661754ca561384a7d76c6e6"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-01",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-01.json.gz",
+      "sha256": "a8840b19d4993752a98ab6361155323bdc79ec0dec19b64a89954fe18b9f36ad"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-02",
+      "price_points": 39795,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-02.json.gz",
+      "sha256": "761ee4360a117d2c8c390751ff47bbb4c8bae5d43fd6e3a437f660b7928f7408"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-03",
+      "price_points": 39832,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-03.json.gz",
+      "sha256": "08782f6648d77275d74fd86a19475448f9814abbb60cfcf659b353f5b49b1078"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-04",
+      "price_points": 39799,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-04.json.gz",
+      "sha256": "a67872bc88301debfda1cc5e383747902bc83357a8779a2cbc67127252213199"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-05",
+      "price_points": 39703,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-05.json.gz",
+      "sha256": "82dd6267d301bdb68b6eec6ac657ba443f134d18ef19e6b4e6b87a5e808b40a8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-06",
+      "price_points": 39751,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-06.json.gz",
+      "sha256": "5a3e06a8f24eca6e489e9e86070fd204180796b1238be722b0fc2a0b555130a4"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-07",
+      "price_points": 39723,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-07.json.gz",
+      "sha256": "b3aa1aad953bbb1812b748729ef9d8a261bde078b7446702130b851a08d0d2da"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-08",
+      "price_points": 39840,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-08.json.gz",
+      "sha256": "98254d2b0153caee6f5b71ab0f731403839fdd6ab653c8dadd448c2d81b9e449"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-09",
+      "price_points": 39780,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-09.json.gz",
+      "sha256": "af27d03ccb267db2f24fa4529959bcfbf97d2e8905e2806e7e57007cd4508af8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-10",
+      "price_points": 39767,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-10.json.gz",
+      "sha256": "cf1b35bf9315d47152c8c455786b59a720c36a6ac533fdfc15f1185c30b7560a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-11",
+      "price_points": 39737,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-11.json.gz",
+      "sha256": "d0738f181ea8a1bbe2e3db1e4afa1703d437e1734dda49bef2d3dd2f3fe113f3"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-12",
+      "price_points": 39732,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-12.json.gz",
+      "sha256": "23d71111a142b941f629b4ef117a1e80edf86fda5b43aca0010d0466fe22dcce"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-13",
+      "price_points": 39771,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-13.json.gz",
+      "sha256": "0ea7b365c997a0279dd792f8a1701825005ddb4e35cd2330e2b4067e679e05d7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-14",
+      "price_points": 39728,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-14.json.gz",
+      "sha256": "5a60bf845024d2b203b3f89d78a5c3e46a163f7432b97d7b359542fd88c248c8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-15",
+      "price_points": 39410,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-15.json.gz",
+      "sha256": "934d4d98f960281714921a0e8ed239c162d12d8a722960da94d6867f9d7bbdab"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-16",
+      "price_points": 39514,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-16.json.gz",
+      "sha256": "420d2ba7cb4466ed9fe7f3818f2fc4e760157a7803ed96e8bd6caff862afa6f8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-17",
+      "price_points": 29456,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-17.json.gz",
+      "sha256": "92482403412dc1b0b56143499f20088632e1f141f66d6555ca62493ef806b0e4"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-18",
+      "price_points": 39170,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-18.json.gz",
+      "sha256": "afc438a01068a065effb2a673d90d70980dd5c76e8e1d35cc8a573f8aa10f2cd"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-19",
+      "price_points": 39166,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-19.json.gz",
+      "sha256": "d6c10249bd727d04a193a832342f41e505e85e12cb0dc258a90a31e7cc29cb4b"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-20",
+      "price_points": 39165,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-20.json.gz",
+      "sha256": "3a244c8834b732ebd384c5f89806583cd7f15d98a9af24895dce09d7709f41a7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-21",
+      "price_points": 39035,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-21.json.gz",
+      "sha256": "e9692012e95d11e93d843504c276f1d4a3727ac3ce4571a6e62b523b7ddceba7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-22",
+      "price_points": 39571,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-22.json.gz",
+      "sha256": "4910f2c9def768405052bf74e8cf6d44b25b88f7bcf6a9ce8b59e09f9626513d"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-23",
+      "price_points": 39140,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-23.json.gz",
+      "sha256": "4d7ea3ba1b243de0eecafa6454bb4aece599d35b173834b626ab884020f9f1f9"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-24",
+      "price_points": 40666,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-24.json.gz",
+      "sha256": "7e5c7a39a4bce315592166e845706f08f462e3727e78614e0536a1430162821f"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-25",
+      "price_points": 39190,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 13,
+        "eligible": 54,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-25.json.gz",
+      "sha256": "3de046c73788d33dfab11011aca6a8403c2c7b48417fe2c039a815d889226e46"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-26",
+      "price_points": 39189,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-26.json.gz",
+      "sha256": "4eb18c88a11abc495b9404b3885b69a75934b4c1fad7c2dc6ba79a3480fa9eb7"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-27",
+      "price_points": 39198,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-27.json.gz",
+      "sha256": "83eb17700bebd842d22cfb93a8321908238b709b8686a094e92f587fd56daf9e"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-28",
+      "price_points": 39040,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-28.json.gz",
+      "sha256": "6c655dbab19d26db75085fdf1eda2702e8d45c77e2f42ab4bbe18e4c99a89d06"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-29",
+      "price_points": 39329,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-29.json.gz",
+      "sha256": "0fa5628e6ce3f31dc854a614d072354de33091901ac7d0a229355b7e12a27dbc"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-30",
+      "price_points": 39416,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-30.json.gz",
+      "sha256": "fd8b9684dc07ee56aad5b02a70b5e0efea4abcbae01f7363aa7775723e779172"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-08-31",
+      "price_points": 39224,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-08-31.json.gz",
+      "sha256": "7b3335110cfcef06c5b9c170ed550ae1c9929e766ff722d1ed3ac9ca368df941"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-01",
+      "price_points": 39460,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-01.json.gz",
+      "sha256": "fdfe3ab3f5e34a15658b210184a8c68882426cd0b3e7a5acb9d4d30998814541"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-02",
+      "price_points": 39620,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-02.json.gz",
+      "sha256": "c829ded9dfe807798071cf968ad8965a408ac384ef17579352b5837af3a8b7a8"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-03",
+      "price_points": 38614,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-03.json.gz",
+      "sha256": "f30cbcab2e134937fec16e3b4e6b1af03f3b4220bc59635c3a404db004716b48"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-04",
+      "price_points": 39151,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-04.json.gz",
+      "sha256": "68ba8d74c2ada00d05891eb350b7d678264a493d6a59a520d612ef83bc6d303a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-05",
+      "price_points": 40281,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-05.json.gz",
+      "sha256": "b15d1d57a8b14d375cd2c136ff755371a892efa32b9d169d3609bdce55102e04"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-06",
+      "price_points": 39710,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-06.json.gz",
+      "sha256": "42b1794825db6022082f81543a30e402acdc8535048e88d076de03c6d8b233a5"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-07",
+      "price_points": 39152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-07.json.gz",
+      "sha256": "c9d2bb8621b20feabf8c6656b8355278cc458c5e339410487a801206c67c4299"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-08",
+      "price_points": 39186,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-08.json.gz",
+      "sha256": "4c3a3352e27bd2912a6cd9483c0b1e85d50182568a74f4526f50a34c9f6bb893"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-09",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-09.json.gz",
+      "sha256": "7afbc222b5c5451108ffa50b2469850d54babb70ac413fb5d247670b3bbf6e01"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-10",
+      "price_points": 39264,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-10.json.gz",
+      "sha256": "9c26835c29e33c83bf180c342729acf9709c34c945b2591303d2e10badcf103a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-11",
+      "price_points": 39129,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-11.json.gz",
+      "sha256": "8c5974b2e2ee3c80d86633e3ce4ca4ee17aad8c8c2e26ece13a62fdbd74e0654"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-12",
+      "price_points": 39048,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-12.json.gz",
+      "sha256": "1e8b0713ff099ea259d13795ee0e98d8fd742dbb154bdfec475384fc9d001a92"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-13",
+      "price_points": 39000,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-13.json.gz",
+      "sha256": "31ca8f1e24d8347fb01500666c5801c26e4d057d9ff7a8fe6109e9118fd7c56a"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-09-14",
+      "price_points": 39176,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/guangzhou/days/2026-09-14.json.gz",
+      "sha256": "54ac60ac55751d5301b1409741f58673a29365cffe78d898279f4fc0771ae5f1"
+    }
+  ]
+}

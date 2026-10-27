@@ -1,0 +1,3460 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "07202037a209b66828393db51e3c006566b5d841657640cbd4a1203d7ea5abab"
+  },
+  "checkpoint_sha256": "f54bdd51b0bf2b5575c399c075405e1d2f1782dedb2001af41a5db7a8d7a8262",
+  "audits": [
+    {
+      "city_id": 1,
+      "market_date": "2026-01-22",
+      "price_points": 14022,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-22.json.gz",
+      "sha256": "b483a58c8771a5db4105812b685e9c37b5c157ec670ade80f5c83b1466776746"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-23",
+      "price_points": 14756,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-23.json.gz",
+      "sha256": "bdbaf0db7de28653f113044e381b0b71b3f2992e160a0eb6a51441b629ae0aa4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-24",
+      "price_points": 11322,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-24.json.gz",
+      "sha256": "39b1334a3749286cab43484f9a48a346e8b4d4c9cb0b1293e49c2e73e4e41eff"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-25",
+      "price_points": 15461,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 96,
+        "closed": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-25.json.gz",
+      "sha256": "bfc8d2cf6fe16c2f86744e6d3db2defe3cfd7ef072ae76dc599219a36da8e38a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-26",
+      "price_points": 15621,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 6,
+        "stale_panel": 68,
+        "closed": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-26.json.gz",
+      "sha256": "ffc6859956abb717c35f7ce647af9d923e356a2ecbbc075da46ea860f81985c3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-27",
+      "price_points": 14129,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-27.json.gz",
+      "sha256": "d0cd98761b2820f33598684ed5f57603cd3a18cae2f9a8ab0439c4a9c2a94130"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-28",
+      "price_points": 16461,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 53,
+        "stale_panel": 31,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-28.json.gz",
+      "sha256": "09dd4c235f1e6ca93227a929ce401d42fbf0687f8c7db5fffd1cd427d93f3ae5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-29",
+      "price_points": 14863,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 91,
+        "closed": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-29.json.gz",
+      "sha256": "610d24b87ded08ae8d04513df28a3691368e4ad7f6e1323493def8086bb048b4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-30",
+      "price_points": 16071,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-30.json.gz",
+      "sha256": "f2e31ab8a2ccb00aec013d719e1f0e5c1b743acbd3bde6b65b4bdb4294143ccf"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-01-31",
+      "price_points": 14578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-01-31.json.gz",
+      "sha256": "280be4af8d5d59862cf6a0e053059ff6b3181f6c5b937a6b5e6b3f35777624ef"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-01",
+      "price_points": 18270,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 10,
+        "stale_panel": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-01.json.gz",
+      "sha256": "7070bdd895c3d548f6117630239da817150ca9cbcd789ccf76b7e1397b6f6414"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-02",
+      "price_points": 15204,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 98,
+        "closed": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-02.json.gz",
+      "sha256": "8f7672a2009a3b8888903f48ac8c2287dd90b55ef8459bdfd6a4a42ceae6057b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-03",
+      "price_points": 15681,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-03.json.gz",
+      "sha256": "7338f76e2426132ceabf36b1a7554cb250cba0cb61bbe8bd8282ca9f203c78ff"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-04",
+      "price_points": 17178,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-04.json.gz",
+      "sha256": "5e43e7481b8c901889d9f2fa525d911d54beaebad6ec25167282b72db1eb5bcb"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-05",
+      "price_points": 16726,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 41,
+        "stale_panel": 59,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-05.json.gz",
+      "sha256": "dcb07e04b7498ce5422ae56ac4d2846ad81a61d8a6e1ec9e40087dc7151246cc"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-06",
+      "price_points": 15629,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 103,
+        "closed": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-06.json.gz",
+      "sha256": "92f9bcd08c8fca1aabc77e62d2b2a15861dc35fa62b8762a9102869db73d1276"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-07",
+      "price_points": 14331,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-07.json.gz",
+      "sha256": "59bbe6cc4cbf9d354f6ef3104105317daa2b60f0752a09bae9cd22b82d77e5d6"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-08",
+      "price_points": 17805,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-08.json.gz",
+      "sha256": "cbbfe0c2d2f39f3a8fde30bd92288f8e524e0c195edee659f9d493d1730f139a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-09",
+      "price_points": 19212,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "upper_open_bucket": 1,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-09.json.gz",
+      "sha256": "55b237c5824a5f9f717479b2ec67492a515ff8fe04db64e42eb79e28393cdd27"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-10",
+      "price_points": 15520,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 88,
+        "closed": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-10.json.gz",
+      "sha256": "3555aae828613daf056f019e595d63837efb814248966c726cd4365a684f39b5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-11",
+      "price_points": 16589,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-11.json.gz",
+      "sha256": "e9cd4efdbf5575402ae28f5220fea740d723acf3fd605c2f010fde5548d5f11a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-12",
+      "price_points": 18223,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-12.json.gz",
+      "sha256": "ef94562353dc31d1a790240adff3c6a85ad1a7d561dbdbf2b698b5ef47324bb9"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-13",
+      "price_points": 14452,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 94,
+        "closed": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-13.json.gz",
+      "sha256": "a742836f18b6e58cd4f07b2c8b5e6cb83eb49411529b22d714b6e8226d8174b9"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-14",
+      "price_points": 14588,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-14.json.gz",
+      "sha256": "1518efdb18050f8930ce7da1b7bbd5235eda15c2a402ee3914e081ec9ddc18d2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-15",
+      "price_points": 18931,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-15.json.gz",
+      "sha256": "7ace68e4cc20fda9dc4245a4a33c8817e2f8817f747b03c83e9ab07c094f72f3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-16",
+      "price_points": 25088,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-16.json.gz",
+      "sha256": "837fdf56a073582451ea78132b0a05b4662c9571b447c8c3b39114a2f6669696"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-17",
+      "price_points": 22359,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-17.json.gz",
+      "sha256": "b2634a4c4a446562a0853f6c7dfec227f4ae3e72335e3b8d27ed50ece861d2c3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-18",
+      "price_points": 20982,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-18.json.gz",
+      "sha256": "54908e4b829620f10c051c7b1bd7d5a22f840258ff37fe7ef9b5c7ad8ec7f7e3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-19",
+      "price_points": 21300,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-19.json.gz",
+      "sha256": "41126a60ccb638ac3ff15d6beac866cd1d503851121ac1ab3cf4f72a6affeafe"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-20",
+      "price_points": 19493,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 106,
+        "closed": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-20.json.gz",
+      "sha256": "849ed02b9de4ad2f9b825ed01722ea9d5e9f856f03caf80c6d87453b40a90ac8"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-21",
+      "price_points": 19705,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-21.json.gz",
+      "sha256": "786843859c9273836766e5af0b183fbc30a89dd186de5874fe8e24a65c7a2581"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-22",
+      "price_points": 21180,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-22.json.gz",
+      "sha256": "65cf1a1c2780859bb55ac3bb93262aac57d440c8e8736387593b8143db0fc0ac"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-23",
+      "price_points": 21588,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-23.json.gz",
+      "sha256": "2f542686d9dc7926ca3f06b54fd1d541b2b6fc1a3dc138c16f4525f178c3e209"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-24",
+      "price_points": 19483,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-24.json.gz",
+      "sha256": "5932bf5880619335f6a2c5a535f99343900d5d28012955b4e1836703b96aa081"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-25",
+      "price_points": 7122,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 89,
+        "eligible": 10,
+        "closed": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-25.json.gz",
+      "sha256": "9953fea447f13f9e814824fbfe9d8e8350855e5541be3ce825586a040ac29f5d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-26",
+      "price_points": 19062,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-26.json.gz",
+      "sha256": "4cf59ac91608b1f3b76bb038cb4729a48e8050ee698d18f4cd73bfc3d4ad5a44"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-27",
+      "price_points": 19762,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-27.json.gz",
+      "sha256": "1c7e396bc6c5e9f25c75611fb80ce818e81dc25701cf95e4f05ea660437a02fb"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-02-28",
+      "price_points": 22573,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-02-28.json.gz",
+      "sha256": "de935f3017ee53f675197d81d4512b31dbcc37ef89612ba42f1630f67f6f2d00"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-01",
+      "price_points": 21174,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-01.json.gz",
+      "sha256": "e05e5cdbd50accbf7607bdb174f13c5b5a2ed8d6ff36e72a95e9588e0f979310"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-02",
+      "price_points": 22949,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-02.json.gz",
+      "sha256": "c200b33c652e160e4d0cc64e42fbc0018b12d9e8144e385426e71a736adfc0d6"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-03",
+      "price_points": 22805,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-03.json.gz",
+      "sha256": "c8d7997f309128bf76c06213ded3c3d360c2848fb84a0afad024f005816a3373"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-04",
+      "price_points": 22564,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-04.json.gz",
+      "sha256": "4a7d2a87bab8e43b921a7cd2861529121db93e4031b3dea2329bccb139c29ce7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-05",
+      "price_points": 22837,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-05.json.gz",
+      "sha256": "dbf67bce025a3e8d35fbc6c23b10f90d0d45709722acd1b843ad1c82a74ebc8f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-06",
+      "price_points": 20012,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-06.json.gz",
+      "sha256": "c2635f793c7c526daf7b1ac057b6693997ef8aa9efd7cd877170c71cb5cd08da"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-07",
+      "price_points": 21058,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-07.json.gz",
+      "sha256": "a153b751ab4b2a5e3af54014343115bf779f8097882e0776bbea52275ca62608"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-08",
+      "price_points": 19439,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-08.json.gz",
+      "sha256": "153adb2139d16355ba29afc2bafad25d10efcc6e3a2600d73e7e1a7b49435dc1"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-09",
+      "price_points": 18650,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-09.json.gz",
+      "sha256": "82bb0b1feca1ac200a5b4858abe511c6388be8db500ca26f61c690511fe445ac"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-10",
+      "price_points": 6477,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-10.json.gz",
+      "sha256": "f2bc114d28bc63fd73ed3ee0cc4ecd6692123e0467559352d2f34ab06c8805f4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-11",
+      "price_points": 24105,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-11.json.gz",
+      "sha256": "dbe8c31ff0b49a2119c61244276c54ef1a4a1aab46d33a09efd95c0d2595ce73"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-12",
+      "price_points": 20753,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "upper_open_bucket": 2,
+        "stale_panel": 59,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-12.json.gz",
+      "sha256": "9732572cbfaeee1d8654b0be52029e45ce78b428b343b1034c594668c7e9fd15"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-13",
+      "price_points": 18617,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 68,
+        "closed": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-13.json.gz",
+      "sha256": "4d3e5ef6db949141c18f4180f2cc3478b18ee3dd427f87492cab20e5cf49c683"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-14",
+      "price_points": 17527,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-14.json.gz",
+      "sha256": "2f103a9e19573d9ecadec4eb245c325681d140c2fa5a7ebb857fb9fd0c2bae6d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-15",
+      "price_points": 22108,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-15.json.gz",
+      "sha256": "b3366aac6674780147bb097d167ca64dfb954f8a01b4eb7c9b2109885703dcee"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-16",
+      "price_points": 34965,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-16.json.gz",
+      "sha256": "11366ce6bbdbd384a1e0cda55782bcf74cbb8ca6d587305c157fbf66088c3750"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-17",
+      "price_points": 50947,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-17.json.gz",
+      "sha256": "af56759118d8c5d789d1953027307ac827904a550f95207e0c268eb3bb7a9f5b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-18",
+      "price_points": 56846,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-18.json.gz",
+      "sha256": "2894ca13ec67663ee248d4cc19ff2a2c21f4185feed8e5cd883a9540507ed4c4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-19",
+      "price_points": 58326,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-19.json.gz",
+      "sha256": "5451575b46e7f750eed1c246bc735b34ca6b615ca7e385d64263ce7a1546f81d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-20",
+      "price_points": 60356,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-20.json.gz",
+      "sha256": "55f0bbef03ff991afd568315c7c4443c175de2e22260efd276d271f98a19d416"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-21",
+      "price_points": 61169,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-21.json.gz",
+      "sha256": "141eb436c1e4dd8afc55916e66eee3b3c2f357bd1064524011a342e01dfc1362"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-22",
+      "price_points": 59253,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-22.json.gz",
+      "sha256": "0ad5fc20e59997545672928ebd659d63fd3e7c0de56016b1403322a614d1dbd0"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-23",
+      "price_points": 61632,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-23.json.gz",
+      "sha256": "ea3bb5665397a4db10c99de4b9804100b5f88b06c3ec8f18ae9725024b7184ed"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-24",
+      "price_points": 57830,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-24.json.gz",
+      "sha256": "b871983eb7b573595a818021a70b525f20b0c47068371a32de1b4bbd64c2329b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-25",
+      "price_points": 58110,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-25.json.gz",
+      "sha256": "9a5fb5485b6b237a3ccdb4de6a09a5589214f43f147783f1e3a8d2d5f8505b52"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-26",
+      "price_points": 54181,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-26.json.gz",
+      "sha256": "60467434db79c44c6cb9cb1aa865b84ea64ef51107a7846fdeb0f6d8842298d0"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-27",
+      "price_points": 58778,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-27.json.gz",
+      "sha256": "cd06956e4a2aac4fc69e15756316dd36a516eeacf373645325b4a780965d0543"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-28",
+      "price_points": 54352,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-28.json.gz",
+      "sha256": "7bd310333173794a8bfd8c720abcbecc95eaf62b8c159804e1f1a5c4ea6b406b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-29",
+      "price_points": 57526,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-29.json.gz",
+      "sha256": "65154ffe320a90c30cc2f3189abaaa7eeaf2fa1cf48fbb694257275265712e21"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-03-30",
+      "price_points": 4383,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 8,
+        "missing_panel": 2,
+        "eligible": 35,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-03-30.json.gz",
+      "sha256": "ac6c60c7755647cab78c340ec139d79c92c1c2ff4c8b3506f21cfa77df424683"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-01",
+      "price_points": 37711,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-01.json.gz",
+      "sha256": "89ebb28614040ad705190e2f316e80a28788624954c795dd4f841e917f8b97c7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-02",
+      "price_points": 52502,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-02.json.gz",
+      "sha256": "39d23a2f24575572b27926971722a9eac4a07c2f5e02e399c3a06b3f1aa705ec"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-03",
+      "price_points": 66424,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-03.json.gz",
+      "sha256": "7c5c45e5bc86bdc7307b5353f597ded17fa4f95ce8ca471ff90f5b225356f27b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-04",
+      "price_points": 80679,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-04.json.gz",
+      "sha256": "b4aed13743e34e205f2bd7e2cca1816516341221183741ed39a053cd4c964b67"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-05",
+      "price_points": 59949,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-05.json.gz",
+      "sha256": "69fa51ae2644e908e310a32deeec87924b944930df7efca94227974384baf5ae"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-06",
+      "price_points": 57985,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-06.json.gz",
+      "sha256": "ba887f724c4e1f0600812b833908e8d5af5b13ed25103349fd816187a9b33c38"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-07",
+      "price_points": 54575,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-07.json.gz",
+      "sha256": "ccedc7864a0835390e9a5d6edc030e7ba56bb029deb67ead8cb090a6105e42fa"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-08",
+      "price_points": 61706,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-08.json.gz",
+      "sha256": "d67a4b822df88e15930c7ce302c74afd3a1023d21a45e199ab6a2704ae847cd4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-09",
+      "price_points": 59032,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-09.json.gz",
+      "sha256": "5dcb6ff781926f4d1badc6370c6d67ea46f4e0a6651f1d448ca0c58dde141063"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-10",
+      "price_points": 61582,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-10.json.gz",
+      "sha256": "1179c2808438a4e920c7174fc48ff84170e0d8a2e4eed943045f341e109e53d1"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-11",
+      "price_points": 64613,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-11.json.gz",
+      "sha256": "cda24bb38df8338e0fe90442a68995edcf9c7551de56601407f0a7f7ee645f94"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-12",
+      "price_points": 60760,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-12.json.gz",
+      "sha256": "0d625a691d99239e265fb37413bbf19a1ea7ea65166ba62747d1c9cd46af6c11"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-13",
+      "price_points": 60680,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-13.json.gz",
+      "sha256": "ec31ecebf3fc4a390fd492cecb76f1fac83cd6487e28e0c464bb9c4457bcce05"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-14",
+      "price_points": 28232,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-14.json.gz",
+      "sha256": "ca15255cb31dab0bb35901c6dde03ec3bd30992e2d91bb9fbe1d848addabe787"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-15",
+      "price_points": 29068,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-15.json.gz",
+      "sha256": "3f834e44966533adbed8de64e2b22225a37451e5427d6f427c0480a904470bcf"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-16",
+      "price_points": 17200,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-16.json.gz",
+      "sha256": "3df915c076812d1d8a5706bbad1868a92b1d1145532e369983979e826b7ab76a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-17",
+      "price_points": 31570,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-17.json.gz",
+      "sha256": "41b912179ba15e48f3b5662d8b7869057aac98da022ab6fc9d60215e2cf9ccf8"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-18",
+      "price_points": 26773,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-18.json.gz",
+      "sha256": "a9e03a2654a25af380927e74fb199a2e807907134d54803d34819ba72c02771d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-19",
+      "price_points": 32222,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-19.json.gz",
+      "sha256": "6e9c25e01314e377f112cf739b0aae7f3085a43f6af59a8f8d929be8319eded3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-20",
+      "price_points": 31191,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-20.json.gz",
+      "sha256": "adae94cdb14a3cad77a94a43a58d87b85cb8449c6da9f4ab91732c946b407779"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-21",
+      "price_points": 29139,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-21.json.gz",
+      "sha256": "4b9c4712e6f89ec76da4f44a4868edc025e890890c33bab1e04ec931ebcf625c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-22",
+      "price_points": 29209,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-22.json.gz",
+      "sha256": "d17e9e65add34a4a9a32caeb062776da958a39829049a09a1aa057a4d4ffd2e4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-23",
+      "price_points": 29458,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-23.json.gz",
+      "sha256": "f3a6e508a4e46b0d00cf14820287d2b349a7d6bb64e14d8047d4a5b784de4747"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-24",
+      "price_points": 34105,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-24.json.gz",
+      "sha256": "774af544166c483b0ec499186f802b147a7c0b63324b58a337f16841ae61cb09"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-25",
+      "price_points": 32517,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-25.json.gz",
+      "sha256": "386a591b6436ad2516b62cb862c4c044db6321b8c984c5ee73919f9bdac5366c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-26",
+      "price_points": 33117,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-26.json.gz",
+      "sha256": "1ea98d2c06479aefecedd7b07c439c2c7868488053b44f5ac2b38f2b083f5c02"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-27",
+      "price_points": 32267,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-27.json.gz",
+      "sha256": "77edd2cf1828dc59571c7e6c9c311b7beda2600b788385c1a9b248d433dc046e"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-28",
+      "price_points": 32223,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-28.json.gz",
+      "sha256": "bf73530314c0a74f7f0b32551f752d1a8d7d2938d0e2cb4817bfeed9a11c7dd9"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-29",
+      "price_points": 29116,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-29.json.gz",
+      "sha256": "547ae803d0b4bdff18b2e4af759cc7fa8132a64178ac75d07cb152967cbe067a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-04-30",
+      "price_points": 18193,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-04-30.json.gz",
+      "sha256": "81b673167d5a48d3d30531a55e10798a5775ec935af15fdb1ca529808ca41ebf"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-01",
+      "price_points": 32684,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-01.json.gz",
+      "sha256": "a85fbeac341d7c5ea7e3546f7988a205584e384eebebffdf63332697b2f59c61"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-02",
+      "price_points": 32054,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-02.json.gz",
+      "sha256": "1742ea4e02169b6d246bdaa0fa8bed90ce2e531cc47d40a262cda1ac16c0381d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-03",
+      "price_points": 31490,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-03.json.gz",
+      "sha256": "f90017aa751d8dfc094fb061a973db6575fb67bb5b03d1476ff5cff2c6678faf"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-04",
+      "price_points": 31088,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-04.json.gz",
+      "sha256": "d11df51c548ba14f0104063fb03327418cff2113f192f474d3efc7d6d6dfe12d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-05",
+      "price_points": 30634,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-05.json.gz",
+      "sha256": "59f60d138503d4fb98e77746c0782337e13da2a0d5149bdec901f0c51ba24b40"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-06",
+      "price_points": 21284,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-06.json.gz",
+      "sha256": "269c5480640df35291efc1e028474975673d5750ae20b29992933e0a08755710"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-07",
+      "price_points": 27622,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-07.json.gz",
+      "sha256": "75d4358d7ab090be62a694d9624f13dbeb45cb18d2654dbd9cefd3ecd96815c3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-08",
+      "price_points": 28831,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-08.json.gz",
+      "sha256": "f240e21e9bf1fae53aded97ff60513c8cd69a8e1c60e9dc3e419ae1e47571d35"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-09",
+      "price_points": 25970,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-09.json.gz",
+      "sha256": "0aabcc8c9ae64b0c75dc418bae0b8a76f9c75cff2676a5857ba3b0ec6b87213f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-10",
+      "price_points": 28141,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-10.json.gz",
+      "sha256": "6b9267c3317938658df38cb9d9a05cbdb7605f5583d6b812b359922d74e597a4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-11",
+      "price_points": 23534,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-11.json.gz",
+      "sha256": "ddbcc05f52e17763d80c16c87cc2e5ccdfc391bbb05be5c5bb1bbf9bb20455d9"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-12",
+      "price_points": 31406,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-12.json.gz",
+      "sha256": "24d7d6724e44933ba29cdaffa71e54e50bcb7e34c1dd7755ffd3f90da7c30b48"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-13",
+      "price_points": 28829,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-13.json.gz",
+      "sha256": "de122b218918fe83406c3863c8b5c00c309fcc6bbd812904f18e390312685cfd"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-14",
+      "price_points": 29161,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-14.json.gz",
+      "sha256": "d87e8333c1cdef4a3a68cb997518233a40b811fc497e815ab2931abb266ed5a0"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-15",
+      "price_points": 29105,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-15.json.gz",
+      "sha256": "e22ef3eac4f8523501199ee37dba1b4a00eb12fc575260f5a7bae25bb8907edd"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-16",
+      "price_points": 27968,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-16.json.gz",
+      "sha256": "4965a9dbf3d0d9bf554c822d53ce45e24e9f2fbde52ae0e119cad2fb86ab00ea"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-17",
+      "price_points": 43493,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-17.json.gz",
+      "sha256": "cb75f8126ffc4a74a2725f36bc1f022d294d85edf4a467f552358b9c938b9cde"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-18",
+      "price_points": 30165,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-18.json.gz",
+      "sha256": "f934942b51740caf8041608f61fe2d8a253aee4b7c2d0214277d2e0dc3d703f5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-19",
+      "price_points": 1337,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-19.json.gz",
+      "sha256": "c05ee75dc9bf95ebf3374b4f2df292b876ff69e3419f28425f925adc73148550"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-20",
+      "price_points": 8588,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 5,
+        "stale_panel": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-20.json.gz",
+      "sha256": "4a0863bfef563546814e784f1abad551f4a927751b586af69d8996d8d60c5bf4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-21",
+      "price_points": 20840,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-21.json.gz",
+      "sha256": "d062ad3b0cdd7167c303f2288cef44e32f6295f96fabd6b6bffa6dc483788532"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-22",
+      "price_points": 28229,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-22.json.gz",
+      "sha256": "e2ca451b50a31ccb00e7c2d168548ac19b302bd93dc3588d3f3e76af56af503a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-23",
+      "price_points": 25015,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-23.json.gz",
+      "sha256": "e300fd1e93cff9e9e23388e58b9dfff1d582a9d59697071bf92a588d533ef431"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-24",
+      "price_points": 31974,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-24.json.gz",
+      "sha256": "019a80f43a8c1947ce1cdf0be981b85b1e9dae3b769ae20b68aad6327af03f5f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-25",
+      "price_points": 31916,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-25.json.gz",
+      "sha256": "6d0cb44ccfee4899cca85a0fce994c132bb0b2b6678affa1d5c1ef3cbb28d0de"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-26",
+      "price_points": 30279,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-26.json.gz",
+      "sha256": "494442131fa24d8345068740ba12149a64b7351947a4d75129d1fd8102603852"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-27",
+      "price_points": 34924,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-27.json.gz",
+      "sha256": "8df5907ecbefa2510bf0699bfcb590b22a9b203e0c47e608ed49c52e4c0ffa24"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-28",
+      "price_points": 40997,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-28.json.gz",
+      "sha256": "860e8680e68982ba4a3b18fec7f671cab32b82e1b2e5e21161666cace35cfd05"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-29",
+      "price_points": 41246,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-29.json.gz",
+      "sha256": "dd3cda2bbde12aa452887835b6e507986c0ed3e1611b40096f92380442878663"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-30",
+      "price_points": 43210,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-30.json.gz",
+      "sha256": "1f7a54403dfe83acda615cf5501b808d43cafb01ab0a920ca7cb314169bb20e4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-05-31",
+      "price_points": 41438,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-05-31.json.gz",
+      "sha256": "5a853d5a0d729c916830943f6e2c28d6c8510a3d19b82607fd97269f7b6decba"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-01",
+      "price_points": 38816,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-01.json.gz",
+      "sha256": "ed0b4551985e8158f497ae8769649ca357dff1e1b3dadc30543f60b0812e9755"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-02",
+      "price_points": 37309,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-02.json.gz",
+      "sha256": "9d83ff2c6599050ea190cb1ce756614aedf7539c203fb692c8aab31d13e3d845"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-03",
+      "price_points": 37055,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-03.json.gz",
+      "sha256": "cc49ad5c160da5632a63791f68fa721062221c461263a528db7bca3180d0da22"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-04",
+      "price_points": 36307,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-04.json.gz",
+      "sha256": "cf729ad11d273cc56db52e64bfd10beeaa35cc1696b198f685a5c22166cb7bb7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-05",
+      "price_points": 36366,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_above_cap": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-05.json.gz",
+      "sha256": "6b5ef274b8a2465a02cf9d67a9291ab8e26a0363b3f5edd735f3e9162cf77d43"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-06",
+      "price_points": 21058,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "price_above_cap": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-06.json.gz",
+      "sha256": "566cb2dba6e14511233305ff9b8743c5616aa15c0e56c3f818b20dbd2bc0ec3b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-07",
+      "price_points": 20713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-07.json.gz",
+      "sha256": "a3ef6cf126b992a7c9234b2366e7a500db98cd292f1255d5051484599ca6aebb"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-08",
+      "price_points": 26818,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-08.json.gz",
+      "sha256": "8bd15ac1ce1abd11fd60951d20763b8c3f8bd219b1e075789c385adf1d162a53"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-09",
+      "price_points": 37000,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-09.json.gz",
+      "sha256": "bc6c62f2665abe80adc2b39f451e6585e46535940281ac0368538323670b3c2a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-10",
+      "price_points": 36685,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 76,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-10.json.gz",
+      "sha256": "70f809f115c02444922afcf9d07895ffc83bb4f9e4ab18f689a33d0229517c1a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-11",
+      "price_points": 36800,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-11.json.gz",
+      "sha256": "37c79cba2f6747c7f9d9fa7de87947ae59b999945a03a6f96c36d8ba5c2ca3b7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-12",
+      "price_points": 36856,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-12.json.gz",
+      "sha256": "958da593dc243b8babaaf80a8567864d95edf1ae26a4e8070dffcfe150800b94"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-13",
+      "price_points": 36913,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-13.json.gz",
+      "sha256": "134bb589c73526fa5adf9554e35c39bb3092282cec85027333498fc1649f36ae"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-14",
+      "price_points": 36901,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-14.json.gz",
+      "sha256": "eda397b92a58ab2a7538e026e19032fed2861d6c1ac6c6fcc16a6c0a836e0cd3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-15",
+      "price_points": 36727,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-15.json.gz",
+      "sha256": "5b6f44e2cc126e93e914832bbff563fb67ee218c0175d657892b29650c6d7684"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-16",
+      "price_points": 36760,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-16.json.gz",
+      "sha256": "3e637875d52a4b71697798c2bb98c47bdd1ffd103bca90cb50c5c5b6f358f370"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-17",
+      "price_points": 36963,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-17.json.gz",
+      "sha256": "8a1f73e439f93a7c175f25a7267e4e6230f97b133cbf61bb05a6c3ad9a78ec60"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-18",
+      "price_points": 36718,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-18.json.gz",
+      "sha256": "bba71ba89a6d15f2df0cab7f366f5a703b99f7911f295c59e62ace9dd519a8b4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-19",
+      "price_points": 33510,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-19.json.gz",
+      "sha256": "32a1d60e87a57cc2b27a0cfc52ba0349f9be2faf66d53f9eafe67345aad8f63d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-20",
+      "price_points": 36652,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-20.json.gz",
+      "sha256": "885331b995adc724d4306e9b523f36e1e2f2c48da9198b564b71922aaf802e0d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-21",
+      "price_points": 36790,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-21.json.gz",
+      "sha256": "c6cf0269fd0218e7b16dfe147e06bc2c71d5158b5e53159688e08e3d612d19fc"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-22",
+      "price_points": 37076,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-22.json.gz",
+      "sha256": "110dd07d123196cf27a590a3ed66973a6ad7d36d1760418b52c53f80efb636aa"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-23",
+      "price_points": 37039,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-23.json.gz",
+      "sha256": "39068dac1684f5a253b23d977bb48f94554ca26674d10beeece0be7b4e697565"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-24",
+      "price_points": 36653,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 48,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-24.json.gz",
+      "sha256": "3c21a935e8c8f1a32ee316224c1e212de1e9ed29097e59ade441af1a7e5505b6"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-25",
+      "price_points": 37128,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-25.json.gz",
+      "sha256": "d2ff9cd03efbd72e9f4b99db3807db429c87d858616d277ef8b437ebaf67809f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-26",
+      "price_points": 36759,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "price_above_cap": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-26.json.gz",
+      "sha256": "478ad0025329b81c0c1e81e6ad22b71297cae54cfd346fd279d7f46dfdf85bd2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-27",
+      "price_points": 37155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-27.json.gz",
+      "sha256": "b871cd16ddd064824099572187a54fc9fa47158c9ce06cba92602d095173fb3f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-28",
+      "price_points": 37192,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-28.json.gz",
+      "sha256": "75c63746afcdc233abcb5bf340b37e5f529772100fef01fd00743acc8d0d47b2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-29",
+      "price_points": 37177,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-29.json.gz",
+      "sha256": "46b56b63523e1d924af83ab6569ade18e73653b4e85b81fdcc9163d6ae8f9cd5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-06-30",
+      "price_points": 37167,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-06-30.json.gz",
+      "sha256": "6981439079642ec221994440886474fd091d90fed5c35c760caae7936066c17a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-01",
+      "price_points": 36762,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 50,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-01.json.gz",
+      "sha256": "cf63988517b4c13bfc5088750256388576ee51b06c30e38d664de1bce3ff8553"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-02",
+      "price_points": 36780,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-02.json.gz",
+      "sha256": "be746dd4a89040105c59536922a029fe8dfba6a592ddf3ddf24b9773c95cca91"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-03",
+      "price_points": 36785,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-03.json.gz",
+      "sha256": "c62e3a7200c40d2c852157c327bebf7fdc9a209d6116a3e739dfef4b20383f4c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-04",
+      "price_points": 37158,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-04.json.gz",
+      "sha256": "e4d00f8087b84d31f8bba737ef03742474c84f7ebb73fd177e2119420480bde4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-05",
+      "price_points": 37151,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-05.json.gz",
+      "sha256": "70a65ba76177f39f97428da46da8d09056baa2de0e83d0ed272c518ee5cc0dc0"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-06",
+      "price_points": 37140,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-06.json.gz",
+      "sha256": "d5bc8a838f3736e88fd05b9f76eeba45671cf2886f143491d4243d90419cc1c1"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-07",
+      "price_points": 37155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-07.json.gz",
+      "sha256": "f45c8d15fa27664a732a1e20608b31b2c98087be143e1b94e26e19b7de929a09"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-08",
+      "price_points": 37255,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-08.json.gz",
+      "sha256": "023159d0bcea6c1a5992527215206c8e8305fb734ac380e55751b9a7a519e9c8"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-09",
+      "price_points": 37168,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-09.json.gz",
+      "sha256": "5984e6f5ac6d5ef13723aae870b06df5d7c0f9b1b5721c42b23a8cd280e083d2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-10",
+      "price_points": 37216,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "price_above_cap": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-10.json.gz",
+      "sha256": "0862a345aa7e9077bf22d39bc3fb5e4cd521de62c522c0a10ec84a7e973c2a26"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-11",
+      "price_points": 36664,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 9,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-11.json.gz",
+      "sha256": "c2e1862cb7924dc3fde544f7613ab8feab7e6276af2dc4cd43d3700c2aaf494c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-12",
+      "price_points": 36485,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-12.json.gz",
+      "sha256": "288b489958cf718ab19cca8823474a9feb17efc20a19d1d19989dfddb17feb83"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-13",
+      "price_points": 37140,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-13.json.gz",
+      "sha256": "52e70ca0230e34644d8d2604e4614ac1b71c74d7ea4b44039af21dd25641aaab"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-14",
+      "price_points": 36493,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-14.json.gz",
+      "sha256": "fa6cb73b11e112f0b4767be1360cc3427bdb41e1c7fa63905da3e3126dcee98a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-15",
+      "price_points": 37152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-15.json.gz",
+      "sha256": "673bd57cff842b77e80370dbb45fbbf2b13b292fe66e69820cccc843d4f64532"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-16",
+      "price_points": 37134,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-16.json.gz",
+      "sha256": "728127e614f6114c9fe394d380002735ca6c94bb0c943331dc734344bf566466"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-17",
+      "price_points": 37084,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-17.json.gz",
+      "sha256": "a69aa8d5c809d8aea143832111e7b4beab0d154d701bde4a7783ff11b0ec4dce"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-18",
+      "price_points": 37133,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-18.json.gz",
+      "sha256": "647bc0bb9847f3fccf66a6fe5a329c181b31501cf2cc39880cbca782f2930fcd"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-19",
+      "price_points": 37188,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-19.json.gz",
+      "sha256": "e1f5368afb5e6a12b21fb4b5059c724d5a44874b8051e762d9a76730ffb4b164"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-20",
+      "price_points": 37180,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "price_above_cap": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-20.json.gz",
+      "sha256": "ff86d40badb95d3b60400fadf6a7dad1e82de2086100bbae2c08be7490201346"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-21",
+      "price_points": 36799,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 48,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-21.json.gz",
+      "sha256": "afc3bba69a7f05855dcf3474983345fda0bafddee9e9a3d5ff8846a136f62284"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-22",
+      "price_points": 36745,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-22.json.gz",
+      "sha256": "1f6505d2b228d34fc107a14f35f621737e0d88aba3334aebd088c4e259e72c28"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-23",
+      "price_points": 36838,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-23.json.gz",
+      "sha256": "23937b8a43124e3ee236acf043f54983f7578ceacca8224cd4b2e2a0ecaaafa7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-24",
+      "price_points": 37154,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-24.json.gz",
+      "sha256": "2943f82717c8c954ce82a6a34a128bdd47a983994b0ce944407f7f9221b87eb5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-25",
+      "price_points": 37112,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-25.json.gz",
+      "sha256": "ead1584a433fee321e98b67e907b3ec4a7f73cf6835cf9d317f52a6f1bf704aa"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-26",
+      "price_points": 37163,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-26.json.gz",
+      "sha256": "d0f555dbc144afa22b50b1ce2026d4c962239af94793cb56b3d60b768064252c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-27",
+      "price_points": 37186,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-27.json.gz",
+      "sha256": "51d021b3217f88503ce9765fcc210c9a371ba852969ff5ec04863c52acfaa6d6"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-28",
+      "price_points": 34637,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-28.json.gz",
+      "sha256": "87d13811e185d2a61c4acc7cf1c740f671087ef3123df2105860b993f65bf8c4"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-29",
+      "price_points": 33879,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-29.json.gz",
+      "sha256": "f09e4f5d37cb6e4b5d419f732bb49cc3f45b86d24ddc534377126b54b331f5c1"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-30",
+      "price_points": 36415,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-30.json.gz",
+      "sha256": "88ca688f51442708f586bfedbcfd696f060f36117a9a68f085537d8fc7abe85c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-07-31",
+      "price_points": 36915,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-07-31.json.gz",
+      "sha256": "a21ad0d19a2e9c0543e0c507a1bce658198dc31c9f19d24233f3dbfacbc23f59"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-01",
+      "price_points": 37476,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-01.json.gz",
+      "sha256": "1eb6b2c3b368092495315632fcc2263845847ceba8f629f3391b5aa65f0731ec"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-02",
+      "price_points": 37086,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-02.json.gz",
+      "sha256": "96b6e7b81b0043faa94fd9f65ef5d62378a61916546a0d1df7e85b27ebf0c3f3"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-03",
+      "price_points": 37085,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-03.json.gz",
+      "sha256": "091941a48f4b744e875c64b3a59906016f715966fc7292efb87b9ec49203edaa"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-04",
+      "price_points": 37127,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-04.json.gz",
+      "sha256": "197633cce9930717b81259dc6a3a2406104ff7e0a94ae45301fd8a847b2fb33d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-05",
+      "price_points": 37154,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-05.json.gz",
+      "sha256": "215c7edc5f4c2ea485d116581ebd50c42a7565d06fe31c3617d48c0e8d6d3f5f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-06",
+      "price_points": 37090,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-06.json.gz",
+      "sha256": "a66b5fe3bab490107b8734435d2bca17a7f85c71678d7781126baba8e9530ecd"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-07",
+      "price_points": 37103,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-07.json.gz",
+      "sha256": "cb9745b49963b75983c6f98e8c87facb24bfc607f30e46f8f115429446411757"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-08",
+      "price_points": 37138,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-08.json.gz",
+      "sha256": "0f4678d98c9e2f3a65758f1e1accc369ce154120cb31cbef7a8d6fb043ef79d5"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-09",
+      "price_points": 37155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-09.json.gz",
+      "sha256": "c4e7c3e1ad62540b74e5119a8d0ed613855a29a58dc22ad397c94ba12c742e63"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-10",
+      "price_points": 37237,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "price_above_cap": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-10.json.gz",
+      "sha256": "ee65e0aea9d00b4c4dd09c917aa235411fb8bc8b656fb858f80e3b0140c77125"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-11",
+      "price_points": 37357,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-11.json.gz",
+      "sha256": "10648bcc6010361a2eefb6c3de6709cfad7c101fb5a6b57f15d1d87fbc2057b0"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-12",
+      "price_points": 37304,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-12.json.gz",
+      "sha256": "73244252229152999afec64fdc9a6c110ade833ae6e014448e0b38753d2b0a86"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-13",
+      "price_points": 37087,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-13.json.gz",
+      "sha256": "aefb537156468412eaf090c7c720a67084a14bbbc4a67ccf185ccb52e36c260a"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-14",
+      "price_points": 37106,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-14.json.gz",
+      "sha256": "016b70f8f89d861c09fd28e30458978c8376a0827ea33d4c5736c93b4318407c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-15",
+      "price_points": 36534,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-15.json.gz",
+      "sha256": "cfd43338ec755b2bb61a02d26f8ca9adbaebe7746cf2a8eb1f9ed8c8513a05ea"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-16",
+      "price_points": 36571,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-16.json.gz",
+      "sha256": "b6796ec20c2df8d831cc182d6328673c92b09c66622a7bd4783d90040ad91662"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-17",
+      "price_points": 26534,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-17.json.gz",
+      "sha256": "a08f7d77b4d97d28d798c0db787a226e900776886749d2236195ba5a1a16001b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-18",
+      "price_points": 36528,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-18.json.gz",
+      "sha256": "42e79ae27aa00956934ff871e415cfdfa6369530c97e2391a51bb8113d0ee5f6"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-19",
+      "price_points": 36645,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-19.json.gz",
+      "sha256": "931b7743625702db58af12fe0a3eddd2104b2da1b35b00145676a8693ec15217"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-20",
+      "price_points": 36537,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-20.json.gz",
+      "sha256": "f1cf880bf931b338c9739a3c6e1ba6dbd14d020c20062b511a9400d5a404ba66"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-21",
+      "price_points": 36399,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-21.json.gz",
+      "sha256": "405a5e9e7d29358e446494eaf8e291447db3ef78ef6b853d6f0437b7211ae458"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-22",
+      "price_points": 36614,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-22.json.gz",
+      "sha256": "66b4dca32e085444a7f45b7bb9c708b78d98705160db3e559a208067dc769eaa"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-23",
+      "price_points": 36547,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-23.json.gz",
+      "sha256": "f5a8e6a7be926cf12230c5fe605ef29fc5cdcefe0616d718eadeca8db8141377"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-24",
+      "price_points": 36636,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-24.json.gz",
+      "sha256": "ec64d1759210d5a95020b9b64146ae2e095da3eed9412a4810a403c02fc61160"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-25",
+      "price_points": 36543,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-25.json.gz",
+      "sha256": "355edad2a48a5817daa95182c40db3e8fe5215daedbe447ffce8cb023705a39e"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-26",
+      "price_points": 36529,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-26.json.gz",
+      "sha256": "7e67204f46bcb1a9c0ac77122482d0b8b99df807a169b6f27e0bcfd193d34b49"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-27",
+      "price_points": 36541,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-27.json.gz",
+      "sha256": "99ec11a249269eb42f30029a75270a577d11b551b62f1eb7f3d493e7afc15fb8"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-28",
+      "price_points": 36371,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-28.json.gz",
+      "sha256": "1ef46bc0a4f0c57433ef80c3e869f46b53eae3e8edf0638d650af83d775680d7"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-29",
+      "price_points": 36504,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-29.json.gz",
+      "sha256": "eece0acb07e91dac2a99e1f19833f5ba8b0ed764ba7b8015930cf459753ef00d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-30",
+      "price_points": 36968,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-30.json.gz",
+      "sha256": "31a01fd1638730491ab1c9b5837f3cc85ae57a3196e626338b5ad4e1dc5afb29"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-08-31",
+      "price_points": 36586,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-08-31.json.gz",
+      "sha256": "f7538237c72d5ed2da7c54c90018bf9c66ad210ae850957e10998244accd4c9d"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-01",
+      "price_points": 36846,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-01.json.gz",
+      "sha256": "a5e93931b19608dd8fc66ede81530454424485a1b0a5b75145455acc3c8fb7de"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-02",
+      "price_points": 36014,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "stale_panel": 10,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-02.json.gz",
+      "sha256": "e814231bdac09bfdaa76d8ee0b71fc0a0ee4dc9b5d93ab188b7ca107b1c924ce"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-03",
+      "price_points": 35971,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-03.json.gz",
+      "sha256": "0b2be162ef4c111f17982507f1302a03acab0d6cfca2e81e9156405c4b160c9b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-04",
+      "price_points": 36511,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-04.json.gz",
+      "sha256": "87d09d9e2fb44f6c5c5dedbebf882a974b96e76602e45f7468e0b3f83df79e4b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-05",
+      "price_points": 37039,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-05.json.gz",
+      "sha256": "2fd6796f85cfbdae26f5293887314970e60ac8baae8895f90dd886ccd7ba9e65"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-06",
+      "price_points": 36561,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-06.json.gz",
+      "sha256": "f70618b90cb7f2ee7bb6704127d01a3ce074afa1a8d260764b31127871a33f9b"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-07",
+      "price_points": 36500,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-07.json.gz",
+      "sha256": "b18e1eb3bc9e1fbdc8c0557170861edf1065c08580ff7600fb2352ffa0445446"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-08",
+      "price_points": 36526,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-08.json.gz",
+      "sha256": "9c7ac03fdaec16a8354b298a66e6a96d4362c45f90fcdc22e7c714b0abb6412c"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-09",
+      "price_points": 36470,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-09.json.gz",
+      "sha256": "a9545ff6bc08a3e648faf3aafa7b5df3a177450e9a782cefece4c5bca557f3a2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-10",
+      "price_points": 36472,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "price_above_cap": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-10.json.gz",
+      "sha256": "a041b751e360d9c364c017f9cc8e86a5bde2c7696b66ce118a59ec3ea429782f"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-11",
+      "price_points": 36545,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-11.json.gz",
+      "sha256": "b558bb786177edada004dd5796a541ec6cf54b9c3cf9e38682373a8d1cba8b0e"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-12",
+      "price_points": 36278,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-12.json.gz",
+      "sha256": "176806f03ff505e51cd3fe08e0d7475f1e6e5ec9aec5103a1ec18fc9aca043b2"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-13",
+      "price_points": 36242,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 14,
+        "price_above_cap": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-13.json.gz",
+      "sha256": "3e6cc87e6be18a4e2eec6eb4fc52a467ebeed9cf33653de0c7926bc0976228a8"
+    },
+    {
+      "city_id": 1,
+      "market_date": "2026-09-14",
+      "price_points": 36482,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wellington/days/2026-09-14.json.gz",
+      "sha256": "d165c5acba1c60ac63b9be4db30510c69160e62536bd45cbd6f305df049d28b8"
+    }
+  ]
+}

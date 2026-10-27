@@ -1,0 +1,4240 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "6ab560c798bc61f8dd27dbf1bde6ed0030e96da7bb5f66f53b14f87e4607f218"
+  },
+  "checkpoint_sha256": "e39fc1ff4b83c234cad3412fd578994c2e3d9f0b09bc828205136824be225c0b",
+  "audits": [
+    {
+      "city_id": 32,
+      "market_date": "2025-12-04",
+      "price_points": 14180,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-04.json.gz",
+      "sha256": "7ec0d1cde18b91fb292f402387a1bbc648fe31f850077a8fcba83f32d66fa090"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-05",
+      "price_points": 24305,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-05.json.gz",
+      "sha256": "328ec892f45a3bc932d3a729b4a2394075fd18e3e44fa2e04bf3875343d1d6db"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-06",
+      "price_points": 16988,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-06.json.gz",
+      "sha256": "373b958bb6c20e14d9f336deb9565587be2184533a78699d3561acc973754275"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-09",
+      "price_points": 41032,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 2,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-09.json.gz",
+      "sha256": "c9d89d6438f2216703a05cc5907a19bc3c9f74e950d4367a5b40c80a2fe11604"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-10",
+      "price_points": 15906,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-10.json.gz",
+      "sha256": "680f0894840921a03a1dc3174189c7a72d5a2a76b9ce826eb37f45293e880a35"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-11",
+      "price_points": 25637,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 7,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-11.json.gz",
+      "sha256": "01e65be34fe0c5d5939bdf9d8fd2becc0f95d2ce41e81795579d6a5c167840c8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-12",
+      "price_points": 24442,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "upper_open_bucket": 10,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-12.json.gz",
+      "sha256": "00b81dd1b610a385c4d4c18427e160eca5cef65c9a14b947bddb1539e977d561"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-13",
+      "price_points": 27797,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 13,
+        "stale_panel": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-13.json.gz",
+      "sha256": "67b0c49cb2f75e06268ed1df6205aed5e5b485b98c3c072eccb42f458457084e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-14",
+      "price_points": 15934,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-14.json.gz",
+      "sha256": "08d4f565f33e927bda5bc67da7d744c37e75ae30e9561900e8225dec3aa56166"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-15",
+      "price_points": 14933,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-15.json.gz",
+      "sha256": "d165902ffc6d5034e4b4325aa54f7e53e9c4799d6f044eae5d0d04e3283c3563"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-16",
+      "price_points": 14828,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 4,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-16.json.gz",
+      "sha256": "30a442ef5ac464d758f1172b7feacf615d67ece5638a6d656a3797221b91a23e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-17",
+      "price_points": 26487,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-17.json.gz",
+      "sha256": "ba54154332e83f221ed82172d388b57d42e8b58f101bc3d4470a9cf411717983"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-18",
+      "price_points": 22749,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-18.json.gz",
+      "sha256": "baaadf75f269d435361be65af6275eb571f2d56fdaf6d8bf598d1a83370771d8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-19",
+      "price_points": 27297,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-19.json.gz",
+      "sha256": "b9ad98310b5d6d149714ccddc308ca629a4a0709211d1d4249705cdadba793e5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-20",
+      "price_points": 24265,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 51,
+        "stale_panel": 26,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-20.json.gz",
+      "sha256": "1bcb6ade8305d389619deab90648e8b9ea070487bb2dcac69877811eb0895d27"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-21",
+      "price_points": 19591,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-21.json.gz",
+      "sha256": "5df8be4c72806e701620cc6e0ffd552294587a927d2d8b356d013b334a399a5d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-22",
+      "price_points": 22497,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-22.json.gz",
+      "sha256": "ced130dbd85899a1960ec3603d6d53213b494d42c52a56efe189abf0dcb2054b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-23",
+      "price_points": 28534,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 6,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-23.json.gz",
+      "sha256": "7d5bb0026a2bcadce61b420426d465eb89f3fcd504ebca5552d99761e2fae14e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-24",
+      "price_points": 22266,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-24.json.gz",
+      "sha256": "2a9adc9069a4f2a7b08d0f47d8f5b4f4db2b6173c5c196b153481b469f6246ee"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-25",
+      "price_points": 28502,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 6,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-25.json.gz",
+      "sha256": "1aa30b1a6bb4d772ee90a27bb472118045d1f8d680996c7d85b0a87791866d7a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-26",
+      "price_points": 27780,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 11,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-26.json.gz",
+      "sha256": "3a9c6508de14d8a35ed7383f1a89e29555b6bf38e455e4f9a439221148be9815"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-27",
+      "price_points": 21386,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-27.json.gz",
+      "sha256": "169f1287dd65dc3461b0da7c1f101e645093387317dfeb073c288167a45093d1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-28",
+      "price_points": 23311,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 74,
+        "closed": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-28.json.gz",
+      "sha256": "6506436b47150b3e5b8d99dded1035558c44c080d5e4f26883bc1396eaab47bb"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-29",
+      "price_points": 29686,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-29.json.gz",
+      "sha256": "665b49d74259d1ce3c5804bfd706d4d145779231e91081ae469a57e4e2c58e2d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-30",
+      "price_points": 29200,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-30.json.gz",
+      "sha256": "5b08445722de8cd80c94668b5ceff4b7ba9381c856b08f06c196fb4b253f149b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2025-12-31",
+      "price_points": 27199,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2025-12-31.json.gz",
+      "sha256": "c521422a7363cd0b5b7786b6df319723e35f61f850b09ae0007b4ebf8c85a9c3"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-01",
+      "price_points": 27685,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-01.json.gz",
+      "sha256": "badd2f534e16657064ec0f75565373b7e823da28f396aa222a0dc5a270e37c8e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-02",
+      "price_points": 26284,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 4,
+        "stale_panel": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-02.json.gz",
+      "sha256": "eada82510d989cede70664609d7e923484f864e6527b737f5657668e71eb0ebb"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-03",
+      "price_points": 29153,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-03.json.gz",
+      "sha256": "482ff9ffbd4eda3fddd95adfbc5764f952b708309e18f7ccf6350df186061ed6"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-04",
+      "price_points": 32848,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-04.json.gz",
+      "sha256": "830301002214c13cf173c5375f1be293a945f2a6a958145b4da439c3e4fdf50c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-05",
+      "price_points": 22651,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 55,
+        "closed": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-05.json.gz",
+      "sha256": "2a4ccc8d85010a0ae851c3170988af5555eabc657a92ba9294aa48eb3f473e94"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-06",
+      "price_points": 26166,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-06.json.gz",
+      "sha256": "d3356224b63b80afdbb9dc7ac93269d92fe263c5e6d8f4b5de3e3a83ba1754a7"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-07",
+      "price_points": 40189,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-07.json.gz",
+      "sha256": "3cf35fe48ce6c6254bd7f939559f054528efac0b0dd5481560ea820bc6ffca93"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-08",
+      "price_points": 28954,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 1,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-08.json.gz",
+      "sha256": "cca3e156d7abb3f3a885451346f40c4f2b1e5bdf30a0d697d5235fe28c22322e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-09",
+      "price_points": 28213,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 31,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-09.json.gz",
+      "sha256": "79c4f520b4cb4b471775e83025bdac6bcc0cbb21826a0e3107feda3bec84519c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-10",
+      "price_points": 29148,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-10.json.gz",
+      "sha256": "98344b3fa3c01399993f887a11022535f05b1a6f618deb2ce70e792e4699ff20"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-11",
+      "price_points": 27724,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-11.json.gz",
+      "sha256": "f86bb7346a1d2531c3ea65cbdd4b6fe51f146f7ae1537ffa60304aa4a9c763ad"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-12",
+      "price_points": 29682,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-12.json.gz",
+      "sha256": "fd2e0f7722042c924e6a10682eae8e1fb336a87ac5e4d02786a713597a7ac4f2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-13",
+      "price_points": 28565,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 20,
+        "stale_panel": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-13.json.gz",
+      "sha256": "56b27a0a2965ac73834169c3d86af240a298691e367c3a0fa3eedb2b14b17ef5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-14",
+      "price_points": 28254,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-14.json.gz",
+      "sha256": "821a389c813781caf2ab7a2e1c2069b014b040fc20c6d36032dca7d120c6a52b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-15",
+      "price_points": 28507,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 20,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-15.json.gz",
+      "sha256": "f7ad300ae24b5768f6cdee1e8b6dbc248ed325988e8ed897df3f19fabffb33c7"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-16",
+      "price_points": 29630,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-16.json.gz",
+      "sha256": "9b7c993a8edbb531e93663cbb7a7f640fdc1d8d36ee1c8c6cd62c59445a3712d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-17",
+      "price_points": 29702,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 107,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-17.json.gz",
+      "sha256": "cc52fa22aa226f32d958b33b7af7c3d0900c4c82fdb3d76680196af220c6e249"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-18",
+      "price_points": 27302,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 4,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-18.json.gz",
+      "sha256": "5be1e5082a3df890612c7281194559a6dcc4b4588f6338062a5480bc5b68a29e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-19",
+      "price_points": 29929,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-19.json.gz",
+      "sha256": "63ee1f4f78ab22b2560e3857600b98d9b1c196092048c9d73f512ba70788aeb5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-20",
+      "price_points": 27250,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 6,
+        "stale_panel": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-20.json.gz",
+      "sha256": "dc4d384788ecf26f00882312bba4f3f52e71e00e965f818e1e5632ff3d5c70d3"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-21",
+      "price_points": 25915,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-21.json.gz",
+      "sha256": "affde4723f3d2e86fbb7ad598c92b3094a6d9676587b3e3ba9b26136f1577c23"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-22",
+      "price_points": 28468,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 2,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-22.json.gz",
+      "sha256": "3e4555849bf47f887b88fb423babb51f4ba52cda846c4b410f516fbe865204d8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-23",
+      "price_points": 19856,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-23.json.gz",
+      "sha256": "173437fbdded8d4ddd57695312f55397a40fbe6288d8f9b100be7ebc9c3d806c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-24",
+      "price_points": 25326,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-24.json.gz",
+      "sha256": "4fc04b4d1babd87ca0d1838457d838101c627609ecf771561dc55422b7dd0df2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-25",
+      "price_points": 29152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-25.json.gz",
+      "sha256": "101505fd3915ec0984416c3037e7cbc833a6c0524266761e5c35a775b2369ba9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-26",
+      "price_points": 27917,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 19,
+        "stale_panel": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-26.json.gz",
+      "sha256": "017090324b051a62f6d4cbaa537a95d92ac426af2c9fbfabdcfdaa1946d8ee44"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-27",
+      "price_points": 29002,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 8,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-27.json.gz",
+      "sha256": "707c33e6bfb238909bbd5fd85e0284d2f93663ddf1c5931852595288ab52d183"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-28",
+      "price_points": 24914,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 80,
+        "stale_panel": 6,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-28.json.gz",
+      "sha256": "61aad504f11e3e0d072a1dd8a50c20ddca6c18aee56933130c272c80d15b529a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-29",
+      "price_points": 21754,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-29.json.gz",
+      "sha256": "111db8d6e0ba6af0e47c2bfc17fbe03dc22f41c46499652b48015062fae197ce"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-30",
+      "price_points": 26983,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 2,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-30.json.gz",
+      "sha256": "5325352f1447f48ec7799011016787b2f30726fa9fdbe9121fef0795b96734ec"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-01-31",
+      "price_points": 26959,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-01-31.json.gz",
+      "sha256": "5527690fb79b2bdb46109eed62282d609cce00485de39150bd0bb94b301c54a5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-01",
+      "price_points": 28744,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-01.json.gz",
+      "sha256": "24cacafa83db19a78eba2322a77902edc23b759d7292aa9dbbb640ddeee8e4f8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-02",
+      "price_points": 24378,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 56,
+        "stale_panel": 19,
+        "closed": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-02.json.gz",
+      "sha256": "928dd05ea1e9b8c59bd39eff8770905390c23090e5acf0d4a29283d0b84b8426"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-03",
+      "price_points": 21240,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 39,
+        "closed": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-03.json.gz",
+      "sha256": "19ae0bece0273012f39fde18054b89230ab8bdb18485b7abf4ab1ae91c94453e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-04",
+      "price_points": 22137,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 92,
+        "closed": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-04.json.gz",
+      "sha256": "11f7cf298fa16eb4b8c832c7d44e2baef57341c025fc87731493c2e7c35fcdff"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-05",
+      "price_points": 24079,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 44,
+        "stale_panel": 20,
+        "closed": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-05.json.gz",
+      "sha256": "81d816fa8fabb08c279b7e547d166d037e8c6c5dab8b16c89b097cc15ea110ab"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-06",
+      "price_points": 25121,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "upper_open_bucket": 29,
+        "stale_panel": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-06.json.gz",
+      "sha256": "849e8c8958eec09b25bfc26aff2a9ee5cd82c1ed3668653bd85e81d9f03eb151"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-07",
+      "price_points": 26433,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 17,
+        "eligible": 50,
+        "price_above_cap": 1,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-07.json.gz",
+      "sha256": "b6505241e4aab436b44750f390ed2f763ce13558a1f59929081ee4d31d599fcd"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-08",
+      "price_points": 25343,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 72,
+        "stale_panel": 29,
+        "closed": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-08.json.gz",
+      "sha256": "000384ad1a3825a42f4a0653d996ce556a4c581d272d8fedcec8224661b0a8a9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-09",
+      "price_points": 24325,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 47,
+        "stale_panel": 33,
+        "closed": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-09.json.gz",
+      "sha256": "d2a5599d53ec4be7093a97ac348ae7ca1c173f893a2c45275ea9c6b507a661f5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-10",
+      "price_points": 22068,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 99,
+        "closed": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-10.json.gz",
+      "sha256": "03fc9397654e962ca4d122c930f6ea5377ec25e6e0589594355fa6f8355e9e17"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-11",
+      "price_points": 23687,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 77,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-11.json.gz",
+      "sha256": "f5d24009244f2f0635a4ef26018021797a40a36a69f40d5b2d0eb0183084a671"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-12",
+      "price_points": 27973,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 6,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-12.json.gz",
+      "sha256": "92e909e908ce047b754831e0c3301c0ef3388332eafd5f8a68ba706d79015a07"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-13",
+      "price_points": 21630,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 69,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-13.json.gz",
+      "sha256": "b7b0b38fb61bee38cc8e52b699422dff187f14383c12f3eace5c088f3813c065"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-14",
+      "price_points": 28117,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-14.json.gz",
+      "sha256": "715d125533335096b79238e1d4c75a155f8e4e62556035ce540c13c31a49b7fb"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-15",
+      "price_points": 29378,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-15.json.gz",
+      "sha256": "28eead474ec413adbbf07b931d056edba13facae338510713439540139d45251"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-16",
+      "price_points": 34155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "upper_open_bucket": 10,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-16.json.gz",
+      "sha256": "2e2dc2855b2bfcfae6372dc3a8405fbeacd725dbb524133a68b85982c65b7918"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-17",
+      "price_points": 35737,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 8,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-17.json.gz",
+      "sha256": "dd06fbc7829a8efa57042bc7da7d7969349554298bb4b8ac27abc859e80b5be9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-18",
+      "price_points": 33853,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-18.json.gz",
+      "sha256": "347efc6e157141cb6721f1adea2372e22ae9f87c677f60a14340c20e7285992d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-19",
+      "price_points": 33333,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-19.json.gz",
+      "sha256": "a93edd25e5424e7d8eb1faf8a34dccfacaf699873699ff6bcc4c5d2972bad60f"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-20",
+      "price_points": 38379,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-20.json.gz",
+      "sha256": "fd71d3934f75a55e6f2e1b7826a63d7e7ee62f6fbd2803cb980e318adc61668b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-21",
+      "price_points": 36297,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-21.json.gz",
+      "sha256": "b44b18b1d070660037d591ede5846130faa4ea4ab348e994b75957c448ded22a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-22",
+      "price_points": 36990,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 29,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-22.json.gz",
+      "sha256": "568fac792bd769e1f6b1c9ee4305aed076171929b5db90b8a2834d195acd28b2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-23",
+      "price_points": 36909,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-23.json.gz",
+      "sha256": "85d7cc6197b49ca7cbd7c728386690348e0ecfe6a552890f6000f68d24be3b22"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-24",
+      "price_points": 37228,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "stale_panel": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-24.json.gz",
+      "sha256": "bdc416c17b44f208662554fbfc6750e4bc7b8c43fd032e20e73fc0721e46ff86"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-25",
+      "price_points": 20329,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-25.json.gz",
+      "sha256": "72017fcdda4ba59091188202e1b2317918a6ab5411c3ea09d9e38d9eb6d1623d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-26",
+      "price_points": 31243,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 8,
+        "upper_open_bucket": 31,
+        "stale_panel": 62,
+        "closed": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-26.json.gz",
+      "sha256": "38eafb5034e900b5267369987ae143095868d09fd714313a1e0fe483e14c18d7"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-27",
+      "price_points": 28426,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 57,
+        "closed": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-27.json.gz",
+      "sha256": "76052a83376fd770947fd6a49abd45e058fd6bba35865accd141717b7ebf43c9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-02-28",
+      "price_points": 34127,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-02-28.json.gz",
+      "sha256": "41636e76faf3b21e17f32f0dcbb90d9c975fb0ce20bfaea7b29eba2e7766dac6"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-01",
+      "price_points": 26810,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 56,
+        "closed": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-01.json.gz",
+      "sha256": "79b654fbdc9d183390f0d29ff642703def009a82f936c6d468f7dc48838ee0c9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-02",
+      "price_points": 26811,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 56,
+        "closed": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-02.json.gz",
+      "sha256": "9f0153fd724ff215d49e42d00f2fed2263e1376a5fe616cb84dac8bfd470d090"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-03",
+      "price_points": 30942,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 98,
+        "closed": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-03.json.gz",
+      "sha256": "0525e2d4c52f7a5ed9057fd0047189609be29900025cf6514fff92ef1541949e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-04",
+      "price_points": 26164,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-04.json.gz",
+      "sha256": "d3ea56d05baefb303afd6b1982a1d3bedb8aa8745e0ad95385ed6718dc5a86e9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-05",
+      "price_points": 35725,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-05.json.gz",
+      "sha256": "9cefcdfd20dfaadfc2ad8fdd105cb3302b4ff565da7a2ef2756600bf38d17729"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-06",
+      "price_points": 34804,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-06.json.gz",
+      "sha256": "224dee3f320481522f7f605cb7454cf708f6a000a32584e99e2517293cb0681b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-07",
+      "price_points": 24847,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-07.json.gz",
+      "sha256": "040a67a4d5ed3ee1768e2ca4249c7729a45bb587e5f04380c7541ade0ffa1994"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-08",
+      "price_points": 31499,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-08.json.gz",
+      "sha256": "eefc1efb117696838676e681c98420f79ab79076516c621f08f9f5a0b6947923"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-09",
+      "price_points": 33634,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-09.json.gz",
+      "sha256": "495e4f06a92699e9062988b0d7bec540b7942ba72a889453f785af2cf1617145"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-10",
+      "price_points": 12381,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-10.json.gz",
+      "sha256": "2e5d9b06802074c7a2b32429ad0d53d63c937c8a1735feb5b9ded78f2ff608d2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-11",
+      "price_points": 28973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 79,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-11.json.gz",
+      "sha256": "267d4eefac7e87d3faa551b8e50af9a0749e6b2192fc5ed74320358d8dc48021"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-12",
+      "price_points": 36845,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-12.json.gz",
+      "sha256": "ce9d2aeb98c940ca18c64678f703da821b3b8a66ca900ead5ac6f5d1b8f1aaea"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-13",
+      "price_points": 35666,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-13.json.gz",
+      "sha256": "24559cef674259793dc2486901773fb569b38f3b9e4ed99c43a3cbd403289faf"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-14",
+      "price_points": 36361,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 3,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-14.json.gz",
+      "sha256": "0d5397b1bb44893d1aea7ffdcc21255eafa5df1f7e0c0b2409a8cbed89c150d2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-15",
+      "price_points": 37010,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 18,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-15.json.gz",
+      "sha256": "406c82288516fa52551ca5ce8f828cc01e8dd6a5ec242bb9c36a4dc10e3c7f2d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-16",
+      "price_points": 54253,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 19,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-16.json.gz",
+      "sha256": "ba8ae12f24286ca6750b62543c1507247d0d738ff938d828c67e63d89f225100"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-17",
+      "price_points": 69163,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-17.json.gz",
+      "sha256": "9e7001f8892c6989f89e16a51ee37844225b7c2e16c4523bc346100fa61348c5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-18",
+      "price_points": 73974,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-18.json.gz",
+      "sha256": "df04874974f0a5bb10948ed305dcdc290fc6ef08764232b2530398861a4a8932"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-19",
+      "price_points": 73621,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-19.json.gz",
+      "sha256": "52ad21a30c24cd5e201f105a7a04185452085fe3e25da332ab34677456a584ca"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-20",
+      "price_points": 74131,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-20.json.gz",
+      "sha256": "ebff1adeaa37fa1bb9ab1108c07745be6dce598109ec44bb82b4f96369f3406b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-21",
+      "price_points": 73829,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-21.json.gz",
+      "sha256": "f127d9fd071c27bcbea65bae863a814dd2574100a44cf133655c6dca5fd76fad"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-22",
+      "price_points": 73173,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-22.json.gz",
+      "sha256": "c0a5b032a808fd6782090bf9018d143ec6ed1d9b8c1dbe71ef7583ff022a535c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-23",
+      "price_points": 69599,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-23.json.gz",
+      "sha256": "3a8b1a625fc1a69db185bf51626e9a52dd417ee6cd3582f3f12bbe0d4d395150"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-24",
+      "price_points": 76113,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-24.json.gz",
+      "sha256": "94255b02a71d7db4af574520115f7734ad010fd933cb77bb4cb286c9b9675cc6"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-25",
+      "price_points": 75909,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 1,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-25.json.gz",
+      "sha256": "b7a74001ad6e867afa74258b5dff210e4dd91167435f768c6fcfe0e6ee00fcb0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-26",
+      "price_points": 75894,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-26.json.gz",
+      "sha256": "efb48c7a34fb713edd876ae59d3bdb293891574e4d5e0d19ebdbb3d733374094"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-27",
+      "price_points": 71961,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-27.json.gz",
+      "sha256": "43548751502e0b173446b93f13fd9ef714dbff8502597db9c7a0333af2faf1f3"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-28",
+      "price_points": 71718,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-28.json.gz",
+      "sha256": "060f19591ca7a05ef5aba6d1104f095f83d216265db5b52f15073ef8e99b5be1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-29",
+      "price_points": 75003,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-29.json.gz",
+      "sha256": "05c7c7ba86b347e8f4ae572aef7a1285a75e5eca86fcb89aa406eaff153a294d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-03-30",
+      "price_points": 23626,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-03-30.json.gz",
+      "sha256": "0e0fe11a50997d1d5dbd446f935036dd799f127c408ffe4513f7b298830e7b7c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-01",
+      "price_points": 66710,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-01.json.gz",
+      "sha256": "af8201de01ee1ad5314d51f2778f0fc56e488cc09d2c8e81b680fe9e1813872a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-02",
+      "price_points": 62411,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-02.json.gz",
+      "sha256": "39c8ba5946f510765d4550ddd218432c2ac30790a17277a07b6c89d4830e199a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-03",
+      "price_points": 83296,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-03.json.gz",
+      "sha256": "bfd45be7e39a1e81fce37cea1d5df26830dbbd3870b540bf3113446a8710eee2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-04",
+      "price_points": 98337,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-04.json.gz",
+      "sha256": "f18063264f80ad5da4f4536cbbe9e387155f4c96f36a6298735747ba614286b0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-05",
+      "price_points": 71329,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-05.json.gz",
+      "sha256": "be0b3a8661d773a42fea43ebede373fcdfbc2f952ef794120fe3b1813db70047"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-06",
+      "price_points": 74245,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-06.json.gz",
+      "sha256": "1835ab78745a22a6a6a3e9fbf0ee843bb51dfd2d2552d142e8527e560a5e5b58"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-07",
+      "price_points": 73459,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-07.json.gz",
+      "sha256": "5a9cf0436446ee3b1548eff390607064404e13b8d558938e776e414aaabec189"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-08",
+      "price_points": 77991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-08.json.gz",
+      "sha256": "ed911a52e5987fe5cf39984be9ad897e60f8952afab9a553a874e83492fb8ae5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-09",
+      "price_points": 66608,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-09.json.gz",
+      "sha256": "597d52ee8bc185db55b9073e8b6e3f0ae248ec321c496bd0eb71aa656decf65d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-10",
+      "price_points": 67017,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 56,
+        "closed": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-10.json.gz",
+      "sha256": "a8d37bea1eacb267fc51f589b2c36acc876dd5f3b64a030bc1278d7dbe35b7bc"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-11",
+      "price_points": 68070,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-11.json.gz",
+      "sha256": "d7a5133fdb31f62508de35b9cdd0c8d726d8786a77498fdca5a668067ce7505a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-12",
+      "price_points": 69493,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-12.json.gz",
+      "sha256": "744147216c50dedc17a0ac715ddd40cb3e0139072b7d5dd9b0877e53edb554ac"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-13",
+      "price_points": 70928,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 93,
+        "closed": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-13.json.gz",
+      "sha256": "338a63cad68f31ed522a0aa6e118e42b4e92770d1fe7d4cb3c2273f930dc6378"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-14",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-14.json.gz",
+      "sha256": "be47ff109fc9c27e21dace5dbb830093137d32f02dd36e06f079abe7bfa42f46"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-15",
+      "price_points": 40149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-15.json.gz",
+      "sha256": "06098f21a820215e62c3bfb30bf03911b9cf9e1968b23a4a598bee8cdba9e06c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-16",
+      "price_points": 34680,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-16.json.gz",
+      "sha256": "1d634d69865f3c062611f43e4900d3a3db57a35c5c0dffd7bb391e841a4d307c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-17",
+      "price_points": 44223,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-17.json.gz",
+      "sha256": "8644541d2085b3f81782d53c0b6313309ab25e8dc2b77502fa3b5ca6f2a2bb97"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-18",
+      "price_points": 42938,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-18.json.gz",
+      "sha256": "c1c2ebf2c6d6f6cac79c6aec58873078bfb6982ffac05023dc269d524e4cc277"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-19",
+      "price_points": 49382,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 33,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-19.json.gz",
+      "sha256": "8d9ce9871c7b00b77b51039270a0b4b1dac5cc37bcec997914a19be35ea373ee"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-20",
+      "price_points": 48796,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 16,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-20.json.gz",
+      "sha256": "0c08b1936f7becf2e476022db8fc08650b535bb3966bb2865e0a11d8cdef401b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-21",
+      "price_points": 35907,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-21.json.gz",
+      "sha256": "8084174c55aef543299046c8e499f7eb9d8d5dcd89eed9b537c90abeb12f4286"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-22",
+      "price_points": 38258,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-22.json.gz",
+      "sha256": "1b928e2fad8b49ce5e77b27bd4c14e4716962e98eb16dfc695da96ce5a7f51e5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-23",
+      "price_points": 37079,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-23.json.gz",
+      "sha256": "d0577f7d80256ee6dcef86d1457101d35e1761910c0f690fbc9bbbf4bc8eb038"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-24",
+      "price_points": 34316,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-24.json.gz",
+      "sha256": "943c33f527be2f9877380ac0a52f0f6fd1cc7409e7daee536d7447d63f61d78e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-25",
+      "price_points": 38922,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-25.json.gz",
+      "sha256": "40134423720439bd1e1de2eba4d847f4835d95defc7d59dc2a4ce2b3883eb49b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-26",
+      "price_points": 40076,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-26.json.gz",
+      "sha256": "8cd3b6ca506d3a8c70e08f81c20b39090e1875f554d2110fc2318c429483c007"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-27",
+      "price_points": 38736,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 96,
+        "closed": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-27.json.gz",
+      "sha256": "57065312df9c3393deb0e3a4e094b8157df67dc3257d67f40700ef91b77fd2b0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-28",
+      "price_points": 44298,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-28.json.gz",
+      "sha256": "51517e378a0f772656a807a7d641da2ec988c3d0679ed5df652ab90c797621de"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-29",
+      "price_points": 47915,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-29.json.gz",
+      "sha256": "6f5de0c41e246778753b1491123093398f44fd513940d0d5028ed7102478ce66"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-04-30",
+      "price_points": 40892,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-04-30.json.gz",
+      "sha256": "875fbedafede00cf0172bf9b43b60dfdde1c49193d5edc8d262c5f766c0f67ea"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-01",
+      "price_points": 49949,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 98,
+        "eligible": 4,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-01.json.gz",
+      "sha256": "354521cbd021628349278f3822e888ec68b05b6a834e537766e0dd7677fd91ed"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-02",
+      "price_points": 40495,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 85,
+        "closed": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-02.json.gz",
+      "sha256": "b5af42b2b85a802c1807e3de2ff60f54e3b18bacbd3fc787c2fd357d3533b62a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-03",
+      "price_points": 38055,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-03.json.gz",
+      "sha256": "9b498a32ed5b2bc40d198ef5d12515df68ad27c7603e63da462c92bd56b245fb"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-04",
+      "price_points": 36200,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 56,
+        "closed": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-04.json.gz",
+      "sha256": "e06cd17989bcc9a430a99edf381cfc641491e169bc506c805c0b8a9cf379f60f"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-05",
+      "price_points": 35509,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 36,
+        "closed": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-05.json.gz",
+      "sha256": "7b3a38dff115095636974f0b4f8dcf026640eafeeecd5b819512accb4d4988fd"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-06",
+      "price_points": 40326,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 106,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-06.json.gz",
+      "sha256": "76943f3afbda5c8e790132376097eed19525680bcfd0aacdbf0ea0d8c15fa3e9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-07",
+      "price_points": 46613,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-07.json.gz",
+      "sha256": "40207256d2a18836a4e492cc16eecfbd6f13a51f43196c1e9d27d53c3c291eb6"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-08",
+      "price_points": 42956,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-08.json.gz",
+      "sha256": "49059e71008eb053e4d2f5b1776892675864f1e497bb59957bf2262ee6323e39"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-09",
+      "price_points": 33796,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-09.json.gz",
+      "sha256": "ec01d1d78af487070f32ef06de74f10cad0ea63b501da5085908cc40d56e2e7d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-10",
+      "price_points": 34313,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-10.json.gz",
+      "sha256": "dcfe1740c5b71410a7290b65ccfff9932d80b3a010240d66c4214c9b8b34d1cd"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-11",
+      "price_points": 40450,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-11.json.gz",
+      "sha256": "084babe4bf934f192ec365f3657ab53f62c3dd25fcf968c53d4b0f5f420e462b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-12",
+      "price_points": 44672,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-12.json.gz",
+      "sha256": "7a2a24a7e2dc14cabcec44fb29c10552701481ed9414c0486a0f928cc674437f"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-13",
+      "price_points": 34428,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 14,
+        "closed": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-13.json.gz",
+      "sha256": "84979069585693e2b028cf53e6ce46fe2c70277888b10028db1a418912854011"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-14",
+      "price_points": 35302,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 17,
+        "closed": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-14.json.gz",
+      "sha256": "fecd68bac3e214377811d01dc2b166a6ac9dab097d07c4e27a066e3f75d5c7e1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-15",
+      "price_points": 37051,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-15.json.gz",
+      "sha256": "101839a1f5f6691aea4859fab2f3632e12fe2f463f61dbd6923c32bac9942d33"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-16",
+      "price_points": 42793,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-16.json.gz",
+      "sha256": "ea08120e0b7a104d70ce3dc1b649978c26fd5c68c9dada6688dda4cded6aaf0e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-17",
+      "price_points": 44232,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "stale_panel": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-17.json.gz",
+      "sha256": "df994a4a7a9d7d77b0f03938b646e742b22fe2345510b2c3ef36476272370bcd"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-18.json.gz",
+      "sha256": "c24f2fc3dc35aba06b2c475bad80d8901a422d848133a48a8b1eacaeee77f3a2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-19",
+      "price_points": 4667,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 95,
+        "missing_panel": 2,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-19.json.gz",
+      "sha256": "a12bdb8ada855bdf330fb0d427f360070bc14d97ec55fef9e07bf233b240e593"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-20",
+      "price_points": 22144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-20.json.gz",
+      "sha256": "c6a4461e922908d301fa6bb79da9b71ddc9e71d6f729c99030b5b7e09258880a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-21",
+      "price_points": 39614,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 4,
+        "stale_panel": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-21.json.gz",
+      "sha256": "a7173137187340bd97430d67c38c417e1ab53a5290fbfa25b7c338755c34b702"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-22",
+      "price_points": 37074,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 60,
+        "closed": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-22.json.gz",
+      "sha256": "ee219e4065237ac19c6a39db4f239f159e2bf242e16604e6a69fee581d594fd4"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-23",
+      "price_points": 39287,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-23.json.gz",
+      "sha256": "5370b0216c4885780764cc4e1d75d9dbb9903981aa9f4324bba83fe400aa4371"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-24",
+      "price_points": 36545,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 50,
+        "closed": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-24.json.gz",
+      "sha256": "cb3146d82dfb3f778f071fd9fccf26b4ee33cc21103fd8845e91cdd1afc30366"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-25",
+      "price_points": 52858,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-25.json.gz",
+      "sha256": "2b963e05e040b42f0b5b091da19c17c2876c284df572643fc4d5a0a8588de748"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-26",
+      "price_points": 44908,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-26.json.gz",
+      "sha256": "9fe8c1e3cce86549bf49a380fa251d9e1509efaed3c00be709ecac9d55217ff1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-27",
+      "price_points": 51752,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-27.json.gz",
+      "sha256": "6af53a768805f8180d09aa2cc514245164b447ff7d00acd6159926f4faa567ce"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-28",
+      "price_points": 51598,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-28.json.gz",
+      "sha256": "fb00d22e5a6f971687419bad3eb5908bc95084b49ff92620ddecf9be21065331"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-29",
+      "price_points": 52306,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-29.json.gz",
+      "sha256": "a97ebc20914e59dac7e9f2c07f737e6f45ee7eaf02a150541951770c801028ce"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-30",
+      "price_points": 52430,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-30.json.gz",
+      "sha256": "91ba32e9ee3c96a01e13c83d3b4141b1af1c67da95e2bc776c34596e512a5926"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-05-31",
+      "price_points": 52408,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-05-31.json.gz",
+      "sha256": "cb2a87521022ab7f66538a46030f9da2a8b42590a7067b483a414028f8c6891e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-01",
+      "price_points": 51439,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 90,
+        "eligible": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-01.json.gz",
+      "sha256": "92dcb732fa85571a2ecdc4101ff7f39b4ee67535452fca1ee37a6c033553355d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-02",
+      "price_points": 49266,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-02.json.gz",
+      "sha256": "3b8f28f854890c2d8d140cb62b073c476b38bc55e66922549211d8c20ccb9013"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-03",
+      "price_points": 48202,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-03.json.gz",
+      "sha256": "b2d201e5141f6813975e52708dd9f2be5197c1a52d29aa3b072326a365a1f12b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-04",
+      "price_points": 47870,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-04.json.gz",
+      "sha256": "edfe8e6f22989cc54c19efac7255574c33f236218051f97d4d25c0ffed27ff18"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-05",
+      "price_points": 47598,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-05.json.gz",
+      "sha256": "79404b35e649b0cf7233ec936b0fcabb7f03843a9255fd9b699fba6c1587c241"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-06",
+      "price_points": 32291,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-06.json.gz",
+      "sha256": "e28b9e941ec8259edbb8624740c73b94e8380885203541ba25c77af7059ad357"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-07",
+      "price_points": 32846,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-07.json.gz",
+      "sha256": "9677eb9a20066ed84b8f38c8a9efcbca251cd8e2bb9288b3282a53e08f97fbb4"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-08",
+      "price_points": 35069,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-08.json.gz",
+      "sha256": "a2342dd1f8811dd186b5747a36b726dde6d69409bb57cd29d995e33bcafb28b6"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-09",
+      "price_points": 34705,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-09.json.gz",
+      "sha256": "fea6c5e0fe0b6f0d35fffc74df31b8a3d1a2dc2961bbc0d061fea15b5fd62709"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-10",
+      "price_points": 33956,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-10.json.gz",
+      "sha256": "3fa1e755da17f0c853d157262dbe580d2abb80174ae0310bb5a3b32b92ed026e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-11",
+      "price_points": 34589,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-11.json.gz",
+      "sha256": "36cd8ee0816f7f389e3e5908e1779bb96327636d1c4a0277888f1a8444237bf5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-12",
+      "price_points": 34895,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-12.json.gz",
+      "sha256": "c7a1165fc3276b32e3bde0c3a67c214e174795d7305261a2e3c3d4cba8da9435"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-13",
+      "price_points": 34923,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-13.json.gz",
+      "sha256": "b736d373aa8791d46e0ce1b1e7f86a358cd44a9781ab8f1b44618ff8751b40c0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-14",
+      "price_points": 34905,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-14.json.gz",
+      "sha256": "abc904534582584bd9a5f5c30d6574c0b9683bf6bf785260dedcc948dde37230"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-15",
+      "price_points": 34772,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-15.json.gz",
+      "sha256": "6e85ed8cb4892378e1f9e7e5be0c61b7ec3bc8244714e40d96342272340cbcdd"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-16",
+      "price_points": 34933,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-16.json.gz",
+      "sha256": "9a4b1f02321b0e635bc935bc2c058dbfdb4c3eeb3f9c4bd0756152fbbfaaf315"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-17",
+      "price_points": 34750,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-17.json.gz",
+      "sha256": "3966c29523f62beb660696d5a113fea4d7ed3ae9530ab697668a1d1952a28b80"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-19",
+      "price_points": 34552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-19.json.gz",
+      "sha256": "f0363844ac4679b1cd1cc0ac18611663ca570398c32c983bc0122cef89315480"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-20",
+      "price_points": 34558,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-20.json.gz",
+      "sha256": "d3ecfce2bfaa6a02728bca1593e93fb63be8dcb967480d1bebad3dc3bf68c0af"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-21",
+      "price_points": 35046,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-21.json.gz",
+      "sha256": "655aace0ccc7b2da554a4dda537658562385e0a3b7d18de6be0b14d804464657"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-22",
+      "price_points": 35131,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-22.json.gz",
+      "sha256": "890e8fb55bbfad9d4b79e0583f84b0e4c140b6ad9f5522e2972e4220e5941248"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-23",
+      "price_points": 34681,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-23.json.gz",
+      "sha256": "f73d480dfa196847fe46f4ef8ad0dbf56fec0655af9f9267167becfa42b88784"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-24",
+      "price_points": 33982,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-24.json.gz",
+      "sha256": "7c94fe36a160e369d11d04ff6d699409f8215bf4f5b114420a55e8a1319a3206"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-25",
+      "price_points": 34690,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-25.json.gz",
+      "sha256": "5cc639b16f42cfd965d40cc206c69a9770beccbe39f6f306f87393b54c616d61"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-26",
+      "price_points": 35106,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-26.json.gz",
+      "sha256": "b41dacf7c95b3d563b9d7e6a92adff54b9d226dbbb6c8064e04e00076adcd76c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-27",
+      "price_points": 35111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-27.json.gz",
+      "sha256": "e2129f9f9767ac9133a4b0a164c146f01854cfb85d29312378a31951a8147be0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-28",
+      "price_points": 35104,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-28.json.gz",
+      "sha256": "4d798fcd90c0c4dd30a659bc759f1b777932700d444645dc80ce89acdc6bb7e8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-29",
+      "price_points": 35077,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-29.json.gz",
+      "sha256": "6908ab26aaae64c44c3b2cd2c8523eb089c803d435d6a956a3e305e393e82d48"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-30",
+      "price_points": 33387,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-06-30.json.gz",
+      "sha256": "7301da13968630a223eae196640e593d3859d279d84249e69c2e2d73cb0d2d14"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-01",
+      "price_points": 34693,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-01.json.gz",
+      "sha256": "9c217e413ff7336ea22001309160a0e78df427a75e254a68924c958c44e3fc99"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-02",
+      "price_points": 34702,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-02.json.gz",
+      "sha256": "f35c5df433874f793945065558a2592b3324201b0d11d374cecca97f9234d47a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-03",
+      "price_points": 34520,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-03.json.gz",
+      "sha256": "8a30c4c3628952fe90bc673f32ccc3197297edc746e9e191c32e27f4c4f3f902"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-04",
+      "price_points": 35073,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-04.json.gz",
+      "sha256": "db1e3dca2879aaf8f278d6a45561aa6b6bd3d8ba1ed3b204ef6f2b6fb47e6d7b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-05",
+      "price_points": 35085,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-05.json.gz",
+      "sha256": "42304495191a92b63b52b9951f93dc68163cdb44eda2715cefb6fbaa1055f461"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-06",
+      "price_points": 35086,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-06.json.gz",
+      "sha256": "b88f9eaad64f7979a50dc053f8f37d6187b45bbd5cfb62185564cfe115e8e284"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-07",
+      "price_points": 35077,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-07.json.gz",
+      "sha256": "c8d5ea7c220b0cd4bac0688df16af1b7b3b05118b47fc541f96c1f4727659046"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-08",
+      "price_points": 34473,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-08.json.gz",
+      "sha256": "756d0d5ae0be87b5a1958e503cd1110dd5f16aa3d4b514a05b2c90813478e8b2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-09",
+      "price_points": 35150,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-09.json.gz",
+      "sha256": "b9d6d6a9fa8989878a6e0099071aef2ca8fe8534fa95f9edba3c8971d11c496b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-10",
+      "price_points": 34484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 27,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-10.json.gz",
+      "sha256": "2ab7aee6084668cdae0ba7077fc8c9a301c7738f92442ff55baa647463e93d13"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-11",
+      "price_points": 34458,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-11.json.gz",
+      "sha256": "b20efd7f44b69f4e1db3c9f90ff21dba8a38c8ffe758a67761342f1c5a1bb82f"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-12",
+      "price_points": 35099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-12.json.gz",
+      "sha256": "14444db80d6892437f0da439093d23e828c180c66cb3ead2c0e1f071cf9cc9f0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-13",
+      "price_points": 34971,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-13.json.gz",
+      "sha256": "9082d91e0a1ccb5b66ccc54f6ecf068b3b421c9122790b301d139249bac3ba8a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-14",
+      "price_points": 35220,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-14.json.gz",
+      "sha256": "9822639b0f4e4649b92208211053d6d1a0f69063af3a8c83c50511c72c3f0234"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-15",
+      "price_points": 34446,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-15.json.gz",
+      "sha256": "30ccc30cda1298678a7d64a0d7b5afe824eaf73af1fa038a4eeba20db777ca6b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-16",
+      "price_points": 35066,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-16.json.gz",
+      "sha256": "43a03f21bf8583667bbfb3a0ef99e9ae40691403ec1617c0be6e2eaa8c5441e2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-17",
+      "price_points": 35068,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-17.json.gz",
+      "sha256": "f7418d9b45d9101247f14117deba42e2ea8943edb4b9d4b96753752c0df175c9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-18",
+      "price_points": 35103,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-18.json.gz",
+      "sha256": "3782e8fa462555904669112206845f757282d280ea27cfaa659dd166dfbb7e6a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-19",
+      "price_points": 35133,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-19.json.gz",
+      "sha256": "3dd746226a29645597452757dee23ff7268eb64cecd51ff3660971cbea3093b0"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-20",
+      "price_points": 34720,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-20.json.gz",
+      "sha256": "be5c64d57e16ed41db97d6d30619d4ee2cfcd295c57a5c728c306390eff45951"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-21",
+      "price_points": 34602,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-21.json.gz",
+      "sha256": "d4843fc42796d5f89eecd81f7aa438e38005a7c70ccf37e1891193cd505b7d8d"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-22",
+      "price_points": 34725,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-22.json.gz",
+      "sha256": "c306a2970850c752b29bcf560d2b4063491781c9dd314c053a7157e4a7a351c9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-23",
+      "price_points": 34937,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-23.json.gz",
+      "sha256": "71ed7f2214f6da7b35f50038365be9e0700e574cd5568f431a8d2edccb598442"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-24",
+      "price_points": 35066,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-24.json.gz",
+      "sha256": "bf16f8b2e73ac340c32fd65b6a01d30d7312561d64657ce6f69a43e1900452f8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-25",
+      "price_points": 35090,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-25.json.gz",
+      "sha256": "be90490953cbd92f4be44c1555e733ef52889fa574fecb0aa77ddb080a0ea84a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-26",
+      "price_points": 35128,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-26.json.gz",
+      "sha256": "04ace015f2258bd363372e2b6296b4e6f129a6bd4d08b30ff062e6cc6e5eca43"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-27",
+      "price_points": 31111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-27.json.gz",
+      "sha256": "16008e293c6457eb4069ab63460e0adf3057caa6813755cf6d394c508eb29996"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-28",
+      "price_points": 34436,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-28.json.gz",
+      "sha256": "8c3a20cac8046297b85f5d19ce3faedc7629bd2085dcc8d2073c59d030842736"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-29",
+      "price_points": 34222,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "stale_panel": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-29.json.gz",
+      "sha256": "a59e2b72ea05595b5fcd94093e6d99800a6957488fc68e723091eb19f5b2276f"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-30",
+      "price_points": 35062,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-30.json.gz",
+      "sha256": "edbd9063e1e23ed085ef6fd40e7f621d56a3e8e51d2571348eea9bf15c5d9131"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-07-31",
+      "price_points": 34766,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-07-31.json.gz",
+      "sha256": "85357dde9c93d3264bb609468b222bf449843ff7cb145caed06b04d8cb89e006"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-01",
+      "price_points": 35103,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-01.json.gz",
+      "sha256": "4f0b06452b11d5605a1c7cfaa5f38bb5b7e3f2f3fed53b6518aa7cc6397a92e7"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-02",
+      "price_points": 35096,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-02.json.gz",
+      "sha256": "fa7b723723ea4080af3e0c13d27575fee24d1d7b7e18c8c1f31ab68fe2e0d01a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-03",
+      "price_points": 36117,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-03.json.gz",
+      "sha256": "59fad9d0b441bca5e3f35cec4e401b89356096a55d735ff1545d68b73b8f403c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-04",
+      "price_points": 34952,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-04.json.gz",
+      "sha256": "6fbf1e9a5a58f289df3b426f6b538f2651aa634e1f25244c5808b2e38078663c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-05",
+      "price_points": 35136,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-05.json.gz",
+      "sha256": "c1a23b41303302277628f00a2f3d3d91ed87b4af2e7a9c07d79560f0ce28d5eb"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-06",
+      "price_points": 35035,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-06.json.gz",
+      "sha256": "88878b009f80cd20ea2d534a2af2164a13941ade0e3474fd8980d9f69b6db41a"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-07",
+      "price_points": 35091,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-07.json.gz",
+      "sha256": "35071dbb2d611b03ba299b82d755fc6b7e8f16b7056db192b2dd36882772b6f9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-08",
+      "price_points": 35099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-08.json.gz",
+      "sha256": "5d165c317d24b5ac061253f140371c46e74a8f3b44f240b00b5739adf419c0e2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-09",
+      "price_points": 35061,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-09.json.gz",
+      "sha256": "de65629c4363fcca0b157e56a326a9418f81e16b0228586e220d7076eaf4e198"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-10",
+      "price_points": 35046,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-10.json.gz",
+      "sha256": "f23db28e692668e63a806ba097f8edcbf454123ceffcd0bc8f1cabde59e80430"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-11",
+      "price_points": 35041,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-11.json.gz",
+      "sha256": "4d6985621a47e58b2882faffdf3aa9a2382f298844f77177c59454dd04bef448"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-12",
+      "price_points": 35009,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-12.json.gz",
+      "sha256": "71e50ff49cd0b985afd5430ee5dc1bb42687a24206a7367c9e44192a9118a40c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-13",
+      "price_points": 35012,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-13.json.gz",
+      "sha256": "40f476612e4caabd28563a6470aa9c865c5e967514722df1e7c4159434a2ca6b"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-14",
+      "price_points": 35076,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-14.json.gz",
+      "sha256": "e22f9a4d3f9fa766fa3818701f02cf55bf7bb136d0753375f345ef730ed951f8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-15",
+      "price_points": 35399,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-15.json.gz",
+      "sha256": "bb799c0736748ad23941b1ceeab4754f74697165fbd41b8a5135623bdfef3ac9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-16",
+      "price_points": 22545,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-16.json.gz",
+      "sha256": "c07f2a4a7707eee4ecf7d141181f3db209abbd2e92e3ee3c6e1675327db3ff26"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-17",
+      "price_points": 34468,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-17.json.gz",
+      "sha256": "09b54372a5c615ba738ebbfd207f97dc442598d355b0bc4a7cb7fdeceb74817e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-18",
+      "price_points": 34473,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-18.json.gz",
+      "sha256": "721175983a34d5c8a701abaf050f0ee75700e9825f7141fd6503ae1d2ac6ec8e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-19",
+      "price_points": 34438,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-19.json.gz",
+      "sha256": "dca88a57230d221cad82903a067a9e33f01a10c9c6ee2036707e00cab33e58f1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-20",
+      "price_points": 34441,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-20.json.gz",
+      "sha256": "3876f53a15cfa160283eb3629416b65b84f511f6d229efeae70f68a04a4ee88c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-21",
+      "price_points": 34425,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-21.json.gz",
+      "sha256": "95eb59e9a2379c5328b51910819b0db1c157fd23ebbd6ac49eceab0f67a80ca9"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-22",
+      "price_points": 35124,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-22.json.gz",
+      "sha256": "9ac135ede50249fce79fbcef04ea48e97b91aa4d1ffa67142330c5428f6e00c2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-23",
+      "price_points": 35070,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-23.json.gz",
+      "sha256": "5ff84d834f481194280dae273284c7d3c9cd763d7ae9dee3bd84a35f2c2bffae"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-24",
+      "price_points": 35470,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-24.json.gz",
+      "sha256": "383221b43eb2f73dd739649a9b572386745a0a7450a84128fb70d042c164ccb2"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-25",
+      "price_points": 35102,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-25.json.gz",
+      "sha256": "709c6b45636c2257a0cc8a0722468f1d6d4b8d1b416e77d1aca3e6b8d763ef97"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-26",
+      "price_points": 35109,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-26.json.gz",
+      "sha256": "986af24270e94482a12c8ba14acf6d67e2f698747ed29f4d3b1f7a6c074f9be8"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-27",
+      "price_points": 35075,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-27.json.gz",
+      "sha256": "834e2b755036db7eda76438eca5dfa4b47d45b2d2ca1e97c1fbc9df8a6c7cc19"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-28",
+      "price_points": 35402,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-28.json.gz",
+      "sha256": "9bf9a6b7589fe13ca05888a081fd4c8bebd853388b217403f5a15aae088eb213"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-29",
+      "price_points": 35436,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-29.json.gz",
+      "sha256": "94fc7599c1fa0fb7a2293f21821bbddb7ca32f7882384e00d7ecb28d0e8525d1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-30",
+      "price_points": 41895,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-30.json.gz",
+      "sha256": "85d74d3e8bfde84ee0ab305f8ba9027629acd47127eb26cdd71717c201115185"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-08-31",
+      "price_points": 47170,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-08-31.json.gz",
+      "sha256": "5f1c30a76059ad7df83e65fede1866f2146285c99f93a3cf3f05d6f92f0b03bc"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-01",
+      "price_points": 46234,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 19,
+        "stale_panel": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-01.json.gz",
+      "sha256": "bd659b00ea9cfae9b11b4e141c39824b2199fc2ee00e9809fa0383948cec74e3"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-02",
+      "price_points": 46380,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-02.json.gz",
+      "sha256": "c11171e447e6a5c8dd660c21440b4f6d6fb4be5608929ecbff077c7a6aa065f5"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-03",
+      "price_points": 45776,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-03.json.gz",
+      "sha256": "f88c23d817f72ab58ca9e232d5920e8bb288730a913377c30412235098cbff8c"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-04",
+      "price_points": 46338,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-04.json.gz",
+      "sha256": "7cb868eec199fab0897c8e9fdb703889b6044a6b29f85c606c7d1bb6c5553e00"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-05",
+      "price_points": 47163,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-05.json.gz",
+      "sha256": "378314df38a566cdf2cfc2f5d08f054802c64c5b0296d765e73f93c53df0d1bf"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-06",
+      "price_points": 46376,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-06.json.gz",
+      "sha256": "a673c6ee58d1a298d1ab3a4db6f9632955a3e761ebaa97a64560bdec54c292d1"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-07",
+      "price_points": 46330,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-07.json.gz",
+      "sha256": "176e3b9eb9081462077111d9deaaf6d982e35a6b5bb6e874fb6202b4fc064d90"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-08",
+      "price_points": 46268,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-08.json.gz",
+      "sha256": "5b28c86031affb030c71e0a652c5d7578e0ea086210c04b12c2415999974f451"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-09",
+      "price_points": 46274,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-09.json.gz",
+      "sha256": "747619b06410bbc80ea0408f2c44ce82376955c246d3b308ffcbe75b99cf324e"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-10",
+      "price_points": 46925,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-10.json.gz",
+      "sha256": "07dc4f223084125d86e123e857c0ed7721f70b6cf071d368dd4813a74b1a7a97"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-11",
+      "price_points": 47708,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "stale_panel": 4,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-11.json.gz",
+      "sha256": "a4324a255da10fe6ef837c60bee10c210578f392c525c17ac968a518d85216af"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-12",
+      "price_points": 46733,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-12.json.gz",
+      "sha256": "a6955b9bc115e43ec9c64592d15417fce2f6d815a4b2caa038306d862a7d6573"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-13",
+      "price_points": 46987,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-13.json.gz",
+      "sha256": "d55eeac10b2a594b5c67a5d26d1c4162275492c9f64eac81bdf6736b1d11dcb3"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-09-14",
+      "price_points": 46337,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/dallas/days/2026-09-14.json.gz",
+      "sha256": "eac38eab699c3ec921a432bf81a77916e4509ad31c456ba14680862f92da7828"
+    }
+  ]
+}

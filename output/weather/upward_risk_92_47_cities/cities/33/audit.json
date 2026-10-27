@@ -1,0 +1,3127 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "8c819244cb4e428ceb6f987c3445706189165afeeba1963c83b67ce77415196e"
+  },
+  "checkpoint_sha256": "8f2e7132a9517c63992ddfa77582974ce22fc177c3c165f086ba7cf28f235d80",
+  "audits": [
+    {
+      "city_id": 33,
+      "market_date": "2026-03-24",
+      "price_points": 75382,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-24.json.gz",
+      "sha256": "10904b9c59352b1fbc795be54fda53dc5f3457d004d195ffc52866e857dfa396"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-25",
+      "price_points": 74855,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-25.json.gz",
+      "sha256": "b92b3f9bd90ba91e1ca7f3baac6c21df4920a9d5db32a5eddd1b741ec3486ed9"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-26",
+      "price_points": 73822,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-26.json.gz",
+      "sha256": "4819f6116f3bdad43dc1cbf4b2341fc6a7d3ecb661f0a46069e9f26a9ef857a6"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-27",
+      "price_points": 74285,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-27.json.gz",
+      "sha256": "20314733591a4f2911aaecc083a50104f1b2471d8a48b3cf9a4b35888b84d5c6"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-28",
+      "price_points": 72945,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-28.json.gz",
+      "sha256": "1118adee5f4d7af236529a49163525df486957f6a4c8fced426864aac1785abc"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-29",
+      "price_points": 74924,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-29.json.gz",
+      "sha256": "3cd1ed7ec5fb25a5e31bc5a3a7e82b18d3eee7b39ceab7c30639c74e21cbb8cc"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-03-30",
+      "price_points": 17462,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-03-30.json.gz",
+      "sha256": "47b15ad6977f0776ae1f7c93f687d8efbd12d15f30baff58e086323276a52a89"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-01",
+      "price_points": 53037,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-01.json.gz",
+      "sha256": "826766d8a49975ff6c7ad2a211ba147d7fb9f1ca473e95d3bb55ab1e7f355894"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-02",
+      "price_points": 62719,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-02.json.gz",
+      "sha256": "ff01d70b2bed3731197986df8d45a174b7af92a54813b05d835d4fed8130413c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-03",
+      "price_points": 81218,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-03.json.gz",
+      "sha256": "1c31c78f2766c8b3360c9c591721efe6a74d9db8277eaf190e782e0df8f24117"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-04",
+      "price_points": 97481,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-04.json.gz",
+      "sha256": "9e956d1adb2b4ecbaea6f8b7481f572041dce2969a3699947382c32150a6186b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-05",
+      "price_points": 71155,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-05.json.gz",
+      "sha256": "db13ee54c1bf6706911d898fd90359ed04775b9ec92fa27d2f99c2a0c55440a3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-06",
+      "price_points": 74796,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-06.json.gz",
+      "sha256": "57217814c1c6a8612cde94a4ed607c9ebd7b0eff1b1b505b069cd7af16462538"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-07",
+      "price_points": 74887,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-07.json.gz",
+      "sha256": "377321905f13bee7288298a9d83db879f0d56a164aafee1dd436a0596ade09f4"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-08",
+      "price_points": 76261,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-08.json.gz",
+      "sha256": "ff1a252b90de7b14e878e5a2a7b8a7f3857caffd1618d7f7f16b2d0c1cfdaa9c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-09",
+      "price_points": 67609,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-09.json.gz",
+      "sha256": "0cc6a395cd4ab852285386b976dac6bdce34b5d861e98252ce6671bac7074a2d"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-10",
+      "price_points": 66368,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 35,
+        "closed": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-10.json.gz",
+      "sha256": "0496b7ad5518d90fb1ca9a21edfd077bfac2a242f16a33e0474a3b5b0bd03a20"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-11",
+      "price_points": 66798,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 31,
+        "closed": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-11.json.gz",
+      "sha256": "f2a8dc5a1aa6ce897a54d4f28f2ec0786edca523c6000b4252f9e81d7bf15d51"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-12",
+      "price_points": 66686,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 19,
+        "closed": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-12.json.gz",
+      "sha256": "a005fb1ada6eb6118f6534845cc878fe9df0e1994d6aa06a9fdbf5976f4d1c1b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-13",
+      "price_points": 68439,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 68,
+        "closed": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-13.json.gz",
+      "sha256": "989d2f404f8d9430664213accc660be10d0bd52885c492bdb6ebdf35b654ec27"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-14",
+      "price_points": 39966,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-14.json.gz",
+      "sha256": "4eb31e57ad32224033df6dd900d80eb9daf5b4a2794f03fc720ff215616965fe"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-15",
+      "price_points": 41452,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-15.json.gz",
+      "sha256": "e11e4992dbab6aaeda21ada86611856033a198172db64d0bc98edc452f0c8948"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-16",
+      "price_points": 33663,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-16.json.gz",
+      "sha256": "c42d3e845ba9eb7aaba6d2924c704f05d951939fcfb53e94fdc156f14b986c17"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-17",
+      "price_points": 44334,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-17.json.gz",
+      "sha256": "517519d364095eb7192cb7cdf3fea46e8ceec46cdeb80f382a86e37c261b79ef"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-18",
+      "price_points": 38383,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-18.json.gz",
+      "sha256": "e565995351f21b158f004eeee041d1b3860bd795c321cfb2d593cc25867d6e67"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-19",
+      "price_points": 48085,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-19.json.gz",
+      "sha256": "8d93682ac91e155f2d23c6244a06b707b96966a7dcb9813256a9ecd13c83199f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-20",
+      "price_points": 46961,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-20.json.gz",
+      "sha256": "7cb529d52cfc146dd3b0a8d856a86317f36a6847630fbdaa0dba602e0a99b05e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-21",
+      "price_points": 37415,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-21.json.gz",
+      "sha256": "82dea7f936136e7053c8fb154db1d3d0dd18b7badd5d7655026af57ae4c90b4b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-22",
+      "price_points": 36317,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-22.json.gz",
+      "sha256": "9dde7411e98b8c5d4c7c15260ccc14d0675ba696ebf2522839872cf658f42124"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-23",
+      "price_points": 36354,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 44,
+        "closed": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-23.json.gz",
+      "sha256": "d7e3682ee26f805acb4ca18b0947e0aebc70abd1a71d27e0e07f6867c7e434ae"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-24",
+      "price_points": 36189,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 64,
+        "closed": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-24.json.gz",
+      "sha256": "a8421d3ddf82a2d1db82790791decae0e8be7aff071f5497b547eaef32602a2b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-25",
+      "price_points": 36926,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-25.json.gz",
+      "sha256": "31b06003181356575d821b9f1e5cdbeca106dd2974aa56990d952103a7f8a123"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-26",
+      "price_points": 38162,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-26.json.gz",
+      "sha256": "4cfafc06775699f93d566e28a1ab7112e681bd9d5f7de8d667f9759d76e91fa3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-27",
+      "price_points": 37087,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-27.json.gz",
+      "sha256": "ddc60f1fc910c9bea3b32fd37290201b4c73c3b2dad776b370b38e01d55d2acd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-28",
+      "price_points": 36901,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-28.json.gz",
+      "sha256": "85530668f0a94af33ede05baff116814a4264168f7b637b76736da438b73efe0"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-29",
+      "price_points": 40981,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-29.json.gz",
+      "sha256": "0a76dc69419fb8d075a53646e44a3a2fe616133a6c9ef712ec2427462980f2be"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-04-30",
+      "price_points": 31463,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-04-30.json.gz",
+      "sha256": "2405c61797b384f0ca81257fbaebd6deb701520c4e139927ff6b9d1903825c06"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-01",
+      "price_points": 49618,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 102,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-01.json.gz",
+      "sha256": "efd2e664d0400d1aa2722bd862f8cca8bc5d04e751140a96550c1ccd7adecf31"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-02",
+      "price_points": 47353,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-02.json.gz",
+      "sha256": "580c9fe140351a40afc84f5c70f8aea52dff45b2762a562165cd80e546c27c82"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-03",
+      "price_points": 43050,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-03.json.gz",
+      "sha256": "dcb0a0e82aa8ceb99acfed62fd4bd9860ffe542acde8fae252100321bcc2d07b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-04",
+      "price_points": 35748,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 17,
+        "closed": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-04.json.gz",
+      "sha256": "e9cd5a0f257aa93de95902ede5153273b7247af7b049220d1f1aed22961a4a9d"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-05",
+      "price_points": 36052,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 38,
+        "closed": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-05.json.gz",
+      "sha256": "c384e16f12ed983fc1f7b45ecf59a0a0ad8a3ecf5177bcff2e65a63e3617b688"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-06",
+      "price_points": 39588,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-06.json.gz",
+      "sha256": "ced5ea0bb12320242828ae04cb5d2d337a3bda8731aee24776b5a390116ae3b6"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-07",
+      "price_points": 39915,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-07.json.gz",
+      "sha256": "a681f97002d4251af16d1e949f2b3c73ef793272521aad476191168a52b0ec89"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-08",
+      "price_points": 47380,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-08.json.gz",
+      "sha256": "87ebc9e853ce741c99837a30c862ba086d0e9470ca75aec4867ce6047b9f9978"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-09",
+      "price_points": 40946,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-09.json.gz",
+      "sha256": "8b6b9e34bd7bbcc2824f6d532a51857dc6f78741be1653ab9861e01487692ba9"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-10",
+      "price_points": 37736,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-10.json.gz",
+      "sha256": "fb8baec5792e2adf0f965f40520850fd876c3c307d2ec5cc0c110d43d187ff98"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-11",
+      "price_points": 36803,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-11.json.gz",
+      "sha256": "571f4149bd1e150bed15f01759c75b4e32ae30e7b1de4fabe1d456af685645ca"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-12",
+      "price_points": 44184,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 8,
+        "stale_panel": 101
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-12.json.gz",
+      "sha256": "7ff054ec28e2c47f16c00945d51f92e0dd186754357e302f78c3f2fd3207402c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-13",
+      "price_points": 41468,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-13.json.gz",
+      "sha256": "798f5528db0ecc62e401511dc5bb14cc3d9ad119e9098eee72097ef3543fdecd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-14",
+      "price_points": 37813,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-14.json.gz",
+      "sha256": "23d44db9107764c8c852d4e4916ec22b5d9353df97866f4a50c1314191901df2"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-15",
+      "price_points": 37932,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 68,
+        "closed": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-15.json.gz",
+      "sha256": "e06450025da590f36a8e4f0c600b3728c2f9377a7fcb22230b494dd781185060"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-16",
+      "price_points": 39608,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-16.json.gz",
+      "sha256": "39313079a4b0c06545088155817232258a3938bad064310abdb623b3d652b7c8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-17",
+      "price_points": 43714,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 60,
+        "eligible": 23,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-17.json.gz",
+      "sha256": "f4db22652fbf056dfed21de413814fed2c4321ebc683600ee509a27ce203007b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-18",
+      "price_points": 30074,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-18.json.gz",
+      "sha256": "a3c94a07beff1d763273bdafd0110b51808aa03e2ed487689713ddf626806b8a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-19.json.gz",
+      "sha256": "88d992551b4c164e27766a74b0d5ce1842d703c7502507831569b0c14a3d1eac"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-20",
+      "price_points": 22580,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-20.json.gz",
+      "sha256": "b1c5f39aa7f70ac106b44f22e7c01c485fea6576b2b1862d9b26a8d735216d4a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-21",
+      "price_points": 164,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-21.json.gz",
+      "sha256": "db7d5a18ef929ecd83164e973794953a74b5556fb4947afa88f47463188947ec"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-22",
+      "price_points": 39733,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 103,
+        "closed": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-22.json.gz",
+      "sha256": "08d88eb4aa3ff7dc01b015c72a32f433b261ca9171a79f329eaab4465036cb45"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-23",
+      "price_points": 44311,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-23.json.gz",
+      "sha256": "3f3a1be48a0a21dfc993bdc9c231191ac64eedf61f1cf159ff1d1d71156ce44a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-24",
+      "price_points": 40858,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-24.json.gz",
+      "sha256": "e5b38d3012ed18a43987485d03ad533bd4b30df3372f40f1e79a2419ab2edc59"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-25",
+      "price_points": 40885,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-25.json.gz",
+      "sha256": "9233f86eb5f82abd07b81c1023b72825139bb23d655f33bb5490ba00bdbfc63a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-26",
+      "price_points": 37282,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-26.json.gz",
+      "sha256": "f7f8102c1e219185735cff5b6ad4b529737d3b7aac84a753b086eb8bc9c92427"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-27",
+      "price_points": 52396,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-27.json.gz",
+      "sha256": "a24a8958e84b583f392d6da052dc09fe8209ba53d3e4356e5d8869894e440183"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-28",
+      "price_points": 52040,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 54,
+        "eligible": 34,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-28.json.gz",
+      "sha256": "f9fa67e54c7604115bdb85a6bce56ad1644c5426b757c2028e4b20d1daaedd25"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-29",
+      "price_points": 53308,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-29.json.gz",
+      "sha256": "989f4658da5e66e470b01a3205167e25e0f159d6121a650b9f68184397fd64cb"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-30",
+      "price_points": 51727,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-30.json.gz",
+      "sha256": "237c0a1d3b7ebdfbfdf6d5d0e2672a0c6d81a42e4f771f609c379cc50c5ed368"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-05-31",
+      "price_points": 50949,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-05-31.json.gz",
+      "sha256": "2b3517ec67454759f40a90e6fe9ac51d16a4c9312335f0e4e495db1dde3925cd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-01",
+      "price_points": 49300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "upper_open_bucket": 3,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-01.json.gz",
+      "sha256": "2331095814a8f6d9e1b6065408f95c7f64771fbe5eed42ffd73a58901d3d763b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-02",
+      "price_points": 48908,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-02.json.gz",
+      "sha256": "f6f8c3a7100771c6490b147e8a2862ae695a5c6ff1e20895ff64e201277eb864"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-03",
+      "price_points": 48352,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-03.json.gz",
+      "sha256": "8d5dfc637909fa6d2a0aaed120bc419aef12fbcf290cbd9a8690129e51665ab8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-04",
+      "price_points": 48184,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-04.json.gz",
+      "sha256": "c3e8cb72163a6e613b0c93f057c80f3a0d2453dd0d7df3d0af6505d85f6353e3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-05",
+      "price_points": 48134,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-05.json.gz",
+      "sha256": "849094aef424390975d49c483c94b721d8721a81209526bbd4a57bb8da34f282"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-06",
+      "price_points": 32813,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-06.json.gz",
+      "sha256": "d059d56e1d6fcf830856b7e628c920ae60409ae6b198fdf3e8d1799558d3ac82"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-07",
+      "price_points": 32932,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-07.json.gz",
+      "sha256": "13239fa6cd351eca341d586ab1607182e70c600590c24b32c0c489dea9f5909b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-08",
+      "price_points": 35139,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-08.json.gz",
+      "sha256": "70ce74ae40609051686c224d17bccb5b587ac392284d370fa7b7e6ccf2e9b983"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-09",
+      "price_points": 34806,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-09.json.gz",
+      "sha256": "c7025024070d0f88017f311ec18dab542cb29048cd8b975c205d36c7f80e2f52"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-10",
+      "price_points": 34111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-10.json.gz",
+      "sha256": "badbeb28b07478a4173af226894318f5d47ee144f4acdc69adac541835793581"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-11",
+      "price_points": 34634,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-11.json.gz",
+      "sha256": "dde5fd76e7923f9551c1f52c6b536d14bfa89422778dc84d8a1f7399cf2e2d47"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-12",
+      "price_points": 34990,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-12.json.gz",
+      "sha256": "f843c2ea762b21624901fd33da1a93eb25c3e5e3a4a3186be0daaa70aa29a087"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-13",
+      "price_points": 34946,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-13.json.gz",
+      "sha256": "ebd560c10ebf576236ea8a446df770482a5f711d6cde14addb21919da34ef9b8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-14",
+      "price_points": 34956,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-14.json.gz",
+      "sha256": "b779b9f2a7208271af300786dba36676c20b672987f73dc27e6c5cd5750c963d"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-15",
+      "price_points": 34569,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-15.json.gz",
+      "sha256": "da14cbab9f34ae341c50c1691c098f91a412e05f34798928694443ade5aa916e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-16",
+      "price_points": 34677,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-16.json.gz",
+      "sha256": "c5f0a204c4ca3442f07cb9ef14ff4eadefff94ce560b32a4f6ffa44e67162249"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-17",
+      "price_points": 34953,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-17.json.gz",
+      "sha256": "9455e0bbcaee5beb9ced231f883c14559b0b67336615ec9675de3c5796ee9ae3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-19",
+      "price_points": 34585,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-19.json.gz",
+      "sha256": "cebd304e7e6b4f07e01fe4638623220cd86606e0e3694b09cc768b445950e2fd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-20",
+      "price_points": 34658,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-20.json.gz",
+      "sha256": "723445d28c231ad51d654a67dad01d9c06a9947917c69cff7126d17ca7a3e446"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-21",
+      "price_points": 34965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-21.json.gz",
+      "sha256": "c407ac255d2aa875a6c39c6063307d6d04a7601de0ef5ec56458930aaa2fef03"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-22",
+      "price_points": 35067,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-22.json.gz",
+      "sha256": "08f6c0152ad19b455aa6cd6fd611dc5694d4c6847416c504708852126f0b6298"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-23",
+      "price_points": 34561,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-23.json.gz",
+      "sha256": "a12df55cf0e86caed410fe87fad17ff27f2e70a6263b9dce39e6984fa5b78489"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-24",
+      "price_points": 33965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-24.json.gz",
+      "sha256": "1cce05b8f1a0a81014fe8edc6100fbacafff8be4dc510262dfa1f8a7363052db"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-25",
+      "price_points": 34523,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-25.json.gz",
+      "sha256": "6d71d4b068bc7b2eb8df748033d0efc33140cbb9e606dc7bfb401fdbe1fc3a78"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-26",
+      "price_points": 35063,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-26.json.gz",
+      "sha256": "a2a8e011f449a817a943307bd1ce1e5a4159153991dfe5ed9dd0ef823f939e84"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-27",
+      "price_points": 35078,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-27.json.gz",
+      "sha256": "6a59abce133e58c8e06767ce75272c34abfef93bcbe6c9b63f18d75d7e23154c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-28",
+      "price_points": 35041,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-28.json.gz",
+      "sha256": "301ca3a7ea7be267d02537ec5156dc2ad924337d208cdbf0b975d2a79b60cf94"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-29",
+      "price_points": 35072,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-29.json.gz",
+      "sha256": "439c508e5545f0dca8c84647f934dcee5fccee405d8af81ef816de79b42173e4"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-06-30",
+      "price_points": 33319,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-06-30.json.gz",
+      "sha256": "7350597bd4bd866735d5b9c8efaae0c34717e65b78499eea28120ab293c32c81"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-01",
+      "price_points": 34701,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-01.json.gz",
+      "sha256": "90303465b4e080b24c0ff29a3ff4740609ede16cb084056be82e5cbe62d55cd3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-02",
+      "price_points": 34706,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-02.json.gz",
+      "sha256": "cf6f5cc6fdddd864ce5700dc543cfce727d4a5f618c8172ffbe763f9b4234944"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-03",
+      "price_points": 34531,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-03.json.gz",
+      "sha256": "8856c2274105a83b8bcdda8e8eb131adf6425e0f8115479acfd8027f65d1a482"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-04",
+      "price_points": 35061,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-04.json.gz",
+      "sha256": "884c182794875a2508404611c1971ea7938c291837a267479292bdcd5fe32585"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-05",
+      "price_points": 35071,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-05.json.gz",
+      "sha256": "6e1190575f6f47da1aae70ccafc11053d40b20724b26a727a0d19774601694a3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-06",
+      "price_points": 35064,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-06.json.gz",
+      "sha256": "6cb92f286d4aa9848da13fa0b157d52276f51d9af9fcbd0cf1a09ba76f1ce15c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-07",
+      "price_points": 35089,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-07.json.gz",
+      "sha256": "d1a8cd651b09f5aff4b577d0b2167310b840026c0cdc46c06a84873006546637"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-08",
+      "price_points": 34401,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-08.json.gz",
+      "sha256": "b85b34815ac940ebae87135a6c13ea0f23cd1ad4266a75c21cd26abab52b1df8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-09",
+      "price_points": 34366,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-09.json.gz",
+      "sha256": "7149d31131902f957a0fefba80a86a86205b48aa712cfe07680efb640ddc1ca9"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-10",
+      "price_points": 34460,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 16,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-10.json.gz",
+      "sha256": "1da7ae98463433369724ee55f2bc9c3d167c05488b200d8e75f1a260719761e5"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-11",
+      "price_points": 34408,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-11.json.gz",
+      "sha256": "d33b4b47a67d387b66a749c943af729a1b0283254e001850e2e6543548bfee1f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-12",
+      "price_points": 35030,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-12.json.gz",
+      "sha256": "c4d6288303541a62e13d1ffeda425ee182710d554a780e59c82aa649b376ec9e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-13",
+      "price_points": 35031,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-13.json.gz",
+      "sha256": "a9ae7e4c883ed21d3b6e0bd2bcee14935e64a522157a4d493c79418d7a3b646f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-14",
+      "price_points": 35052,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-14.json.gz",
+      "sha256": "bb44523c7ef2fffb13724dfadb1bb89c90a32950ca733cf16f2eb90e5f27d8d9"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-15",
+      "price_points": 34374,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-15.json.gz",
+      "sha256": "dfde2ac7f6245deb8bf6d5cd0ee6b9b36f07a192465259b87f674974ebc24e3f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-16",
+      "price_points": 35031,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-16.json.gz",
+      "sha256": "9a990cc2a907d9bc20640d4c364dc8f978a5547b2a29a9fb1dcda6f7f85ad5d5"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-17",
+      "price_points": 35043,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-17.json.gz",
+      "sha256": "781362cb016c2d2dde0f3f59b29b82399d2d1372e4f62538a0cad9aec1a288be"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-18",
+      "price_points": 35084,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-18.json.gz",
+      "sha256": "c6c3836ff9bd7e8066e3c1f677921d2825c0cdb705c99eaff334be025eaf486c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-19",
+      "price_points": 35111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-19.json.gz",
+      "sha256": "46cc826e858f4f0e429248f6fff560301111f4bf0a80445f8374a86270676072"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-20",
+      "price_points": 34690,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-20.json.gz",
+      "sha256": "d7399147d2704c5f7b4c8106adc28b32a979166bcea54c16a5ef6a71cd748068"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-21",
+      "price_points": 34581,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-21.json.gz",
+      "sha256": "49c21e026a77ceb0e145ef6d5ad48fb19696bfec6266c58ce02d9e08d7f03eff"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-22",
+      "price_points": 34720,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-22.json.gz",
+      "sha256": "46dca334679d435e620a87aeb7fccbcff6b038dc17bdda24994c39a6bb74f91f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-23",
+      "price_points": 35050,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-23.json.gz",
+      "sha256": "ec8e4df5a2a74746adb012a600a5c9a586e4a8046278cd53ee7a8508a74d790c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-24",
+      "price_points": 35022,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-24.json.gz",
+      "sha256": "44739d9101b3bad60b03e6f8742bc6fd4076dc27c6c2931a7191813d98001856"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-25",
+      "price_points": 35032,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-25.json.gz",
+      "sha256": "bfdaea512d560aadbc86d88e9684001a0b570e75e0ea8987cc8f656dd4170ebd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-26",
+      "price_points": 35037,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-26.json.gz",
+      "sha256": "8e9ca71ff2c8c0099f5b8493c5a2c31f509b67a4f318f950f3c5c55cf2b94b1a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-27",
+      "price_points": 31072,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-27.json.gz",
+      "sha256": "484b1ef2f01072c600494f262e079ced423b039968035bebf4af3b5a325dfa95"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-28",
+      "price_points": 34484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-28.json.gz",
+      "sha256": "6d93dced4c56ad2091483573e59da238fe7d13010f6a25e3b3bb6ec607347df3"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-29",
+      "price_points": 34833,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "stale_panel": 1,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-29.json.gz",
+      "sha256": "6922a4a3c375003abe2ffd881101347b700b6e036f89c1dd89f4de198013be00"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-30",
+      "price_points": 34812,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-30.json.gz",
+      "sha256": "b3117b0f4f9307bf0119c745b021cf53f6fef712df8acb94860254b1a1bb72a8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-07-31",
+      "price_points": 34712,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-07-31.json.gz",
+      "sha256": "f7a35a4067e13a98921f48a96158e92cd416005a17a54e6d1ead17d1baeadf43"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-01",
+      "price_points": 35068,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-01.json.gz",
+      "sha256": "9c4b0675a4d59d797228c00e60f072a2f466c163be94f2d0d780a9d59e64fc5a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-02",
+      "price_points": 35223,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-02.json.gz",
+      "sha256": "26a7b193c66f6d62e7e1d9b85edb4ae3def22e10e041c3dffad661704d5f3601"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-03",
+      "price_points": 35751,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-03.json.gz",
+      "sha256": "ad1781886a1747b13be45073712c2d3f05f2ed19901735785ec5945f17374794"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-04",
+      "price_points": 34998,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-04.json.gz",
+      "sha256": "836f5b615244f68aa7396290fb60e85f7aee21f940fdf00b900df4936db1c021"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-05",
+      "price_points": 34991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-05.json.gz",
+      "sha256": "0de8f6a8de5589e4a3802ec33d27ed1c4b23ca1f3aee448f369c9e9dda52a93e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-06",
+      "price_points": 35002,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-06.json.gz",
+      "sha256": "da086bbdb9dca100161bbf3f49f5ebd6c4c8733af07e22263e7e3af94febbd81"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-07",
+      "price_points": 35114,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-07.json.gz",
+      "sha256": "313f1ab3a02c38c8e028f0f53a78a0ee8a1df0a9725d37bc9d2ebdd946a56bf1"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-08",
+      "price_points": 35045,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-08.json.gz",
+      "sha256": "34a95640b4d953ab6033245c51a72ee5ab504b0db621877eb223d9be450812dd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-09",
+      "price_points": 35062,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-09.json.gz",
+      "sha256": "b98806f8bd107de93b73073e81e68361d1cdd314249d57269047a7dec6823489"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-10",
+      "price_points": 35042,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-10.json.gz",
+      "sha256": "dc13ffc653c3300b3a0f03788f668d0c195d8a54d3dc3e395ea373d025c0a3b4"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-11",
+      "price_points": 35035,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-11.json.gz",
+      "sha256": "540049e67a9e3b0e71de12e70a5354c0654db8b4d6af34e1d445d30b4a207357"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-12",
+      "price_points": 35095,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-12.json.gz",
+      "sha256": "687253cdf8817b9a7e464e6ff494b795fc1988f4511d0b25fc8a5e70683745f7"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-13",
+      "price_points": 35000,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-13.json.gz",
+      "sha256": "2fd5a56aa87cce9009e7713229e8d732c5242092d653e8bc38acfbb2d1829e20"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-14",
+      "price_points": 35431,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-14.json.gz",
+      "sha256": "34cddf8af4c10a5cc84c26a9ba77a329a8d54cd25f21a88ced52e93e51459fd8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-15",
+      "price_points": 35101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-15.json.gz",
+      "sha256": "74ce9a49f9ce42a45deb6493a743358bdd711a1fa87a4d4001df008c25794a24"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-16",
+      "price_points": 22509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-16.json.gz",
+      "sha256": "0bd94b0b2d758c6435c4d10f2efc6c3d855f691b2414ec2701846c7a83d0bf18"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-17",
+      "price_points": 34469,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-17.json.gz",
+      "sha256": "f3be173f4e9e56d1e65d42fac150b2d9c4678a22fad7495cc265f57de95fe75d"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-18",
+      "price_points": 34465,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-18.json.gz",
+      "sha256": "fef3f70dd97e50afb53e8ca127584e495bccc0bf6ce153aecf409aa595ab2d80"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-19",
+      "price_points": 34616,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-19.json.gz",
+      "sha256": "9f8942faad0de487e6faa9f78cb14f67f7ea219c3c1b92ff175595910b7cb70a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-20",
+      "price_points": 34444,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-20.json.gz",
+      "sha256": "e8faeb12bcad9ee71bd1424bdb61c0cb93d7743d98144746b20d8093fae5ea16"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-21",
+      "price_points": 34489,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-21.json.gz",
+      "sha256": "3aa19fbdc8a7c3c4a3f29317269196ab0d3c64d0a40c4024ba3b12e240c194a7"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-22",
+      "price_points": 35120,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-22.json.gz",
+      "sha256": "d1a1eb01d9d6ccd2033697cb0f3395f8075d2bb7641dad44ba25fc39851fd19a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-23",
+      "price_points": 34871,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-23.json.gz",
+      "sha256": "b2197917ffa3bf8cfd7776c69b1bb48da078f4019f9d1885337d376ec196051a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-24",
+      "price_points": 35111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-24.json.gz",
+      "sha256": "a38a49fc3b0e84e51e2967b0b696f331ca30dcc59f0af91878e9646dd7c62b3b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-25",
+      "price_points": 35341,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-25.json.gz",
+      "sha256": "5f3786645c75530e172c62eb0a5d853823997e96ce6b6803a9c88a7ac8e488b2"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-26",
+      "price_points": 35128,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-26.json.gz",
+      "sha256": "5d244a97cfe4aa5a71006602c44fc002cf36f6689d40474ca5a5dd4ec3ca0bf7"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-27",
+      "price_points": 35063,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-27.json.gz",
+      "sha256": "b59dea40564f794efac098b3b3e63e0ece098af9de029db15312de8c07742526"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-28",
+      "price_points": 35398,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-28.json.gz",
+      "sha256": "737afbb527eeb6605fe411c5a294789b0ffc17f94d6533d986f9dd436d6bcaa5"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-29",
+      "price_points": 35445,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-29.json.gz",
+      "sha256": "4bfdff4d82d6c3184373579d5063020559c6c24994819825147fedc6d112ccbe"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-30",
+      "price_points": 41857,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-30.json.gz",
+      "sha256": "f357cfbf82212509b1ca45fd1838579537d07d69af684ea0b2aba171aa0c8682"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-31",
+      "price_points": 46356,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-08-31.json.gz",
+      "sha256": "62b257d3450d0fe36116887b9e530b91fa7a7cae1ab55de61fd94a4ca2b6ebbb"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-01",
+      "price_points": 46139,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 20,
+        "stale_panel": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-01.json.gz",
+      "sha256": "076b5abd19348c05a7339a13ec040baf01de51e4adee8a13628928cf6d069a48"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-02",
+      "price_points": 45829,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-02.json.gz",
+      "sha256": "ef99bf0fa08a5d1819cedf5e48eb8d67b4bb7b42d056a8e80bf31dc54e4a684e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-03",
+      "price_points": 45780,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-03.json.gz",
+      "sha256": "d2bf9bac636afb27427ab0f50c21b9539077fa1be1913cba7940aca706690877"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-04",
+      "price_points": 47079,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-04.json.gz",
+      "sha256": "03b8f988ff6d9aff7fc8596469eb4be43fd9a0b669a1059130dd106b7cd5a438"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-05",
+      "price_points": 47097,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-05.json.gz",
+      "sha256": "7a4aadc45e583f77ae87a4884d870575228a4de4098b750d8211c1f032c1e961"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-06",
+      "price_points": 46939,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-06.json.gz",
+      "sha256": "1924c102f5236058201c60a13f6b50578c599c2c68a6dad0d13a6a4516e28276"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-07",
+      "price_points": 46910,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-07.json.gz",
+      "sha256": "f8dd85da9082ddf46742275c85fe91699bd36d4aa730f6a7b1e8c132a6cf487a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-08",
+      "price_points": 46948,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-08.json.gz",
+      "sha256": "09e7bc577819631a9a1986fd8bcfb37cf03ddcc7199855c05d152729ed6ad210"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-09",
+      "price_points": 46274,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-09.json.gz",
+      "sha256": "1390a0d51037abd20df2e377ace69e4e51eef70985c717348ca8450f8bd5a9b4"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-10",
+      "price_points": 46380,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-10.json.gz",
+      "sha256": "ac5a14369e448c060807bcd14055d8954c71cc68fb32a46c6cf59f637bd2c29a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-11",
+      "price_points": 46112,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 4,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-11.json.gz",
+      "sha256": "dfd49daf930084697ce1eb2485b0a7cc356973e0d7453042938023b7ba4eed1e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-12",
+      "price_points": 46053,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-12.json.gz",
+      "sha256": "a31b4f0ddcd1e320c3719094d07357b10be52de94eb2f1c9c781481d3b3b7ba6"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-13",
+      "price_points": 46736,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-13.json.gz",
+      "sha256": "2010d7f9b99ab4edc62f1df85975d309f1447ac5d9d752e53daf5229dac1b809"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-14",
+      "price_points": 46283,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-14.json.gz",
+      "sha256": "9df6691092ecade0ca1a4916a17a84123e2e5e8055b41b1479c6ce516580968b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-15",
+      "price_points": 40373,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-15.json.gz",
+      "sha256": "77f6424ba8406cce66b63977fa5b68847da4ccad55a7b82ddb3e36e1c62080e6"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-16",
+      "price_points": 46321,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-16.json.gz",
+      "sha256": "83472aaea693bf0a2924f6865eda6ec4f004537bfcf3dc1257582bca2a64f417"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-17",
+      "price_points": 47212,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-17.json.gz",
+      "sha256": "ef3024460c91f472387792ef608e0fd0e86b514edfd4ffdaad0086a71d2b2ac2"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-18",
+      "price_points": 46324,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-18.json.gz",
+      "sha256": "30ee31b93f737c3a6b6328b51a19df3cf2c3fdfea5db267bef600741fd473e2b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-19",
+      "price_points": 48285,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-19.json.gz",
+      "sha256": "8cafa5f2c5c7f8b7d2510ef5d89bb6ab67fbb5e5e87b538ba06c7f140b321b18"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-20",
+      "price_points": 46345,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-20.json.gz",
+      "sha256": "cdfcbb668acc2b7efaaf5ca04311d7d88570b110e76524b45064275bdabcf6cd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-21",
+      "price_points": 46980,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-21.json.gz",
+      "sha256": "dbf0f40376b19bc587236509b2a673be18d4b43e1fd76cfffeaf2fcfdf179bc4"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-22",
+      "price_points": 46233,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-22.json.gz",
+      "sha256": "3f69584dc0ed2beeddf3541b069f30c1aac170c3b8cbc051165efdad6c0a5d0a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-23",
+      "price_points": 46331,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-23.json.gz",
+      "sha256": "54d4803576f589bac360977b2cdb1acdc048ee1201f07e9977c045c526df9aff"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-24",
+      "price_points": 46316,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-24.json.gz",
+      "sha256": "de92b9d29ee54eeff06c4d1a6b66822323569e64c4eb6e6d24ae828cca4f3b43"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-25",
+      "price_points": 47159,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-25.json.gz",
+      "sha256": "b3b22c1d6dc6cd7d6c3df6f54a82f70cbebf95130cfb319f6d4d6870117846fd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-26",
+      "price_points": 46270,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-26.json.gz",
+      "sha256": "bed428883d3bac7bc1cb7363e2b7f9eae4e7e5d799167eb0fa4dfb3c62e4c625"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-27",
+      "price_points": 46882,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-27.json.gz",
+      "sha256": "932bcd5982bf28a8a4c08218c7597c8e179b14331e81cc1770f5c08990650c08"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-28",
+      "price_points": 46293,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-28.json.gz",
+      "sha256": "0ddf173a4565d2a99e14a7cf643549165df63b6813810b93e401a9da6027f05f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-29",
+      "price_points": 46253,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-29.json.gz",
+      "sha256": "b46994c7af6ec8b1e90aab8f34a6483929a29c623aafaa6609622a1fad72249c"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-09-30",
+      "price_points": 46278,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-09-30.json.gz",
+      "sha256": "1b1288f5db1c2f897225bd070a5231353f0a14b5414487403fc1958e156f3c3f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-01",
+      "price_points": 46422,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-01.json.gz",
+      "sha256": "2522afa4c90ece1323dc4d2bde18843168325f3544c2e5b3670aee1beb20435b"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-02",
+      "price_points": 46273,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-02.json.gz",
+      "sha256": "239f4d9916e4c9787ab9ad034eb7857ec25013886fdb01eb079765dd1d198718"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-03",
+      "price_points": 46938,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-03.json.gz",
+      "sha256": "d479f474d4d7c4a19f1cc987ae653af63de35ccc0afbf49960851694586fb7cc"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-04",
+      "price_points": 46287,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-04.json.gz",
+      "sha256": "3add6ff91e8f998554d8cef5a4bf575340b1b1e434219e7cbabbdb1b2f949c05"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-05",
+      "price_points": 46929,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-05.json.gz",
+      "sha256": "f4c43e122338fcbea4549c923ad60182d1455e53e713cf5fdfd047e48f2a997a"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-06",
+      "price_points": 46891,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-06.json.gz",
+      "sha256": "ef15cc15ce01ac6a25ef2aac517351e3fae9bb2e7a664261b2e91f1638462118"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-07",
+      "price_points": 46258,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-07.json.gz",
+      "sha256": "8be371bb2ea609ca59b5700f47ac82e4e6bc8769a22f1babf33d5f0dc8f48f7e"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-08",
+      "price_points": 46225,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-08.json.gz",
+      "sha256": "d000d7286ca0f57e49297c82b5129287719e96c562b227d6125ba7a8eda52d14"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-09",
+      "price_points": 46873,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-09.json.gz",
+      "sha256": "8dcdcaa0725f3fe824d17677a1b9b8556513963a78bdaece68d8aa55e4cec571"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-10",
+      "price_points": 46951,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-10.json.gz",
+      "sha256": "91c9d37bc99be38174fb2bae90e55991f98b1c90121092026985155c0f2dd301"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-11",
+      "price_points": 46902,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-11.json.gz",
+      "sha256": "bc7589d78cbf6fcdade7cb0aa9c7ecded305a91c8723736b97a0f239dc040273"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-12",
+      "price_points": 48355,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-12.json.gz",
+      "sha256": "03fd323528be953317c3f430eeeff63637f0bec877a10c2388c2550637a679bd"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-13",
+      "price_points": 45908,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-13.json.gz",
+      "sha256": "4d643c084e07d8ac3a4fc74579af52844097bc387d5f865711f1c9fb4509f2f0"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-14",
+      "price_points": 46053,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-14.json.gz",
+      "sha256": "dd637ca86753c18c260355d16159ff37b51e21c0c50595e43cf840f5d3003512"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-15",
+      "price_points": 45810,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-15.json.gz",
+      "sha256": "5933ed6e26eb0283b3b1fdb6cbfcb7875f4f9e82cb04e4f7aab3fafe93ebe5ca"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-16",
+      "price_points": 45764,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-16.json.gz",
+      "sha256": "6ce62a2fd91ebeda3d2fee86f808c1c1ab3939b8d20a5165bd4b38790d3ab525"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-17",
+      "price_points": 45755,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-17.json.gz",
+      "sha256": "32a8affeda89e69a8f830d0962f9fcd338eebd6c74dba520574400ab5166b35d"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-18",
+      "price_points": 45285,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-18.json.gz",
+      "sha256": "85b581adfce2e334cfc4394f4e4531f382b4dda18da12a94fa446d4cf7a3882f"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-10-19",
+      "price_points": 47955,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/houston/days/2026-10-19.json.gz",
+      "sha256": "a9e788cade8ddb323557a5ef075e8148e6cded5f3cf6b82e40d38f09f851bdd7"
+    }
+  ]
+}

@@ -1,0 +1,3525 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "075b200fc8138ce2d6912166b30d3c25f05c8082d094d9bdc8df5ad4e2de7fa3"
+  },
+  "checkpoint_sha256": "9430b97be1b16be0bc22595c148709685579de2e119fc9b14dcfc9003b6a1db3",
+  "audits": [
+    {
+      "city_id": 28,
+      "market_date": "2025-12-04",
+      "price_points": 9827,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2025-12-04.json.gz",
+      "sha256": "5d5b655ac6e4f3aa224d9f0ef7df09497951b57a4144c8f1b1d599c4da1b09b8"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2025-12-05",
+      "price_points": 19180,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2025-12-05.json.gz",
+      "sha256": "664764f0bd969966f17ad63412d498b7a08c6c1ca156ca5fae59c23bf96cbab5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-22",
+      "price_points": 28645,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 28,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-22.json.gz",
+      "sha256": "0a5ca716b0156507713c3a55a6d2dfb07c4e81c7065bc1c4ac8dbbfc02fdbeb7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-23",
+      "price_points": 23640,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "upper_open_bucket": 1,
+        "stale_panel": 56,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-23.json.gz",
+      "sha256": "e758919cafb12d8089846e3911b7a181f3da8c37c76528783a28896832049d58"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-24",
+      "price_points": 25115,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-24.json.gz",
+      "sha256": "2bd0f0ab7dcf02037c7840fe362941a62d66e6148fdec423db61ebe5b0ba7760"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-25",
+      "price_points": 21463,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-25.json.gz",
+      "sha256": "c2917302461dc0b169709a796aae3e2601780cb63868ad4f4d53180f52727dbd"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-26",
+      "price_points": 25178,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-26.json.gz",
+      "sha256": "9baa5769804c8eac0b97c43e77194cae62820622907b81c7dfe733c8a4df11fb"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-27",
+      "price_points": 26286,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-27.json.gz",
+      "sha256": "285eab49a97d3e6bad1843bab99bee6f890413c6154bc7e7ab5bef2280cd2822"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-28",
+      "price_points": 27355,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 24,
+        "stale_panel": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-28.json.gz",
+      "sha256": "ba28f2c1397eb29b4ef5f12b8bdb87a6c0e56dc5c58064d08b66a0a19674fbb1"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-29",
+      "price_points": 25585,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "upper_open_bucket": 6,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-29.json.gz",
+      "sha256": "d750d7bf0a7f4338a54cc54390dbd7ca673eb5fc0ee658b26cf70eb886747230"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-30",
+      "price_points": 25931,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-30.json.gz",
+      "sha256": "ad26aab82dcd3c39464e49f036a697cb175b24ca26efb1bf1c7b6c64c9bf916a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-01-31",
+      "price_points": 26093,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-01-31.json.gz",
+      "sha256": "50d33f100ae28c75f4702a91b71bf08cfe5e18cd2e14081f36f948abf27b1e16"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-01",
+      "price_points": 29478,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-01.json.gz",
+      "sha256": "19541ee8879021945cb134c97cf5a698e463e57efc1c2f52360dff2df79a25e5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-02",
+      "price_points": 29463,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-02.json.gz",
+      "sha256": "45458bdf3cd22bcc9f59a546cb026d9824ee9a4efde8aa0a74cd52a8d5f96fea"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-03",
+      "price_points": 27166,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 7,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-03.json.gz",
+      "sha256": "ee17ed1b73d69add44d715c9604d3a66bc626a718d903d7410491a0924d2f99e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-04",
+      "price_points": 29383,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 55,
+        "eligible": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-04.json.gz",
+      "sha256": "4a4a05362f4439c10da46979d5fe3fc3013e1e20af35cd6032ab3bc781448bc4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-05",
+      "price_points": 21321,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 41,
+        "closed": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-05.json.gz",
+      "sha256": "21fc3e73d7f777e534fd4e63e90d83242dd2c6bb5848af33c22c7fbe86e61971"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-06",
+      "price_points": 26870,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 10,
+        "stale_panel": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-06.json.gz",
+      "sha256": "ca5b417d8b48f9aedc8c4f2687c41801a712c842def0fcd9d0d5395348479d06"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-07",
+      "price_points": 26495,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 9,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-07.json.gz",
+      "sha256": "890a3039085a47a85d28c7ce9ec9a0483a4120e179201455fe04a3ebecb2bdd5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-08",
+      "price_points": 22632,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-08.json.gz",
+      "sha256": "19f8df53cf989ab8929144854b6928b9bf72ddb61ec109766df69018639c33f9"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-09",
+      "price_points": 25108,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-09.json.gz",
+      "sha256": "cae7cf7628ad853a1820a744a5203bb9382f174a0b200e947e233491ed512ade"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-10",
+      "price_points": 23571,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 27,
+        "stale_panel": 48,
+        "closed": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-10.json.gz",
+      "sha256": "0cd382368a3d610f07df3c760d206cd0e2f63a59e9522d3602cc1d5dd0bf735b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-11",
+      "price_points": 26770,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-11.json.gz",
+      "sha256": "5ff33a3d71d3631495fa23e503ad0a199638e13828d32d86210119ca682a37c3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-12",
+      "price_points": 27356,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 7,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-12.json.gz",
+      "sha256": "b27d1733026fdc67b81fc648be62ec7fea304d1e3331b89cfd291e67e2cce783"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-13",
+      "price_points": 25642,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "upper_open_bucket": 4,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-13.json.gz",
+      "sha256": "9ade29ea0f709947ee3b2f42c29c290ccca2dbe4518337c328184f47dba15371"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-14",
+      "price_points": 36194,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 11,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-14.json.gz",
+      "sha256": "6069fd8b3691f18505b187da33cdfdaa3a2509f14606e6b4a88a78538035c5b7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-15",
+      "price_points": 32002,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-15.json.gz",
+      "sha256": "69b0118a9e9615258ba4cbd2f0f9e3c2f5ee559ac2c76aeb8a777f9d3b6f43f2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-16",
+      "price_points": 36144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-16.json.gz",
+      "sha256": "25b077ff400a41f9a3e6e112b0d3601cbf60250f2fc7a201c66e752db9aa1832"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-17",
+      "price_points": 33522,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-17.json.gz",
+      "sha256": "57d6d5a0aa2d07276caf33742e4a021f441c918ec9608a0000a2cab2d32895fd"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-18",
+      "price_points": 32692,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-18.json.gz",
+      "sha256": "0d3f1915f4adce8decfd009c1909a2ad2899df1d717749087e2db231a2ee192a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-19",
+      "price_points": 35227,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-19.json.gz",
+      "sha256": "0afa208483ca4883022e7b20e6cd79be5a1912603921f53818d3e6a60877b1d0"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-20",
+      "price_points": 36339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 11,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-20.json.gz",
+      "sha256": "4c3fd39fea2053ffcca35875b4c3f46a790dddb560cd2d21ae495f0532ea7ecb"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-21",
+      "price_points": 33057,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-21.json.gz",
+      "sha256": "a3b9452a6e9ea3fd6e90f615c91e37ba1eba29167db491314baa374703d3281d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-22",
+      "price_points": 33472,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 7,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-22.json.gz",
+      "sha256": "43395e3af9db472d1640e7013ce7b9bae1b20dd73ed2796a9815c5a00152f987"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-23",
+      "price_points": 36965,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-23.json.gz",
+      "sha256": "4bfb2a9304be07451eae0b1c234fdc922a65aecfcb5543f2dc56e1eb771ae625"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-24",
+      "price_points": 36789,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-24.json.gz",
+      "sha256": "3f979d30d854e3a1c9208c2f43ec43d2d9e19e070a60efc2ba568cc4d8c0d365"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-25",
+      "price_points": 16829,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-25.json.gz",
+      "sha256": "bda7156913213f2f5424bd1e2f0feaa09a38dfc250999f6a10214fd919fb6894"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-26",
+      "price_points": 34493,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-26.json.gz",
+      "sha256": "9fec2c3600737657a2cc940ff8add18f1777618670e2d829ad6a9400ab68547a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-27",
+      "price_points": 32671,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-27.json.gz",
+      "sha256": "afc522f14e10763c8521ca804cdc318d001c7a13b49baedad24068c68c6c87b9"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-02-28",
+      "price_points": 34083,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 4,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-02-28.json.gz",
+      "sha256": "646e254b1c64a550d419b598eca502ed6083e9781ecad8938429403931bf08d4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-01",
+      "price_points": 33936,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-01.json.gz",
+      "sha256": "0ecffe8dcb22e18764357abb1e4188f12a46a64dd17b43a9a47a56e2240a41bb"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-02",
+      "price_points": 34462,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-02.json.gz",
+      "sha256": "323cd2d67870f4d91aef09bc2a2e5e8b97193e2c544e5f2f7a1a1ee5764e3cbc"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-03",
+      "price_points": 32260,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-03.json.gz",
+      "sha256": "50748a84a2c789413517beac4de39460e725d1ec1607b79691805337e79f011d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-04",
+      "price_points": 34560,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-04.json.gz",
+      "sha256": "08c49fe02ba083a89efd74235e09f8c3dc9f9d2111e1837d6dc44de63ffdaa36"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-05",
+      "price_points": 30723,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-05.json.gz",
+      "sha256": "d186874f1dead720385f2cc4788ee668c8396599035a0cd8d87ac1e3879e91d9"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-06",
+      "price_points": 31105,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-06.json.gz",
+      "sha256": "fcf0b96efbff60e61c631aacbccdb8c286a5cf9d65e189b4e3c0903f62f16d01"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-07",
+      "price_points": 34314,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-07.json.gz",
+      "sha256": "c8bfd2be005e78746772c20989095f2b236e0d0d45fa4656badbc4ff98fff690"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-08",
+      "price_points": 33687,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-08.json.gz",
+      "sha256": "6aab229fafe940d3efc883415d071f3ef303be345f222f1ca3aa143b435b57ff"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-09",
+      "price_points": 31142,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-09.json.gz",
+      "sha256": "8b97fe75f12bef65a7cc4047dd462e83004b07db2d1f7d0976beca948d8d08cb"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-10",
+      "price_points": 14621,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-10.json.gz",
+      "sha256": "f90c2064e8e88714ae829fde110dc0cc7450614534c5fa0f93c77c6e8db9f4b3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-11",
+      "price_points": 33254,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-11.json.gz",
+      "sha256": "b7af22385803e27d90497f44cd1bdb4421d1452085acd8ae5df3ee6767c9bdbc"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-12",
+      "price_points": 32795,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-12.json.gz",
+      "sha256": "3b12779ca9a107803ca879de6f4a69996f7945331c555472c5f119d4ccb5cf3b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-13",
+      "price_points": 36006,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-13.json.gz",
+      "sha256": "3e22d996189c960a31cc69e6931b23a3e4ce25b1a37f73834efb82538803d624"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-14",
+      "price_points": 33329,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-14.json.gz",
+      "sha256": "00167497c407dfee7aab281ea970c0b381bb11179ea5a68df5af7fd16188cdd2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-15",
+      "price_points": 33977,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-15.json.gz",
+      "sha256": "48afc9f1ca0a7f13bee2ea1791b3ba39530922ef1ba2dc90fa1b21068b3c2bc4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-16",
+      "price_points": 51032,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-16.json.gz",
+      "sha256": "5b1899c1e5f8ce2d77d4a525074a6b2c7d75221f48c522fe4abe37a3e361e350"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-17",
+      "price_points": 65026,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-17.json.gz",
+      "sha256": "2cfcd2eb2ec4e4262646b6f9e8ecc4bb799033a7ffb70a51ef5180aeca93b389"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-18",
+      "price_points": 74964,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 1,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-18.json.gz",
+      "sha256": "21a889c458a635b31b0577f6b9f84a45a7aadc9d8e3388c110a394ab085a408a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-19",
+      "price_points": 71866,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-19.json.gz",
+      "sha256": "7afd9e9527f0c90c80d1a07fb51af7a3f1d23f46c53c0abd6d0ff3a45f9efa72"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-20",
+      "price_points": 73539,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-20.json.gz",
+      "sha256": "6cbd584f7307ca489eb825ac2d0344989d44f298d3da1f9106a3376c27f299b2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-21",
+      "price_points": 72236,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-21.json.gz",
+      "sha256": "c1e1845bcff7921fbce41e448b95e265e8ec46359762bd26059cf37a10e43733"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-22",
+      "price_points": 72691,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-22.json.gz",
+      "sha256": "7aea60ddec51aa6cb5de71faf05338b61b4a68ba8530948cde76597136486586"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-23",
+      "price_points": 73180,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-23.json.gz",
+      "sha256": "ea447b1d5acea5c6e8e2c3b43efd77ecef506b24e687ff0dcff158a5cdae77e2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-24",
+      "price_points": 73118,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-24.json.gz",
+      "sha256": "eee3b7d05dead7952ed57b0f6297bff3c03f4d36057b05228d145c3c839c6a17"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-25",
+      "price_points": 73721,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-25.json.gz",
+      "sha256": "86fe7cc62c6213ebfae2ec957838d301a1dc3b7eee0fa461625a2f8eebf5c50e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-26",
+      "price_points": 71580,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-26.json.gz",
+      "sha256": "c608b433ae5f7734eb3de02bbf35a8970121e65b3a599ce4863dee263e88a862"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-27",
+      "price_points": 70970,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-27.json.gz",
+      "sha256": "6a0562e424f58f90e3314bbaccc28d3e7645f6e126530dd4cf0bfa250be4469a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-28",
+      "price_points": 72040,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-28.json.gz",
+      "sha256": "b7cc9230762466752c401715b73e25fff7ffb7723e39a4ca3488134c7efa4a0c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-29",
+      "price_points": 71909,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-29.json.gz",
+      "sha256": "a566b21d1ddecc2fa7e05474b1e5183eb6e510dd6473b39376cbbea50bfb2562"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-03-30",
+      "price_points": 20009,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-03-30.json.gz",
+      "sha256": "6880767f1c19023733e8a9cb6d120a754fd409b2064d18b32f9d854f326a0b64"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-01",
+      "price_points": 74065,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-01.json.gz",
+      "sha256": "fae7d305cc003157d2d844697f638ae90366fe6a8585e7bb9d6d09263727f3cf"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-02",
+      "price_points": 63747,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-02.json.gz",
+      "sha256": "a40ecb093d47ff8eac5ba3e8e3bf5f7deed1e1ba6a922a4dc8730018eb0bc85d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-03",
+      "price_points": 78596,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-03.json.gz",
+      "sha256": "a92fe1637ba667768bdae7f22081a2f8737184cca62308f36b762cfc2c6962bf"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-04",
+      "price_points": 96321,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-04.json.gz",
+      "sha256": "bfb92e92d595ca3d166e473388030d8001d91461b9e3cf8fea8d57fbe0153b6c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-05",
+      "price_points": 72302,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-05.json.gz",
+      "sha256": "c43852875a550829b9bfeaecd08f7da8b195c3b81876ad3aae6dfc83ff56b8f0"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-06",
+      "price_points": 71837,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-06.json.gz",
+      "sha256": "43c2512983614257c4ef41f0d8d0b4f50a27ddfb8101d690e4bf94fd54801096"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-07",
+      "price_points": 74456,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-07.json.gz",
+      "sha256": "0e6adb914d3119695a41229bdefedbf811061ce6bdc54398d2c7d8f85200ca46"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-08",
+      "price_points": 74100,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-08.json.gz",
+      "sha256": "609309680efeb27865b15ac12a4ddc9616bea4a1d9a1075b9356cded1ff15a8a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-09",
+      "price_points": 74711,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-09.json.gz",
+      "sha256": "1d77682906073473f29cdbc82eb8ffca5c44a8f7b8226cd16467453972f8cb3f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-10",
+      "price_points": 76713,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-10.json.gz",
+      "sha256": "dbf4351459a2608f1ac455055f7b47efd70b04e55ccef0e9a6d5bf9288203717"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-11",
+      "price_points": 77894,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-11.json.gz",
+      "sha256": "d89e0774c28a420d7a06a82272f89eb814c139ef9f9acefd2bccfb51f04fa3f4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-12",
+      "price_points": 76618,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-12.json.gz",
+      "sha256": "5baf0df589a3885bd40cffa38f6ac3e9d0950c967ba71f2954106982ec0f7c11"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-13",
+      "price_points": 76243,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-13.json.gz",
+      "sha256": "6d42f6dd395790920a1a8cdc1d881c0676268e9c4d3af8914c402970855f7a6c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-14",
+      "price_points": 42205,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-14.json.gz",
+      "sha256": "500bce55a6e612ab76210b0e63c8e61038f790636dd7fc22ebf05a4ff1d86c82"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-15",
+      "price_points": 43143,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-15.json.gz",
+      "sha256": "271f9132768446043ed982de910b3e65cbe600cb267ea2acfd52326b48a3f917"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-16",
+      "price_points": 28934,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-16.json.gz",
+      "sha256": "2f36ac3d85b614deb7e0329a2913e871b809741984cf8ced6ec7630ca0d30dea"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-17",
+      "price_points": 42055,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-17.json.gz",
+      "sha256": "a30206a2ac945e640418bbcf59c73c1424a710e2ffec50b007f1912a6101caf0"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-18",
+      "price_points": 41918,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-18.json.gz",
+      "sha256": "80f2c9a27060acc1227fc8bf0654ead0a4ed47365045fb95420017db3e29787d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-19",
+      "price_points": 43517,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-19.json.gz",
+      "sha256": "2f57995575c7f4d78ed9d658341f29df8f6091e21a81aa37837d679927ac482e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-20",
+      "price_points": 42695,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-20.json.gz",
+      "sha256": "7ca41e0a3c22ea8068ee0dfeb7849fe5046bb46be39d86a89778c7f17ff0cbbe"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-21",
+      "price_points": 41336,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-21.json.gz",
+      "sha256": "62c124bb1dd0f1bc82a77fa1ca1df7aa521e1f0e20b25e7e053cff731e15fa37"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-22",
+      "price_points": 41606,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-22.json.gz",
+      "sha256": "39a4017ffad49647d7b588261b3e8978f7d79aa9565671e14e4af14986d14f8e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-23",
+      "price_points": 43746,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-23.json.gz",
+      "sha256": "6083a1379430bcf2dbe33ef689470d388fb4636c887349972cbadf65ecbc09f4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-24",
+      "price_points": 43214,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-24.json.gz",
+      "sha256": "4ed66be1aa5f65ce7f8f1a32316e9b0a3378555e415d7aa3894cc5abcd05c179"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-25",
+      "price_points": 43788,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-25.json.gz",
+      "sha256": "a83b6e4dfe4fbf488aeb44a7a4508db77a9a0d5a4afe244c11ffebb5bae4c55c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-26",
+      "price_points": 42822,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-26.json.gz",
+      "sha256": "d4540cce04170ae4047aa6bc6b239d6a67a818bfc53056644a7fec51ae6af811"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-27",
+      "price_points": 44895,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-27.json.gz",
+      "sha256": "b70a44da00bc89a07d1fbc4bbcc2eacb2986f2aafdaa6c6cdb9a4d8c0804bf8b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-28",
+      "price_points": 42986,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-28.json.gz",
+      "sha256": "b0fc723eac2ce6daaef14ba9eab54c889038752ca24ecd9dde636f859eb280e6"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-29",
+      "price_points": 43660,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-29.json.gz",
+      "sha256": "b821690eb702ec5f862b6a0a4bb59d6cfdb2f46f29376ba2b7c85f0be7faa8ee"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-04-30",
+      "price_points": 36319,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-04-30.json.gz",
+      "sha256": "8f9d530faeb3b78bdce42e6ad89bab90e05f03733601f31f43bf69390d0fd4bc"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-01",
+      "price_points": 45278,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-01.json.gz",
+      "sha256": "6443b324467a6c34b278c80bee6d6eee650c9c9409c94675381c3418901a9bdf"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-02",
+      "price_points": 44936,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-02.json.gz",
+      "sha256": "75b35c0e8b65ade07afa6e854e688352a4e6bb4b8517c0742ec2c8f31a7d1e81"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-03",
+      "price_points": 43290,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-03.json.gz",
+      "sha256": "ef3c15e9e7c354824f29597498aaaeb801dea501e65fe00a13520fdb35626232"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-04",
+      "price_points": 46180,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-04.json.gz",
+      "sha256": "f761398c1ed6452e68a7545d4e813a21005d5ccd9515c7427894dd8c909b0c7f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-05",
+      "price_points": 41121,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-05.json.gz",
+      "sha256": "e738542a4c33eca3d333f309a8096fbda7c7ddfd4434d1b1d909d093a2644f90"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-06",
+      "price_points": 35828,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-06.json.gz",
+      "sha256": "47fe5d59f21a2d6b6bc76e509bb9952afb8204165ebada4f4a9f64c6ed8696d8"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-07",
+      "price_points": 43313,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-07.json.gz",
+      "sha256": "820de0f3d36e067b3d678e7412b3a0af954a012c85fc07a2554bf1ee6c4e98cc"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-08",
+      "price_points": 42646,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-08.json.gz",
+      "sha256": "5cbf6fc54d5a218f0bf29b4c30cff36e9f2e1123e82d1cfb62cb061b42f9fc43"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-09",
+      "price_points": 43868,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-09.json.gz",
+      "sha256": "61d6e00ed2895296b81cc3ec8b2ecfee412f27fdb80618492356e19be6f24640"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-10",
+      "price_points": 43629,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-10.json.gz",
+      "sha256": "de74ea242bdef8dfc3c1c1828217176e9d5b4fb1f05819ae38193e588b30d377"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-11",
+      "price_points": 37842,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-11.json.gz",
+      "sha256": "9bc68ac2f60d939f79f69b73544f08209b1d8800ec7d470ab923beef6e94e93b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-12",
+      "price_points": 44044,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-12.json.gz",
+      "sha256": "5cda619025c158fb12c09c8eedbb82518846e09b032052c25ef24a492ab125c9"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-13",
+      "price_points": 41149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-13.json.gz",
+      "sha256": "0f393b2a002c3bf058868732c8ef0d63437411f9d159559ef529806e8b2a7146"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-14",
+      "price_points": 43919,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-14.json.gz",
+      "sha256": "0047b4eb56241d63955f4e361b5ec322e19dcf5cd6dce6a700b81f3c3af1c2f3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-15",
+      "price_points": 44339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-15.json.gz",
+      "sha256": "3c5b44e2b3666bb93efd08e7a2077cba64d688225a0cbe94b330d70da322d888"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-16",
+      "price_points": 44844,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-16.json.gz",
+      "sha256": "aac15c27857e40c8541fd9879ceb7804ea35eb9bde7b1e88c82e5a9935aac413"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-17",
+      "price_points": 43645,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 19,
+        "stale_panel": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-17.json.gz",
+      "sha256": "34790de10113b1de63a63da74452db3828b41ee0852625035370fbe6e43ca8fa"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-18.json.gz",
+      "sha256": "13bc01426149e0909c6f5335e9fbb3f6c555d0645179118d3760f396ca80ed06"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-19",
+      "price_points": 3608,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 101,
+        "missing_panel": 1,
+        "eligible": 1,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-19.json.gz",
+      "sha256": "66503701444b93935d3063aa6c6341cce490929c757b37dda08410097f3cac61"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-20",
+      "price_points": 18593,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-20.json.gz",
+      "sha256": "5dddfd0c419903dabf04844204dfff98c9987d6b17de9d9322fa1b142f1c64e2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-21",
+      "price_points": 150,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-21.json.gz",
+      "sha256": "51fb502752bfa08dbfed27a162dd0ebb65bc974f8b1bef31ac67e393c3187ca8"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-22",
+      "price_points": 42485,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-22.json.gz",
+      "sha256": "6ff8a737f168e033c072f7f1a747dd70d6ad5e7462f875a3a8052d2365e3b0f6"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-23",
+      "price_points": 39928,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-23.json.gz",
+      "sha256": "2a4353debc766859305be7ef7e095b1fb9e2c5403bda9b617784d1c36a2d4f6e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-24",
+      "price_points": 42448,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-24.json.gz",
+      "sha256": "4bf14661d9ff1ebb0c33406f2b6c0320a874d246c9875c946862da829a1d97d1"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-25",
+      "price_points": 48232,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-25.json.gz",
+      "sha256": "4ad92abb750439dadd564f97d9e4c5469cfcc8a50ef45ec913ae2a2530ba8c31"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-26",
+      "price_points": 44823,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-26.json.gz",
+      "sha256": "1c4f24c442baa0e1ed8781799f2142e18a5651db0a61fc8e83cb6b2f52bf4a6b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-27",
+      "price_points": 52113,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-27.json.gz",
+      "sha256": "2221e3f1ee0c9325621c9e0de9c8b7fbfb998de456b98b9e1161d95679745145"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-28",
+      "price_points": 50423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-28.json.gz",
+      "sha256": "220b5a23e2939516daf2055a8b13bdeec865320ff02ed445428589e094358ce7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-29",
+      "price_points": 51580,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-29.json.gz",
+      "sha256": "233f2c8ae54605bb43dbab24c4d5c49be27d06527294234779f376ec544bcc94"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-30",
+      "price_points": 50849,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-30.json.gz",
+      "sha256": "17dd9f21179a7b0e9297ef47423fcbfb71dfe770cfcddb5540d3ea4fb1195cc1"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-05-31",
+      "price_points": 50889,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-05-31.json.gz",
+      "sha256": "1f5a24fd267486c9fcd9b366f8b2b9d92d1ed3f561618833b3e47ba8b432b7f1"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-01",
+      "price_points": 47996,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-01.json.gz",
+      "sha256": "6d79a8263a911b3aa9f4767da45b9b0a9af1dd5ced73516301c523f2fa1b6e6d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-02",
+      "price_points": 48785,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-02.json.gz",
+      "sha256": "fccb9284e6ac45e0a328dc098be94da72c6ba11a1ebe415023f271de4f0fe48e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-03",
+      "price_points": 47649,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 83,
+        "eligible": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-03.json.gz",
+      "sha256": "4d6c1783a7ab9b2a11c89751c96e1d7c78e82940bafd9f38a8f32b593762279d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-04",
+      "price_points": 47520,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-04.json.gz",
+      "sha256": "b3b2def18b3ff7d4690d9c56d1b9c537dcb42afa6eae290ac0eb9ade37e19560"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-05",
+      "price_points": 46990,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-05.json.gz",
+      "sha256": "a6f0c3a4e24fde85d77541dd9091fa11cfcee461cad5cd2de23973f7d70a693a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-06",
+      "price_points": 32178,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-06.json.gz",
+      "sha256": "41196bac13aa74db0b38ea408577d9dc393065e681b6647760dcf866b91c56d3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-07",
+      "price_points": 32470,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-07.json.gz",
+      "sha256": "22f074c21200ac6de76ae6ab823fdf1705cbe8a84ca5aae53e7c84fde7bf50cb"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-08",
+      "price_points": 34386,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-08.json.gz",
+      "sha256": "d6a41d84df3600c7b4775c3c4b6be50a531ac5fff9e4e788ca3daa12a7c5b3a5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-09",
+      "price_points": 34067,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-09.json.gz",
+      "sha256": "cc5f71e53052eda667aa7af27f7576b53506b8ccc8d1cd6ba0744d4030c7f87b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-10",
+      "price_points": 33403,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-10.json.gz",
+      "sha256": "29acab56a96d2b3f052db160055f06ca4f29264d0b5545b206b708fa089c4508"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-11",
+      "price_points": 33922,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-11.json.gz",
+      "sha256": "14c35fb9cc01b429a90bfaca3b142e2c9c3d88ca825b03ac85a5d222b773bb77"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-12",
+      "price_points": 34237,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-12.json.gz",
+      "sha256": "4e4536b2d18c51b26d9b6e17796e993a757b39f6c66bb6ba4418e98290651ec3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-13",
+      "price_points": 34141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-13.json.gz",
+      "sha256": "41753d112c83e08c886bc7e22b7c8b5101dcd4d5766db12e0865f4a375d46937"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-14",
+      "price_points": 34280,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-14.json.gz",
+      "sha256": "5b252f4dae4b91942ab4124023e693db7cac30299329d6784f69cd16e8fffb29"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-15",
+      "price_points": 34109,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-15.json.gz",
+      "sha256": "de0b2cac8dbd3820839ebcd30763aee96e01f52c36fb51e588f840ab180480a6"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-16",
+      "price_points": 34135,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-16.json.gz",
+      "sha256": "e505839d1f60f77c886ca083d579bcde7aafe02bc68a0587bbda8be07e96ab32"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-17",
+      "price_points": 34240,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-17.json.gz",
+      "sha256": "8119effcb1fb343ee401d88177692fb613cd7e121aa0b41cca20013f14631838"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-19",
+      "price_points": 33999,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-19.json.gz",
+      "sha256": "e8fa60c24ec890da45a1acedc739fcfef18c65c040273439c9ea0aadf7bbb8cd"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-20",
+      "price_points": 33976,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-20.json.gz",
+      "sha256": "fa3e9527d0e64b1f84757a23930ea1dad14bb769f1b7e78a36872e22c4f416a8"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-21",
+      "price_points": 34339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-21.json.gz",
+      "sha256": "b1372cec08472bc3732a27dc303c5706ea1a7245ec92718bb666a28b3c59ff62"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-22",
+      "price_points": 34339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-22.json.gz",
+      "sha256": "909c94c3dce3c58e110c0a1c2dd70f295db40aeda7ca429fa0846555d6b85384"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-23",
+      "price_points": 33975,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-23.json.gz",
+      "sha256": "cca01845f378d713d4076ceec63bec318bf990eb84ede14219708be47c426683"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-24",
+      "price_points": 33347,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-24.json.gz",
+      "sha256": "c5e21ec322a726417408c3c3ee38b029456b25d8bc6fc8f1a799e21fc766202a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-25",
+      "price_points": 33900,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-25.json.gz",
+      "sha256": "8f910b800f4249815e52797092b7e52b33bc3dc7217a93a7cffb9723a26b0250"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-26",
+      "price_points": 34435,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-26.json.gz",
+      "sha256": "7dd5644637a68a088457ce632ac478c8b123e8fdf70204a289dd77ae0e0caa7e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-27",
+      "price_points": 34454,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-27.json.gz",
+      "sha256": "e3bb6e04f45e0c89eb2b221fbca1558d1b8866db2ae94122d597fecc167f0668"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-28",
+      "price_points": 34437,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-28.json.gz",
+      "sha256": "8799c732745b0c45d7b16403d380846fa128f2d6562d5da937a28677643db97d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-29",
+      "price_points": 34453,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-29.json.gz",
+      "sha256": "b04ea80cfd9608bb7095873057a9510b2d24ade8bcf5f55af0a3970ce69da83c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-06-30",
+      "price_points": 32737,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-06-30.json.gz",
+      "sha256": "0565cadbc27dbc389f794934d1a7f6d46e14c3661459129d3eea775b1f09311e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-01",
+      "price_points": 34069,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-01.json.gz",
+      "sha256": "16bd67fdacbd6643e2e47ea2b6101886e452fadb600ccfa11a66b1251299f22b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-02",
+      "price_points": 34067,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-02.json.gz",
+      "sha256": "bf8f46b8395ec5df80b20ac6a4f2f6e1fe0f9a4396d262bd9aac915d21593276"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-03",
+      "price_points": 33761,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-03.json.gz",
+      "sha256": "ca4f17374de054e15fb0c75323b8c9ddab5ea87c98909f687a93d3371887accd"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-04",
+      "price_points": 34474,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-04.json.gz",
+      "sha256": "ef8b502ec07c4826da8c137d4e843f8f647a3f36784168d91587c250483055e5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-05",
+      "price_points": 34436,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-05.json.gz",
+      "sha256": "fa1f1c59f9d624c42b0de2ecb90fb59a1cfd7d49984703940d291a4146d4d1ae"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-06",
+      "price_points": 34432,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-06.json.gz",
+      "sha256": "30c2dd8fa40515afbb499b168c62ebc8070a09c83f62bb16bb3fd4676cd223f7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-07",
+      "price_points": 34427,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-07.json.gz",
+      "sha256": "858223c140ccf0980fa28ad2e7d2cfd47a9025c615c682ba244c54a0e479f6c1"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-08",
+      "price_points": 33781,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-08.json.gz",
+      "sha256": "e631b6906dd02f509cdb12a81ac950ec2ce0373be084e865b200ee228a681dc8"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-09",
+      "price_points": 33738,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-09.json.gz",
+      "sha256": "2be8a4a45732c668158cc3f94b8387c6a3826fbd808a1f821a995634d8e6a5e4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-10",
+      "price_points": 33271,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 63,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-10.json.gz",
+      "sha256": "6c439022c26e0149a573699877f86f25f20e0f932c1efc6faad1c93bfac15c8f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-11",
+      "price_points": 33818,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-11.json.gz",
+      "sha256": "63039ddfafed00ead9d683162d93ece476857076561297beaaa200a1785a5de2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-12",
+      "price_points": 34423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-12.json.gz",
+      "sha256": "af25a4f40d30e76d3d2196646bdac17fb1bdb47b8d58c522cace5d9997464566"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-13",
+      "price_points": 34378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-13.json.gz",
+      "sha256": "77600920629704938797b523e2343005907276d085392829d5a817210f1fda47"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-14",
+      "price_points": 34375,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-14.json.gz",
+      "sha256": "1064b0ec6333b689eef5f78eefd382110e45c238e1e0ce227c7d8e700e85656f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-15",
+      "price_points": 34198,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-15.json.gz",
+      "sha256": "8d831d4c51ee4a43f31fccb756d4d89730ae3228e1a6208e2142dc45f7c3d472"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-16",
+      "price_points": 34377,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-16.json.gz",
+      "sha256": "f0abda42844802cc9e4967d3b395b1097bc790b5dca40cb5428a1b66cd91f66e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-17",
+      "price_points": 34382,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-17.json.gz",
+      "sha256": "0358cc77dcc593488e3527abe47f0f49859d5966be813906f045ecd6743b0280"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-18",
+      "price_points": 34451,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-18.json.gz",
+      "sha256": "7bee2f341efb1f89d6f11789042f9351608be7a09330b9c2f7270a8396ba7807"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-19",
+      "price_points": 34484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-19.json.gz",
+      "sha256": "7c6d91a1499a69d01fea5ae0946a92f596b5adc2a8b2c2107d978d543c7f789d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-20",
+      "price_points": 34032,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-20.json.gz",
+      "sha256": "f5e02b1170357de1958f6364daa9ea766ac6a9ff34e6978ee728e2a255197612"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-21",
+      "price_points": 33989,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-21.json.gz",
+      "sha256": "7368da5e91d4fb38ea4cd5aecd80a82818f1ca57a45269095439d48d3d44f0ad"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-22",
+      "price_points": 34034,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-22.json.gz",
+      "sha256": "3dc063dfa4c59208b9b1ff16bb8ef8c5d3dbe684738aa803fbf616eb2c69cf66"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-23",
+      "price_points": 34470,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-23.json.gz",
+      "sha256": "099c12a8a7a2e767f291dbb5050e3a3e822a17c4e77bd51f1901ed13494ba42a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-24",
+      "price_points": 34509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-24.json.gz",
+      "sha256": "877e21abab9098ef88e3226989a985cdd6cff540f8fc07cd029dde4a61fe52e2"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-25",
+      "price_points": 34433,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-25.json.gz",
+      "sha256": "641f5519b652327333e524afbd44a8cb957992d7670fc4234540e2e5d85a7863"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-26",
+      "price_points": 34421,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-26.json.gz",
+      "sha256": "14a75c552bf143dd20cffcd5f1e46c1bd1a2c11c17d6b93e9465a2e7bd84c3d7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-27",
+      "price_points": 30464,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-27.json.gz",
+      "sha256": "311a61c4fa2b9f1140b99a145986073dc892bb6f46a4f8291d6d285b8b9a09a5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-28",
+      "price_points": 33733,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-28.json.gz",
+      "sha256": "f589cc5374cb6dcc9e87640c15615cf6f8c759faa66821534584af081370d467"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-29",
+      "price_points": 34179,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 24,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-29.json.gz",
+      "sha256": "10c1fe5ef33033962d677afb903ea250a9ed679176691dd832359e31de4a6ea5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-30",
+      "price_points": 34152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-30.json.gz",
+      "sha256": "210f5561a34d16deca711c1ccabf3b91abfecffe1920d6a6294f8b3ba88b4922"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-31",
+      "price_points": 33731,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-07-31.json.gz",
+      "sha256": "497f5c7498ade0471d82929a8690daab07e969b0cbfa4daf63de711dcb305c21"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-01",
+      "price_points": 34391,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-01.json.gz",
+      "sha256": "0239f7d6aaed9eca6610d45429a20c8bed4b948d9b1311db7514f1ba223c2167"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-02",
+      "price_points": 34378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-02.json.gz",
+      "sha256": "9224f345f85f04c72b30d1853c06fada95f65438871f0b88a2c2c64797a4c66a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-03",
+      "price_points": 34400,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-03.json.gz",
+      "sha256": "c0b0a51a246ca125938584059aef6b35bca4c8aaf63d865d7e411a34d127892d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-04",
+      "price_points": 34352,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-04.json.gz",
+      "sha256": "08a36df6bdb8a6fcc74bea13b8686cacf2d99865ec305de9d8b4d1d038579b7e"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-05",
+      "price_points": 34195,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-05.json.gz",
+      "sha256": "04f25d3ddd43a9816989346df9189d15ae6b6cde89f3adb9939081fe5e6f0988"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-06",
+      "price_points": 34467,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-06.json.gz",
+      "sha256": "a519a32e91e53cbc764642b5e868fa471aaf67a5d486db988329f46419fabb49"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-07",
+      "price_points": 34382,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-07.json.gz",
+      "sha256": "b534309a696907c5e5aa7b0a555470f7a283ed98817deebbfd193ae582061e55"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-08",
+      "price_points": 34411,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-08.json.gz",
+      "sha256": "bab2441a9717b5d8c122133444856ce24fcabbd087a8bfa7f598c2ba54061bd7"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-09",
+      "price_points": 34427,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-09.json.gz",
+      "sha256": "ed34820a14694a0b72fa63f013f331a9439011ba4e12a0b80c6094e6ec19895b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-10",
+      "price_points": 34699,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-10.json.gz",
+      "sha256": "c13f04124181161780328af37852d8b89fbca762526021f3a0b1a8379e235ae3"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-11",
+      "price_points": 34475,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-11.json.gz",
+      "sha256": "4b9a7323851910484d116f7dcb34f621ba459054b6eb11fe369d17f15f75fd25"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-12",
+      "price_points": 34399,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-12.json.gz",
+      "sha256": "1d5a6e9ba827fabe398079261452caf86d2d56710d5676f9778fb6cabf673b1c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-13",
+      "price_points": 34344,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-13.json.gz",
+      "sha256": "c1ce9f4fb9189921705836657cc908b57e3af317e3a85fc0f5385cbf7badef0c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-14",
+      "price_points": 34299,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-14.json.gz",
+      "sha256": "ee16a37da4bc84e9738550c793833e92d04c090e6a4e9b5f072f517218c0cb6c"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-15",
+      "price_points": 34674,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-15.json.gz",
+      "sha256": "72411489496d839f1af98300255b05be750c573f6df0b4fa9a251f98f5c2be66"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-16",
+      "price_points": 21862,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-16.json.gz",
+      "sha256": "04aa22c906bc936db9e58f97faf4699bd2e03e737f711a9a9115e01eae95dd59"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-17",
+      "price_points": 33821,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-17.json.gz",
+      "sha256": "b48520b4ecd8f479aaf98301af85ef03e818e181ce1924a73f052442ff9ae604"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-18",
+      "price_points": 33824,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-18.json.gz",
+      "sha256": "f659010411248931578bb187356e561fc435e491cbc8f6c547e7bf36cb3a4272"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-19",
+      "price_points": 33757,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-19.json.gz",
+      "sha256": "a74f725ee08ba26be26517ebfb6d9976f76416233d7faf107698d5c23d579926"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-20",
+      "price_points": 33800,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-20.json.gz",
+      "sha256": "86d1af2fc22e0605bb8dedf928366839c0d7583136884ab7bbff4d9bdb0c9d43"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-21",
+      "price_points": 33831,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-21.json.gz",
+      "sha256": "ed64ccbc31f9f0a127dc1853c0e9647990767423a020f99f58829b9f6ce6ffae"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-22",
+      "price_points": 34505,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-22.json.gz",
+      "sha256": "bc11cf0949435796208a8fbe8726b6349fa4089bf253d5a19a274e13b600a096"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-23",
+      "price_points": 34316,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-23.json.gz",
+      "sha256": "3764cb7eac647977dd1a4f9fd54232cbd878285c8dd3b7341e09da962f838998"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-24",
+      "price_points": 34427,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-24.json.gz",
+      "sha256": "f479ca25d9e84044db9d67053971eb49de48111943d77483dc80d29fa88628ad"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-25",
+      "price_points": 34483,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-25.json.gz",
+      "sha256": "b1270e90600f8a4640a12c62a9bf97ef2d65a9f91b97774fc3180b8f5732ea5f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-26",
+      "price_points": 34505,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-26.json.gz",
+      "sha256": "a24dffba4d55f46c7b24caf186441f1e19806289e74925aeca011758889d7868"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-27",
+      "price_points": 34593,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-27.json.gz",
+      "sha256": "2505196b64036b3939cd24cf18ce6e390e349d4b8a5d21bb5e3566a57dc1bfa6"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-28",
+      "price_points": 34460,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-28.json.gz",
+      "sha256": "04a24841ca9184788a9324f635a8514de012edaa7f66e0396ee916f4a90e55e0"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-29",
+      "price_points": 34862,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-29.json.gz",
+      "sha256": "30f254138c93d4fb9bf7cff27f1ed3a658be81ddba87a695e30a6c77263543b5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-30",
+      "price_points": 41260,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-30.json.gz",
+      "sha256": "d5d54f54d7d2906b434f44f8a603698a6415bb670c07579c1e06837e6e1645dc"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-08-31",
+      "price_points": 45904,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-08-31.json.gz",
+      "sha256": "87ecc3acbfae476cf47f714c144206885f4070e77b49c5280185e5ecf9eeb4ef"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-01",
+      "price_points": 45568,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 44,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-01.json.gz",
+      "sha256": "7564698a4dc2b077a334a1ae65b36efe91e10921618c5d980dd5fb01ffd1d749"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-02",
+      "price_points": 45696,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-02.json.gz",
+      "sha256": "f65db47111f972d4a661e28cbe07c50a043e4bb72dfb40c8bdde4bfcf0baa3df"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-03",
+      "price_points": 45767,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-03.json.gz",
+      "sha256": "99b04cf871d45d370a26a25f9cac54be2ddd3b8f5de3c41dee1c0c4f2fe900d4"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-04",
+      "price_points": 46341,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-04.json.gz",
+      "sha256": "5e5de47851ad69147d248e50ef23f72b7e4486f1168272c245a703d4a1ffd58d"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-05",
+      "price_points": 46353,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-05.json.gz",
+      "sha256": "0c690d90a854c01e962d367544f457bfd59683d10571e8ac811946f33d10854b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-06",
+      "price_points": 45877,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-06.json.gz",
+      "sha256": "20f5203146531824c05059850f859070554b0971c294d528eb91474fdfe8584f"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-07",
+      "price_points": 45667,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-07.json.gz",
+      "sha256": "6652a3512d59edeb88c26d1a4731790e2dea108af8462c3e8f5544888aab3c2b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-08",
+      "price_points": 45635,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-08.json.gz",
+      "sha256": "6746076cf1bfd62a87dec4bbf1d724534ba853142e6fb43bf291bbc8a22d231b"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-09",
+      "price_points": 45626,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-09.json.gz",
+      "sha256": "4e074cf533bae0fb66d5461b5603b00b9853eb59ccee6c4da68121bc9ffd2ed6"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-10",
+      "price_points": 45643,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-10.json.gz",
+      "sha256": "d8979e4b5be4ab0a72efc37a5c79d08ee8d73f1f578d3947f1e9fdd6db6980bf"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-11",
+      "price_points": 46083,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 4,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-11.json.gz",
+      "sha256": "90b52c62bb5f0e25ec589e9467d859d09dfd26870cae7bea5031076899f917e5"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-12",
+      "price_points": 45410,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-12.json.gz",
+      "sha256": "c2a90e358a22c24a050ac088da4808464fbda8c327f2b0f4280d42d20ce84633"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-13",
+      "price_points": 45391,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-13.json.gz",
+      "sha256": "0a638d4c7786db888ee58ac11c1f8cbe3483ca585edb9a21e1b6ae02527a827a"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-09-14",
+      "price_points": 45816,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/miami/days/2026-09-14.json.gz",
+      "sha256": "0e60577366338ec06d5555506dfb5a335258102d67a9f66c4bfab1afcb299150"
+    }
+  ]
+}

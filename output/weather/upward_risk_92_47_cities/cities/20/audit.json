@@ -1,0 +1,2739 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "a1637375df0c922890ce78f2f5b55b2ae7e67003afc56ec3de78ea6fbd2e2401"
+  },
+  "checkpoint_sha256": "df796a77a686b57c6ff6713d0706ba56b7f9d8d8de7a79e48f5f7e3af94fde0e",
+  "audits": [
+    {
+      "city_id": 20,
+      "market_date": "2026-03-16",
+      "price_points": 9856,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 102,
+        "missing_panel": 2,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-16.json.gz",
+      "sha256": "a1b7b9ca34ae725f7996fa73ec39acb104530216f3bc37ca59961eaea2ce5eca"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-17",
+      "price_points": 13219,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-17.json.gz",
+      "sha256": "eb1cd594f146f969d7c20db8be0fb726aaabfc5196678909ade7311396f22618"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-18",
+      "price_points": 26992,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-18.json.gz",
+      "sha256": "dd781d65583f44a4f267857115987effb51160a19cfc2938736e7a14b55bb229"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-19",
+      "price_points": 43384,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 5,
+        "eligible": 5,
+        "stale_panel": 76,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-19.json.gz",
+      "sha256": "91dafca223197ec968ad4f8fa7571644cbd3a4631fb3bcc6ec78a694f0334b50"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-20",
+      "price_points": 23649,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-20.json.gz",
+      "sha256": "31abb09110a91e975fb3f2e9bb513a9949483a0441c33e59c9da8ead7487998f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-21",
+      "price_points": 63508,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 99,
+        "closed": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-21.json.gz",
+      "sha256": "a6b4bee52a70985ed346bf2782e43cfab451e789b3ea169e863bc32bc8f97d04"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-22",
+      "price_points": 69643,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-22.json.gz",
+      "sha256": "3ca5467aff71ea28114efcdf3b42f59d062da1ac8162274718b32e3913e31d01"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-23",
+      "price_points": 68893,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-23.json.gz",
+      "sha256": "09fbfa1814386f05bcbe1bb47f4c15f3272e044d973c1cfed17b08992d8ae3a3"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-24",
+      "price_points": 69644,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-24.json.gz",
+      "sha256": "3e68454315ad53e47faa116959f908741f1bccd73012f807e0ac571790a70a16"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-25",
+      "price_points": 69546,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-25.json.gz",
+      "sha256": "413ef3ad7449667a060a11122b0b832722751e038b8704210c96bd32a93307e2"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-26",
+      "price_points": 66649,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-26.json.gz",
+      "sha256": "88c0f20f6decb25a5df1fcdfdf28eb27c6e748812e87bf775879d784cc18c403"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-27",
+      "price_points": 67414,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-27.json.gz",
+      "sha256": "cb5031492074543791f1745291ae88a60289eebff9afc9cbcac489ec6008811b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-28",
+      "price_points": 69743,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-28.json.gz",
+      "sha256": "35240f60eb51380935e6822cee4fcdab8c739aefe1af7e431737641b0a12a239"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-29",
+      "price_points": 67625,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-29.json.gz",
+      "sha256": "8290dc3a662ec93d9d3e78e72864e3477ae962eb2bfa521158b267b948700d64"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-03-30",
+      "price_points": 15040,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-03-30.json.gz",
+      "sha256": "196e30825028606ad380f6ae585458c41cb6ce1b1ada74ea46f878987b8b1e61"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-01",
+      "price_points": 46197,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-01.json.gz",
+      "sha256": "932e36146037beaab9d9915c33058703e054c11690e3f3c065691756468c8835"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-02",
+      "price_points": 61615,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-02.json.gz",
+      "sha256": "7f67375d3c14a785080e9393490ab77f45daedad23ea955ae33d2687f3b4755c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-03",
+      "price_points": 74432,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-03.json.gz",
+      "sha256": "41cb40e7e4d9526596dc486174eadbe5fda182a601c8f22b3fff58d2601f0034"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-04",
+      "price_points": 91602,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-04.json.gz",
+      "sha256": "5ced7ebc89e1b38f19f6d6e613b98fa13b8d5a7cc57b36c6ca91ae4f69899155"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-05",
+      "price_points": 67938,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-05.json.gz",
+      "sha256": "24d4510abd34fddb2396d4926acd7ce93b5103c176126dbf6e749ae1e6d29504"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-06",
+      "price_points": 67125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-06.json.gz",
+      "sha256": "57c9bd219e78181d0fc3ebb0e591bba73567d285ea66fe852f243c2bd28826ff"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-07",
+      "price_points": 67644,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-07.json.gz",
+      "sha256": "c93a977b32d3731e3103204092a4f718d7dc41591195a5eb9631df446690a8ba"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-08",
+      "price_points": 72662,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-08.json.gz",
+      "sha256": "1338112dfd2494758da2d66a9c6c4a72497cb8adbcd102232f355d39602502a7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-09",
+      "price_points": 69417,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-09.json.gz",
+      "sha256": "edf67cdae06777b1fb3ce945aacd35c0c8a47f6901703bd82f4445d6f4ad01b6"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-10",
+      "price_points": 72588,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-10.json.gz",
+      "sha256": "89dd66b7f601623f3eb35608bcc227085ffeb95d321d83557a4c9a4403725002"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-11",
+      "price_points": 69720,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-11.json.gz",
+      "sha256": "6a4e96e88b9e001c6a47b44591184561afb34ebb02b8c2cd51f26ca8cf83e067"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-12",
+      "price_points": 72519,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-12.json.gz",
+      "sha256": "532a9d5c5b292e82893b61401ffefbe859773c805937b4c51c30f5926fb112d3"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-13",
+      "price_points": 65329,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-13.json.gz",
+      "sha256": "2613dbfd2c66fb1518100b2a8b4e92b1fa73d1074ccce6aa8f2a2c2496235022"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-14",
+      "price_points": 35529,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-14.json.gz",
+      "sha256": "59e9fd8b22a237b8accd1db3f46bf1b0e5f1ce187e3cdbb3d10af506d006442d"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-15",
+      "price_points": 38815,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-15.json.gz",
+      "sha256": "de5ebe65182e49c79dc7f948bf8ad36c18ba55e0dd264894ab6dea65f0ecebf1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-16",
+      "price_points": 28938,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-16.json.gz",
+      "sha256": "71f5467d741ac03a477c4fab34aceb550690cb41fd358c40e5cb1c069bd27803"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-17",
+      "price_points": 39597,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-17.json.gz",
+      "sha256": "e8a9d9db3d1dd5dbe273fbd8110e53e7f9f24e14988b0c781de258b634b692ee"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-18",
+      "price_points": 38802,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-18.json.gz",
+      "sha256": "0b394f7b0a7f8d2f76207841ec8f69aa9aea4a8d505f8048a895f2f76a4afed2"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-19",
+      "price_points": 39952,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-19.json.gz",
+      "sha256": "b8c8c195ad988442213c75bf9da559591fc8b9fbe1d1e7040e657db4bd08e735"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-20",
+      "price_points": 33694,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 94,
+        "closed": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-20.json.gz",
+      "sha256": "b8ae5ee16670507de422c70aada99b812b2ff66b22a6839cdbb316171b17f48b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-21",
+      "price_points": 37797,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-21.json.gz",
+      "sha256": "12155f5999e5f6dee38526c661f9134de73ac98ebd3cb0ea58643d6a8eaa2b33"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-22",
+      "price_points": 32973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-22.json.gz",
+      "sha256": "6620544127749065280c67632c183045420d271ee5762596773a3ed28bc051b7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-23",
+      "price_points": 39864,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-23.json.gz",
+      "sha256": "dba0cc2f34cf4bfef30ed5f821d348ebd2c935f3547c6c820d8dc0cbfe873a8f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-24",
+      "price_points": 39497,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-24.json.gz",
+      "sha256": "7e8e7f3887be8e23e9a85316d9b50ce54f7b5242c9ced6ec027bdab937ada529"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-25",
+      "price_points": 40163,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-25.json.gz",
+      "sha256": "e019d9631b8ee9ede6aee3148f13988b038388172b5fa3b954fe57aa22e0b185"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-26",
+      "price_points": 40577,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-26.json.gz",
+      "sha256": "e4607fbb7f9316bd88b5fe90e09fbddc751d61c93d0cd81acb1a448a4fa9b803"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-27",
+      "price_points": 37082,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 16,
+        "stale_panel": 92,
+        "closed": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-27.json.gz",
+      "sha256": "216beebbab8dff89f71619d346b16c56d1109c0eee6f104115adde49fb574af1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-28",
+      "price_points": 34578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 104,
+        "closed": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-28.json.gz",
+      "sha256": "c2f278adb8249511e7839e47dfd0f07122209a7bcdde183523c5ba35bd303a2a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-29",
+      "price_points": 39913,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-29.json.gz",
+      "sha256": "97cc23676c36a116fc60df6d0de7fe360274fccc30fc67c5f8d6d6b91f340b56"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-04-30",
+      "price_points": 27354,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-04-30.json.gz",
+      "sha256": "cd643ff4a26d678d56ad55445195785488d9c6810369f4f3bb7c5bd3a0bbc68b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-01",
+      "price_points": 39944,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-01.json.gz",
+      "sha256": "83974cb9578f7507a878c6488a0d4f384e0e18a7a37f35ed6b7a27a4ba6b9ffb"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-02",
+      "price_points": 39117,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-02.json.gz",
+      "sha256": "1aec35baa946e09ddac83aae58b3c265393b2c89e35f299f47d38fa24f6c3ae7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-03",
+      "price_points": 39835,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-03.json.gz",
+      "sha256": "bbb755835f95f34c3ff73d9bd14c31ff385f9dbfdbd684a4162b7af535282c56"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-04",
+      "price_points": 40634,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-04.json.gz",
+      "sha256": "017f79752d33ca38e971db22515b8f32bc21d0e08e56aac7f4760c26dc476210"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-05",
+      "price_points": 33368,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-05.json.gz",
+      "sha256": "52290243c1e42a0e34ed363435000f1a9bdf80a321fd88d9b278379e93238ac5"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-06",
+      "price_points": 28491,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-06.json.gz",
+      "sha256": "3991d214c6a988192863f0289f70291355c5f5aff9d5e7e71c7dc51712ac199f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-07",
+      "price_points": 39306,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-07.json.gz",
+      "sha256": "0765b76232920f0f39ad6fd2789f77da32a2b22a51d146898b20ff4b5ad3a5f4"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-08",
+      "price_points": 41454,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-08.json.gz",
+      "sha256": "92e3785387c7ea08271785666f3cc27444c03e80585030e2c0dbaa73e325e446"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-09",
+      "price_points": 41105,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-09.json.gz",
+      "sha256": "3aa52b00b05c30d27328341ecf593cc7b44e2a5cf096d5675b82a830c86a4a90"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-10",
+      "price_points": 40545,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-10.json.gz",
+      "sha256": "659bb30db8688e8cdc3ab782baa1be07d85d82e501bff79d058172aefc15d142"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-11",
+      "price_points": 31261,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-11.json.gz",
+      "sha256": "76158aa3f62c4144abb4d24ad3ff687111b68be4da5cc44ce9ebae51287bf088"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-12",
+      "price_points": 40314,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-12.json.gz",
+      "sha256": "9736e33afacb7b0c9f6833ebb83d4f1e87de6456da9a08d10734862dd7e6eb0e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-13",
+      "price_points": 36334,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-13.json.gz",
+      "sha256": "af4ccae5b30a85038eceba343e402b3e7ca094ea4e74b5f0bab754818b37ce54"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-14",
+      "price_points": 36931,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-14.json.gz",
+      "sha256": "f4bb803a35ceeef2b648122c5411922429d10f72b64fe1e901bf161575df4644"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-15",
+      "price_points": 41148,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-15.json.gz",
+      "sha256": "fb55e62ef96d34e2a04c7cab2a94aee250c7c743724679c5c0ba08b45055585d"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-16",
+      "price_points": 39935,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-16.json.gz",
+      "sha256": "4b3dcfaade9c3849f4d98ff1c1145b48a5e0fcfca98d5e027c2d97fc6dca85a4"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-17",
+      "price_points": 44599,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-17.json.gz",
+      "sha256": "e97fa4b42562b86feb8d1e515627e6ed02debd7cc7ac190c18a36d17c734f448"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-18",
+      "price_points": 30063,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-18.json.gz",
+      "sha256": "5e4e20b8ff76490c447f6b93719205a13a93ed4a46ccddf7518a8ccb628b600a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-19",
+      "price_points": 3087,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-19.json.gz",
+      "sha256": "356231508322bb362578bdb3d1980f32a2dc021918a0aa6da3710e0108158d79"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-20",
+      "price_points": 17928,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-20.json.gz",
+      "sha256": "e3f35e75c522836daa9e6812e9de905a8c6cecf175ab1cfcb3ffdc9f0499ad8a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-21",
+      "price_points": 31440,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-21.json.gz",
+      "sha256": "8c960eac4059f414fadfdf06b43e4be0cd86b2b28ee279c4ad2a3db3422c6627"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-22",
+      "price_points": 40878,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-22.json.gz",
+      "sha256": "9f6978c7dc9ead8d11742afa66d1c3449a9b5259a5e9da0a9ab76695ccbb6fe4"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-23",
+      "price_points": 35543,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-23.json.gz",
+      "sha256": "2db190af6fb4179a3bbcc4bd08cc841096741cc1613edc5a53cd695e2b9fd969"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-24",
+      "price_points": 39209,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-24.json.gz",
+      "sha256": "9196a930a4fbc7afa10c7e3eed9f2c72aa1adb3ef7357e81aa3aadb62b41515e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-25",
+      "price_points": 39705,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-25.json.gz",
+      "sha256": "1a14fd9538ee2b0db141eb218c06b3c3446f02904fc7ceb345ad982b53bed9e0"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-26",
+      "price_points": 42174,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-26.json.gz",
+      "sha256": "61ac9f473d4df5968eea9df3d736c837f69dd71e7d300bf375bcc629e772ad85"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-27",
+      "price_points": 49016,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-27.json.gz",
+      "sha256": "f9a04511892b8c446d10747132c514b4765c9281b029348372ac695f7273fbba"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-28",
+      "price_points": 48267,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-28.json.gz",
+      "sha256": "a7b153ae0584043df8c712ec5129ed05a3c76bf0f82a266229aee4c5cc889018"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-29",
+      "price_points": 49730,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "stale_panel": 6,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-29.json.gz",
+      "sha256": "7df38317e92a2e2f35d855e397f28f77261cb84ee30267be542d063809d93c63"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-30",
+      "price_points": 51753,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-30.json.gz",
+      "sha256": "1ce0ec1cf0c44b6f5de2d88302b652111e731c74c64d4af82fef0372450ec7c7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-05-31",
+      "price_points": 50016,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-05-31.json.gz",
+      "sha256": "cba8a3f503e457382f8be8cae9bbbf1a93ee1fa480846b340284996616a319e6"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-01",
+      "price_points": 45169,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-01.json.gz",
+      "sha256": "95be6b6367b561659ccc1a408eeb78b17bed98add0bf7b15b4ac4311bfbc357f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-02",
+      "price_points": 44212,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 104,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-02.json.gz",
+      "sha256": "c3911556cf1212b4d134dfd9d18cedd98ccb5f6c580462f53da04f75ea3f53b7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-03",
+      "price_points": 43378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "stale_panel": 8,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-03.json.gz",
+      "sha256": "02d3bf93db7114808fb3e07629996b55140fe08ac186683f90dd23314ee5840a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-04",
+      "price_points": 43021,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-04.json.gz",
+      "sha256": "56924d0bb29f87f75da8496e0903994acdcfffd708325d7330ba68c6d9b08220"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-05",
+      "price_points": 42680,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "stale_panel": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-05.json.gz",
+      "sha256": "0639e9d5bc33b5fcedd56d86484e16cc49c01b9c8ba87587e047a99b68216e38"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-06",
+      "price_points": 27544,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-06.json.gz",
+      "sha256": "77abab9f4e5ba5daa48b1b6b19090a87da321747c07e2fa3fcb59b6fa06a0c60"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-07",
+      "price_points": 27325,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-07.json.gz",
+      "sha256": "a023074cc66ecc22ecc28168a3e9904c6cb83732b10447fd9f49dc96e9ec090b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-08",
+      "price_points": 34032,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-08.json.gz",
+      "sha256": "e60a71d4046b5b6a57f61ad214ecd5f234524d36219e91ed73f50df5ec599972"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-09",
+      "price_points": 43945,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-09.json.gz",
+      "sha256": "1df1a710fe719e52ca8a9caa29190ae8cc13ea10d140f6db29a71ca073c4b3b7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-10",
+      "price_points": 43516,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-10.json.gz",
+      "sha256": "da76ac41bc8bba5733f583e4f8a38afe3f59279b2d4c49384f36392c4621b5bc"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-11",
+      "price_points": 42969,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-11.json.gz",
+      "sha256": "9ffe1a546e0d380936b1ee94fac2d25c5611f2ff5967cc4622158370db3d1bfe"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-12",
+      "price_points": 43149,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 102,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-12.json.gz",
+      "sha256": "b6a306390a0a3ed9b68986b4305b3e7b6b15dd8fe79279d37fa0ceef04e71884"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-13",
+      "price_points": 43623,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-13.json.gz",
+      "sha256": "93341aaa00f1c6e5861ab01210ccab5f4fe24ec15756f2d843c92dddc89e674a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-14",
+      "price_points": 43728,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-14.json.gz",
+      "sha256": "5d90779d4f0976b1789bf1daa4ca78c898c7b1dfaf12e3fa730fa832052c0e03"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-15",
+      "price_points": 43534,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-15.json.gz",
+      "sha256": "1fdfd8f991fa87baae5d1767641e2381ab925a31fb988bb2b5183588091ee9f9"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-16",
+      "price_points": 43590,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-16.json.gz",
+      "sha256": "f353648605d72a457fd4eada9ca2c261c7505cc118a969ae0afedbafd57c46ce"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-17",
+      "price_points": 43568,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-17.json.gz",
+      "sha256": "f3c5241d13d5151052fe8f43f7113aad99ff404999e58bde0cb9a5eea502a97e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-18",
+      "price_points": 42777,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-18.json.gz",
+      "sha256": "9bdc0c96496aab1dd393d08e7ab0fb99da253bce27c616ca777206da3d54de6f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-19",
+      "price_points": 41263,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-19.json.gz",
+      "sha256": "e71b64dd4dd298779aea5ca08856b5cd0e0a726c670f148c66e92e84c28bf882"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-20",
+      "price_points": 43487,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-20.json.gz",
+      "sha256": "a4e8b9d2cc45d7ffaef735cf95e3e46c53ddb80a7bfd879b7fbbbfdd57014139"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-21",
+      "price_points": 43610,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-21.json.gz",
+      "sha256": "ab59af96c70239a3f71651438be1e4d4762cbb9aac31db3682141aa026adebc1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-22",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-22.json.gz",
+      "sha256": "88c74f4a2d252246cced5e52e5cac2ba1451d243bf8f317137230c7527f68bc3"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-23",
+      "price_points": 43758,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-23.json.gz",
+      "sha256": "3e2d520dbdb9438fb11c387cfda8b393752afe4a5f8bcb50e2ffb0503e04f079"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-24",
+      "price_points": 43404,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-24.json.gz",
+      "sha256": "4a0b38119b37d3ebe1c579388da4f1d32e32f97283133b3f8cde10b6e76b83a1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-25",
+      "price_points": 42732,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-25.json.gz",
+      "sha256": "8c3db174458ac7315a26016a639f6cec217eb71a72782085b93dfa8bbe058916"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-26",
+      "price_points": 43150,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-26.json.gz",
+      "sha256": "da074ba861e03fe4b9ec1f6bd4bc28c9da5566424b8a0a12fac63a701259bfda"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-27",
+      "price_points": 43313,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-27.json.gz",
+      "sha256": "37744820ad00822546cac3106b76fc14cf64c7541522e27323df89d6ff113138"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-28",
+      "price_points": 44028,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-28.json.gz",
+      "sha256": "a273b0fc574b72614da8d479c60adb1e78f58367b3eebb4457ee0c461c925fb7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-29",
+      "price_points": 44011,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-29.json.gz",
+      "sha256": "ec9837644c9793b6ee67d429d132770d64d525bdf579c302980300a0cb126853"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-06-30",
+      "price_points": 43339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-06-30.json.gz",
+      "sha256": "bf95c40ab8257e5105fc2a3171be281e08cbbbc4dc4ecbe8dab2ccacd5574e0a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-01",
+      "price_points": 43586,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-01.json.gz",
+      "sha256": "83e99c399b7844a48f78de1b6357d80b726a5cf66b35183331a302fe2b84ab4e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-02",
+      "price_points": 42931,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-02.json.gz",
+      "sha256": "916164b681ceb24d2ee475eec9d71f4c348d3cc827770234a3854fd4459d57a0"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-03",
+      "price_points": 43593,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-03.json.gz",
+      "sha256": "112eb29e0c5c5ed9968ef97442d7075aebefaaa8bc3ae5d4af021ff4b97d00a9"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-04",
+      "price_points": 43302,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-04.json.gz",
+      "sha256": "6699873d0a663ed14bf7dd82d0ea8ea8e3c0b1945ffbd30b873d0e7848a9be7d"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-05",
+      "price_points": 43966,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 100,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-05.json.gz",
+      "sha256": "29963b4ae16fd78b28925463584e375dcb442001fff1b367c81b769965e22799"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-06",
+      "price_points": 43310,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-06.json.gz",
+      "sha256": "6fb08fe5b306261bde02144b25edafeb12c8e7439c5f460e72b9f7845c4ac119"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-07",
+      "price_points": 43946,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-07.json.gz",
+      "sha256": "669cf6909f9e31c4e7fadde51bcef0b891f45772487f736418d64bb046fde26c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-08",
+      "price_points": 43983,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-08.json.gz",
+      "sha256": "ab688443b0d39a915458a95fd6b1222cce950f96c7882a0456f6a90483e28456"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-09",
+      "price_points": 44018,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-09.json.gz",
+      "sha256": "6a4457ad1f70e72099946682234c3567fcfc4233e1773e9548fe3708872ecb60"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-10",
+      "price_points": 43554,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-10.json.gz",
+      "sha256": "05201d261370ecfa5eba42e9f0535801caf4feeb076d5f252d30788f0baecf54"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-11",
+      "price_points": 43390,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-11.json.gz",
+      "sha256": "4c1c5deaefd48016b993648fce7ddbed7cb2d324d4328ed1659ee40fc4a748b4"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-12",
+      "price_points": 43324,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-12.json.gz",
+      "sha256": "c8e32e0627acff4ca78059e77e8c2cb0ea4db215f805726f429020cefc640d28"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-13",
+      "price_points": 43969,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-13.json.gz",
+      "sha256": "fa1020d30c1f5da31bdce5251aff0b58431aab6acbc1e0f4733f0558e544f4fc"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-14",
+      "price_points": 43265,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-14.json.gz",
+      "sha256": "ac85f82428c811b76384b13ebd819aff9c2c7e5316e7f3aa66293223041d19b6"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-15",
+      "price_points": 43925,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-15.json.gz",
+      "sha256": "89e47847e7f1b89bffd5110e6f4970999f9d213a7e73f67be219ffe5319b88cd"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-16",
+      "price_points": 43980,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-16.json.gz",
+      "sha256": "804326ce743ef4a48d703d932538f56d25a0344fdc017959d874a7f17b4adc56"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-17",
+      "price_points": 44030,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-17.json.gz",
+      "sha256": "40d12cceb5ca84aad6caeb06f9acbb2afa10bc025f343226fce5d71c86a15d2c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-18",
+      "price_points": 43300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-18.json.gz",
+      "sha256": "58d62194fdf8fee9226f93d8a68f4066d4cd923c624f1335a8d44bf7734308e9"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-19",
+      "price_points": 43290,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-19.json.gz",
+      "sha256": "f4645e3c0bffe01e17678d0baa7d1054f8ea5646693a0b7bf677e6fce8dc2eb4"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-20",
+      "price_points": 43973,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-20.json.gz",
+      "sha256": "7df70bc555d91275b1d349f8b5832c77855a78353046b6ef8d6cd15ca59f4334"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-21",
+      "price_points": 43577,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-21.json.gz",
+      "sha256": "00532b5e64b3fa3740e9164db1a9830a62fa11f13208cd6d5911232ab2c6c51b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-22",
+      "price_points": 43605,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-22.json.gz",
+      "sha256": "dc7b94c8064754ce9635b6a76e812c532f4d57d0b029ef1de37de728563af7f0"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-23",
+      "price_points": 43736,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-23.json.gz",
+      "sha256": "861e9fc93bae9373d263533ebe2ee7c069b13af3ac2defc74ad7a74f3eeb4422"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-24",
+      "price_points": 43919,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-24.json.gz",
+      "sha256": "020d95c0810f6699d1f3014a60d1367f4518b652ab05f958c6af2d81236f6052"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-25",
+      "price_points": 43970,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-25.json.gz",
+      "sha256": "44fad586bd3f4ce38b1e41b7e529d331b0fbf63b055988dc3a21d1d1afc48a31"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-26",
+      "price_points": 44089,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-26.json.gz",
+      "sha256": "fe6c40925fa394ee019e6fe34e5981ef3b04774e8d9dc3ca625be60e1134f3bc"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-27",
+      "price_points": 43943,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-27.json.gz",
+      "sha256": "6a10b35c6abb00fdf8531d40e7343f99b893b03f58be529bc8f1dabd3f4769b6"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-28",
+      "price_points": 41277,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "stale_panel": 7,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-28.json.gz",
+      "sha256": "608fa5ccad73a4c6d4dda059626844df2311b4c59de5fe6e8e3c82d98d469632"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-29",
+      "price_points": 40409,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-29.json.gz",
+      "sha256": "03caa6f589023581cc03bd2bf527ac4bba8b9af7920ed186ffffa2c2e069379c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-30",
+      "price_points": 42423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-30.json.gz",
+      "sha256": "b01217714d3dfa45d80ee6380c29cb82c1ef30bdab0c11e6e64cd66f4b5f28fb"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-31",
+      "price_points": 43080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-07-31.json.gz",
+      "sha256": "cd05e0e161bcb889d5a383aa4958cb117412cb29fa65ba82b8984aa6204b9ff5"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-01",
+      "price_points": 44282,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-01.json.gz",
+      "sha256": "096924579a29a12ce69d1e3b390d5b0a6e47e0161c0cbeddff745f8d824c1821"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-02",
+      "price_points": 43299,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-02.json.gz",
+      "sha256": "78ca33448da59459b818c786e42e14271695a179dcc1cecdeb4816cf106d373c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-03",
+      "price_points": 43935,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-03.json.gz",
+      "sha256": "64e94d14dbad1ed874b887e9d9ae71b1cf5ad8b1b315464d9fcdc662d6ad45ae"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-04",
+      "price_points": 43992,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-04.json.gz",
+      "sha256": "ba1cf374dd44a43db99a1afe9235ba6346d2ffe3e3cd3d6ffeece557cd8b4f7a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-05",
+      "price_points": 43867,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-05.json.gz",
+      "sha256": "3c9a5672a63c039d4fba1383fb3675ddfddeb2270b4a2aaa46d52c8ecceaa53c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-06",
+      "price_points": 43268,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-06.json.gz",
+      "sha256": "0fa360f4cb0d9844011e9acb7ed8264a3197d1fe348803ede4d160280ed8675c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-07",
+      "price_points": 44066,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-07.json.gz",
+      "sha256": "50d84ba8804757ec2b3ffb68f96a65ddb89625f9fa3b6ee0f24793362462be0c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-08",
+      "price_points": 43348,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-08.json.gz",
+      "sha256": "3ebf751bd6180e275c39b02b98d1c82a166fa9fed32386649e068dfd21f16b17"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-09",
+      "price_points": 44650,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-09.json.gz",
+      "sha256": "a004ae25316578abcdea758188c8ca7a2cc6c92474138407417b833a06be4e11"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-10",
+      "price_points": 43319,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-10.json.gz",
+      "sha256": "9b97d18f73d8788ec2e84ed7aceccb37779ff1963c825a35de7e6ee333f7e9a1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-11",
+      "price_points": 43934,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-11.json.gz",
+      "sha256": "0f89e2a4d2d81d0a11442b7d6256e247851f4957b7e43d0e879c19c1f7824b4c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-12",
+      "price_points": 43932,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-12.json.gz",
+      "sha256": "0c7eafe8692adea379ee3cb1e582cf9d1333c282fd089dbd5a3b1e2ee623d95f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-13",
+      "price_points": 43257,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-13.json.gz",
+      "sha256": "c61114b95b8bbe321e255f5bd193088a6542892902567a7722a0863dc55f0400"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-14",
+      "price_points": 43264,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-14.json.gz",
+      "sha256": "eae4c2f1886b0dcb8f6a15e00584b96d935c62d0855f385ec16dcc939f664f3b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-15",
+      "price_points": 43559,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-15.json.gz",
+      "sha256": "be4a14dc57b9fe352ddb393b46ddcfff219867e8126334e29d34087f471c7001"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-16",
+      "price_points": 43695,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-16.json.gz",
+      "sha256": "de740db24ece5e88b82ecd43c49b7d915badcfb0c728cf67c581421a8c7b5f8c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-17",
+      "price_points": 33790,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-17.json.gz",
+      "sha256": "14902b30909239733b2d166bcbf4eed2d4800a6e253182da5aa61c81f2c413a3"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-18",
+      "price_points": 43349,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-18.json.gz",
+      "sha256": "120d402226ab4f7b6a2308770a18738fd5ba5ba5ceec175919ae08f0c6302995"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-19",
+      "price_points": 43327,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-19.json.gz",
+      "sha256": "793e15cd875dadb1b51855840163c1aa5edab0214cb4da2c84800ac00645a15a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-20",
+      "price_points": 43651,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "upper_open_bucket": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-20.json.gz",
+      "sha256": "af003abbc548332c3ad447bc5a3f220153372ef9933c5daf0e5df729119310ac"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-21",
+      "price_points": 43230,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 102,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-21.json.gz",
+      "sha256": "99095d07af244edf55e2f4f0b293a059d5bcaaa1bff2acc7dbda77bf7fe292d8"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-22",
+      "price_points": 43372,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "upper_open_bucket": 16,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-22.json.gz",
+      "sha256": "c344859f7badb227c618212e01f9986d67a21ef94e769bb666703249e35ec2f5"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-23",
+      "price_points": 43358,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "upper_open_bucket": 8,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-23.json.gz",
+      "sha256": "2632a1b448ce0249cc88320772504647af88f88ab710c13eba8063790f766c5b"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-24",
+      "price_points": 43910,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-24.json.gz",
+      "sha256": "17ed43d5729f37cff3e1a4dd1f07e51854b5fcce529854b6bfc94c59d138b553"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-25",
+      "price_points": 43359,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-25.json.gz",
+      "sha256": "c0ee65ddbd1684e36c9a7f4600c1e77abd32705a599710dc9e008750db7b9c37"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-26",
+      "price_points": 43699,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-26.json.gz",
+      "sha256": "5c79d62664349e029f6872a41db4d0ef52cc71dcfaf8a097f28a6d856db134e9"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-27",
+      "price_points": 43379,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-27.json.gz",
+      "sha256": "b46d92417b390318b2c52f3bde0441538b3949a77c5e1e8e1f57baff2f0d094d"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-28",
+      "price_points": 43213,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-28.json.gz",
+      "sha256": "f9d1921ad2aab60cf8cacaf40bf84743fe2d59a49dd1d836eae8974ca570fe9c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-29",
+      "price_points": 43608,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-29.json.gz",
+      "sha256": "6ba25362ab046ca9b4042894dfcfa2d311b6bf7776a9b6dc223c6b70540e414e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-30",
+      "price_points": 43861,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-30.json.gz",
+      "sha256": "f717a3f4b27a1b0c7553e5c5ef196baec81fa63752cd745d86bd206227611359"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-08-31",
+      "price_points": 43420,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-08-31.json.gz",
+      "sha256": "1b16e443dafea39c982c06e39cce6e03787494ac1333d05f1d6e1a7fe1db2f11"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-01",
+      "price_points": 44397,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-01.json.gz",
+      "sha256": "3d52981837032354442325cd3e6bdd70c7be02fa5573aff50c27ab185635296c"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-02",
+      "price_points": 42903,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-02.json.gz",
+      "sha256": "4118ad033081d3793f0b85daf86631f35061d8cd0b3255d9a90cd2ffa691493f"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-03",
+      "price_points": 42769,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-03.json.gz",
+      "sha256": "9d29844cdc28b11cc0f8f71414193014e959fd0745c418f12780c9639e37bef5"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-04",
+      "price_points": 43682,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-04.json.gz",
+      "sha256": "3e6a9f40695d3e8190e28046048c43c11581ec2e566ed516271967147d065b5a"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-05",
+      "price_points": 43331,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-05.json.gz",
+      "sha256": "4ec79f74c42d8fd12ee274e7a15f604795cb20fa4e2f66a458f5661f6b85fa90"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-06",
+      "price_points": 43371,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-06.json.gz",
+      "sha256": "cd93fa58ed078c15731c26e42e1252691ac2d2c720e43652c16e0ed8ef1c38e8"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-07",
+      "price_points": 43443,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-07.json.gz",
+      "sha256": "e7040f4d49e634a0cb03a97692dec84674f8a2314b6da776d4917b69371674a7"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-08",
+      "price_points": 43301,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-08.json.gz",
+      "sha256": "9eb61d6e7a02b640e9aec9c0ee7864b3a72b5a3df5e7820cf73e2718a11a4bb5"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-09",
+      "price_points": 43346,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-09.json.gz",
+      "sha256": "2dfee01e42b4ce88ffd93d7e87bbedbfa43a9ae02a20c867bb9d2ab52d482ce1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-10",
+      "price_points": 43325,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-10.json.gz",
+      "sha256": "2a2e657c80c0ae7a6d90ede8dace36fa06481869e3ef73715b232597069f119e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-11",
+      "price_points": 43125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 23,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-11.json.gz",
+      "sha256": "229511347e7ef399f1ad6eaa30fed1eaefc4ad0f29484d6534c5004c038ed412"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-12",
+      "price_points": 43176,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-12.json.gz",
+      "sha256": "ad965f36864782d355e6141f54e43ac9680313ddfbdcccfeef29666c9f0cb42e"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-13",
+      "price_points": 43125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-13.json.gz",
+      "sha256": "d663cbff87b582ff0705a669ddb8afa40dba9db7e0bd5178ea52119603fdc7fb"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-09-14",
+      "price_points": 43341,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/milan/days/2026-09-14.json.gz",
+      "sha256": "d582ef3a512b0ba91a6d725a5bf882f912077e3860d486b0ddf602d96c7ab4bd"
+    }
+  ]
+}

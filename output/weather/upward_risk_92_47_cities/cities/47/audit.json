@@ -1,0 +1,2968 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "f0d1d7966fb2a314967818c6aecadd824e6b6adc71d8e90acdd6835b6ef3272b"
+  },
+  "checkpoint_sha256": "12d54c0fd869dbb50ef322c70175d73011602f5ca69a71e2bb45b17b3be36747",
+  "audits": [
+    {
+      "city_id": 47,
+      "market_date": "2026-04-03",
+      "price_points": 15979,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-03.json.gz",
+      "sha256": "8ec56be590ff84b5d891ef3d0daf7ae41f8a3dc2432ed25a485b2cee01887293"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-04",
+      "price_points": 31998,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-04.json.gz",
+      "sha256": "c00150f64d8db16a4878f6a5db15adc1b7cb9be87e24424449b1693e61ea7dcb"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-05",
+      "price_points": 48020,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-05.json.gz",
+      "sha256": "be15dbb16e2894e79cc8e33538dcff8c989d2d1e5072f2f25d9d0f358374dc88"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-06",
+      "price_points": 62914,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-06.json.gz",
+      "sha256": "24acabadddb011ac9d41e21383d5c94f0e7584ca6fdd5bd656fea227cd5b3500"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-07",
+      "price_points": 83125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-07.json.gz",
+      "sha256": "35e0000a00b93548b0e3979fb3ac152600f1ca0f06c29bf201b0cf45af9c65bb"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-08",
+      "price_points": 93178,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-08.json.gz",
+      "sha256": "dc9f3dbc544553548585ebf2f5eec7384013de0fc8b04b621b14b120ae3c5e82"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-09",
+      "price_points": 66553,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 23,
+        "closed": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-09.json.gz",
+      "sha256": "8565ae1ece69624d22f8a9a4128fbd29d0c791fb0e34731ca17bf9f82c4265a0"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-10",
+      "price_points": 67407,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 36,
+        "closed": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-10.json.gz",
+      "sha256": "c5bc5a7bf7fbbc60f3cda559dbfc5e08472131adc63795ea23de14bd698a9228"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-11",
+      "price_points": 68786,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 89,
+        "closed": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-11.json.gz",
+      "sha256": "d429380f26e642384eefb855481828651d0ae8761860d707971be6a131700da5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-12",
+      "price_points": 68296,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-12.json.gz",
+      "sha256": "33ac03770942848c7a814a9f2e136158e2e84644e35a3722c148f021c9787f2d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-13",
+      "price_points": 70131,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 83,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-13.json.gz",
+      "sha256": "66d1a8c55a7d941fa3b71a531d0f00165a7510d87356aba9d9e989338ead12af"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-14",
+      "price_points": 38920,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 75,
+        "closed": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-14.json.gz",
+      "sha256": "f2d022f2c4b67af31d8ab54a137d46080519bb324480c6957d84331cd343214a"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-15",
+      "price_points": 37433,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 45,
+        "closed": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-15.json.gz",
+      "sha256": "091e40e4a5be12cf85b3a41810c85a52852f809bfe34ba51ddae95f126c7c4a9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-16",
+      "price_points": 34025,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-16.json.gz",
+      "sha256": "d88c454572881bc3e911fa0d24f582c4426e052ab38f7238552411e1cbd5da0d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-17",
+      "price_points": 41655,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-17.json.gz",
+      "sha256": "e0e00ecc06daebc094ab2842e6d0035b561c5a0ccedd2966d3c59ff07605a9ac"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-18",
+      "price_points": 38060,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-18.json.gz",
+      "sha256": "88733fd37670dbc41a78511e94711d2dd8027d2f25293bf070633bbda94d0f93"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-19",
+      "price_points": 37432,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 48,
+        "closed": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-19.json.gz",
+      "sha256": "3b1a42f96206c5cfd7e066da8d1541d7643cbdc802d486d31833f2de67a04ac6"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-20",
+      "price_points": 37285,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-20.json.gz",
+      "sha256": "86be92ad6e57e3d7fdffdc195ac39caa8252c076819b531be3963e9faea4ac16"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-21",
+      "price_points": 37259,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-21.json.gz",
+      "sha256": "8a062034e99d4c6c50c4bbf9bf9f88ef1e187f88173ef36876f330145b369cda"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-22",
+      "price_points": 36154,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 74,
+        "closed": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-22.json.gz",
+      "sha256": "2edf621001418add6b1206e403435432b0a65e69c5f7f7a89f0237f6ba5f2ee1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-23",
+      "price_points": 37385,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 56,
+        "closed": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-23.json.gz",
+      "sha256": "2381a0b8186559c667bff9f1e0b7503c60822d503278c3f2a71730f1d08e5f69"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-24",
+      "price_points": 37360,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 42,
+        "closed": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-24.json.gz",
+      "sha256": "9942f0041f8f7493b5be6ec0f226821522730978885bc8c20c6dd95df79013d8"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-25",
+      "price_points": 38347,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-25.json.gz",
+      "sha256": "8b97fb2b09c34a62180d602bb3a76c182308e98fc80f68b5689ba7deac567a70"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-26",
+      "price_points": 39443,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-26.json.gz",
+      "sha256": "019d4d63e00dd6588330f784c3e4c5c3f1b1bfc5854dd0a87b62dc80db6e9745"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-27",
+      "price_points": 37431,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 82,
+        "closed": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-27.json.gz",
+      "sha256": "59561310bfb4a3a3b61706be24701e50779da6e8a92521bee449a1567e8d00ec"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-28",
+      "price_points": 38454,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 54,
+        "closed": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-28.json.gz",
+      "sha256": "0f8cc72392550c65743ab306259001a0def39607e6069b91ec6dd6a202933921"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-29",
+      "price_points": 38165,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-29.json.gz",
+      "sha256": "1e4749b8bfb9cf528c73d2c76dd26d59d07fef512d05478924b5ef68d200b0c8"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-04-30",
+      "price_points": 25249,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 46,
+        "closed": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-04-30.json.gz",
+      "sha256": "5bb9f9e365cd5513aa66e47b8966aa76950dd9bd5331825016b996afe7d3f328"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-01",
+      "price_points": 38795,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-01.json.gz",
+      "sha256": "f8b251317d6bf8d2d3bd7d1a4ea3d799c0c92735f9abe2d51f764a63d2c5462f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-02",
+      "price_points": 39349,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-02.json.gz",
+      "sha256": "1ee434b2e4dcb1e1e9a09756663cde6b212a9a6a3d3faad7088d633355b91a95"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-03",
+      "price_points": 40445,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-03.json.gz",
+      "sha256": "92bc2d1825188432b1a79ccf6fd097bf6fa96e7c0ae1228c4604d2c2ff595693"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-04",
+      "price_points": 37786,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-04.json.gz",
+      "sha256": "27cf18f4e66aa4dbdf7e8f60971195143a0bc7b78b7265cd7d84fffc68d36302"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-05",
+      "price_points": 34949,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-05.json.gz",
+      "sha256": "87590033ddc2367d93de70655c1cc6ba05d1d5f689fb4763a7db73a86112b84b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-06",
+      "price_points": 33512,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-06.json.gz",
+      "sha256": "dd7be15820858e172515c4b2bff9359aa73d725f6d3efded09849bf658710bfa"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-07",
+      "price_points": 36656,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 42,
+        "closed": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-07.json.gz",
+      "sha256": "e755c1677b434e20ca069bd8346360c31e4dc5985cfe20e21c0c8fff32e6a1f3"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-08",
+      "price_points": 37021,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-08.json.gz",
+      "sha256": "ab6641d7f9770e2f23fed4144ad9def6819d617ae074bceb94a888ff8c091f5f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-09",
+      "price_points": 37788,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 103,
+        "closed": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-09.json.gz",
+      "sha256": "3be9070edd45d09df1a3fa3f7c8a99e2a19b4c34cc827bd0538b391f1a1ecb78"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-10",
+      "price_points": 37354,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 57,
+        "closed": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-10.json.gz",
+      "sha256": "28bc862449f902d549d762c75a3264d33e21b7c35af3a87ed66d9fd0cfc34548"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-11",
+      "price_points": 37979,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-11.json.gz",
+      "sha256": "8f880fecb13ba489a78bb9aa664b12e6895ed7cce0cee7402e178842ad12628e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-12",
+      "price_points": 37552,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 61,
+        "closed": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-12.json.gz",
+      "sha256": "c4eb6bc015ebc183a964f40c73cad92d9857d285dafaf5aa932e6ddc308cdbf5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-13",
+      "price_points": 37493,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-13.json.gz",
+      "sha256": "94003cb31dc42d4fdd78c113e42b845c2bd24cf6bbc59452a7063150a971e2ff"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-14",
+      "price_points": 36734,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-14.json.gz",
+      "sha256": "32c77960c4aaa407589e6d26112b8a9d25526561eeca3411013f272193a75a2c"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-15",
+      "price_points": 36068,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 69,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-15.json.gz",
+      "sha256": "f4daa21bfc6ec9800a0994d82e9da8844becff2746ea62f8410502f8787882f2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-16",
+      "price_points": 37981,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-16.json.gz",
+      "sha256": "abebd78752afe62058b6c9a3cec5f62e74ac345c86e4d27503269aa9abf1634f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-17",
+      "price_points": 43274,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 84,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-17.json.gz",
+      "sha256": "8776b0a70beb135fa8b60d28ddf17dd0868ea78a6863e30729fe5c92451d0c20"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-18.json.gz",
+      "sha256": "bcd5a3c9412f6d59a8fbe92c71ebf047b32473f7e7e4e688ef856dab9e5bf34c"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-19",
+      "price_points": 14724,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-19.json.gz",
+      "sha256": "db8edfa08e8b513e85cec4f7b3c5b5171d42bcf9af75f63ebb19000258b66a58"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-20",
+      "price_points": 24636,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-20.json.gz",
+      "sha256": "8c9456e1328ebb00fec0eba514fbec2ef3233c2bc1b9905d5be296909f656dea"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-21",
+      "price_points": 29025,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-21.json.gz",
+      "sha256": "63f8088cfa744f33967cd95aa11fc43b0ca9189783d870652aa65df9eac10faa"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-22",
+      "price_points": 34911,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-22.json.gz",
+      "sha256": "f6a97077ea629913e349991e0976eeb201d85fab9f46db6b16df13be12459532"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-23",
+      "price_points": 40430,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-23.json.gz",
+      "sha256": "7a811250958590ee5437e56f3d6f8ae051e9bbecea8f5bcb7a0b6f1c73277fcd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-25",
+      "price_points": 36026,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 34,
+        "closed": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-25.json.gz",
+      "sha256": "85c166c25ed10b946ad8a822fed1424f99e8db9a430fa37b789456166db54843"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-26",
+      "price_points": 45676,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-26.json.gz",
+      "sha256": "e447bbb6da8317678b194ad2a177f441642e6d0159341a53fb2b2e99a3e707ac"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-27",
+      "price_points": 51275,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "upper_open_bucket": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-27.json.gz",
+      "sha256": "3993f537c24fa8e6c1cb8f12de9a5626d31647dfe6f3f89ab62a7f470252fb77"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-28",
+      "price_points": 51601,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-28.json.gz",
+      "sha256": "c63f953cc60cca2a5ceab188647042e08bf88ad639f6fe8513e8bda4b4df31b7"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-29",
+      "price_points": 49573,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-29.json.gz",
+      "sha256": "4b9bbcf156faacac955496bb3d067c265681b32f973ac03222e37e8a2cf7e261"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-30",
+      "price_points": 56161,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-30.json.gz",
+      "sha256": "f4143a3054975c51bf148cd7a86c6cdd4bb55c8e8ccf62a83d7acd63ac0708af"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-05-31",
+      "price_points": 52186,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "upper_open_bucket": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-05-31.json.gz",
+      "sha256": "5687797749eaefa404be163295829a2598747aaddb7d1fa669e7765c48360199"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-01",
+      "price_points": 48380,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-01.json.gz",
+      "sha256": "c7cf22c691e8c3eb3c51f8473bb8f143a3d77735efbf17990cdcb159ba98674e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-02",
+      "price_points": 48602,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-02.json.gz",
+      "sha256": "39e24e5204266ae35040c01e7380df439574167e2176004c3aa6f6b2259f298d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-03",
+      "price_points": 47467,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 22,
+        "eligible": 15,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-03.json.gz",
+      "sha256": "dea1dec328f00d88fd4ebd425b9a5c3fb9cbeb079d5b4b9e03cf9dedc4f8e75c"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-04",
+      "price_points": 47463,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "upper_open_bucket": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-04.json.gz",
+      "sha256": "538ac2babc6711ae9185d469085d155291b8d093494388adf0c915d81d1f99fa"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-05",
+      "price_points": 47549,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-05.json.gz",
+      "sha256": "f9e188e4a34c27c13f3180ca2f2edd574ef4b4021dad253fa2abc1712bbe1ec4"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-06",
+      "price_points": 31994,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-06.json.gz",
+      "sha256": "57b979a0f8cea76e6d957d1c230929b8c74cf619e17834ec127dba6c49767020"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-07",
+      "price_points": 32418,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-07.json.gz",
+      "sha256": "3f3c474ed67940111ad687e803a28d6f633c88c446f215432a1cf3e8f5679d05"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-08",
+      "price_points": 34543,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-08.json.gz",
+      "sha256": "46c94dffc51f762d5b06462f7809488c9850387533fe5c117d9be752c9907846"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-09",
+      "price_points": 34183,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-09.json.gz",
+      "sha256": "4b18f5d3a8b6ae1383111f092f0bba0dd3f80cebb31a00d47cd3332143d2eb93"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-10",
+      "price_points": 33502,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-10.json.gz",
+      "sha256": "6e58c0cbc12d1349784c25c4e038944d26c3ec7daa11c50c66e1210a1093015f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-11",
+      "price_points": 34467,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-11.json.gz",
+      "sha256": "e7182afda70ac15998e4e67cc26c02fba5362a233d024bd2e22c730306efbbc7"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-12",
+      "price_points": 34378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-12.json.gz",
+      "sha256": "32dcbcd799ecde75dcfe0a79206ee3677e33f81e03efaddd97f4e5eb626d9d85"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-13",
+      "price_points": 34387,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-13.json.gz",
+      "sha256": "88a39a3ea2b5e38092ca5b623f6e849178c268c88e266c05fcc6ca64d7302901"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-14",
+      "price_points": 34411,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-14.json.gz",
+      "sha256": "df52e991de7cdd91f51480b9de6e3635e3d78ba84ca135b108ba623bdde6feb6"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-15",
+      "price_points": 34392,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-15.json.gz",
+      "sha256": "7025991c681c39ec207153f283294736b1a0a81c54640a2153fc769dbe28f29f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-16",
+      "price_points": 34306,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-16.json.gz",
+      "sha256": "8a147a0706b1ecc054b255c5082c307dd7151649e0b89683c2ab302442f0f2bd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-17",
+      "price_points": 34546,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-17.json.gz",
+      "sha256": "026f35191d0f4ef302392c74e16868f4d30bf3f2fe597629efcf828af2c7eb77"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-19",
+      "price_points": 35158,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-19.json.gz",
+      "sha256": "4fd082e2828207717e095a3eb3248083c64c5071e708062b1f39e03da69357a2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-20",
+      "price_points": 34069,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-20.json.gz",
+      "sha256": "a6dbfd5e1be7a20bb7b20c1bf52a658557e259b00d924cf9c691eef10962e3e3"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-21",
+      "price_points": 34878,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-21.json.gz",
+      "sha256": "24a00af1f804d02ce11d1a36a67292f1f81f7d830910e0458097989841fc2a4a"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-22",
+      "price_points": 34515,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-22.json.gz",
+      "sha256": "fbe075aa3285fe03c6d400e362be3f01a04dec3a8a0949911de7547a86306438"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-23",
+      "price_points": 33969,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-23.json.gz",
+      "sha256": "2ced4b702537953c06fda990e2fe4fa832c769612a894f806ec226e9e8eb9dda"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-24",
+      "price_points": 33273,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-24.json.gz",
+      "sha256": "9baaa489f3e5e1fac1ed75890445690fa7091fdc8ef8100e5526a80942140bbd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-25",
+      "price_points": 33993,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-25.json.gz",
+      "sha256": "a376f2d48a8f8c12a7dea9ae814eaded25cfe63899cfec863e9f70a9d501fb05"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-26",
+      "price_points": 34494,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-26.json.gz",
+      "sha256": "302fd44cac6f85ca5355e2aaa741ce115a01bb238e90a5ac861364e6c04df3ee"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-27",
+      "price_points": 34478,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-27.json.gz",
+      "sha256": "296d51efb42f9eef375a7b1ade8c2b7e26f284cc1f1149adec0a0ae15b8f8872"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-28",
+      "price_points": 34488,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-28.json.gz",
+      "sha256": "5fe3303b63deb0511c7137ffa3893bf8bc31690c8c2c756093e01ca3b3aa844c"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-29",
+      "price_points": 34692,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-29.json.gz",
+      "sha256": "3ccf5c1a3cb8cc9d853d2d4c900cc6bb77b5f8dfb415daeffed1219051124df2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-06-30",
+      "price_points": 32764,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-06-30.json.gz",
+      "sha256": "47d11a314c7f2f5e52f89f266ab23d4bd8ea2e4bf64937ce73dddd997ef041b9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-01",
+      "price_points": 34106,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-01.json.gz",
+      "sha256": "a264497d2f3657aa567e601c955b8d7aa81a5aaf46770d90aeb194ea82de32a2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-02",
+      "price_points": 34126,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-02.json.gz",
+      "sha256": "c228862de26679be4f186ce1b377a74147ff104e697cdca1791d5512cf40c844"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-03",
+      "price_points": 33784,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-03.json.gz",
+      "sha256": "f238aaf9f18829582269d8e635c3063271666a84a2915c78ae16e3a69e0bef4a"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-04",
+      "price_points": 35024,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-04.json.gz",
+      "sha256": "0c3e4d11bad2ad074465629e2a39cc83193916e0560de24fb0720c57f1253f4b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-05",
+      "price_points": 34516,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-05.json.gz",
+      "sha256": "03f10afacb5b5382327baf4523fe4f7d35de536d997e585383a9417207817bca"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-06",
+      "price_points": 34441,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-06.json.gz",
+      "sha256": "e5bbf7e27062a5c15e3cc1bae185455dd29a2f6de7462b25e73e1487fa96b136"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-07",
+      "price_points": 34462,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-07.json.gz",
+      "sha256": "e1b52e42bd26a10f073cbdbcc76c65de998d2229a6ea8147bcc5b7e1400b14e6"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-08",
+      "price_points": 34463,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-08.json.gz",
+      "sha256": "0cfdd6a6ab9912db77031b4ae180212341adb3c4e8469df0fb43d981ce969cce"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-09",
+      "price_points": 33766,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-09.json.gz",
+      "sha256": "d313576ecc291aa3d26ed703e539e3acec4133e727062e828c51e23113058ca9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-10",
+      "price_points": 33877,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 20,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-10.json.gz",
+      "sha256": "730144d60b7250e84db81b039488ee0540c493c5af61fb01c51b6d99d7142708"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-11",
+      "price_points": 34057,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-11.json.gz",
+      "sha256": "f6bfd8d459bb2c98d8e283e051b870f0892aded79d4372a0230bc78f292a9785"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-12",
+      "price_points": 34419,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-12.json.gz",
+      "sha256": "fa0174c6bee91998e2327090aac2ff9795f9d86f2dc98f4d215d082116fc9988"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-13",
+      "price_points": 34509,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-13.json.gz",
+      "sha256": "51d6603617902fba35a2244fe3c2381e45ac3a8c39f410305efb4d0704b76fc6"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-14",
+      "price_points": 34611,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-14.json.gz",
+      "sha256": "20690cc66c395414b8b3e41baf5c88f351f5f201eb571c8f9ab42fd7b636bc4b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-15",
+      "price_points": 34344,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-15.json.gz",
+      "sha256": "06043838885c05991297ce6f34c62e048be1f5d14d9c55cd15cf500b717b6104"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-16",
+      "price_points": 34377,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-16.json.gz",
+      "sha256": "634ac74df16eb336d8ee55ae8ccb2d5c151e821025bfb09fcc752f7ef3f16457"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-17",
+      "price_points": 34451,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-17.json.gz",
+      "sha256": "b00bc46c05069194c7fa033f4067cbba2c4888f2ba18e74fc73d89f8765e4284"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-18",
+      "price_points": 34453,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-18.json.gz",
+      "sha256": "3fd64ba0409fc4fbe384da700fb250aaa3e7c07695ac9eefaccb2bc6ac0d6984"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-19",
+      "price_points": 34495,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-19.json.gz",
+      "sha256": "e514d13fdc25969b7c3a708a4392f9519829864eb3be964d03e89bc6fd968e67"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-20",
+      "price_points": 34202,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-20.json.gz",
+      "sha256": "13d0bd39940d8f270f6cf25325b7a971501e91436213aed4fd5fb03fe705610e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-21",
+      "price_points": 34026,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-21.json.gz",
+      "sha256": "96bd35899fba494b081ef26d4a2a96c0b27090216edfdbc68dd827f855b2cbc2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-22",
+      "price_points": 34130,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-22.json.gz",
+      "sha256": "b3fca25b7e707f3172f3e2fb6c3e20d7ce8dd9f2776d0425c666618c54070315"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-23",
+      "price_points": 34437,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-23.json.gz",
+      "sha256": "081a072b84aaad4636199ef866553d45bac33150be54031540ba91bb01088acc"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-24",
+      "price_points": 34547,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-24.json.gz",
+      "sha256": "60920cd223d74aab5d4ba2371a2a2eeebadd041dcdc04bf95334d3366139350f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-25",
+      "price_points": 34459,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-25.json.gz",
+      "sha256": "18609613541bbdb4f96711e7e5ab9c6cf6f0d6651d343042a79677b79796306d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-26",
+      "price_points": 34532,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-26.json.gz",
+      "sha256": "728924ec831cd6ede7cf7360ae3a8be2f1913e46279cb7286f2859428d8027f3"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-27",
+      "price_points": 30465,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-27.json.gz",
+      "sha256": "fd4b8a480946791c0b0c440f1f6084d12a3e78140cc1a44c53e5131b8543c147"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-28",
+      "price_points": 33780,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-28.json.gz",
+      "sha256": "fbd0f1ea02bcbea8cf0e59ddd731290bdd7b247032a44e20d13a9d9891376fe1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-29",
+      "price_points": 34599,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 47,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-29.json.gz",
+      "sha256": "831caa8dc62f30b5a06d8e5274ac94935db354ee9f10b9bf907279aa668c1c48"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-30",
+      "price_points": 34165,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-30.json.gz",
+      "sha256": "ba4550df5a7ce7a5812e793fea2db135bb06609412050e31b9992ec9481be307"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-07-31",
+      "price_points": 33814,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-07-31.json.gz",
+      "sha256": "8fc482a457bceaa52950e3083be4a208f88443a5c56a5a134bc908f9bb5b4b2b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-01",
+      "price_points": 35042,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-01.json.gz",
+      "sha256": "064ab0da8f9160be1fbf6af498f033e8af1948550052ef2f619e391ece817380"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-02",
+      "price_points": 34684,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-02.json.gz",
+      "sha256": "6f0cbe8ff0ac35c19c2c5c00173e6657ee1dd61bd643afad9d470d6c33f2fb41"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-03",
+      "price_points": 35734,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-03.json.gz",
+      "sha256": "733c361885cab912ac036208c66f1b23fe18aa2202c950e4cf9264fa60de0ea7"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-04",
+      "price_points": 34875,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-04.json.gz",
+      "sha256": "eab778ed1087544c6cdeb92f49f2e50bdfef41acec661454981f216f504082e2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-05",
+      "price_points": 34376,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-05.json.gz",
+      "sha256": "5c0f88919d8fb01cdb20f36ba332d3971fac3660b302c801013119d9bb1158cd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-06",
+      "price_points": 34519,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-06.json.gz",
+      "sha256": "215261693e0afce34b5aae1f1e2c0319754c93ae4d68cd253e2fcbf1f6027ad1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-07",
+      "price_points": 34560,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-07.json.gz",
+      "sha256": "dcf7a98cc4a488197dff19dd9ff0be6c636c33b96512cbed65522445b8d4c25f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-08",
+      "price_points": 34493,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-08.json.gz",
+      "sha256": "de2470fca78d736a6425327dc4165d7c02e6cafea2abdfb4b4e6e2ed8b1f1a38"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-09",
+      "price_points": 34479,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-09.json.gz",
+      "sha256": "3d618fffdd3f9bf803ad25adf87c97bec75b2240637df21da0321f78f1846677"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-10",
+      "price_points": 34642,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-10.json.gz",
+      "sha256": "3a36a777f2c7e54a5a9a56cc09b5bae534387dca33a8546a43bbbb7161cca3d0"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-11",
+      "price_points": 34416,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-11.json.gz",
+      "sha256": "89f050dbd9204f8282e29c0f35654a5562d55f75f9c5eafcc9fc170d3d29cdf9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-12",
+      "price_points": 34398,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-12.json.gz",
+      "sha256": "36675bd3b481c0b5941a73e2da5ae41bb81d7bc0733113975e2840ccb173749b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-13",
+      "price_points": 34860,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-13.json.gz",
+      "sha256": "d1e741b15bd540ff95f0e10298fcf4bea477e45f455db12f04545c40db9e369d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-14",
+      "price_points": 34456,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-14.json.gz",
+      "sha256": "76bbb374e1aa2d821e967aafadd30904b54d6eeffb20c272a887b91de121b7bd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-15",
+      "price_points": 34679,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-15.json.gz",
+      "sha256": "8e4783b474f0495a97247b400ff8147389dff7dc86545d740636b363879baa84"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-16",
+      "price_points": 21914,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-16.json.gz",
+      "sha256": "fe819b8f66b7d09e1469bbb7972242c4ccc499459fbc9a5a262fdede21d56bac"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-17",
+      "price_points": 33839,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-17.json.gz",
+      "sha256": "865e281cb1c9bfeff0ad0ea7021a5ea5f400d80d1a240a505c3f1c971af5b275"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-18",
+      "price_points": 33857,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-18.json.gz",
+      "sha256": "d8d596507ab31b72decb2522f7d0ea85d169045f80b5f877cab498d06f9fac6e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-19",
+      "price_points": 33839,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-19.json.gz",
+      "sha256": "1bddc78318f9578ed08d15c5f2ab2ee6727ee0ce9c8a0a3e7c8632a5706815f1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-20",
+      "price_points": 33850,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-20.json.gz",
+      "sha256": "62f2c5ba4f3f7d7395d68e3a068ebc9202641cfac159e4c758c71e59485066d9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-21",
+      "price_points": 33947,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-21.json.gz",
+      "sha256": "3d75f4aa817f5bd9bd8dabeb71a19e0c5e89f491db0a289c4264c5b9cde1e19f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-22",
+      "price_points": 34808,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-22.json.gz",
+      "sha256": "3cb1ca95c7e1dc581fe9283484e938d28d8cc4fb4837daf995f6334599681b6d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-23",
+      "price_points": 35500,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-23.json.gz",
+      "sha256": "aa70237eb47766d9eb0591383171bad262b213cfec16f34c082fdbd8a31ffda8"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-24",
+      "price_points": 34569,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-24.json.gz",
+      "sha256": "1b6d73d0df41bf10d104a060dc265e30efd0f7588701d88074a7696a325ed8db"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-25",
+      "price_points": 34713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-25.json.gz",
+      "sha256": "de99b5a8e545819e6ee27ecfae84186958c2640cd5319ae11e98a78997bb2c3b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-26",
+      "price_points": 34531,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-26.json.gz",
+      "sha256": "439476a7193a02698407b3877fa8ae794c6df2d31ae452b185010f2a3242115d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-27",
+      "price_points": 34435,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-27.json.gz",
+      "sha256": "9b71387de8b2b8204d4d67e5afe620fd6dceade7e3a45eee5535dec05cd68779"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-28",
+      "price_points": 34986,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-28.json.gz",
+      "sha256": "a4d0dc1e957344bb74d265a7cab404b73c61c51180c0c28d282d35f4ea24e1c5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-29",
+      "price_points": 63218,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-29.json.gz",
+      "sha256": "8d87b25713409d352cec537be3387639c749a553f0a1c9532a70d7eda1b87c13"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-30",
+      "price_points": 30875,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-30.json.gz",
+      "sha256": "217c07d72cf9d9c21f18087c1869f6ae6594a3c6d63543a59d7922ecbb09dfab"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-31",
+      "price_points": 18980,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 79,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-08-31.json.gz",
+      "sha256": "057755f384de1c405f1964941d8d30c38ad5973699b6af6b76c5a6a84e9c5a15"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-01",
+      "price_points": 3127,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-01.json.gz",
+      "sha256": "3c09d09a6327b3dc6e603036c82dfe7142d5f02963bc060c188f3c71a2058e00"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-02",
+      "price_points": 42099,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 6,
+        "eligible": 42,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-02.json.gz",
+      "sha256": "bca7dea589400a5bd62958a54672431bb388c3024d86cd496f9dc0d12eb8aafe"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-03",
+      "price_points": 41833,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "upper_open_bucket": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-03.json.gz",
+      "sha256": "4d7d6fb7729f264fc916ccba22f805a4d44d68ace54ae0ef23a46a45591bfb70"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-04",
+      "price_points": 46318,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-04.json.gz",
+      "sha256": "c55afecbf418fcf72e72fb8af0ceffc1f7e9b61fc9ded84a7aa0cfd346dc7e71"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-05",
+      "price_points": 42954,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-05.json.gz",
+      "sha256": "d53e68a4c35fdd1c7a6e89da7efbe7cf3e6622c2bb6e5c422f287784012422f3"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-06",
+      "price_points": 42562,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-06.json.gz",
+      "sha256": "6df421242e0ca83af4271923670fe81f4cd4b90c0d75d6070dd5670eeb88433f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-07",
+      "price_points": 42426,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-07.json.gz",
+      "sha256": "03ec3c07ef7c2a60ac852d9d57fd3bbd9ae36ca30e8003434485148d91113b18"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-08",
+      "price_points": 42405,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-08.json.gz",
+      "sha256": "4322bf541d6330b3ae3240f1bb75e85fc24a187a2ce36efa01e041a8918fef1f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-09",
+      "price_points": 42367,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-09.json.gz",
+      "sha256": "00b992dc396bfe9c960f97bdc682da80df0fa2604a70d85d8a55c202a710b87b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-10",
+      "price_points": 42503,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-10.json.gz",
+      "sha256": "bff8ac2008f3bd767905302098e5f58c595dff953b9b7f6aa101f6f5b8913131"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-11",
+      "price_points": 42225,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 4,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-11.json.gz",
+      "sha256": "d1417aa9dc5413b1cb6c32487722c23e47e1ae74dd0f182ad2979425ac5effd1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-12",
+      "price_points": 42260,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-12.json.gz",
+      "sha256": "d729a36d556bff2058df587730ce8dd05da2d940f58c9ff40e2b34f3cca26ede"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-13",
+      "price_points": 42141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-13.json.gz",
+      "sha256": "ee04f48d5c9d87cb92821bbf209fb529167ae238f8dd5e079d83ab701d3a9146"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-14",
+      "price_points": 42384,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-14.json.gz",
+      "sha256": "f9a51f4aae83e29637c73a3604d7368112e1e7d96b8bbb081a4036cc2899af81"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-15",
+      "price_points": 40442,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-15.json.gz",
+      "sha256": "3192e21cbb18ab722027041957c9a1f06a2397c8eb7f614b94f1c0f923ef407e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-16",
+      "price_points": 43181,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-16.json.gz",
+      "sha256": "0ff4473c11fde16ff4bc700c2bb4067fc69c212f444f2aafd9f624fd088fa46a"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-17",
+      "price_points": 42403,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-17.json.gz",
+      "sha256": "4844d370f50255bae5516ca8035994156d6a36e394bff2214db39049c6849cec"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-18",
+      "price_points": 42395,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "price_above_cap": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-18.json.gz",
+      "sha256": "a28bb4149d53cf4266f2ebc3d4a6a469d688f4ab9b08728b8d3946f9d9263e8f"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-19",
+      "price_points": 44584,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-19.json.gz",
+      "sha256": "7e7d9294bf0231eade3265b9d932e4e507bb7d7bfc5ff7db8493454de736f42b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-20",
+      "price_points": 42525,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-20.json.gz",
+      "sha256": "6c2645f58eb392ee25f249d445795b973f641171fa4ad40d92decac259acdbdd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-21",
+      "price_points": 43284,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-21.json.gz",
+      "sha256": "9bf7d627890f51cbbb6f92414efe62fdf828cb6a0b537418348a8de5dcce061c"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-22",
+      "price_points": 42410,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-22.json.gz",
+      "sha256": "29cae2decdaf40cfb25e73dd80d8677ba35a80c4bc8f55e70bdb484fdb5570b0"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-23",
+      "price_points": 42446,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-23.json.gz",
+      "sha256": "2dae1a864345a08f5457fc6d2663c4c004cfec3325cebc78dadf4476cb5c97fd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-24",
+      "price_points": 42443,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-24.json.gz",
+      "sha256": "17638f7d9d099634fcd808544f963f9de99ebf976744851184b9538553bf79ee"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-25",
+      "price_points": 42484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-25.json.gz",
+      "sha256": "b202fe804d92efd467061740d6dc024ba9bf2950535e54a08a8144724763989e"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-26",
+      "price_points": 42370,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-26.json.gz",
+      "sha256": "2dee810b477514035e42a7fda551caecf1cd4fa3a30e91d133246bed4f42709a"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-27",
+      "price_points": 42358,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-27.json.gz",
+      "sha256": "6aad2babed3e4c043b2e411ab120c8a73871dc3cdcfa39da2332e9f3d16affe5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-28",
+      "price_points": 42513,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-28.json.gz",
+      "sha256": "d27effe99693f0536ad0bad96432f94c05d076e1ae9a7d65bd43cc4ad2784dd5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-29",
+      "price_points": 42469,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-29.json.gz",
+      "sha256": "2b1a5726982463b25feb4bbb6e52cc0e71f9fcc0d780d1c42a782f87798812ba"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-09-30",
+      "price_points": 42603,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-09-30.json.gz",
+      "sha256": "1bae880106f998e2f2a870c747f114eb0699b923a1d5a67929f51b0bc37643d9"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-01",
+      "price_points": 42680,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-01.json.gz",
+      "sha256": "6aec353c7bb9cc9bca9a38e9bacbb4f7ee37a731a3d0097a60502205b5ddbd4b"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-02",
+      "price_points": 42391,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-02.json.gz",
+      "sha256": "46255a7c5743dad3ea7fa6eb177efe6f13bf96e2c2a5a39c81973672068ba8e2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-03",
+      "price_points": 42400,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-03.json.gz",
+      "sha256": "c5e1e53e2845e63179e634797406e95aa81aa7f21ae3a0a8ef675df8b45d4f52"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-04",
+      "price_points": 46429,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 102,
+        "eligible": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-04.json.gz",
+      "sha256": "e8f21ac05d0525f970b54849aa9dda5b76773a2c89a435cb85d715c91978e0df"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-05",
+      "price_points": 42707,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-05.json.gz",
+      "sha256": "e6bfb44de7b4c8974f64f078853da34f6b3a86b9dcbc4762ab77943663143890"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-06",
+      "price_points": 42628,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-06.json.gz",
+      "sha256": "76a8fe22d04931f080c49420dbd185e8c46b6e3268240ed50c288092b515f219"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-07",
+      "price_points": 42465,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-07.json.gz",
+      "sha256": "1a550b06e0e3ec8b429fc8d0e1ff09d4ee3756ab000ff25b8620964b3ba75853"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-08",
+      "price_points": 42577,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-08.json.gz",
+      "sha256": "879d4ab9e75b4c730631f252d52fbcc6b174a210794bf1049ef0f7614244d03d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-09",
+      "price_points": 43125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-09.json.gz",
+      "sha256": "689ff5011c50c08c028bf9fc58abea4bbad26919385da95d525f1ca798cedb92"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-10",
+      "price_points": 42565,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-10.json.gz",
+      "sha256": "025c05687ac81da39aa6bc4462ede3fd0840b1177bf950b35b8da12ea9ea6da5"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-11",
+      "price_points": 42418,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-11.json.gz",
+      "sha256": "c8cbafc1de6a72efbe9177bbcbe5027b93ac1ca5bbb4569049cc65ca10a295dd"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-12",
+      "price_points": 43371,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-12.json.gz",
+      "sha256": "14c86dd57693f01dff5d1926706591a85f484c9700d04d524c9c37ba3147bae3"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-13",
+      "price_points": 42485,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-13.json.gz",
+      "sha256": "9eb388432a35152c2724a616e03b91536be9768e005eceb4d11c422147ffdef0"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-14",
+      "price_points": 42419,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "upper_open_bucket": 3,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-14.json.gz",
+      "sha256": "f0aa774e80ec4cab640217db7b736122f26139f8898d43d9f92f570affe3f697"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-15",
+      "price_points": 42379,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-15.json.gz",
+      "sha256": "e1ae451be625377f67424e15b5c3675944393611c0b4cbb27abacaece70d8dd1"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-16",
+      "price_points": 42030,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-16.json.gz",
+      "sha256": "1b7b9d2bcf1bc3adb6a2525d0ecec91025ccbf45763338d456356c87d92110c2"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-17",
+      "price_points": 41627,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-17.json.gz",
+      "sha256": "da7f51e7f692e6050a1b24b9402634bccdb5df7e93f43753204f284e3242e87d"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-10-18",
+      "price_points": 42180,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/panama_city/days/2026-10-18.json.gz",
+      "sha256": "639789549f747fef90b38f67ecdae5389ca6fb974f69de35b4e83b2cf4630dcf"
+    }
+  ]
+}

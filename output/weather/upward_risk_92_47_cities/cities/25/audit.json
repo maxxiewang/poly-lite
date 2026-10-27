@@ -1,0 +1,3686 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "ecad9a82d1c9ef6dc8d79109db64307c7965c5ddfd25eb0bcf2666ce784b6e3a"
+  },
+  "checkpoint_sha256": "f696ba0400721cc50e7416a81d308cea660ab75074aaa6355fc20e28ec306012",
+  "audits": [
+    {
+      "city_id": 25,
+      "market_date": "2026-02-11",
+      "price_points": 2623,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 65,
+        "missing_panel": 3,
+        "eligible": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-11.json.gz",
+      "sha256": "a47938128e3153bfaf9916b8c6861201c127ac5522f5d43c1a68b2538703f23c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-15",
+      "price_points": 32640,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-15.json.gz",
+      "sha256": "e6342def465e708c6139a6af4f37f4f64d6202e41229b0edcd1eacb47374bae4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-16",
+      "price_points": 31608,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-16.json.gz",
+      "sha256": "8f4918db80ab41f577195d5c9709fe99738191701d7573377432421793eb4c18"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-17",
+      "price_points": 32477,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-17.json.gz",
+      "sha256": "a352a963f22ee7b300898eb6fee52feddedf088188ac8ea6a01c6f28762da69a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-18",
+      "price_points": 33345,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-18.json.gz",
+      "sha256": "795910eb77666a1d6bd443dd0d77e3a492180c32bbd86d99b3b2f27b0c89599c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-19",
+      "price_points": 33051,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-19.json.gz",
+      "sha256": "eab8c6b75f7ca3fc307cb58964d146d9817677426f4e62dd6ee682e9fcb6c512"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-20",
+      "price_points": 32295,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-20.json.gz",
+      "sha256": "2999956cc42371be7b8dda09332be28ece308b05d9089373f4a929db95da6918"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-21",
+      "price_points": 30940,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-21.json.gz",
+      "sha256": "db731e67b5862636c9a654e3c15c34ca1988502221809a034b75b93ac56c62a9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-22",
+      "price_points": 31360,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-22.json.gz",
+      "sha256": "b025546216c4f5f3133ed51186700d6a00a94452c41f520e9c0c1f117e963a3f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-23",
+      "price_points": 32443,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-23.json.gz",
+      "sha256": "ad415d8e09badc88d6a1fba396364e1970fe3dab1d31cac548e9909ad61ad8be"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-24",
+      "price_points": 28335,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-24.json.gz",
+      "sha256": "283386fb96d42690c80cb7330c42fcc58ea9e531f4677a19b6f691240f4071fb"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-25",
+      "price_points": 15690,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-25.json.gz",
+      "sha256": "5716ac8bdc87f846eb6aa8c038ce3f5b5b80d761ab4290ad69287933a450357b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-26",
+      "price_points": 30527,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-26.json.gz",
+      "sha256": "8d467d8a3a6370a0de0681b90db038afc434eb434589cbd14dcb513623ebe56d"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-27",
+      "price_points": 32134,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-27.json.gz",
+      "sha256": "80a157c124afac68ca312f8ad8d8648162fbd93dd513af9bd0a8068891ce59c6"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-02-28",
+      "price_points": 31182,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-02-28.json.gz",
+      "sha256": "1a832ad540076ff29c25ac499479b242dfc0e00acc6ee876c1323abda0621e36"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-01",
+      "price_points": 33152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-01.json.gz",
+      "sha256": "58725bb6605d45adcfa46ae12a861f366d962f42a05e049e0a08a7fd03229584"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-02",
+      "price_points": 32911,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-02.json.gz",
+      "sha256": "6ae9147a01ba9cf38328bd34042708676838b1af68a5b503d4af88d4c51f88a4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-03",
+      "price_points": 35832,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-03.json.gz",
+      "sha256": "62563e5accb641f228e930fb69758a657acf1a965e391b82f2430ee2b30b69f4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-04",
+      "price_points": 35164,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-04.json.gz",
+      "sha256": "e5797f7f6e8a3812be1c40979f27cff9462a1f7b9a555d50a2344ab86437f478"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-05",
+      "price_points": 33159,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-05.json.gz",
+      "sha256": "28f95abe10cd39d8a97f303855198a8f802dc3c584f1cab48a7c4d39256f5e60"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-06",
+      "price_points": 35296,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 20,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-06.json.gz",
+      "sha256": "115faac7bafc0cda7be2025d6fedb81d4c0c19bdb281b867c22643a9e8fbb363"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-07",
+      "price_points": 34844,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 21,
+        "stale_panel": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-07.json.gz",
+      "sha256": "6adce7474bfd20f11cd5fb9157e5c2a79bcd357062c7766ab1f1e03224d4baf5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-08",
+      "price_points": 35027,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-08.json.gz",
+      "sha256": "5dcb40249636513e8c24fece15f17af16cb92a0230adf9cbc30a0dedb1fb818a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-09",
+      "price_points": 29292,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-09.json.gz",
+      "sha256": "7fc8dffdd8beca7baa2754ed967e150e1a62bf50096b35422e2bd30757267676"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-10",
+      "price_points": 12861,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-10.json.gz",
+      "sha256": "76a756b213c2398a47b7cea158cc97d5e364ed4c9b1d0464e19b1417b2f54561"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-11",
+      "price_points": 32682,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-11.json.gz",
+      "sha256": "d4b0b6fa3f39017aacae14b07db5cb74ee18a5b0b07599e59571016d4d407340"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-12",
+      "price_points": 25498,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 55,
+        "closed": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-12.json.gz",
+      "sha256": "6947efb2320682dfcc380a1c3aef3f5e30cb11cf4bd0efdac2028bbab54e3ef7"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-13",
+      "price_points": 29266,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-13.json.gz",
+      "sha256": "7116ec15590482057872e7020dc70ae25ed220ae006f90442363bf3caa8c9494"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-14",
+      "price_points": 33367,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-14.json.gz",
+      "sha256": "d35df904e1943cf43ad04bde28552dfaa49f9699cedf0320be88579e667d617f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-15",
+      "price_points": 33827,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-15.json.gz",
+      "sha256": "ee09f9cd421821c5d873f65e8bce6fc475c8a2a9b4ef54bfbe4e7529321ecbf5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-16",
+      "price_points": 47880,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-16.json.gz",
+      "sha256": "46c086a8e707b5d89da0cc84a1d931a6aeb6ab61bf0ad71ed55f30b4e1f0c7a0"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-17",
+      "price_points": 63343,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-17.json.gz",
+      "sha256": "15844cb175528e4a34e4711068636c6b26e03c482a6fbd8c8f0539e59941d92f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-18",
+      "price_points": 70809,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-18.json.gz",
+      "sha256": "15d9a4d176d2e9badcb14d503fd201a98208402adb57b76891ff9ed6415bdadc"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-19",
+      "price_points": 73217,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-19.json.gz",
+      "sha256": "ab011c019e4126a47fd05e6f1edd7cab2f5b75675365d3e0a3054b82cbeaf279"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-20",
+      "price_points": 73952,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-20.json.gz",
+      "sha256": "a6ecf4957d0250607ddcb04078cf44e1fd08b198cc09031655ba0f904fe819f0"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-21",
+      "price_points": 72315,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-21.json.gz",
+      "sha256": "2c88de63b6ac88e38fa7f7456569f6c9eac1c3ad64a2023c302952cab14a00ca"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-22",
+      "price_points": 72459,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 1,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-22.json.gz",
+      "sha256": "6cb8078face780915848e92fff654b8ec70ea91ae8687f71b7cd86915f742e90"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-23",
+      "price_points": 70889,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-23.json.gz",
+      "sha256": "80e47806faf5ea4c0a7316e300d4b4d5344f9c439333aee75602876da4184afc"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-24",
+      "price_points": 73242,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 3,
+        "stale_panel": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-24.json.gz",
+      "sha256": "75e033bf9a74e0cd1d73f6831a02ef6384672a644557d1174b2a426b6c585b2b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-25",
+      "price_points": 71423,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-25.json.gz",
+      "sha256": "668e6f1b540ed35165b3794d0bb938d68b5a1e9c87340cd4533b6b5dcb69b630"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-26",
+      "price_points": 69435,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-26.json.gz",
+      "sha256": "28f0e05b7199a8f09f2ad2d68b8a305822613ba21c6e21d1a3dccde0cfdac6a4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-27",
+      "price_points": 72361,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-27.json.gz",
+      "sha256": "da41f14cb4bc4b3f0d35dbefca9ea824484762844f1b47445f860b4de278289c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-28",
+      "price_points": 72098,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-28.json.gz",
+      "sha256": "c05338e505ab7df9db330c0fd3540ab3b3d7b4be5581b8bcfd07ec6364600144"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-29",
+      "price_points": 72031,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-29.json.gz",
+      "sha256": "3e64a2f11680700d412f9523b01e2a7d057faa80ae7297dc85fca079d42aaad9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-03-30",
+      "price_points": 20392,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-03-30.json.gz",
+      "sha256": "ef650675dc72031b802c6a1457d0120e48acc2ec795eff59eb1ec7b5730b2896"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-01",
+      "price_points": 49101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-01.json.gz",
+      "sha256": "53efa27a294e5ec252eaf1f1de13c251c1e9a368391ed9cf88b20c45899bd3ae"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-02",
+      "price_points": 65991,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-02.json.gz",
+      "sha256": "c28acde40810f9a0d01cf8e3b60d2d1696732b65c18dfeeabc79187b0cb802f0"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-03",
+      "price_points": 79830,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-03.json.gz",
+      "sha256": "bf3876b75af9d65b9f2d89a48ffff7286a995ea65ef43d7de220207d890cf064"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-04",
+      "price_points": 96838,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-04.json.gz",
+      "sha256": "40d955ee47ad09a9e2eb189fbb2a739fe9fb84e36733cb18f752ddea989b1e2c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-05",
+      "price_points": 71392,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-05.json.gz",
+      "sha256": "186abdcd59af1ba02c1350c2598bde0c4d0f7c9b897d3a8f17a2c60b8d022135"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-06",
+      "price_points": 72149,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-06.json.gz",
+      "sha256": "d1f49843f54032b9e2e8b6c7078bfcb4bb06aad41ff3e7567944377c46a35631"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-07",
+      "price_points": 73949,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-07.json.gz",
+      "sha256": "647cf0e3cd8a54700d2868063a0518b26fb4c3f2639b5f6055511949e4f2e304"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-08",
+      "price_points": 73858,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-08.json.gz",
+      "sha256": "46794b4fd04f39bf556b5bc84021edd2371d7ebcc17089a4102d0ce81e07cb60"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-09",
+      "price_points": 74772,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-09.json.gz",
+      "sha256": "dd5ef60323e419ac6faa593e04c56124592b37c88122856ad9d18cc9ecdc2086"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-10",
+      "price_points": 77244,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-10.json.gz",
+      "sha256": "d37272c74a6039d1c18beed77e2a4f340605f8d4b36299b919ea6a2d55643b07"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-11",
+      "price_points": 75246,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-11.json.gz",
+      "sha256": "3bde1fc3b31afa5b39c0f7bb606f04ab180cb59a4dc22fc7efbe2e8affd580e5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-12",
+      "price_points": 76549,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-12.json.gz",
+      "sha256": "78502e64da2fe9a9b2c96c353d98bc01177793e5a3f27cda6fbe20bfdfcfde9b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-13",
+      "price_points": 73357,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-13.json.gz",
+      "sha256": "affea32dbd0b68c8ca6e5f1c0a8c6f0eb4baad77e44d3316be0bd2897e032fd4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-14",
+      "price_points": 45424,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-14.json.gz",
+      "sha256": "6ece8b0d0d8db2e9794f967b9fe34dba7febc0369bbd86362fa43c90c45ca5eb"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-15",
+      "price_points": 45363,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-15.json.gz",
+      "sha256": "850a361ce6874a1c970a34aa47eb44b3315a932415e69d1fef5cbf9dbb7df376"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-16",
+      "price_points": 33175,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-16.json.gz",
+      "sha256": "8bdb4df7764b9486b2d2cc0e48ea0d77b89dbb3b54de32738dd9c9cc7abf1e7e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-17",
+      "price_points": 43739,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-17.json.gz",
+      "sha256": "fceb94128d8d33f7f465d3935f53bb829041160fe8f1986df7c271914d702fb2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-18",
+      "price_points": 44063,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 7,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-18.json.gz",
+      "sha256": "6713ad41520b0fa3401febca36db03cdc2119dd834446d970cfc94ecdf120790"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-19",
+      "price_points": 44968,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-19.json.gz",
+      "sha256": "22ca8187b10a1f79fed3b1df8ca9fe95ba51858a4aa61f0ef82c52c65239d885"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-20",
+      "price_points": 45914,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 63,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-20.json.gz",
+      "sha256": "86999f0355b21ec98eb054fd572f9ec09e9efc4da4f4bd4d1b736a45f5b5b470"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-21",
+      "price_points": 45472,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 13,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-21.json.gz",
+      "sha256": "0b352c90e7a114c4cab956cf4520347be3a0610924ec76c5b7c214696525a3db"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-22",
+      "price_points": 45536,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-22.json.gz",
+      "sha256": "7a45edb4d6e0f2ea08045aeea08262eef0e036b09f638211b5f36b1205110aef"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-23",
+      "price_points": 45986,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-23.json.gz",
+      "sha256": "5ab4ec9ed14a2087666164350292d265c26bc31a8effc4fe37f3df97b340e892"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-24",
+      "price_points": 46036,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 24,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-24.json.gz",
+      "sha256": "69e1e6304a1233672c7f17818f6248b8207277a2cb31242422a12b17a6833835"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-25",
+      "price_points": 45179,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-25.json.gz",
+      "sha256": "af05315239cd6f8147fd21e70c10a18c8fa36ec9d9d8f05be4be751565c479ef"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-26",
+      "price_points": 44076,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 1,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-26.json.gz",
+      "sha256": "24d94204f75b67f8dd024087c2f390114a532ab1364a00ca68f79d4c06d4e49c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-27",
+      "price_points": 45041,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-27.json.gz",
+      "sha256": "08dc1cd4a53a66f24e967102511ebf9e7b026124617a3ca5a350fc9318e582b8"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-28",
+      "price_points": 47152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 29,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-28.json.gz",
+      "sha256": "5b1ef9ffb7f72f82d268f388e32e4e75bb936f19a7eed47234b88395f2d6dc5a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-29",
+      "price_points": 45286,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 20,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-29.json.gz",
+      "sha256": "f7b9fec12c526a4e95f3c9c2abe8c87f8bae75c6d3ce6a1d7678f194ed3b6198"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-04-30",
+      "price_points": 34731,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 1,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-04-30.json.gz",
+      "sha256": "e95ee7f9fa4c24e5ce1effbf9ff65611f511f19391bccba6c07bc82fdbeed7b5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-01",
+      "price_points": 45552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 5,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-01.json.gz",
+      "sha256": "c30ae83c598b019c76fa82b7e25254981823af668f501742f92a0cca27fa37fb"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-02",
+      "price_points": 43749,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-02.json.gz",
+      "sha256": "5f92db7b0a3dea5f1408414ffd8f9d411b7b64167e8283d00ae02e77f4250fe5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-03",
+      "price_points": 40418,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-03.json.gz",
+      "sha256": "e7fea90cb051e146b20a079ee98ed45261e0aad43b04b18d72af2708a59da07f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-04",
+      "price_points": 43635,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 3,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-04.json.gz",
+      "sha256": "99a7d55db7686b6d1ecbb2af0ad247cdc754b25e004387f790ed5944f571ac6d"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-05",
+      "price_points": 44678,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 4,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-05.json.gz",
+      "sha256": "e122e9cb2967f14ce0e52b95f6c3c0cde32327330a73afce55cc0c3b83307532"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-06",
+      "price_points": 36304,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-06.json.gz",
+      "sha256": "795055a9116562651bf50b860e2711824ba9aebbb0f2300259bb80cfbe5a69e1"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-07",
+      "price_points": 42873,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-07.json.gz",
+      "sha256": "b77f96ac59c0065e3bbc6608ad77fdd70149fe742323765ff6419f878344bec9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-08",
+      "price_points": 43292,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-08.json.gz",
+      "sha256": "e24c8c90d6aa47916169fc3ed5474743567cb4b7ed0e3670fe889e4ae2707a0c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-09",
+      "price_points": 45884,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-09.json.gz",
+      "sha256": "33b98167aa27fbcaac956bbcb8244733834f60b8509d4190f3778cb01526c5a4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-10",
+      "price_points": 38269,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-10.json.gz",
+      "sha256": "68ca3f8d422681017d8453d23c62c3261c77d00fbbe0a49cd86dc320d3e7d4a9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-11",
+      "price_points": 45333,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-11.json.gz",
+      "sha256": "3239040580822e286a11e3269667e854891b708946d7eb187e00b31d457095b9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-12",
+      "price_points": 46521,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "stale_panel": 23,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-12.json.gz",
+      "sha256": "eb8b35e1c6ded61d8ff23d65fcf8a422071a51f4058077a3f84bae83f0e1b8b7"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-13",
+      "price_points": 45976,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 1,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-13.json.gz",
+      "sha256": "e5af607fec7a419160fbdbfd8e6bfac891486e4b072a1de1dafba9efbac78d08"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-14",
+      "price_points": 43567,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-14.json.gz",
+      "sha256": "791448ffc01559dae5286006e573ff48c0078a3cf3a63352c46b65c92acb3c45"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-15",
+      "price_points": 47816,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-15.json.gz",
+      "sha256": "137ddaccee4788a8c6832277210333501365108490acfcd5bd58910d9102bc7f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-16",
+      "price_points": 43554,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-16.json.gz",
+      "sha256": "d43b6163dbc60cab30fe2609e08d44f6f1094c8cdd1cc17b904fb300f62ae537"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-17",
+      "price_points": 43903,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 47,
+        "eligible": 25,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-17.json.gz",
+      "sha256": "79732297c1a56b1e7f885be25182acf5163d52bd37112675bb8d4ef451c32174"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-18.json.gz",
+      "sha256": "ef886ad3d16bbea198476e8c06f283af0402963620b1b1cbad7d26bb771e9d79"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-19.json.gz",
+      "sha256": "ac45eab94eb0961af4f5111a7f72484e028f503e2ad4f2af796c22d8303cab71"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-20",
+      "price_points": 19269,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-20.json.gz",
+      "sha256": "9ab2798ec2ad6f73d94d3d728ef307952e3497a869ad13815d3f091fc239e6d2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-21",
+      "price_points": 33460,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-21.json.gz",
+      "sha256": "86951e89d7a6e8795396d0ae18f7ae1842c53d3f458036f7ba5a78bb0aa3d170"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-22",
+      "price_points": 45403,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-22.json.gz",
+      "sha256": "3858616ecee9dee35bf3357b7c8bf503ff91f9b7d92991bb6a8b25394a2e243e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-23",
+      "price_points": 35202,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-23.json.gz",
+      "sha256": "40be09be2b9604d8b4d3d61bb82dbad42d865f7e37c96b1806e5b13e5c81bde4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-24",
+      "price_points": 38517,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 102,
+        "closed": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-24.json.gz",
+      "sha256": "8464beabca9537678b490385ab983bc6acc548523df528f6bf6fd97f24b1debf"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-25",
+      "price_points": 45643,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-25.json.gz",
+      "sha256": "bc505866a2db0ab8f2898b8adbe34115edf43f6fc8d27e9b0544db661f8f2870"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-26",
+      "price_points": 45592,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-26.json.gz",
+      "sha256": "2cc39cf34cad8b23205856e1a03d465dff7b731e985dea46312018c6f2f62af4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-27",
+      "price_points": 52209,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-27.json.gz",
+      "sha256": "d398fa99f69d9baeff6f5be6ba3b7fc0cd34595abf5814858da7fc669bd4ee70"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-28",
+      "price_points": 50575,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-28.json.gz",
+      "sha256": "3937fb02c615f72f4a9172afd8b8dacb6921b414f0d97af71e2f77a88a7a6b72"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-29",
+      "price_points": 49740,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-29.json.gz",
+      "sha256": "af6991b700041cf53c4c69906483a40916e2c27661c6be7792514139d54dd71b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-30",
+      "price_points": 54686,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-30.json.gz",
+      "sha256": "2db8dbcce762b305abe177eba20f9398a1a0d58f35472358b9a0fac8153974a9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-05-31",
+      "price_points": 51076,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-05-31.json.gz",
+      "sha256": "d4dc73364b98b742d935a0d41fb9d0a70a66eeefc930bfbf6c8bf48d649ae1ae"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-01",
+      "price_points": 47072,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-01.json.gz",
+      "sha256": "d0701417cffe0eec4a7a3c043cb4867ccd176afb53a496caf2e32d2e77664866"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-02",
+      "price_points": 47379,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-02.json.gz",
+      "sha256": "e093999f216fd2403efbfe9fdeef086a2c7f2651335a73669336e2ec93a281d4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-03",
+      "price_points": 46505,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-03.json.gz",
+      "sha256": "191d67c06fd822bb10f2783e92aa588f7d48fe3961a4dfdbccd2e8d718752e16"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-04",
+      "price_points": 46338,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-04.json.gz",
+      "sha256": "a9253a060b489b78effee1fccda4237efa5e6127016b590de223427dcc3c4a5d"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-05",
+      "price_points": 46331,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-05.json.gz",
+      "sha256": "3a9add42ddfba158fd3ed0e36cc33298c49fde47a3f9349136428bec4c9bf636"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-06",
+      "price_points": 31043,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-06.json.gz",
+      "sha256": "b91ece7b61b08faf486357eed1dc68263dba33f065fde2369a35d30373725335"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-07",
+      "price_points": 31132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-07.json.gz",
+      "sha256": "6a909d68d713a0b0ea94e799a6c1e45902abd15b1a4f0a7cf24490d4651c6e93"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-08",
+      "price_points": 33149,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-08.json.gz",
+      "sha256": "92687ed3b8c9fbdc5be9723ee7f19b69c02e68ede995eb0fa33312e4fa15ef7a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-09",
+      "price_points": 33265,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-09.json.gz",
+      "sha256": "e7d16cd484da94bafe49d3e57aac8ed876a0c92a6984ee06d26facd95bedf110"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-10",
+      "price_points": 32318,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-10.json.gz",
+      "sha256": "2b22602e5a6addb7377c48ad7f34ed2ff7a8b8a97d604132f4d49104f7007f22"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-11",
+      "price_points": 32765,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-11.json.gz",
+      "sha256": "d25f81b2b626b3bc318908e6e8534ceb17959db418887e74f48d0cb93ea76811"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-12",
+      "price_points": 33143,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-12.json.gz",
+      "sha256": "7d2b9885c484625b7ac2edb62356f4386429fcf3dc5c03666e3fd06e7a379cd4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-13",
+      "price_points": 33100,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-13.json.gz",
+      "sha256": "4479e4a23a57aa77cfb646371891f0eec669fbf8362200eb7f1df695c6a3304a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-14",
+      "price_points": 33080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-14.json.gz",
+      "sha256": "b6b9d98f707a456f6a5c775985a44a0ee7283f9f9d3cb57301cc81e9af17de32"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-15",
+      "price_points": 33090,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-15.json.gz",
+      "sha256": "773f134bc30b340f64eeb03256178e598fe69940617059ed59b248cfbcba6e03"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-16",
+      "price_points": 33177,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-16.json.gz",
+      "sha256": "d8a61338d96bc2f7e51faca07d4ea0f147658cf7d4b06ab5e4f26f839f6e0cfe"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-17",
+      "price_points": 33685,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-17.json.gz",
+      "sha256": "875a07df8685b37dfc003adc53076ce2fa94f167cc460595e46141da9c41c1a3"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-19",
+      "price_points": 32729,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-19.json.gz",
+      "sha256": "9f037862bace48228ee4e056650e54d99531952a792bbfa20454d4e3a5b97e7e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-20",
+      "price_points": 32782,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-20.json.gz",
+      "sha256": "4b7e2b1ebb29a229d1e9baed1a257be78c73003743b17dfd4218eb0668d2c93a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-21",
+      "price_points": 33152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-21.json.gz",
+      "sha256": "10842807333781419bc5fe642535cc533dfe2fe677a3244d06d5e3467c2cd84e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-23",
+      "price_points": 33151,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_above_cap": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-23.json.gz",
+      "sha256": "ac53c28ee028b62b533820c632f2cf624d7be128d272ea24ee18dba1ff3163d0"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-24",
+      "price_points": 32122,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 73,
+        "eligible": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-24.json.gz",
+      "sha256": "0af4a45d63e01a4fa7e30067688e58e434a4891ece8b1d89018525e42fe3a1ec"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-25",
+      "price_points": 32784,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-25.json.gz",
+      "sha256": "922b771b0bb4370c8b50ff342916539950b3a3675f70cd122074ad4af5d890e3"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-26",
+      "price_points": 33173,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-26.json.gz",
+      "sha256": "9cc00d6540d34e5cdca27ad465b9a1352bcaf38cd9f27ecd1d0bfdf80c378625"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-27",
+      "price_points": 33226,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-27.json.gz",
+      "sha256": "3177da3ed1c6c76fa3832e52de712ea1f1caa00727a5fe5f91921bfae4a8ef54"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-28",
+      "price_points": 33184,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-28.json.gz",
+      "sha256": "ebfd56de40a9bc347c190e11e8c71f81f7a41fb359aebdda0da36418b41811fd"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-29",
+      "price_points": 33185,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-29.json.gz",
+      "sha256": "fc6bf5c9ec32da6c26caa5eae0feec6b8a1585bda1455cff363e9bb58aa9c7d4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-06-30",
+      "price_points": 31893,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-06-30.json.gz",
+      "sha256": "8b975615377de8f506ac3b28fad52f9ebc6850bf60b14ea6852233484c9d380a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-01",
+      "price_points": 32749,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-01.json.gz",
+      "sha256": "4e501637c00697511edf225fde0836a2504256e16686f60f860aaac21122868e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-02",
+      "price_points": 32818,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-02.json.gz",
+      "sha256": "34ae492141232092e36c8e87927f6b59bb1152883bbf22779e98c4f77ca6dcac"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-03",
+      "price_points": 32507,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-03.json.gz",
+      "sha256": "9eff630b47101fce1214db3e2a8c5dc0651ec3febddd678ab638ff46b28aaa07"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-04",
+      "price_points": 33190,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-04.json.gz",
+      "sha256": "634388d3ce09bf50259d2ae1c377d8a1f09120a9a23f743f24493a916691e62f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-05",
+      "price_points": 33113,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-05.json.gz",
+      "sha256": "18e082cfa9fb4bbb21877881d84ab93c469a685c4a5f8e97059a95018ec08b18"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-06",
+      "price_points": 33412,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-06.json.gz",
+      "sha256": "c2a3877dddcc79142ff581a2720e9a84dfb6763a31cb897fe4935c115b3cfd73"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-07",
+      "price_points": 33200,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-07.json.gz",
+      "sha256": "f7b719878209354e4c0f290aaeafd13fc7ea1b1141df486020cedc6cda4e9585"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-08",
+      "price_points": 32526,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-08.json.gz",
+      "sha256": "b88b62b41d9f0b856e7ea7ac8ae1522b2785ed231214b83de72c560ea24cb509"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-09",
+      "price_points": 32556,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-09.json.gz",
+      "sha256": "d3d8c7dfc887d3664a4f9ceab302e1f7d29d25cf97e57c8731a2d6faf6744476"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-10",
+      "price_points": 32598,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-10.json.gz",
+      "sha256": "96dae364d1fe6b44374fccbc3a17e14f10c1d676d4219421f6d5a3caca2bddaa"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-11",
+      "price_points": 32568,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-11.json.gz",
+      "sha256": "85a0e1abb142ca4fda152c65e5d8381c4861fbafb9c5ca7f9b3c0a8f9e6f1e08"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-12",
+      "price_points": 33100,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-12.json.gz",
+      "sha256": "867cf3dc485681298b628b6407418c912c84c6183b2b65feebfe443c0fa9ed11"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-13",
+      "price_points": 33211,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-13.json.gz",
+      "sha256": "9b54805413b8fd3604d4224e7eef74177b3d6cf005ac6a507749ec784c435ec7"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-14",
+      "price_points": 33194,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-14.json.gz",
+      "sha256": "ea4a03be79de29cdaf344f959e2ab4bf7b218a1341e56647c6726c66fa916962"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-15",
+      "price_points": 32536,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-15.json.gz",
+      "sha256": "f938daa69eef197fb59a84b4cedd5b20064589b21fb31862ad64e4b2f2928067"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-16",
+      "price_points": 33159,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-16.json.gz",
+      "sha256": "319b89729734dc06516cff7a80b5fb5ad708a313431fc96777fafc94f5f34f5e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-17",
+      "price_points": 33109,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-17.json.gz",
+      "sha256": "bfb1f613ca6d9c12d04659969e4b65f7ebe09058740e2c14df4ff4f3c33457e8"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-18",
+      "price_points": 33182,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-18.json.gz",
+      "sha256": "cfa8b2637f3815b38092af8735061e2e1ee28cb3ecafbc9c2fb415fe7898277b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-19",
+      "price_points": 33200,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-19.json.gz",
+      "sha256": "7d1af3e5feb02e247c0a49c448b256cc5a54df7a884c1ec3c172448da696b4ab"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-20",
+      "price_points": 33189,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-20.json.gz",
+      "sha256": "e888fbe74a0c31aadf90c793de3a1c97ab039932c374a24136d716e2d2e268c9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-21",
+      "price_points": 32774,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-21.json.gz",
+      "sha256": "94c789601439652eafcc72047c7a4b237ba02c3d67bfdd1ab682380d8465f5b4"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-22",
+      "price_points": 32830,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-22.json.gz",
+      "sha256": "0846b2a5e8cab099a5fe4746d2d93c7ec573ccf6320a266e65065c4db2b2e4af"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-23",
+      "price_points": 33182,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-23.json.gz",
+      "sha256": "c4865640793879e3b151b47197565133a6a00922c194fb5f647ab0790d78aa3e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-24",
+      "price_points": 33121,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-24.json.gz",
+      "sha256": "e1cd002d27182754880b95bb75eddca68731ed0d950359850e2e55fb0af60463"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-25",
+      "price_points": 33159,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-25.json.gz",
+      "sha256": "ca1df84a804b172ae6c1a21d1f72b61ed7bd8256690ea57be954190c22841221"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-26",
+      "price_points": 33215,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-26.json.gz",
+      "sha256": "ba075ea29ac2147d6de0b6d7187222496a027052fe585b05c4a31269ab132979"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-27",
+      "price_points": 29248,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-27.json.gz",
+      "sha256": "9c29c53572af33187652cddaed80be755aae95ab7ab41b048884895485fdef66"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-28",
+      "price_points": 32559,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-28.json.gz",
+      "sha256": "e262568727831c8966b80b73e0b7674a8411f7284b9da2c7c926695c2598fbc1"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-29",
+      "price_points": 32355,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 60,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-29.json.gz",
+      "sha256": "c2e404702f4449f9766a3186fe7ce2155ec8f3a1b1912961f659a36cbbe9ab52"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-30",
+      "price_points": 32949,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-30.json.gz",
+      "sha256": "2b1c7b13b8fef705aa38605f58d38ced8c47f72b575b8af883787f267760aa81"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-31",
+      "price_points": 32525,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-07-31.json.gz",
+      "sha256": "6c802365dbb8ca7ceae3df76512dad6231d4e826904dde9ad72a04949155b5d2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-01",
+      "price_points": 33123,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-01.json.gz",
+      "sha256": "eef1dd5b8178b7b88e540f48e97492a3e67bd5f376cc92ce96c0c147dd9db86f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-02",
+      "price_points": 33461,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-02.json.gz",
+      "sha256": "044f4b30e2d213618eaa925bc1eeee9f6be570c5d56f4843ba37eab11e6ff2e1"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-03",
+      "price_points": 33198,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-03.json.gz",
+      "sha256": "464ba0e41166eb4a949382d28ea797f6a019c960824f9927260cd04ef43604d2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-04",
+      "price_points": 33440,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-04.json.gz",
+      "sha256": "e3a8bc002b92eaa596dc1e8c1a5e08fe999245a0d71130da26d3f339b7445a67"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-05",
+      "price_points": 33102,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-05.json.gz",
+      "sha256": "b2129d786ae7d729b0108b8e04150fa589c90d63d08187db8d6e67b252913a23"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-06",
+      "price_points": 33125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-06.json.gz",
+      "sha256": "c50cefff5ec056b6c763e1b71b531f44cb8dbb15cefbd9b77a21104259cfab64"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-07",
+      "price_points": 33155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-07.json.gz",
+      "sha256": "6a9159b7e895a46717bb4e45851dc36c830bb72974c1bc3178f13126ec7a7daf"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-08",
+      "price_points": 33321,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-08.json.gz",
+      "sha256": "f2c57eb81dad790462e5d1936c2447f5f4c7240df7c74b3fb5c03cfcb65e7e58"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-09",
+      "price_points": 33185,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-09.json.gz",
+      "sha256": "836461f66129909d08e013bb695969c512902fbd601d50e6421f81a0b1cec6ac"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-10",
+      "price_points": 33322,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-10.json.gz",
+      "sha256": "8f79069ee39408e7a846ab74a7de811e6d784512bb838145d713ba7949b7331e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-11",
+      "price_points": 33160,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-11.json.gz",
+      "sha256": "b24558d1c501da01b34766d5c6555d50e4e7d4a43cb49a33d9a9df26ca5dba3c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-12",
+      "price_points": 33162,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-12.json.gz",
+      "sha256": "fabffe7e81d91ed9b7d909a6303b6c13917a07d367c913c45868dc8768060fe2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-13",
+      "price_points": 33049,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-13.json.gz",
+      "sha256": "b2407d2e8c9756defb7a815f04d2b8dc0122e1301d0e74808d33d4fa72dff7a8"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-14",
+      "price_points": 33684,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-14.json.gz",
+      "sha256": "36cbc5d3070fcec8022d962f5b3040d642e52d2e93a6ca19b2b0ce4fa77f9cee"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-15",
+      "price_points": 33287,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-15.json.gz",
+      "sha256": "ec1f264dc052a3ca47243d4a945f0a2925b08cffad197d4a1635bfc7febb3efd"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-16",
+      "price_points": 20662,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-16.json.gz",
+      "sha256": "bbadad7b2d2467f1248f49e738cbdf2fb4fecee66f982faeb919d65a67d9f88e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-17",
+      "price_points": 32552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-17.json.gz",
+      "sha256": "8078ec94eef4a291a361e80eb5c5dfc113d264c5ab853c5b9c010742cc6ef874"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-18",
+      "price_points": 32582,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-18.json.gz",
+      "sha256": "20d2107284783c8091569644d8726b53183e2cf72039dd3d03cb3dd84c58e06d"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-19",
+      "price_points": 32567,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-19.json.gz",
+      "sha256": "e4551e7eb7657a6b1101f7222ee7f82e88e285022fbea41423b42b4741927487"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-20",
+      "price_points": 32713,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-20.json.gz",
+      "sha256": "98b273732d7f0c63b7f01fa3ad1c617e9c4f7e5bb9dd87cfc8b8ef2194ebe407"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-21",
+      "price_points": 32889,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-21.json.gz",
+      "sha256": "5677969fe2d04d23c45236683c12b2bb477ee838053163becda16f6bbbc1b105"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-22",
+      "price_points": 33230,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-22.json.gz",
+      "sha256": "a07b893e82fe76a0ad900e5732f52baf552481da1435e153d90ded112ce9c64e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-23",
+      "price_points": 34625,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-23.json.gz",
+      "sha256": "15708d0057f811a29f0b92f4ba4ee017e9fddd9ddcef121d277c36dd1126b93e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-24",
+      "price_points": 33258,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-24.json.gz",
+      "sha256": "c2a641c41f6ec2a7c8fc410fb57aa135974733fbaa4b3a692cd774cfcf4895bb"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-25",
+      "price_points": 33224,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-25.json.gz",
+      "sha256": "4c2d8868a07f984429fbd619b8a216569ebf1a60b6378d08df43d403b33493c1"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-26",
+      "price_points": 33253,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-26.json.gz",
+      "sha256": "9b2ed54ba30216616126ca7f49af0a04818e985d5b3ab10c2118850cdcd9df68"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-27",
+      "price_points": 33272,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-27.json.gz",
+      "sha256": "3a218d92deb8840cde76978ba6fa7e1acd0e2496ab3de5b147b8b1c31c7a64b3"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-28",
+      "price_points": 33222,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-28.json.gz",
+      "sha256": "9fe9552225511cd194c5fa90722297fea74215c5dac2df19973fa3fe2b5cd531"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-29",
+      "price_points": 33585,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-29.json.gz",
+      "sha256": "c0308f9610d62e19c13c0ba76785e6f6ede0f93d01f925fafc14ea48c3c7975b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-30",
+      "price_points": 37545,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-30.json.gz",
+      "sha256": "aeab06c4e70426526ff1e0ea2135442aad5d1443293e67bc6478494bb178739b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-08-31",
+      "price_points": 41695,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-08-31.json.gz",
+      "sha256": "7512c5e80c5e664240905e7bb737c44a320a2847320490545bf18ecfb3595896"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-01",
+      "price_points": 41788,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-01.json.gz",
+      "sha256": "fdc5208deff1b3c31702bbbfee270df17f21e7619402a451645f4a6636b64cd1"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-02",
+      "price_points": 40771,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-02.json.gz",
+      "sha256": "4fbc0c0616abdc14e8f7fd8aaf2e56e9fd2aa148bec97630ff0fdfa934d75766"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-03",
+      "price_points": 40618,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-03.json.gz",
+      "sha256": "b5552dffa9eba4b2677eee6dbc6df3582f5356999d354929c868c30701546bda"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-04",
+      "price_points": 41199,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-04.json.gz",
+      "sha256": "337861b99ecbd91915c2bd8731496303baab33618fc6f2ccf3e029c8b3ce667b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-05",
+      "price_points": 41323,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-05.json.gz",
+      "sha256": "84474c83ccaf5791db515b4e44779c71a74579a5cff72d5be4df7e10b9b9d7e6"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-06",
+      "price_points": 41670,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-06.json.gz",
+      "sha256": "d20d2b9dbffaceff3da6386990bac2b7606f86ad2c083218ec9644adaeb39809"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-07",
+      "price_points": 41209,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-07.json.gz",
+      "sha256": "3f2c1a3a84083e90368d5fc1de0ca30a3ec77d4bcc1c19dcc6e747576331cd6b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-08",
+      "price_points": 41081,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-08.json.gz",
+      "sha256": "f91956e0bfb8d9fc69d60ef1101654b308effcca39ce7bbc3bc264bc57bd4c47"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-09",
+      "price_points": 41153,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-09.json.gz",
+      "sha256": "8d261d5be9e8f60a6f4a7b9298336b28a399dcc6c00cee5232bf5c8ae1ce3e6b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-10",
+      "price_points": 41144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-10.json.gz",
+      "sha256": "9557540418edec4e06127f9d71ca393acc973930d6a0cfafab0b2d36d2444f99"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-11",
+      "price_points": 40916,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "stale_panel": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-11.json.gz",
+      "sha256": "e8f44e8d572518d1f91479f9b2d0c90903448a112f67ccf75311900d4ecec84a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-12",
+      "price_points": 41030,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-12.json.gz",
+      "sha256": "992eda3789cc7b678dfbe243950d2b57814dec3e72c00f48d5fcce65d81a4ecc"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-13",
+      "price_points": 40873,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-13.json.gz",
+      "sha256": "5ebc26a0e9c97fcd799d436d95f7528c095b928def797539dffbe9f97d02e6ce"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-14",
+      "price_points": 41149,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-14.json.gz",
+      "sha256": "b93f7e68605a16140812c461a60a4b3bb3e2ce131d712030ee6564c5083c7574"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-15",
+      "price_points": 38519,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-15.json.gz",
+      "sha256": "ed3aed42fb12af75873827d3f3682d81331328c85ca23cbc6c7fcd0393cb3c5a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-16",
+      "price_points": 41291,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-16.json.gz",
+      "sha256": "ba31f2e3e095b8b585d8eb18b464dcf9276f77dca1a7a9499805e5bcc7f16b1c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-17",
+      "price_points": 41175,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-17.json.gz",
+      "sha256": "6b21f6399f20b829fc3a83c04e04936de963ba919db073373b7820412a01c321"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-18",
+      "price_points": 41262,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-18.json.gz",
+      "sha256": "d4ae1161449e248afe0c2119ce3f0ac5d8da9bc41c108cf131b6da0c1b505c20"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-19",
+      "price_points": 42388,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-19.json.gz",
+      "sha256": "07451646b3325fe277df2a6e374d69344042cc378eda00e0dde90285beaf91b5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-20",
+      "price_points": 41147,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-20.json.gz",
+      "sha256": "be901780c2adf931e98d16e19b2bc4b7037b5a65f3bc54f4da98f05e7da18c4b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-21",
+      "price_points": 41166,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-21.json.gz",
+      "sha256": "41cd027838a052be18ddc5a02c31fc4fad9123a09d7a13703cbcda7de6ba495e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-22",
+      "price_points": 41207,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 14,
+        "price_above_cap": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-22.json.gz",
+      "sha256": "ddcbc45cf4340bce6c860632498341bce25ed1d0c004a1e48afae9f2d7530fd3"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-23",
+      "price_points": 41302,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-23.json.gz",
+      "sha256": "185fdd0d64cc8837e59915e5e0cf168e34e52b4ff9eb0b75449478ad4bcc14f0"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-24",
+      "price_points": 41156,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-24.json.gz",
+      "sha256": "d521fd6cafab8fdae5cb517672f50a6b2d9daad1ebf8e38bd184585fed429c2c"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-25",
+      "price_points": 42449,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-25.json.gz",
+      "sha256": "224027fd21731ebe1fde57e7da2120e87a97a96d1bc106a59f01005986b3a6d8"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-26",
+      "price_points": 41204,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-26.json.gz",
+      "sha256": "cd94d523bc6428c77d2d38574e523cd45d3cc64ac851746a17c01bb41011dbb2"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-27",
+      "price_points": 41111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-27.json.gz",
+      "sha256": "904ce92bdd82636daca46d5f8bcf3e4e2678568fdff166ef86a6248ec9f542ad"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-28",
+      "price_points": 41157,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-28.json.gz",
+      "sha256": "08088fc0187ae96c53ac5bc8f1d04a80428244fd9aad33e017e9b222251c87af"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-29",
+      "price_points": 41153,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-29.json.gz",
+      "sha256": "20b715c36b393b7a234965730c02abd52d4bb813d890d644a8133043c108e746"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-09-30",
+      "price_points": 41245,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-09-30.json.gz",
+      "sha256": "9c294639a6b507eaf9aee3510ac5917fc745247224363707be80b0bfd98a2fdf"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-01",
+      "price_points": 41149,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-01.json.gz",
+      "sha256": "a36a8b7f5bc376680ef2e6ba441aa52373e6449ebdef1818612fd775b757d9b5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-02",
+      "price_points": 41438,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 42,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-02.json.gz",
+      "sha256": "a8602b5dd104684a0f579fec2e505429886f703e00adf8dc59f6d3179cd7a62e"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-03",
+      "price_points": 41256,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-03.json.gz",
+      "sha256": "d27743bfedbd98193d72476ef4893602fff053912ea7f080781a5f0595158da9"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-04",
+      "price_points": 41137,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-04.json.gz",
+      "sha256": "0eccaaf27705db3a017574c7c3fd04299629522884e1e2884b3f209846722fab"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-05",
+      "price_points": 41223,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-05.json.gz",
+      "sha256": "1c2f8a8082ee5c4a4f7e5077060c227575a3bfe48ad922607d85fa256dffb041"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-06",
+      "price_points": 41560,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-06.json.gz",
+      "sha256": "b4a02756eef05191bc24a538d04ec10f25e6bc20fe77a7fd8f1365361414de0b"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-07",
+      "price_points": 41776,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-07.json.gz",
+      "sha256": "7028798652b5dbadb2c113e12b4a8484a8243e0fd0611d0db3989c370f639c47"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-08",
+      "price_points": 41101,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-08.json.gz",
+      "sha256": "764e468aca58fbe79ea05dfb8c4ad223a3ed014302449530c51a83c4b086e064"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-09",
+      "price_points": 41155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-09.json.gz",
+      "sha256": "3b028ad101bca07ac3caa91115e80d603cab8b376b474dd911ce79d234e9b950"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-10",
+      "price_points": 41252,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-10.json.gz",
+      "sha256": "81e3a79752544713b4d8adea27a6714f9567478e77c2be7eab78ce5e8d423ad7"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-11",
+      "price_points": 41229,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-11.json.gz",
+      "sha256": "3862caf02d13c46883b37098c694192c48947441b8a95973c4b390cf6f108cd5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-12",
+      "price_points": 41370,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-12.json.gz",
+      "sha256": "cc3585d8a2b29e66664a2427c93d21df841c9a1db5a29a3f2a62280eca9a9d6a"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-13",
+      "price_points": 41132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-13.json.gz",
+      "sha256": "f9f47b50d7b59a290c1bb1cb3ae3660e6a5992d88ac6a1e528b80af2d43b2802"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-14",
+      "price_points": 40818,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-14.json.gz",
+      "sha256": "780507f1cc98c2d85e64c78bfdcd711b98b624ca1ee4b25949ee922d06686269"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-15",
+      "price_points": 40678,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-15.json.gz",
+      "sha256": "0884124418d254a134bd132ff4931688ee9d0e248d71c170d0bc0ed239973e03"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-16",
+      "price_points": 40689,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-16.json.gz",
+      "sha256": "969eab429ae8c4b0cf3278e5176933764783a793473cd2b47073703c7bbcf6bc"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-17",
+      "price_points": 40733,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-17.json.gz",
+      "sha256": "b7cf7ab9a43204777b648eeb7248444a356e06023864a2f1abe4194b969a3a6f"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-10-18",
+      "price_points": 40510,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/sao_paulo/days/2026-10-18.json.gz",
+      "sha256": "617c0cdfae99f9255b52f76156a222fd534e1702353b221a60cea342cbab3c64"
+    }
+  ]
+}

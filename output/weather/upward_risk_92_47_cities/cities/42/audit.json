@@ -1,0 +1,2400 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "42842f7778437a8e40123c8b95e45c39565d78d87f6d6e857131a69439aa654d"
+  },
+  "checkpoint_sha256": "ce782ef8aa9935b3d5e01380ecf10b7b9894668979cad14e510ee26bada1eb69",
+  "audits": [
+    {
+      "city_id": 42,
+      "market_date": "2026-04-09",
+      "price_points": 2638,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-09.json.gz",
+      "sha256": "8cafcabd639af5199e4615b56301d1090bab1f055f0586c5f67d116752150a8e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-10",
+      "price_points": 10238,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 8,
+        "stale_panel": 101
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-10.json.gz",
+      "sha256": "3d2c4761d0e029355e955fbf0e15bea5e0e215504aa5f77f963a555a4ed225ac"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-11",
+      "price_points": 26174,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-11.json.gz",
+      "sha256": "d32470497c5087ac2b2666816304541a0dcb205f125dc221997628dc354038a0"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-12",
+      "price_points": 38902,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-12.json.gz",
+      "sha256": "e26eccc08a12f5c7c90b2d168f39f9c8d3d3302858369a0aa6fded2889e548b6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-13",
+      "price_points": 39932,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-13.json.gz",
+      "sha256": "70fbfe2f71e6a890b6202f22432c3b3d4d772c0dfb246222e85cce04d63db1ab"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-14",
+      "price_points": 37717,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-14.json.gz",
+      "sha256": "31fcbde24386090993ae478a81eec28fd6f751048df40e6c5cbda3c9ab8124fb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-15",
+      "price_points": 32410,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 53,
+        "closed": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-15.json.gz",
+      "sha256": "0c4198de4720f029fdbbf340b88d5a253d6308f5d4648ec0d045cead5d965a1a"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-16",
+      "price_points": 24565,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-16.json.gz",
+      "sha256": "81b34b5862ae8960980bdfc692ac27cfc4fcfa0bdd39cffb0e84db861c90f8cc"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-17",
+      "price_points": 36758,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-17.json.gz",
+      "sha256": "dd7bf174a9496b057d1583c01ed33e878d185d9fd5b6307b31d127afc428af48"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-18",
+      "price_points": 36557,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-18.json.gz",
+      "sha256": "6c02b9020afe76631462a21cb44491b1d664926e8b984484053c6247b38d1d6e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-19",
+      "price_points": 34860,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-19.json.gz",
+      "sha256": "18e937134dca522baa90e1c98d6dae1a839c5bd7224ec89848b23556c915e7cd"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-20",
+      "price_points": 37730,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-20.json.gz",
+      "sha256": "dfcd6324dde226b016cd5b4629156bbffbb3436a761f53e8d719356b6acd0d46"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-21",
+      "price_points": 34367,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-21.json.gz",
+      "sha256": "d7c6effbed5f896ee14884b041b090df13b38f6fb64020aa1ba95c0433c57964"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-22",
+      "price_points": 35935,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-22.json.gz",
+      "sha256": "103834a3f8e3540bd2da5ea76eb9a4aafb63c0d4ee9f252011376603ac97797e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-23",
+      "price_points": 36682,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-23.json.gz",
+      "sha256": "3a8829475d77cd3b8a5ab105aa84402cb67199121beb7a5f32bbf713d71d1e5a"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-24",
+      "price_points": 36635,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-24.json.gz",
+      "sha256": "ecdf54bc99c1acf72cab07a29e7d78734fab1932f4319a29d1243b27180228bf"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-25",
+      "price_points": 35196,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-25.json.gz",
+      "sha256": "5808dcb069c7310a78f52386b5118bdea12c5554ba6018df589e12c45d610d57"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-26",
+      "price_points": 36211,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-26.json.gz",
+      "sha256": "bad30f021f5bed7f7189cf8fa9a7c5bbf826beef91819a349114cda57fd9da33"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-27",
+      "price_points": 34781,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-27.json.gz",
+      "sha256": "7b22e29e889f6246ab1ba20f6bf523f94a2bf4235a06786139765d3583f5bae1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-28",
+      "price_points": 37620,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-28.json.gz",
+      "sha256": "e3c764787c4d08fadb0310d0c35d570d3a433869a9e1c2b2f1ce50cb4f7bdb1f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-29",
+      "price_points": 37430,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-29.json.gz",
+      "sha256": "03934d0f552cfa51d64db7c9b67edfea4e23fc7869c62d91b527c38109e91152"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-04-30",
+      "price_points": 27692,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-04-30.json.gz",
+      "sha256": "450134d4bb54bd08b48af06cab8a2641202b5efcee35a89df4ff792062638a04"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-01",
+      "price_points": 36908,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-01.json.gz",
+      "sha256": "6b2f02e314d66716113dc2b2388508808c26a8c2551d2842fdd9d74c70a56809"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-02",
+      "price_points": 37285,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-02.json.gz",
+      "sha256": "f83728f607abfd0a7b25e6e1fffa69eca83acef05bfe26f542c650fb8d40abde"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-03",
+      "price_points": 34260,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 4,
+        "stale_panel": 31,
+        "closed": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-03.json.gz",
+      "sha256": "2199107d17e93d8fe758cede455e98bc0706f7560c0db9e7dafb8615df1b78d1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-04",
+      "price_points": 34822,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 9,
+        "stale_panel": 44,
+        "closed": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-04.json.gz",
+      "sha256": "f0d4115212691b6f045cbaa3a1b34afe9224c53dbc33493ae1988bec70d6b475"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-05",
+      "price_points": 37118,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 5,
+        "stale_panel": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-05.json.gz",
+      "sha256": "4cb774c764279cc584b0f197030dd895cf3a63e2af5b129fa11c2686d97b8d28"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-06",
+      "price_points": 27528,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-06.json.gz",
+      "sha256": "4482cd82c191008814fe09b86a7f374b5fe90f08f49df18c146953edfe746d39"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-07",
+      "price_points": 37078,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 8,
+        "stale_panel": 101
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-07.json.gz",
+      "sha256": "e96e94c89e4fbbf6e4ff7da6e64e8d58a64602b4363919292b7943bffd8b9adb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-08",
+      "price_points": 37295,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-08.json.gz",
+      "sha256": "297ce9d15c34640100a67654532f45a955c4c73ab6f82ab3d6551b2975b5028f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-09",
+      "price_points": 38442,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-09.json.gz",
+      "sha256": "5ea246bf85584a8466b33fd765006cba5b0c53a04698866da03e0b02278607f3"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-10",
+      "price_points": 38137,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-10.json.gz",
+      "sha256": "6ade0d8a7548d426e2e56a0180900a2ffa2df3f0d73cd20e911bb3375b32ecf8"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-11",
+      "price_points": 35314,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-11.json.gz",
+      "sha256": "7e4132abb141015557271cec1ee8d1cf72c47c135a0447d5f14c9f3dc3532faf"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-12",
+      "price_points": 35478,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-12.json.gz",
+      "sha256": "f5c7279230045a949d9679bc005dfb120ae7138f671e7722976d0f8f0d9bf418"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-13",
+      "price_points": 37160,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-13.json.gz",
+      "sha256": "299e97736b4a97ae1a07c272b9c69e6b91685113007dc904d19481cd57cb4cc1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-14",
+      "price_points": 36153,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-14.json.gz",
+      "sha256": "9aaf8dbc8adb3d1ce238945eaf789edfba3e83e691049d957f171bd4114142b6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-15",
+      "price_points": 34245,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 13,
+        "stale_panel": 32,
+        "closed": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-15.json.gz",
+      "sha256": "808f59933b30f0b5ce9b51de23abc5c58b641f59ae64f6bdec9751b1ee521213"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-16",
+      "price_points": 32976,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 60,
+        "closed": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-16.json.gz",
+      "sha256": "dd2b5760814849a74952a7e1085a81c0dabc29394c65e904e5c5afb78677bc22"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-17",
+      "price_points": 43128,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-17.json.gz",
+      "sha256": "28f4e8973b0b89914b307045fd1d9711d81a9ce1e7bcb429311f7405695a0655"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-18.json.gz",
+      "sha256": "1d303df3bc40f584788ea4fab31f34856d327aa0eca788e35480c90ec0dd3272"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-19",
+      "price_points": 14698,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-19.json.gz",
+      "sha256": "c22dae870adc74786dedb66a2ce514b0b1b7749e575616fed223e93b6b2f7ee6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-20",
+      "price_points": 14055,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-20.json.gz",
+      "sha256": "e5805269e9a4eb700982023236a3238444bed53fceb3c46c64bec2d4bafd68c3"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-21",
+      "price_points": 84,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-21.json.gz",
+      "sha256": "199fff8ba6b357967f71e63d2a442246387d0e1d8d6ab6681246ec5ac3196b1b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-22",
+      "price_points": 37419,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-22.json.gz",
+      "sha256": "b4f699d189f755a0182230e826971bcfda06182a25c92b36f4c32f6c5c2c6027"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-23",
+      "price_points": 34948,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-23.json.gz",
+      "sha256": "9d5eece7d45449c3a31c02e9cd7bcb742083cb0e147c9725c803064bdf899f3c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-24",
+      "price_points": 37244,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-24.json.gz",
+      "sha256": "640e1951d15cd76dc352f142703aa18530e7525005888f09e907e6c733757f14"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-25",
+      "price_points": 37401,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-25.json.gz",
+      "sha256": "5d4c359b75cc0e6b754ad65706e36744efa6a10bc5f9f21a27c1248778402a85"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-26",
+      "price_points": 37678,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-26.json.gz",
+      "sha256": "05f4691f7bf315c0e1dbf96d316e841bd8393022a0f6749db7e27e88e45e5352"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-27",
+      "price_points": 47725,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-27.json.gz",
+      "sha256": "c61205c866658e1a8d5afa4d04695d16d083238791e2d2c57d2d63e217b8f73f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-28",
+      "price_points": 46830,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-28.json.gz",
+      "sha256": "8c553c7e8501ba13030daa01d3cef52a8886a392d1db1d410837f4939f13a1bb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-29",
+      "price_points": 48402,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 6,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-29.json.gz",
+      "sha256": "d40c40f247c207f08cd6fce8eaa67d6d48e671d16c2663a82c7068d4dfcbfac6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-30",
+      "price_points": 50528,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-30.json.gz",
+      "sha256": "d533b80467275d02e8c107e90bd754bc621dabdc8fbe1fe859c9fea3b5a3f596"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-05-31",
+      "price_points": 49477,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-05-31.json.gz",
+      "sha256": "4e1136ed8cf2a33946414e81800f40a2c14e49b907282fb3acf028bd31e5c3e0"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-01",
+      "price_points": 44606,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 64,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-01.json.gz",
+      "sha256": "bc1babec16b23369fd82905845b1e495f1d53666ba1a6627acbb1c48613ce19f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-02",
+      "price_points": 43324,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-02.json.gz",
+      "sha256": "7d25671123ae189dd365bc752019fefe62add35f9191683b86325941442fad88"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-03",
+      "price_points": 42119,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-03.json.gz",
+      "sha256": "41770b907c8ef7ed076ebf31902735413c24923550971472fcd9876930480142"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-04",
+      "price_points": 42526,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-04.json.gz",
+      "sha256": "388468a81c48f7184a3fe7bdc117ccd67420628adc5958dc1363fe78a91a50b5"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-05",
+      "price_points": 41733,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 36,
+        "eligible": 25,
+        "price_above_cap": 44,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-05.json.gz",
+      "sha256": "8f63b923b8e1cd3555c9d24e549c3a55f4b4582656203b0938ab9bee1ec19383"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-06",
+      "price_points": 26631,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 35,
+        "eligible": 19,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-06.json.gz",
+      "sha256": "64975b176321588acb2d97a9d3ad7e7e63115c087ef0eab700309997dc339ebe"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-07",
+      "price_points": 26728,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-07.json.gz",
+      "sha256": "c0dcf7491dcb7a4e355639f6bb6383329d0987b324fb04d1744d15418cc6e087"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-08",
+      "price_points": 32901,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-08.json.gz",
+      "sha256": "5fbdddb82f2ffa1393e419e5ee602d672485fbb1907e855a95b5e209fbf5b2e2"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-09",
+      "price_points": 42786,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-09.json.gz",
+      "sha256": "257b7ca28e1f0475b632b65dded5b61ff167cc44e19870e1cea99544edbb3c8c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-10",
+      "price_points": 42680,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-10.json.gz",
+      "sha256": "30ed837b216d8beb86a0e64db9a2e4dd996a2c2bd5f4590350ee7359acb75d96"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-11",
+      "price_points": 42053,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-11.json.gz",
+      "sha256": "5527de49becda0ac3c70b03085f5fafecb202db389c733f8f3ba50c184c6a956"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-12",
+      "price_points": 42125,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 37,
+        "eligible": 24,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-12.json.gz",
+      "sha256": "c43a238b541491f5094b2d5c91434ef695abcbb8bb5b42eeee1f20ebef320fb0"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-13",
+      "price_points": 42581,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-13.json.gz",
+      "sha256": "c315744902f4a8ad88e98cda7e83ba4245faed6b4f592e616f860cbbc3828bd8"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-14",
+      "price_points": 42687,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 70,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-14.json.gz",
+      "sha256": "acb1fb848eea4fd686b613f7614b14cc8ece7b598bb4522c2b865549b2101c11"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-15",
+      "price_points": 42715,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 11,
+        "upper_open_bucket": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-15.json.gz",
+      "sha256": "73d4a71ce22cd396859f1229c60138f0ba4fa589f7e6bfd50e0f2cefbcaf049b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-16",
+      "price_points": 42822,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-16.json.gz",
+      "sha256": "94b7fd723aa1efd08544f89b1458a34329457833b7a148b0b14c9fb657b1aa2c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-17",
+      "price_points": 42655,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 25,
+        "upper_open_bucket": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-17.json.gz",
+      "sha256": "ecf8071d7abaae57aa03aa2bdbbc22db89b8b6d4c746266459d4d52356484d03"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-18",
+      "price_points": 41854,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-18.json.gz",
+      "sha256": "b4447d9c3b77462f0969cae093e8edc1f6bbfcba114543a371252d8e7fe6d8d8"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-19",
+      "price_points": 39370,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-19.json.gz",
+      "sha256": "720a87bc469b2a0ac734436b990108b2aa3450e26c892e72da875f7a2c2607a0"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-20",
+      "price_points": 42284,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-20.json.gz",
+      "sha256": "3ea1b310ff92ef64d5408341c5105edbc657945d8ebdaf0d8adc622c5b655d59"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-21",
+      "price_points": 42595,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-21.json.gz",
+      "sha256": "dc0f2df8b294e1b65c798371fca01b4e75f97f783d3a6c37c8462305188de5a6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-22",
+      "price_points": 42790,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-22.json.gz",
+      "sha256": "79dde43a8b4531bcba69610300139f09ad8d60f136be302137711249ef4d43fb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-23",
+      "price_points": 42798,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-23.json.gz",
+      "sha256": "1d1820da43140b3f5b7d6ab6d8134859ab6a92f187edfa5efe24e3a19d8098a3"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-24",
+      "price_points": 42414,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-24.json.gz",
+      "sha256": "02d128031a5dc05350ae2536fb34a0806a4232b360701018e688423279ad53f4"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-25",
+      "price_points": 41837,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-25.json.gz",
+      "sha256": "686dcc01de42ced6232bc8e4d1a30e53df8e43f6bd28c8a463605d929c8e13ce"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-26",
+      "price_points": 42241,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "upper_open_bucket": 1,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-26.json.gz",
+      "sha256": "7b37b306bdd91c8d8262566a0688fb0e415e52cf4205fc3e72a99cf3eef797a4"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-27",
+      "price_points": 42372,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-27.json.gz",
+      "sha256": "64053d61931f2f8cb0aaefd301a6553d01bfec467b50ec0b74acc57d9b55a611"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-28",
+      "price_points": 43159,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "upper_open_bucket": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-28.json.gz",
+      "sha256": "93ef79a8285f7554449a3217004294dc661f3dc18be4e62c29b7eb28e94cf6f2"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-29",
+      "price_points": 43020,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-29.json.gz",
+      "sha256": "fb993039b166378b2bcc1cdeafea51355e520ba4f2a0f18ccaad31216a437850"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-06-30",
+      "price_points": 42371,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-06-30.json.gz",
+      "sha256": "fd6c679b163cec41621f2f626fdf4e991950affcde6ce2ab7a8c660e7d869dda"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-01",
+      "price_points": 42667,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-01.json.gz",
+      "sha256": "2e0cc098c138d9f0368bd29de32531654e44272020b4bc2f7b80b97f2214eb07"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-02",
+      "price_points": 42131,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-02.json.gz",
+      "sha256": "576731bdc885cbc367d8ac1dca695066ccd18d45ae43f3b0cf8fd84497267b89"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-03",
+      "price_points": 42656,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 45,
+        "eligible": 33,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-03.json.gz",
+      "sha256": "1566c3967450112a942cca930d3fa7710fbaec95e1f012ebe85d0bab6c45be78"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-04",
+      "price_points": 42398,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 26,
+        "eligible": 58,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-04.json.gz",
+      "sha256": "ffe1ee8b99b8aa7ac96f8facf9804528d2d51f5b92a670d3221e33936aef0232"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-05",
+      "price_points": 43012,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 81,
+        "eligible": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-05.json.gz",
+      "sha256": "7025a7da307baae6ba3443394528be03bf6470678824bcb19489a0442697f2cb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-06",
+      "price_points": 42396,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 19,
+        "eligible": 59,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-06.json.gz",
+      "sha256": "762e0d80976f3394d629f8bff85eb2363e3c473ccf9733e26d508015a61983f5"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-07",
+      "price_points": 43059,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 37,
+        "eligible": 25,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-07.json.gz",
+      "sha256": "1d29af8c2d1a40978e8901802830ac27bd910e7537b0ca18d6b9ad43941a007a"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-08",
+      "price_points": 43034,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 91,
+        "eligible": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-08.json.gz",
+      "sha256": "6c036038d3eec7c942a58c4d5e255bb12f039eb859d5a50f6cf64227fb5ba5e9"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-09",
+      "price_points": 42992,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-09.json.gz",
+      "sha256": "d0e941646d9dd0d155fc8578f72d2b587f0847f4d58cd1a15a9e8ceebc0b56bd"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-10",
+      "price_points": 42352,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-10.json.gz",
+      "sha256": "971a81c952cbf3566aaa2a888275ac2dba19f48eda45c39a55d9a2774f6d4092"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-11",
+      "price_points": 42484,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-11.json.gz",
+      "sha256": "8f22a5ccba254fa472ac5dfce65b4a951f2231d921796edc860f577ffe75987c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-12",
+      "price_points": 42453,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-12.json.gz",
+      "sha256": "6b44b9b7dc1cf54cf84269c8c6050bc87b152ddb24eae3f3d10bd4921548962c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-13",
+      "price_points": 42922,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-13.json.gz",
+      "sha256": "c888c7739c252eaaa4c71052c71e519775d53d11911aaca1965905ab6315178f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-14",
+      "price_points": 42372,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 43,
+        "eligible": 37,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-14.json.gz",
+      "sha256": "a7fe378197082f0d29989281b5fd5b182f048afe380d0feab749bedba4821a54"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-15",
+      "price_points": 43047,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-15.json.gz",
+      "sha256": "b9fd9c4f9c0e14c753213ca89345bff86e6c84037c6a56a8007633980daa9076"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-16",
+      "price_points": 43068,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "upper_open_bucket": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-16.json.gz",
+      "sha256": "48bbb475f4213abd012b619eb8a53eeae0a476dd61f4f8fa66561e46f9260b1c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-17",
+      "price_points": 43035,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-17.json.gz",
+      "sha256": "db1e16ee9f52fb6f2684d9fb7525a56142836797eab0e719f03f51601170209b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-18",
+      "price_points": 42531,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-18.json.gz",
+      "sha256": "00d42c005895f4a97c00cbb5ced319a2e6a687625d63710802fea5175334333e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-19",
+      "price_points": 42468,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-19.json.gz",
+      "sha256": "83bb8376123a90b4ce09672398d9a04a47a1b57a4754de7a1a604e25c9f5dd64"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-20",
+      "price_points": 43072,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 85,
+        "eligible": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-20.json.gz",
+      "sha256": "d05965ccfe495b0eacdc0a522beac9e4ffb81041d9da08e17ed845cddee1aebd"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-21",
+      "price_points": 42607,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-21.json.gz",
+      "sha256": "142f872a02dd6e70f4edfb0b6adbbe4999d18e3d4feac768bee349d8729f6824"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-22",
+      "price_points": 42841,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-22.json.gz",
+      "sha256": "76018515135e191c6150676e27d260ddf7914d8dd26226afd22e0782cb922768"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-23",
+      "price_points": 42668,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-23.json.gz",
+      "sha256": "b9640fb0a479281d4ca1d96f3395fe971cb5f908952a0245555555c3aeca77a1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-24",
+      "price_points": 42999,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 8,
+        "eligible": 64,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-24.json.gz",
+      "sha256": "2cd24ecb3899e3932f9342994b65506ffc25cb5512cf169523b526141bf938bb"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-25",
+      "price_points": 43067,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-25.json.gz",
+      "sha256": "660d17b9cc8221780b2233f8af650768a3d7fe965e7a41deef0068e35d5f19be"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-26",
+      "price_points": 43837,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 69,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-26.json.gz",
+      "sha256": "7a19b00e59108790129e601d9f93d653989c7b0e0268ef463d4d85328abcced7"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-27",
+      "price_points": 43031,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-27.json.gz",
+      "sha256": "6118ee6c06c336209bd495cb490617b33814238b577ecc22a9ca6a95675f2a22"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-28",
+      "price_points": 40774,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "upper_open_bucket": 4,
+        "stale_panel": 7,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-28.json.gz",
+      "sha256": "3a704734260c3a9b5acc2dedf0269bdcb7226ea2af4e71c5e247f6ca6a33e098"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-29",
+      "price_points": 40132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-29.json.gz",
+      "sha256": "df89937a783233b99600c07207a44e00138820a9b9eb664d2a14d525c45c9b1e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-30",
+      "price_points": 41528,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 12,
+        "upper_open_bucket": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-30.json.gz",
+      "sha256": "0d0c1c934599b3a1080ef036a09f066c07e4e67e6686b84d2539644ac3e4c1f6"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-31",
+      "price_points": 42837,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-07-31.json.gz",
+      "sha256": "565f7a309c6b352965767375c1c05091a2b03ee8607803d5076b06769ad03195"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-01",
+      "price_points": 43446,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-01.json.gz",
+      "sha256": "3a3269caa9be2370bbb1f1dd717ed1a4456e31b96be23d069d38a461186d57c4"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-02",
+      "price_points": 42378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-02.json.gz",
+      "sha256": "ac8c00c9ef6675b4ed0b78bdf5534dd43ce1761589c3cede9b150055fa77d6fc"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-03",
+      "price_points": 43010,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-03.json.gz",
+      "sha256": "9e90179c2482ca25525524c4a1d192988cd54fc675ff4d4b799df7a5f42bc17f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-04",
+      "price_points": 43042,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 13,
+        "eligible": 72,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-04.json.gz",
+      "sha256": "14365d4bc7be3bd4dd31cd13dd854c3e531558a911af912b56f8888c5e1ab7a2"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-05",
+      "price_points": 42968,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "upper_open_bucket": 11,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-05.json.gz",
+      "sha256": "80a908ce9d9f75bde4a12ce4a12ab862e65c80b873955ab619cfb51221ac9a13"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-06",
+      "price_points": 42283,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-06.json.gz",
+      "sha256": "ff11f46743d81bc5d08d80f686e38c7e394d3e6d0c3c4e71fdb25c419848636a"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-07",
+      "price_points": 42981,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-07.json.gz",
+      "sha256": "4c3db82575e24bab3da1768f11ee69abe0156aef519d7b91e3d84cac79f8215a"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-08",
+      "price_points": 42357,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "upper_open_bucket": 17,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-08.json.gz",
+      "sha256": "24e290e7bdd7fc924ef565c62db6c42cca38f8825154024a1002cb8f5c815a92"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-09",
+      "price_points": 44982,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-09.json.gz",
+      "sha256": "7908f140881250beba6f9118b45049ab18c00c3e55a25f9927916a08a329c522"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-10",
+      "price_points": 42367,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "upper_open_bucket": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-10.json.gz",
+      "sha256": "7abe2a74f3249a3f15c65f140bc657e6a5955c11365af9794dd1ccf9b7ab4112"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-11",
+      "price_points": 43070,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-11.json.gz",
+      "sha256": "d1b3dcec4fe3406db67c90fc1ecf53c43d9c3cd9f5dcda4c32bd2459d8535b24"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-12",
+      "price_points": 43022,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-12.json.gz",
+      "sha256": "63dd514e2eaa7c9c502dafa83b953f7a27950b41a1cd8a0d50ea5491692fe7d5"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-13",
+      "price_points": 42311,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 41,
+        "eligible": 46,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-13.json.gz",
+      "sha256": "80ccf6892fd53429533ba18c59e11a1c5aecb5d5e7beb3b4584a5d0880ed6231"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-14",
+      "price_points": 42441,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-14.json.gz",
+      "sha256": "ec8bbb990a47ecf053537df1f01d91cbd3e407b6d6a0ce158332fde8dd149b18"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-15",
+      "price_points": 42365,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-15.json.gz",
+      "sha256": "943d44d958e598251b0b4ddcd6524e3429501f6e5361c90928b278c77f416c30"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-16",
+      "price_points": 42413,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 37,
+        "eligible": 48,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-16.json.gz",
+      "sha256": "bb463615321383b70ce449c1e05bbf7e1f16ecacb59296b18b8caae6c844a71c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-17",
+      "price_points": 32375,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 46,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-17.json.gz",
+      "sha256": "83006ce479643c5227b9fc42a18dc8ef4c4cd080861ec5b95c4c65763c05f430"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-18",
+      "price_points": 42461,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "upper_open_bucket": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-18.json.gz",
+      "sha256": "7fddbcc35fb9d3a7ed226e2791307931579e795eee2a35de3b344cf59ece78b1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-19",
+      "price_points": 42339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-19.json.gz",
+      "sha256": "689d400ab2ef34d8da2091faf5efd7df012c401cb402b25ef16757d9e5f08a5b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-20",
+      "price_points": 42363,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "upper_open_bucket": 5,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-20.json.gz",
+      "sha256": "dfea500ba797cd811c27a71e0579cfc6605f08ad09cd1b22022e79cb840c7eb1"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-21",
+      "price_points": 42281,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-21.json.gz",
+      "sha256": "ceaf390b9dc83a8dd65c32a49a92cbeca55a7037c67c0656ec41b893a7668f1b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-22",
+      "price_points": 42418,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-22.json.gz",
+      "sha256": "586d4e54f2644569de0136625f04f863cbcdcba46413a5db80d13580baa7ba40"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-23",
+      "price_points": 42378,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-23.json.gz",
+      "sha256": "701b3a546f8af8c3fb744c1fe0cfd53a289be5cc19ec842f5ec33b92573f2cf5"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-24",
+      "price_points": 42384,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-24.json.gz",
+      "sha256": "bb7b0e6244d243231b9e2273b2c2a401c9548e8d7253ae571fd95112bd6e9580"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-25",
+      "price_points": 42409,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-25.json.gz",
+      "sha256": "c299d3bab81bde304ff124cf256e4a546bf8650d7e8adf785719bf85cb91ca11"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-26",
+      "price_points": 42397,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-26.json.gz",
+      "sha256": "23c3b5b836d6bfe3d1db5f2fe59e29fc32ba48c8d82252cad7d9fb03727a2909"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-27",
+      "price_points": 42411,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 20,
+        "eligible": 34,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-27.json.gz",
+      "sha256": "71f9e3e5bbe7415730c30a03a08a741ccd20d324198f12d93bb65fc20875e64d"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-28",
+      "price_points": 42268,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-28.json.gz",
+      "sha256": "23dfb0fa4c9d7fdef3779ad2df0601f09204921d87431e661a0fe99023a6d486"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-29",
+      "price_points": 42728,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-29.json.gz",
+      "sha256": "f4fc10e38bdbfc41919f7dab8911a93a502dd45cff66da400e2ff0676bda72c9"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-30",
+      "price_points": 42530,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 29,
+        "eligible": 67,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-30.json.gz",
+      "sha256": "354763acb998725c6d996eedae21353791f23e53a11367cad70c03b3920ae6f5"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-08-31",
+      "price_points": 42866,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-08-31.json.gz",
+      "sha256": "d6d594a5e596018fd18817bf8a7be3b9381c34773781bba620ab9056b0e7677b"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-01",
+      "price_points": 42803,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-01.json.gz",
+      "sha256": "e7adb1fbfdbe0e3f5bf77597603794c50330115307898bdc59f809bdb2cc813e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-02",
+      "price_points": 41968,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-02.json.gz",
+      "sha256": "3a3a164ddbc2619df65482d1b1c9fa0fb74106f2df0edc5067a1622b36dd037f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-03",
+      "price_points": 41835,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-03.json.gz",
+      "sha256": "388a0d02092d45a4c61cee9df7958b31446b584cc4f51a90b783057f813dbfc0"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-04",
+      "price_points": 42339,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-04.json.gz",
+      "sha256": "3fb82deee2df8aba4d59209aaa0b0e7cf97676bef142172f37dd7c3627073205"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-05",
+      "price_points": 42359,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-05.json.gz",
+      "sha256": "9a83875a61204d161a7e5a2fe25a8e6ff4019c3aff7cdf53b77766c223b74b6c"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-06",
+      "price_points": 42438,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-06.json.gz",
+      "sha256": "0ce8920dc568e102dc9119af39f3100900fc5953af5df3755e597683fac16c89"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-07",
+      "price_points": 42374,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-07.json.gz",
+      "sha256": "bd2b5b1b1d45d6b3641f17b1ab11cb31b871a65350ef8c47c9b6822436fdbca2"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-08",
+      "price_points": 42313,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-08.json.gz",
+      "sha256": "7f9438e164f4dc75479ab0a91b8dfcd0dbbc51f5f3a089b178f5ab588ded35e2"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-09",
+      "price_points": 42343,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-09.json.gz",
+      "sha256": "8493e569f61a526da9ab825e0d7fd281353195d0683a286f4f48d8b603a70ea9"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-10",
+      "price_points": 42309,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-10.json.gz",
+      "sha256": "c915a8999c98677ad3d119fe2970b4a1cb6d590d022b5f32bb759580c1aca7ff"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-11",
+      "price_points": 42134,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 39,
+        "upper_open_bucket": 10,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-11.json.gz",
+      "sha256": "46cbaffe9655b19d591a530030080f3cb47b12a1701afb8398cd6594bee2c82f"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-12",
+      "price_points": 42141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-12.json.gz",
+      "sha256": "f55127c3e20138f000bc8807a5b6f3251fc99072c9a79b43e5419e20b22cb97e"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-13",
+      "price_points": 42118,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-13.json.gz",
+      "sha256": "6e8a16e4544deb17b4ee93c48d28b7f9391dc7ebcc8dc2ee8dd45f095040ae79"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-09-14",
+      "price_points": 42390,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 18,
+        "eligible": 32,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/jeddah/days/2026-09-14.json.gz",
+      "sha256": "c217d6f3f98c5a8198c6a06c571be3f33293e1eea906fe997e51a9e08e2ce0aa"
+    }
+  ]
+}

@@ -1,0 +1,3259 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 1,
+      "price_cap": 0.92,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "10fe3c609751c6b0a24d22032e7ea8310e92e9c227237db181e5bdf7814cf36e"
+    },
+    "source_fingerprint": "9f86c8b60753317918e48f460942e957b06da4d1b650f6c5ae9763825de2dbc8"
+  },
+  "checkpoint_sha256": "c9c1bbf89280fe3099ca06c79cbc8167e712cff18348f2b952a804c72582afbe",
+  "audits": [
+    {
+      "city_id": 22,
+      "market_date": "2026-03-16",
+      "price_points": 10301,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 102,
+        "missing_panel": 3,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-16.json.gz",
+      "sha256": "95a23d2d02bb7271ad05b521b9146e832d30a5398ae4fb34e652ff9471c3d2b9"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-17",
+      "price_points": 18416,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-17.json.gz",
+      "sha256": "59e6c950de666627553dc5cf1e799c7f92b80e65eafd92d3bb9cf208fdd5f578"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-18",
+      "price_points": 33027,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-18.json.gz",
+      "sha256": "37789bd7fb9dbd3e391962b34640a75c1afa7803d12d3cc5657435aa13ff4af0"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-19",
+      "price_points": 49322,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-19.json.gz",
+      "sha256": "92a09804fa603353689350ef66e85da8822ef889476b2055b47e932909c45ef3"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-20",
+      "price_points": 28214,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-20.json.gz",
+      "sha256": "11298544b4ef07d572ce6cc85acae730478b77411c5d8d479d4a4805567a09d9"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-21",
+      "price_points": 72376,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 83,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-21.json.gz",
+      "sha256": "bd900a938ff455ccfaf7fdc76bbbfa5e2cb7cfc31ecf9ad33ee8c221c0825516"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-22",
+      "price_points": 71111,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-22.json.gz",
+      "sha256": "bdecf97bda41ba5b0d06323a9c7e7016a49a0858a22b541e1c9de55db5aa86a6"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-23",
+      "price_points": 71447,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-23.json.gz",
+      "sha256": "e3d74ace3f73d95dea43166996e06e2fc97685fc09aee193c20deb92541ab657"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-24",
+      "price_points": 70471,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-24.json.gz",
+      "sha256": "d4ea3a1d09a25d55b09ca13c1bbd7a0aac193694a254497c733e9570b0e009e5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-25",
+      "price_points": 68129,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-25.json.gz",
+      "sha256": "d9e3094c413613a59ba32aac847562119593381ca12395ca019bc7895d8e7031"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-26",
+      "price_points": 72026,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 21,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-26.json.gz",
+      "sha256": "3ddd194d128a046b29461ad66ec526359d98b084160aebac4acf13719c28d437"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-27",
+      "price_points": 69520,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-27.json.gz",
+      "sha256": "1f5aaa1f711f0db2c68c7bc9232c06a05fb855935b3ba223df6295c159a2848d"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-28",
+      "price_points": 71903,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-28.json.gz",
+      "sha256": "5b7c38dd9bd0378241d20bb13635afc340952fef1d37dec7599cd3bf9b983e51"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-29",
+      "price_points": 71328,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 76,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-29.json.gz",
+      "sha256": "6b8532a4a7cb9d1135f3af6dc0295abcf6738e8d73ce7ccd8ceb61fa43d1f6d6"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-03-30",
+      "price_points": 16080,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 1,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-03-30.json.gz",
+      "sha256": "6a077d4ef1e73ffa42f3dda49eacc792a803b7722d448ddd2c9f8b5ffb4a3aea"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-01",
+      "price_points": 46306,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-01.json.gz",
+      "sha256": "af8f0256d685429f726bf3e881b002b2cdc5798cc7dfd90edf2203b4c54617da"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-02",
+      "price_points": 65818,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-02.json.gz",
+      "sha256": "edef6d24edfe6c614c0406c369c75319f98e7b1695f208b302be463d09b56338"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-03",
+      "price_points": 78683,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 78,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-03.json.gz",
+      "sha256": "cf0bebd4949d4e776c301932368e8d32daa08969cf6874147d5f350c1938adea"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-04",
+      "price_points": 94001,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-04.json.gz",
+      "sha256": "fecee6c40d56b3462c8ef8e8e1f6b50eac8a62b0da091d049fcaaf631ffac279"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-05",
+      "price_points": 68419,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-05.json.gz",
+      "sha256": "64cc46bb84e34d99f31e8950f63f1985ca8f597b1dcdacf25912f95e272e22ad"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-06",
+      "price_points": 68701,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-06.json.gz",
+      "sha256": "ca0c802d71cceece70cb53888ec5f51b550eeaf92509bb42eb5bcf51b426846e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-07",
+      "price_points": 64107,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-07.json.gz",
+      "sha256": "b9f0c1a7f3704781f30959600393b74a9057ea4e15bf1ba821ee967a3eacd303"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-08",
+      "price_points": 62462,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-08.json.gz",
+      "sha256": "a4963512be30130ce78007f2cc855a5c4edaeffa506de518f40279f7e4a0e6e5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-09",
+      "price_points": 70380,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "upper_open_bucket": 4,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-09.json.gz",
+      "sha256": "5d38c4854472a1778e74e384f70544b3922a73853ed82d0341540a01530c7ed4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-10",
+      "price_points": 72400,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-10.json.gz",
+      "sha256": "7e3def6da2baabd7c1bd27dc205c2d79bb242661ae05d0eba8b1a159c264ffdb"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-11",
+      "price_points": 65076,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-11.json.gz",
+      "sha256": "9fef42faf9fdda7ccfeeb86561421c073cd72ef5afd0259d72b884d84568c80f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-12",
+      "price_points": 67381,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-12.json.gz",
+      "sha256": "1b46cf08cfd63871803fb860797aa5b8c3f1167d368a65a06803eaccbc3eb470"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-13",
+      "price_points": 75643,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-13.json.gz",
+      "sha256": "0ed4cab62ea5e1c9decfe754827659719479a7e2169692a9e80885b2e009d746"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-14",
+      "price_points": 44625,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-14.json.gz",
+      "sha256": "43d711fd9d14e7b0ea3666b10de00de329b4b41b5a1bae96190b90ecddaafcfa"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-15",
+      "price_points": 42755,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-15.json.gz",
+      "sha256": "cfb906e609797fdff53b024504cfcd6e47474ddc907044f2f6c1b99c2784fc0a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-16",
+      "price_points": 29669,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-16.json.gz",
+      "sha256": "2d1b3c9d1fe7a5c3ad4266a8f232f5683be5d39175cf933400ef108e993d02e0"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-17",
+      "price_points": 40880,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-17.json.gz",
+      "sha256": "a6f08d09839bf32407693b782f684a65237f4705e673d093a12677b1d624906b"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-18",
+      "price_points": 40036,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-18.json.gz",
+      "sha256": "e84f5ba1a164e74da1a3c8c0c9f5b8a76fdddd39b2f505c6963b0a2f2ffd3865"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-19",
+      "price_points": 41135,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-19.json.gz",
+      "sha256": "d2e3174af19a9590ccf3f57c4db32010abe7883fa1959c9c2ba974fcfdc06349"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-20",
+      "price_points": 40102,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-20.json.gz",
+      "sha256": "2d02856f98b65b6c8d6bc306ccef7ac6991a96210e761ae2a011dc15761f5553"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-21",
+      "price_points": 42789,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "stale_panel": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-21.json.gz",
+      "sha256": "9aefc1d00a8f96b42d57c6ace48efd5f259662d1a187761676bbaaec566f7c66"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-22",
+      "price_points": 42659,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 10,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-22.json.gz",
+      "sha256": "57a6d229bda5cb6a1455ad9f1b142aec11448ab9255b10fbd28204d85b1332f2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-23",
+      "price_points": 42352,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "stale_panel": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-23.json.gz",
+      "sha256": "e92f35c119a376415aa3cdbaa694659f2b08a7df10cffb5ae485abf9f8169aa9"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-24",
+      "price_points": 42762,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 2,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-24.json.gz",
+      "sha256": "8a9fa861b26a3d12e41f9d26d4770216d0f107b0de92a22bfdaa5f1da84e5f97"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-25",
+      "price_points": 40918,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-25.json.gz",
+      "sha256": "d7ae8a0e0b534f6f3b1e3e6657d644bed11c1b7276dc09515f45f618f0c80852"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-26",
+      "price_points": 41211,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-26.json.gz",
+      "sha256": "fce334d0819840f5ed4fa042ad939f3ae76eee569081ff4002599ae184a1a44e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-27",
+      "price_points": 41515,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-27.json.gz",
+      "sha256": "177af0576a18ce9a34a2bc4a1af9ed5121c5f2e55fc0c0ca1a9ea7dbc68b30ff"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-28",
+      "price_points": 41062,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-28.json.gz",
+      "sha256": "d2cc705683f7aa5a6fd036d92bdd55242055dfe4c42b808fa149936fa042e845"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-29",
+      "price_points": 37314,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-29.json.gz",
+      "sha256": "47228305cffa9b2087e1819f19624e310aaa3c7ab9e04c7abe9027d1dc022fe4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-04-30",
+      "price_points": 32390,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-04-30.json.gz",
+      "sha256": "0a26667026b77103d38b89593ccd3b0295fe2d773aaad57636ac4142b8e10fde"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-01",
+      "price_points": 41124,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-01.json.gz",
+      "sha256": "a8c5257aeb1236b6b00b764d2d3b077032d01d0fe8d57d8b30bfba15d1d4afbe"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-02",
+      "price_points": 39228,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-02.json.gz",
+      "sha256": "98867edec10db411ab6a747208790e120082dd2bd6191b509eae7ba0255d827c"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-03",
+      "price_points": 41253,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-03.json.gz",
+      "sha256": "cb8aa53b1a3095abe2550154e9cb4ad4cd9585ce142b71a7a3266ce61a8d77a8"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-04",
+      "price_points": 39859,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-04.json.gz",
+      "sha256": "e370a73425a48a439f89722eacac4f9bceae74abae26d2e9799966df2e4b3cc8"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-05",
+      "price_points": 41337,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-05.json.gz",
+      "sha256": "b4cf87c86152132e230318eb630853086650c64307deed7d222fe9ee671c1721"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-06",
+      "price_points": 32633,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-06.json.gz",
+      "sha256": "01e5d22fb690c4de8059327807739f0ccd34e797bfeeab4d706973703ae8646d"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-07",
+      "price_points": 43658,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-07.json.gz",
+      "sha256": "679c26d4e9cfa93cecffc0d767ec2fb295baa97b7c5c18704f6edc6c7523f1ca"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-08",
+      "price_points": 44232,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-08.json.gz",
+      "sha256": "26bf0384e66e32c5ae30203684887a4ff88518bc365be573efa8ad58b1c51855"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-09",
+      "price_points": 44002,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-09.json.gz",
+      "sha256": "a6cbacbfc0564f82ba7686ed71dc8aa0d65242d8bbf7b9c40b75ba48c2c23811"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-10",
+      "price_points": 44422,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-10.json.gz",
+      "sha256": "6bf9d9c2d15c3faff4961d41255ec6ca4fb02e4e940c7845927122446f3d0dd2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-11",
+      "price_points": 37356,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-11.json.gz",
+      "sha256": "439eb59ad45ab661fc538258f0b28d22e0579d79b8a68b226ab626a5cc40134b"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-12",
+      "price_points": 43471,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-12.json.gz",
+      "sha256": "46d4c0f532215a4a52d2d9baf3867255b2dce207f87f48907a216c44171c0883"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-13",
+      "price_points": 41761,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-13.json.gz",
+      "sha256": "89868c763bc8c1f7f63201da12686d8e12b7a9019824d818f2e21b01d65e9fb9"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-14",
+      "price_points": 42241,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-14.json.gz",
+      "sha256": "7411122bc764d57953c15198c07ce6581f8306510cfe8aba55dfb9064973eb24"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-15",
+      "price_points": 39633,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-15.json.gz",
+      "sha256": "a089806f411b90ae3453a9869528d56817653e839d36d82464823834b68137fd"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-16",
+      "price_points": 42654,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-16.json.gz",
+      "sha256": "1239683d8fdf7aa240a6903b3517c652ac76556179039c563752303eeeebbf54"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-17",
+      "price_points": 44864,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-17.json.gz",
+      "sha256": "c84f6e11bdcdef3d97b45e243038b9dbc3d66d207dba8ecfc53c67547e7545d1"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-18",
+      "price_points": 30082,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-18.json.gz",
+      "sha256": "05bccc21a6d86bc8a78310498e99d5ef35ee456636421dc537a964d599aeeb3e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-19.json.gz",
+      "sha256": "d3f04122ce298456a811d3cf8c263b6b0ee20eb82b47baa42f9c9c6210b0d792"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-20",
+      "price_points": 21365,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-20.json.gz",
+      "sha256": "7891688cf4668439be333a46215ef8dae7d9b903b89e7b825909d44184c84861"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-21",
+      "price_points": 32338,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-21.json.gz",
+      "sha256": "613d0d607ba6470c8fae6dd5e973bd73257b7215cec8e82e02110069803098ed"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-22",
+      "price_points": 41016,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-22.json.gz",
+      "sha256": "e82202f3b7d03c5ae3b9fe410cdb81dc600d62e5eac5dd3ba342f51780473019"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-23",
+      "price_points": 38584,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 79,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-23.json.gz",
+      "sha256": "f49251ae1d95dab9f744a488b96b0a8570d5f2e36a5ad951cd495a4f097c09db"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-24",
+      "price_points": 41130,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-24.json.gz",
+      "sha256": "11c38d9cab4a1edb554c04bc375f3246b1eb957ad2ffc2c71f13a5351135c4c7"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-25",
+      "price_points": 41090,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-25.json.gz",
+      "sha256": "fea09176341a60902e6bfc0f6240fb84e120ba559e5c91af87ac5fd31e9391da"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-26",
+      "price_points": 44367,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-26.json.gz",
+      "sha256": "d737f01a440a3e068f511bd014ad9928bc26ef2a6e30d797ecfce167638ffdce"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-27",
+      "price_points": 48728,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-27.json.gz",
+      "sha256": "6907fc9a8b1f5fc7027f3a3c583a1abd9c5d0a13a7510ba4ece474a448b0a53b"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-28",
+      "price_points": 48435,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-28.json.gz",
+      "sha256": "96c00b35059d1add51d3064d796a08950c97a56996a5bfa7755098a6ad7ca4f0"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-29",
+      "price_points": 49304,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "stale_panel": 6,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-29.json.gz",
+      "sha256": "76b5e1d01f7792bb3f46e9d8aa1aa63c30fd6656f2e26513ac92a37be05c406e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-30",
+      "price_points": 51026,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-30.json.gz",
+      "sha256": "b25a865efe14e7fffc2288efb7a563f251dfad8aa6c003ea95f39c769590ce90"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-05-31",
+      "price_points": 49904,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-05-31.json.gz",
+      "sha256": "dc8beba09bf95735077269bba1b794a135713994cda4bdb6935b94b844a0133e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-01",
+      "price_points": 45308,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-01.json.gz",
+      "sha256": "269219266c147c3d7150dcff61429f4ff95173b089bf6c5862f194b7ad360cc2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-02",
+      "price_points": 44114,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-02.json.gz",
+      "sha256": "6134dfb1ee61630852d69a791e609bf3ea3941fe5063062e7e1a3b03254ed8d6"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-03",
+      "price_points": 43232,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "stale_panel": 8,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-03.json.gz",
+      "sha256": "ff262630cb68b3ecff1ed75c3f18d8f4ac052c7e9d1049cf4dae43fd453e3523"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-04",
+      "price_points": 43364,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-04.json.gz",
+      "sha256": "f001e074c1a88f0b17656cdbf32a9d0e96414175e869256264df595dccbf05bc"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-05",
+      "price_points": 42860,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 100,
+        "stale_panel": 4,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-05.json.gz",
+      "sha256": "9c52ae06c63db968c6813ce248510f80c2a79ee3c184d215f0a99700da84292e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-06",
+      "price_points": 27721,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-06.json.gz",
+      "sha256": "2b3238d6c4bbd971f6b2bf49a3e8f03bf4b361bb32ae149d78261d13d89568f2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-07",
+      "price_points": 27921,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-07.json.gz",
+      "sha256": "1839b9ae4a1aad9580665a2f0b0c26a02e256b27cb4ee45edcf4c4e6b4688aba"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-08",
+      "price_points": 33794,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-08.json.gz",
+      "sha256": "8858829521a7e21e6cc7f646b2a28b6e21f755fe2310f22be6c1fa1a797b003a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-09",
+      "price_points": 43794,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-09.json.gz",
+      "sha256": "c62f331ef3ec69d98777014f462d67e2b930c826e30e9c621b5be1cbc75bea0d"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-10",
+      "price_points": 43544,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-10.json.gz",
+      "sha256": "64d02dac16315dd0fa00cd377db47447bacff2c7bc98909195a4f7c07d34cad2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-11",
+      "price_points": 42886,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-11.json.gz",
+      "sha256": "2a48b751905b2c2feca698d48b931b9a8a105d70322e13d7b0ea673da9e283d2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-12",
+      "price_points": 42973,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-12.json.gz",
+      "sha256": "45a0eb8793319753118ceff284473ffbb062458fbd2b0fd5b1e0dc110a639506"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-13",
+      "price_points": 43675,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-13.json.gz",
+      "sha256": "52dc4c7bb2d379180c042e1c614aacfc1fed2dc1878b3cc1c9214526fe373e09"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-14",
+      "price_points": 43632,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-14.json.gz",
+      "sha256": "a453fb3710821f5150b3eb72f9f68ffb06e12c306fe90e51e01c909908414a8f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-15",
+      "price_points": 43568,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-15.json.gz",
+      "sha256": "9ff649dd275e381397c6fa414412b570aba5f50bcd5c5d099fe2901765161532"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-16",
+      "price_points": 43445,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 100,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-16.json.gz",
+      "sha256": "c25a9723fbc77afe63a26ce7b8ea2bcf404811a84a8b36f5f8197af790a06a65"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-17",
+      "price_points": 43686,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-17.json.gz",
+      "sha256": "0d69c7a2bae615b56d73d1a2bc7f488be837d05eab345777fd0a84b88be73384"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-18",
+      "price_points": 42892,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-18.json.gz",
+      "sha256": "aeeab59d68c2876ee6167a1ff263dd7e264ab362a5344805c1c42166e53e0792"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-19",
+      "price_points": 40872,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-19.json.gz",
+      "sha256": "efe49e14fbfd8112d9da0608037c3ad71527417b367909242abb6cd8ef1ba430"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-20",
+      "price_points": 43300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-20.json.gz",
+      "sha256": "544c21d678809e605d8ccc622ce2352bde3156b14e494247a23184eab755b989"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-21",
+      "price_points": 43389,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-21.json.gz",
+      "sha256": "88695621439ed89856161f7e8e3f669a8f229ff0fdabe300537f869d5d5272b2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-22",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-22.json.gz",
+      "sha256": "ba0dccd18d30edfdd6b49cb93a565f87ceae51104f80a63fc9dd75e6554053a4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-23",
+      "price_points": 43550,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-23.json.gz",
+      "sha256": "423cda3a69b21161b16937d11ed814b69d4b12840d4587dbac948e02dff54d92"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-24",
+      "price_points": 43141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-24.json.gz",
+      "sha256": "e42512f870765e342bb983ccf1e5e5fb771b0ad43757b44770f349daedd452d7"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-25",
+      "price_points": 42377,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-25.json.gz",
+      "sha256": "4afa5c8de648858aec0f888b8b07be3017aa3a67b1a36cfb6eebb4341ee2b16a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-26",
+      "price_points": 42888,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-26.json.gz",
+      "sha256": "6094483c6ec824f4396442cc6f62b3d804e09411290e2f91fd13c98038bf193e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-27",
+      "price_points": 43092,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-27.json.gz",
+      "sha256": "9a8f230810ac12980305aaf4c4fd11ffb476cb355ac8c5d672c7b89ba1e4fc77"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-28",
+      "price_points": 43781,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-28.json.gz",
+      "sha256": "d948f572ef6d02a1142fe0312ab617bbe46d3fd4c5759ff129d547f328998e79"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-29",
+      "price_points": 43746,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-29.json.gz",
+      "sha256": "65adcb25d491e9718cf6d518af33f460d99736916e0132f93367ff367a474ba0"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-06-30",
+      "price_points": 43070,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-06-30.json.gz",
+      "sha256": "c1a8483496323dd0f585b29834538a5820c6451fe978dc625f77bbb11f72cfcc"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-01",
+      "price_points": 43353,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-01.json.gz",
+      "sha256": "a23cc556a8ed230ee976f3dfbc794197a756bc41cb61386ee059037166e9eb9b"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-02",
+      "price_points": 42683,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-02.json.gz",
+      "sha256": "9ffe5e6ef269d3ce6869dc4407f8bece2e99d24dfd53ed8b402b969b5598b768"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-03",
+      "price_points": 43357,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-03.json.gz",
+      "sha256": "4136b1403a116799ff30d40de0113b49786cbf035475b29dd78bc97b67c2d6ff"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-04",
+      "price_points": 43060,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-04.json.gz",
+      "sha256": "05bea106d57bb0ca924f2b247b5f74aa9ae3e5e7db015271aa01d7f8714779eb"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-05",
+      "price_points": 43753,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 108,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-05.json.gz",
+      "sha256": "51a938c62337828940385c36e0dbabcbcba1e06a8d396352b008ba71864168fe"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-06",
+      "price_points": 43082,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-06.json.gz",
+      "sha256": "0f20a93ec14cd05854ecfa87dafe9e0f88c86d7668e2190def46adda8762cada"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-07",
+      "price_points": 43732,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-07.json.gz",
+      "sha256": "1c429da18b9653871d9a4f0e850d7ba593253639951f27e7522142581fb84e36"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-08",
+      "price_points": 43740,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-08.json.gz",
+      "sha256": "d62eee53e723371062659ca653b83eea8df42298b6b4baaf7a5c3fc66b5c31d2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-09",
+      "price_points": 43809,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-09.json.gz",
+      "sha256": "1a9c80893a632233acd9a0481a15ca2378bcdfddf0b6195da3bdc47c8712d289"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-10",
+      "price_points": 43538,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-10.json.gz",
+      "sha256": "7b555b817b1fe89b50a44ea250c53e64f1ca37d650b41d9547d4483482d089b3"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-11",
+      "price_points": 43224,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-11.json.gz",
+      "sha256": "ffb7f5d49d7c473c02860199074c33f59ed80bdcb935ed7b012e1ba4cb2de880"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-12",
+      "price_points": 43083,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-12.json.gz",
+      "sha256": "4ffdbdd6057d308ab5c974d4e7858c1415f202e246cc21ca21bc0243c87a319a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-13",
+      "price_points": 43787,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-13.json.gz",
+      "sha256": "c247651803cb4afcd8c1b1d13e84c7b628b44bf5c1778fa1ce950132073d08a3"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-14",
+      "price_points": 43036,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-14.json.gz",
+      "sha256": "9304530de3c9a91d0dbf212858ad2f2b44d0d25154f8c224cda132ce03688f03"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-15",
+      "price_points": 43706,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-15.json.gz",
+      "sha256": "a67fc5f40e79f6be564abf6949c7936e931e1f767132d4487cfc3d763dd4913e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-16",
+      "price_points": 43757,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-16.json.gz",
+      "sha256": "087f7b1e961b28f6cbadc5e0dccfdc000a07e76be88b9c25575cb6b2ba855e87"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-17",
+      "price_points": 43721,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-17.json.gz",
+      "sha256": "b537d2cdd555357edf838a78c6df16d9c2036c4e9cc5b0012ff04817c974421f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-18",
+      "price_points": 43093,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-18.json.gz",
+      "sha256": "b7a428a4bfd00cd10ddfb84f8d196facb98b799284ecc59a66a5d7948be11069"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-19",
+      "price_points": 43177,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-19.json.gz",
+      "sha256": "80427986829adaa78de7fe3188799f5bb6e5a161af77d9714d89de1926a7ab93"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-20",
+      "price_points": 43776,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-20.json.gz",
+      "sha256": "9e5d95677844fb8a09bcb9fc220720eb15b200f125edef30efcbac4a13763dd2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-21",
+      "price_points": 43370,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 100,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-21.json.gz",
+      "sha256": "c2fc1295f1f1503d9eb3a244d863c0c4d7f0b6da41e599ff4c4c06f3dd7b5e95"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-22",
+      "price_points": 43283,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-22.json.gz",
+      "sha256": "ad4155d41b45fdc8e46b9209456d7008392a43cadbddcd4c9858c01745046fae"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-23",
+      "price_points": 43402,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-23.json.gz",
+      "sha256": "b6a0aaae8919aaf8b9a93a78eb538fd630f0ac9b762edc6205fa2b08414dcae5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-24",
+      "price_points": 43738,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-24.json.gz",
+      "sha256": "2f64bbb62bbcdeb4bb45631305a9cec3685d2d85d7cd9a4c79f4bdd3fc4e9786"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-25",
+      "price_points": 43702,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-25.json.gz",
+      "sha256": "89af6b3cb94ad165b1ad74864ab274132ad2d8b82dcf8058d23cfe4770723646"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-26",
+      "price_points": 43985,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-26.json.gz",
+      "sha256": "d59fd3fe133852483a9b8fa535f35074386a81eb7023d6f8d7cf188f771aa4ed"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-27",
+      "price_points": 43719,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-27.json.gz",
+      "sha256": "0ee387dbc60b516b176146f95ffb591925fd918867c8faff6f13e9e8c5f1b8c4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-28",
+      "price_points": 41082,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "stale_panel": 7,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-28.json.gz",
+      "sha256": "f52435e9881564a355d41eeded58aa29fd23c688bfba896f6995e40416a17e00"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-29",
+      "price_points": 40273,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-29.json.gz",
+      "sha256": "5c12ef70528d867262a272872a1f3d2cbacf2b01e1499c739f59c161716ede09"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-30",
+      "price_points": 42671,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-30.json.gz",
+      "sha256": "e008fc27b4f0c68079d16c51f2817d3b5eb9109e0df8e4fbbba6663e99e54d94"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-31",
+      "price_points": 42870,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-07-31.json.gz",
+      "sha256": "08d0593ced8a5c82d985942406256cb1659bfcfaca2a025b445a68927c8bf478"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-01",
+      "price_points": 44109,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-01.json.gz",
+      "sha256": "5966750c6837e5fe1fb45b7e8e6cc3c01f944641f793cb3aee859907e74b8b1f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-02",
+      "price_points": 43570,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-02.json.gz",
+      "sha256": "bd3526083de85f2ebdf1ffb63291ffe0775e3f17c8cb6f1e261246b0e4fa716c"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-03",
+      "price_points": 45086,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-03.json.gz",
+      "sha256": "a9408cecd0321274ef919379a795dd264d0b15897541ad58df937f68bbdaac19"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-04",
+      "price_points": 43793,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-04.json.gz",
+      "sha256": "85659ee4c640721929d3417d4c32ed39d3f1538d1c524c76753a4efbd9959ff7"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-05",
+      "price_points": 43658,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-05.json.gz",
+      "sha256": "ebe8255b88b72032f0184683210c8164bf9950feeb9ad7e33f72c70a80b41d99"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-06",
+      "price_points": 43254,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-06.json.gz",
+      "sha256": "10bb802153672f5ceabafc2976bcb8b48cecba1716714d07b01d01d134aeb844"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-07",
+      "price_points": 44132,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-07.json.gz",
+      "sha256": "b5f0c732b849858b2c8a5f5c23efd2cd5eef92634f49430da9b4d974e875087c"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-08",
+      "price_points": 43088,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-08.json.gz",
+      "sha256": "be8ecf29c8e689da00ee5fc752166bdbc7fe26124e1c4bc96ae460d7667fa640"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-09",
+      "price_points": 44517,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-09.json.gz",
+      "sha256": "80a1fcc5353356ab0b0b8e0f1b68f72f2016ec065c207706bc9c4bcfb0d6556a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-10",
+      "price_points": 43131,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-10.json.gz",
+      "sha256": "8790006dd00b42fb0ef904da0de57659c4ed878741aa4ba2deb6da5813608691"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-11",
+      "price_points": 43729,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-11.json.gz",
+      "sha256": "b924ce4ecfcfa151891065b9aa23e1062febcbb11b69e39bf0a2065d3bd555fe"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-12",
+      "price_points": 43735,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 102,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-12.json.gz",
+      "sha256": "906d5e9367120e8b6d3beb0b4ff9b1150e9b22da94627ce58ae362d1c18ece44"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-13",
+      "price_points": 43141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-13.json.gz",
+      "sha256": "10807ae39153c00026245f0337928bf421836262dc2d2f17e589b881c72f8881"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-14",
+      "price_points": 43054,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-14.json.gz",
+      "sha256": "2dd9d6d2de3cff724bb88c9363394a63111028e612e510390878536f55b62209"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-15",
+      "price_points": 43349,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-15.json.gz",
+      "sha256": "f8e102e54601f8feefe4d1791d2567ab802749fa6c65d9075233561935bc69b5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-16",
+      "price_points": 43137,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-16.json.gz",
+      "sha256": "93ab3938e452bf8a7db3d2a9fc5b77a90425d1a0430493975dc7a34f0af8f71d"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-17",
+      "price_points": 33124,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-17.json.gz",
+      "sha256": "871375517f87bdbb0dc08cbf92eaab6dfa0c0594b7e4d9afb27c167ebf0bb5db"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-18",
+      "price_points": 43155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-18.json.gz",
+      "sha256": "a852b4e2eb8d67968b05dc24b0c29b071a099d8abf31a1fe1b5a7cfaf4f133f3"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-19",
+      "price_points": 43100,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 82,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-19.json.gz",
+      "sha256": "2d9a402a84ca482d466f2586043e24456fb6814d0e5091983cd9caad49d0b59f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-20",
+      "price_points": 43114,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-20.json.gz",
+      "sha256": "abd79f618450e47075654905ddb23a7cf38bea989912478c146c484474cc7c6f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-21",
+      "price_points": 43015,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-21.json.gz",
+      "sha256": "93067725590901b6d01efffd9fc2d5270d86308f99b0638ea4f4a7718ec72224"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-22",
+      "price_points": 43121,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-22.json.gz",
+      "sha256": "45e2202b22ab8f25e5edd0086b057842a63ad030b2189de1b2a7c444d5d7a0b9"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-23",
+      "price_points": 43181,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 103,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-23.json.gz",
+      "sha256": "8b564d1efa688b71d1047099045ab8e7cc6fef7d0750203065553d40dd5908b5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-24",
+      "price_points": 43524,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 101,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-24.json.gz",
+      "sha256": "954d52b9a0d25871374598df5ffa7e4bbb6e23eabb3ad46e9d6a12b561e585a2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-25",
+      "price_points": 43138,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-25.json.gz",
+      "sha256": "08daee930160baf2abf7dccab88ad3aef8969ef6338941b512fe493e7422aa19"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-26",
+      "price_points": 43115,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-26.json.gz",
+      "sha256": "7c26571d05b3ccabfec460100913a71028e1e7317f55802a73d8d0e0bb9c2456"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-27",
+      "price_points": 43139,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-27.json.gz",
+      "sha256": "b2cdb1c8ccc6f8db375e128175124a2f0f1ab591055333dd08a19e76ed5619d2"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-28",
+      "price_points": 42998,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-28.json.gz",
+      "sha256": "808979c18c11c3ffe894b18693f4ff3f0d5bd548c2ea2c3512b22b7c3b929299"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-29",
+      "price_points": 43355,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-29.json.gz",
+      "sha256": "24ddfb830cd22a0a9bc6854c98fb64b4832516f5206a6ca92ee374d717162a34"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-30",
+      "price_points": 43144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-30.json.gz",
+      "sha256": "f7b5b787dccb780a115beeae74f52bf3777ba8f5902528ede0f75eabd7b78872"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-08-31",
+      "price_points": 43151,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 106,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-08-31.json.gz",
+      "sha256": "13327921c9a9ae828d0024652c0bfbd763a973e52b2c0cd7b47c92c2814ee392"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-01",
+      "price_points": 43430,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-01.json.gz",
+      "sha256": "a2a0c968eda88a1b9e419b45e3fa1ad5f28d2628e1bcc94b7228df871464aacb"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-02",
+      "price_points": 43042,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-02.json.gz",
+      "sha256": "4106d3e5600879d25653a5efcb5a434d5cf940d42cd394ef1dd84315e0d04c06"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-03",
+      "price_points": 42544,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-03.json.gz",
+      "sha256": "c4b930dad65b8d4c5b25ba05880608c6a56fa83c138925e0018bfafcfbbc1b59"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-04",
+      "price_points": 43127,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 104,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-04.json.gz",
+      "sha256": "e82ebc648447dd3553b6fc985d043b98c180847ff001361f1794679a80e633ef"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-05",
+      "price_points": 43227,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-05.json.gz",
+      "sha256": "6bdddcadf58c96fee5f7fc55926ef47841c3662990f6fbe7d70c0154ae5a85db"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-06",
+      "price_points": 43454,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-06.json.gz",
+      "sha256": "b360272d9f1aa8525056d64f60cdf46829f943ea6d14c37effb0b79176b9c079"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-07",
+      "price_points": 43217,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-07.json.gz",
+      "sha256": "43b26bee186bb078bc7b18b66ee42c650edde5f717e99a428949161059eb1c8b"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-08",
+      "price_points": 43157,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-08.json.gz",
+      "sha256": "bb31cf9113018c35cc4ac8be6f3c6958e63e82520a6a4340a52a9e70a8e192c8"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-09",
+      "price_points": 43157,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-09.json.gz",
+      "sha256": "a24ed6b146c59dc88a93e9c867d79821d88d4514f1f30d723b920bb9e682d5a6"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-10",
+      "price_points": 43092,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 93,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-10.json.gz",
+      "sha256": "e8d343d6b44194a4728158728a351b410e6885844c284b37924b5449475a29c1"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-11",
+      "price_points": 42998,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 89,
+        "price_above_cap": 16,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-11.json.gz",
+      "sha256": "3144a505447888d2a198f01a1130195d11ffbe8ea74365ce95e4871652158e20"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-12",
+      "price_points": 42993,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-12.json.gz",
+      "sha256": "62040292f2f6717efbfb378a59d6d464d916d32cc9d89638e37f627f8c1318c4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-13",
+      "price_points": 42970,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-13.json.gz",
+      "sha256": "fe0f07c1115101415d147e83a9599cae3163c25620ef060023800daa9134e559"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-14",
+      "price_points": 43158,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-14.json.gz",
+      "sha256": "89e9f730990a0541d81fc0f3a80b52e447f2543c585881bbaaa2b70c668bc098"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-15",
+      "price_points": 35329,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-15.json.gz",
+      "sha256": "44ba225b74b47b38a3d73045df48212909fb4180f7f9c07bac1adb37ae362488"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-16",
+      "price_points": 43183,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 80,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-16.json.gz",
+      "sha256": "ab332df8762fed1f193cab83bec417d3d302f26141a07937f61f9fa8ea8ca136"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-17",
+      "price_points": 43215,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-17.json.gz",
+      "sha256": "4fbeb9c07940b00eacec5e204ec877a6b6805b2dcb6a2fd417c90f31a600af92"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-18",
+      "price_points": 43172,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-18.json.gz",
+      "sha256": "8e468ff47a1f371029dc00bd7a8474d0a2bb90351418b881fe1c5c73f5ba8bb8"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-19",
+      "price_points": 43653,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-19.json.gz",
+      "sha256": "7d83bcacc80163676de48fa67e76b89e19da77e166c5d3fae998cd99cee69094"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-20",
+      "price_points": 43291,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-20.json.gz",
+      "sha256": "992ec685c33f882919357c253e28888a8a7d9fcde7ee40e55b61003aa849cc8a"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-21",
+      "price_points": 43233,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-21.json.gz",
+      "sha256": "240e23ec957d1ac6ce650cd18899fa3b9a4de0dd067fbc9a24f8ff88c1674bf1"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-22",
+      "price_points": 43150,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-22.json.gz",
+      "sha256": "4839fdd22158f67c3624356853dea38d8fce798df510289b728bf17510ddc828"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-23",
+      "price_points": 43206,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-23.json.gz",
+      "sha256": "7d9087f04d57ade1a99d5e6b8058af879c1d68134e3d71d267cf9485d9ed3383"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-24",
+      "price_points": 43211,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-24.json.gz",
+      "sha256": "be244875977bfeecfa0a16bf10f300504c95a01ed98cc1e0cd51cb65a915ece6"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-25",
+      "price_points": 46107,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 94,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-25.json.gz",
+      "sha256": "69df4f18167b61ef9efd7c1d1492c04b4e841bdc144a85ed0b0a25fcecf3e377"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-26",
+      "price_points": 43218,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 97,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-26.json.gz",
+      "sha256": "888b2945dab48ee809409f1f53e343c644fa55dad2b4ebec068a5fca3a6b8642"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-27",
+      "price_points": 43867,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-27.json.gz",
+      "sha256": "a833b696ab8d4d53110459e71808b8e75a0d224b819accdcc15f145370a2fabc"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-28",
+      "price_points": 43566,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-28.json.gz",
+      "sha256": "d41245c37271b89c8b7ec756f79399f9e607c3bd2c6578ac1bcb873e9c016721"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-29",
+      "price_points": 43248,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 90,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-29.json.gz",
+      "sha256": "dc5268f7b88be54382ec466304be0016a66df2dd79bed016c11eb3e27d6d6a92"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-09-30",
+      "price_points": 43554,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-09-30.json.gz",
+      "sha256": "2b4ddafe13b8e324bdb4aa3148d81e797eb26181c9e8550283634a95eb131f54"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-01",
+      "price_points": 43751,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-01.json.gz",
+      "sha256": "93cb521eb5673c6a05cbdf8cba3bde1fef31b27ffd0e4c3230d67bce34055937"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-02",
+      "price_points": 43592,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 64,
+        "eligible": 25,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-02.json.gz",
+      "sha256": "a5d509a1ff557ff34dd7b4e9642033df6d56dce2ae9a6d4d726981ceff78f633"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-03",
+      "price_points": 43389,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 99,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-03.json.gz",
+      "sha256": "e478989c28a41523f009ba57d725d99c0d20f318e307d8f4c0e182315ad13f37"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-04",
+      "price_points": 43322,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-04.json.gz",
+      "sha256": "bdb2a6eced05485d51500121f74cb01ad8f38d96177ffad5f1687331cd8cef2e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-05",
+      "price_points": 43414,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-05.json.gz",
+      "sha256": "55160582afce7e4a2b97d2e8452fbc1ec83a900ae493cadee1f7b55742db6b0f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-06",
+      "price_points": 43346,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-06.json.gz",
+      "sha256": "4a1ecc21a51021bda1409bb9fdf86315676fe1cc651e0fe7ad1541b7fee6d989"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-07",
+      "price_points": 43144,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-07.json.gz",
+      "sha256": "b65442eda30e23f093840d53c5cd13706da9b354d39f3bb81356ce0e8312b08e"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-08",
+      "price_points": 43169,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-08.json.gz",
+      "sha256": "a6afbad632e5e7e62cf506702889c4e85bf22ea39d51696c13d9c04b12f0a839"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-09",
+      "price_points": 43232,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 102,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-09.json.gz",
+      "sha256": "e7c303baa34e9597f377ac44562197d52151cc750b48a86c75bad120e527a411"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-10",
+      "price_points": 43629,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-10.json.gz",
+      "sha256": "eed65558c8d8c079a464b844481b234eab4448237ecb9dcd25e884059edb1711"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-11",
+      "price_points": 43255,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 91,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-11.json.gz",
+      "sha256": "ad9d6db22e888bc71031ae88146b7bd55e0c67c7fdb8ab2f90f0baa1c304166f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-12",
+      "price_points": 43277,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 81,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-12.json.gz",
+      "sha256": "f461ff4b0519b72f065178d3178c0ecac37dc63634e7e8142870e9384c9021b1"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-13",
+      "price_points": 43099,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-13.json.gz",
+      "sha256": "5802b3125b5f98d8ecb68ed7d7c05115dcd6cd41755b03e068e0aca3b7839e7c"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-14",
+      "price_points": 43552,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-14.json.gz",
+      "sha256": "1617679a3695dbf3fec00c43497b2f7284fdeceffd7ef45189b8cad8e1c8b8b4"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-15",
+      "price_points": 43442,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-15.json.gz",
+      "sha256": "f76b64a61ee0dfb5ebf19a325fa998e7ad3e1c4b7fa1558aeb343920138c94d0"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-16",
+      "price_points": 42996,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 88,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-16.json.gz",
+      "sha256": "36fb20731b61c2470fc0d30efd5c3a7757aadced7e898ad034e33e9e3905fe9f"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-17",
+      "price_points": 42322,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-17.json.gz",
+      "sha256": "59c4089ac786dd17d1fb4d0f6d97cc989c58f1d950c8c1742ec382b379d008b5"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-10-18",
+      "price_points": 42193,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/europe/madrid/days/2026-10-18.json.gz",
+      "sha256": "28c98a930741767c7b7241f4340db7c9bcbbf0b90c5647e4fe608c09e4b572f7"
+    }
+  ]
+}
