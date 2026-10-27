@@ -1,0 +1,3447 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "c87bdf9fe47d70a7d363671715d5c35969baf288457757b75d1509b8afe9db6d"
+  },
+  "checkpoint_sha256": "d45e0f7939cfa0a3b8c9a5eb8806ce01aadc8636d48e9355cfac1b340ff759c9",
+  "audits": [
+    {
+      "city_id": 3,
+      "market_date": "2026-03-10",
+      "price_points": 11433,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 26,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-10.json.gz",
+      "sha256": "7fd923a7e53cddbe00d8527f0b19228316175476a65646eac1319e2d51003081"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-11",
+      "price_points": 26166,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-11.json.gz",
+      "sha256": "7f21da8dd3c5fddf08ff87ce950451f80072ea7f4d56409ca61f8f09632590d3"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-12",
+      "price_points": 24210,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-12.json.gz",
+      "sha256": "b2ac16adf50baa20ec38c46e8a7a9db0aa0b69623713288ba9d0b5a6f28e8a0b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-13",
+      "price_points": 25554,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-13.json.gz",
+      "sha256": "7a4538fc7498d863b5e2e561a3a2d1f5748493cfd25c32cc1323a9d0218c95bf"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-14",
+      "price_points": 27323,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-14.json.gz",
+      "sha256": "6b05be1b4d717742faaa550ee6fd6e16a7570423f26a4abb6509d4b8ef13f976"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-15",
+      "price_points": 24394,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-15.json.gz",
+      "sha256": "00e35566f030aba240015411a094a06542e1ec1376824cf799fbd30303574036"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-16",
+      "price_points": 41228,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-16.json.gz",
+      "sha256": "40689cd76432711f0d62a62ef0dfb926dc617e4a25a72b63111569bed963d409"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-17",
+      "price_points": 55857,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-17.json.gz",
+      "sha256": "3aec2341c56fd18027283cf37d8a4446b6e41c716e336d5589a81fbb5a5b20d6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-18",
+      "price_points": 61181,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-18.json.gz",
+      "sha256": "442ea98700d9f05aa974af9bedc90112e6fd9fdcc44b85b2aff30d691590127d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-19",
+      "price_points": 60996,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-19.json.gz",
+      "sha256": "1f544744e2b191e28add2af060caadd366a91914f11960a00754f9a6ddd2bb8e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-20",
+      "price_points": 63763,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-20.json.gz",
+      "sha256": "7edc3c5c12a6e2cb9377758b8c072c5c04051527d4e2fa5076406ab5064d226e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-21",
+      "price_points": 62283,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-21.json.gz",
+      "sha256": "08edd65924f6236d702960abb08387a4f9ffb5f61c10cf94cb2f1fc214325c91"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-22",
+      "price_points": 64823,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-22.json.gz",
+      "sha256": "83aefcbebf333195ed9420d32d4fb7239e521f6d0d2ccdc44f6e67de4c9342c6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-23",
+      "price_points": 62040,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-23.json.gz",
+      "sha256": "a659cc804cec3d753cd493c5c20a1e0850772bc7242a9e64c197c5ea14a5d8e1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-24",
+      "price_points": 63350,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-24.json.gz",
+      "sha256": "a0c94f2b75735a0bec7ce0f3d74bae066dede847bfc2652730723dc6fe1c53a0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-25",
+      "price_points": 60455,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-25.json.gz",
+      "sha256": "2cfd6643b98bf70a0ffcdcd88f2115ddd2a5d5a52f6609f1432b021b9166623c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-26",
+      "price_points": 58772,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-26.json.gz",
+      "sha256": "2dea16bafff610153b55b3cf0a1f055c125bc974b3cafe021074173ebb2f0c13"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-27",
+      "price_points": 63403,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-27.json.gz",
+      "sha256": "cd43733be9a82ae47bf73325f9d75c5157cc9ee4dea7f434339b46183003a89a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-28",
+      "price_points": 62130,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-28.json.gz",
+      "sha256": "5ce20ac9c73ea154af16365669df50518cb5cbe03d68a8a738c799a63afef8ad"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-29",
+      "price_points": 59631,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-29.json.gz",
+      "sha256": "b365ec92424d72a7327074b9a2f6674a016f42da0988e8283788bee3bdc061dc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-03-30",
+      "price_points": 8852,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-03-30.json.gz",
+      "sha256": "f47f6b8329a2e396f2f40a05c6798426024fa2b61632c1cb4bf6734bc5a5e1a1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-01",
+      "price_points": 35019,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-01.json.gz",
+      "sha256": "ba67957a0036642e394a2bd63f6914a5377618cd91b74633a2024f39f0e9a2ce"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-02",
+      "price_points": 54628,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-02.json.gz",
+      "sha256": "e4c2a67b35339383c78d9bff07310d9c9899ade0179df5dda2b0e77529b9c9e9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-03",
+      "price_points": 69483,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-03.json.gz",
+      "sha256": "36219b4ea3bf125f7daf1b65a78231342834f386144f2798ec89222dc250962b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-04",
+      "price_points": 87220,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-04.json.gz",
+      "sha256": "c26af3ca27b5551bb57fb4264be795f7c41e3ca8d44134ed6ffd37a7bb7cfb66"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-05",
+      "price_points": 58184,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-05.json.gz",
+      "sha256": "bed337aa7a90b0dd163158a3da6e3750b5cd9e71c2a092a50b0d2c0b4adc9e43"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-06",
+      "price_points": 59255,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-06.json.gz",
+      "sha256": "404367f209ac0bfc26c88c05f8ccdaaae3972e94bc39265040dd85786a43bea5"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-07",
+      "price_points": 61309,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-07.json.gz",
+      "sha256": "d02eb6c5a8d0771175ce971dc51d603456d97436c52efd0871d750572a212fd1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-08",
+      "price_points": 66098,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-08.json.gz",
+      "sha256": "7b2997120acb8a1a553e063721baf590829ae7aa3aa31401f0f95554ee15806f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-09",
+      "price_points": 64460,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-09.json.gz",
+      "sha256": "b7d906022825fc2eedc6c19343ff9720e7be85963a9b7de67d31870b4b14e506"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-10",
+      "price_points": 62286,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-10.json.gz",
+      "sha256": "85aab6b62b21587ccb249c7b8f0b0bc8767da724b0a8e92141c2b865b5fe88f9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-11",
+      "price_points": 62498,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-11.json.gz",
+      "sha256": "657d3b2f21a23fc4a43fe54b86cabdf50b55d4eb8811ada0c9c6821ae14b0752"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-12",
+      "price_points": 61915,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-12.json.gz",
+      "sha256": "ac486a3010b9719b946f0c274cca7c81bb917e1864c4c8e3cc0802cb24e93d59"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-13",
+      "price_points": 60416,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 66,
+        "closed": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-13.json.gz",
+      "sha256": "62a34554f7024ca339d44feccd4cc9f0bc2d473e099545a8fbb1fe50a0113f53"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-14",
+      "price_points": 34508,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-14.json.gz",
+      "sha256": "3d63902f23cf68c1a4ddb2dcfb9f3a774dad2e9b15d7ba6451988414862d4543"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-15",
+      "price_points": 32284,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-15.json.gz",
+      "sha256": "c77cb969880c95caa0c486d2fb74421634e048cf4f7275b169fa26500e064894"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-16",
+      "price_points": 21568,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-16.json.gz",
+      "sha256": "dd8f10ec0aec90bf3bb4d5b06e40c16d1b8a482387c38656a98fe6fe884fb726"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-17",
+      "price_points": 36140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-17.json.gz",
+      "sha256": "4a080b0e96db8fe9005a46951735089db926a1de560bdd9395beb8bf54b29fd0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-18",
+      "price_points": 32149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-18.json.gz",
+      "sha256": "1164d99b00740b3af4a48020a91ed14123bc92bb97fe51ec7ed903749ab4788e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-19",
+      "price_points": 34536,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-19.json.gz",
+      "sha256": "f0748a99e658a03acc87eff49467aba93172703767d91346162ad9b940f42a26"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-20",
+      "price_points": 31316,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-20.json.gz",
+      "sha256": "932885d46ed89c940a6bbd72f9c74f394cce8939bcc079c15308e3acd78326da"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-21",
+      "price_points": 32324,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-21.json.gz",
+      "sha256": "ed69db0e5527c410811c746353cf08a73ac10054f838d31b17c3d98970a627fe"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-22",
+      "price_points": 30785,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-22.json.gz",
+      "sha256": "8ff0426995c488a492281c974e84d5745cdab0fbfd03bcb5f8f8d3d5877a5af0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-23",
+      "price_points": 31625,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-23.json.gz",
+      "sha256": "4d0c1c9d513c9d07abb69c6dfc14208f8e60b17e6a6c5a26c3de162939f44090"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-24",
+      "price_points": 37239,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "stale_panel": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-24.json.gz",
+      "sha256": "b72cae4103d1dd43cdb80b73464f8681f457ae88ecf6880746bdb84bfd968216"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-25",
+      "price_points": 33666,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-25.json.gz",
+      "sha256": "e38879b18a8e6842e279961c94417569f2fd81db0aa5220aa5d7bd9925d4dc10"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-26",
+      "price_points": 33680,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-26.json.gz",
+      "sha256": "e4f83c64bff1eba7b22962b3fa08c074ec2d7ccae967cd000db06d0abc9adace"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-27",
+      "price_points": 28691,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-27.json.gz",
+      "sha256": "d7cd5d6346066a0b670cb0e5fd11af560cf23828a1bd3d71d3adfed46d6936d1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-28",
+      "price_points": 32663,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-28.json.gz",
+      "sha256": "b5016c2668dde26801a74417638bc447c46d6272075993a8d57a1d7f9c61a357"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-29",
+      "price_points": 31790,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-29.json.gz",
+      "sha256": "d1ca5d875de85f261a333eb80b3b1388b333b80e4cae108eabdcf7e2b92bf8ce"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-04-30",
+      "price_points": 24308,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-04-30.json.gz",
+      "sha256": "729948a0849fd0bd07063afa632085cef06683a0371fc286b6446da3f69dce2a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-01",
+      "price_points": 33335,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-01.json.gz",
+      "sha256": "4399b2fdbeeaa03cbb1f75a87799db4180be519751c40332debd6680c19a54b6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-02",
+      "price_points": 29183,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 37,
+        "closed": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-02.json.gz",
+      "sha256": "83bdc9bc198aa79b9874dc480589c6759b774aaf55c53aea010ea40ec329dd51"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-03",
+      "price_points": 33597,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-03.json.gz",
+      "sha256": "f7fd641c636f52d8fac078104bfccbeb81b1d10c72b0e962a503d9fd00b4cda8"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-04",
+      "price_points": 29371,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 51,
+        "closed": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-04.json.gz",
+      "sha256": "e40aa2bee860d265719524224606dd0f9cec359f557466b1c1784243f6e23500"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-05",
+      "price_points": 31144,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-05.json.gz",
+      "sha256": "3c9f2e9916001ee78e7e04ebcc265453a62b165e82b503f73a48d7da958c567b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-06",
+      "price_points": 23163,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-06.json.gz",
+      "sha256": "a9250f2155c555eaba1dd1f67721af226da83b72b7399ef783f05ed8467978a6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-07",
+      "price_points": 27798,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 60,
+        "closed": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-07.json.gz",
+      "sha256": "b50a078b1f14334b1a35effcb59ee206beceb3069565583631e377842d5ff6fe"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-08",
+      "price_points": 29247,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-08.json.gz",
+      "sha256": "775c3573b752ca220e260573dc1025dde3cb8a216d0f9874712342763a3393d5"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-09",
+      "price_points": 31392,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-09.json.gz",
+      "sha256": "ad8c4e1738bed9c33b635e5e98f575a4d801a0d7c9db51ec9c746bf6a40fad31"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-10",
+      "price_points": 31043,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 79,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-10.json.gz",
+      "sha256": "f9285803f26a97d7b0916800c300c1ab678fe3c77e8c25f140c0dc5c43313e1f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-11",
+      "price_points": 27106,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-11.json.gz",
+      "sha256": "cf228b52d0da09631c6aa227bd3aca569042d1f45b851c8b119996d1fd907bd1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-12",
+      "price_points": 28423,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 72,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-12.json.gz",
+      "sha256": "00c9c111bc5f8c910bef5521a6789df1a1ae8906d910c861d6d9b1a966d31f44"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-13",
+      "price_points": 29574,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-13.json.gz",
+      "sha256": "c50b2a96ee59a2535d604c7fb1bedd9f05c6da2b7614861152e53eb73d7355de"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-14",
+      "price_points": 32103,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-14.json.gz",
+      "sha256": "168cf38aec9680e04eea6e0ebc4409313f1c19ab5cef7a713359b9da679aac8a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-15",
+      "price_points": 36009,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-15.json.gz",
+      "sha256": "d990f6f4bde7806f31b9494ea0de41a2c373121d6d3b5042acc4bcd7078dc1fc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-16",
+      "price_points": 33903,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-16.json.gz",
+      "sha256": "f12a6cfc8a07485c60841f148a9acb87935d06693d6d6170ca06aa4da673b96a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-17",
+      "price_points": 43459,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 2,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-17.json.gz",
+      "sha256": "7e59ca4d8ef2d0246c592ecff4cc79ede9541cd2a9ff47c2d946ca1fcf85e72b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-18",
+      "price_points": 30095,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 9,
+        "price_below_floor": 1,
+        "stale_panel": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-18.json.gz",
+      "sha256": "8b644aca2b96da2bebeb5cc393914ce8177e91727007e05b95d043369b52347f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-19.json.gz",
+      "sha256": "dd6da514da17b80dc40d806f5928fe083b0a6ad912f03678a7e0ee4e8ebafedd"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-20",
+      "price_points": 5165,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 97,
+        "closed": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-20.json.gz",
+      "sha256": "fa1b838fdcea58916290ba98a938f44f2153f5518d52ae2328027809e450059c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-21",
+      "price_points": 16831,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 14,
+        "closed": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-21.json.gz",
+      "sha256": "6ff6cfea1d25f4b088ab414322ebd4b548d1c64772a024738a1efe2b03da0104"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-22",
+      "price_points": 32021,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-22.json.gz",
+      "sha256": "791aa27105624e9ce1cc76ec29828a7346815b9f8235e5f4f49ac599f9f16853"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-23",
+      "price_points": 32483,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-23.json.gz",
+      "sha256": "aac72b56a63b318b352a8e54b5693ef408df04f93f8fad15d75fddc83bc29bf9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-24",
+      "price_points": 34104,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-24.json.gz",
+      "sha256": "65d2b4fc13aa8d76cf9e3d126cd0f91c3f31de62a53f2b9b0d8dd65b98dbfd56"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-25",
+      "price_points": 33192,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-25.json.gz",
+      "sha256": "605c4b74394674bc0e9b098583bae00084c257cbb353ab1da4b559d30fb61a15"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-26",
+      "price_points": 34486,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-26.json.gz",
+      "sha256": "97c1360a391ed6cbd55109d96da4ebbd25335d546184f7115275d22f5479344b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-27",
+      "price_points": 39811,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-27.json.gz",
+      "sha256": "ba0bd8cd49f5736bf1a65f97376fafbb2d1815f1d03230f1fb264a03c5a057fb"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-28",
+      "price_points": 43258,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-28.json.gz",
+      "sha256": "d60e3e0433eea7c200015322f921e4ae28601aae432bed1ba208a0d04e7dca7c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-29",
+      "price_points": 43209,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 10,
+        "price_below_floor": 27,
+        "eligible": 17,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-29.json.gz",
+      "sha256": "8ed79dc6a5c05ffe61664944b1569c8c07e174f44c90c7fb828ff7e136c268a1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-30",
+      "price_points": 45833,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "price_below_floor": 3,
+        "eligible": 12,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-30.json.gz",
+      "sha256": "eafcca066612fee2652e9c7ecd3696058a783c123aa01db17f26f3fdf83167b7"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-05-31",
+      "price_points": 44795,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 2,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-05-31.json.gz",
+      "sha256": "9c5dceb087e901e69b586649df893744a27b09f4a53e0ae95b696c4b8f5b5199"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-01",
+      "price_points": 41000,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-01.json.gz",
+      "sha256": "eadbeeb7106eeafe6685dcb0de060023e7da20926a48e386ccd7529ed8e5a190"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-02",
+      "price_points": 40075,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 7,
+        "eligible": 7,
+        "price_above_cap": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-02.json.gz",
+      "sha256": "4831d0e536bdfe141e668906492f0f2913116cd3d4d7fa96677f7eaecc1be305"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-03",
+      "price_points": 38829,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 10,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-03.json.gz",
+      "sha256": "50c2ee2cdb680f2f86daf19dfc02ef5bf2e159075fd43efa98f0b4e1358d581d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-04",
+      "price_points": 38569,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 16,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-04.json.gz",
+      "sha256": "5fbfb09a38a6aff594fe41186ea0331b8208a2e6917bd9550c365194aa10224f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-05",
+      "price_points": 38361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 2,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-05.json.gz",
+      "sha256": "a4b63704a54b0a62b85d874806a2ce6ee507ce4c63db326a46714e0910628aa5"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-06",
+      "price_points": 23100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 9,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-06.json.gz",
+      "sha256": "b01795d8ee14a6e610cd4f091ac989e8441c0bbfdefbd68089593ba446af18fc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-07",
+      "price_points": 23222,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 4,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-07.json.gz",
+      "sha256": "a4befecc60754c9194dbbfd8813dba4a3f1efd86c7524e411462f33aa853061b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-08",
+      "price_points": 29218,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-08.json.gz",
+      "sha256": "aede3db9a2dabca9833d208401f81161e363c1d74f4c742528c04ecfecfaefad"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-09",
+      "price_points": 39137,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 36,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-09.json.gz",
+      "sha256": "c0438c08062e2647634461fd450af0f35535e330327009e1aab39ebfadb2b454"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-10",
+      "price_points": 38926,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 12,
+        "stale_panel": 4,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-10.json.gz",
+      "sha256": "77c7298898a8f86cfeb4b465ab148360425d305cf5413149777e901eee23e7eb"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-11",
+      "price_points": 38744,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 11,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-11.json.gz",
+      "sha256": "83ffc03441a058bdc6536e3b30d30bfbd0dfb52865bc2a5b1f9e238ca2c891b9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-12",
+      "price_points": 38861,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 6,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-12.json.gz",
+      "sha256": "fa9b5499500de02766abb293efb15a3d25f7bb8c5528104f9b9b7d5996c501c5"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-13",
+      "price_points": 38916,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 12,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-13.json.gz",
+      "sha256": "1c69ef5a039112a9c97c78d7007ef0eda5e5e7c9f56180873f332269d69abb24"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-14",
+      "price_points": 38959,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 7,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-14.json.gz",
+      "sha256": "40aa290ca643f22752ec0e4d4d8051c8c9b4874f190fc4198e90c7b701fa8933"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-15",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 8,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-15.json.gz",
+      "sha256": "4b25046334996f9a907657c0256b9a48db49581049434a6fb6c2701a55093867"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-16",
+      "price_points": 39047,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 1,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-16.json.gz",
+      "sha256": "10ff80622edcd3b7b739339579487b171dd4a33e7fbc8d0ae518120aee553086"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-17",
+      "price_points": 39121,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 8,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-17.json.gz",
+      "sha256": "3efcaac733898aa78620600fe45b68d1c488dc2ee53cb53aafdd82c171c04017"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-18",
+      "price_points": 38917,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 14,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-18.json.gz",
+      "sha256": "78b340e109973b04b5b8a5d405568a0cf1dd7528088cefcf0f742189cf48c429"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-19",
+      "price_points": 36427,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 6,
+        "eligible": 5,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-19.json.gz",
+      "sha256": "ee4c645d1d62e0e06c65c4b412243697a1dc232207b92747108797347f96acf6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-20",
+      "price_points": 38703,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 14,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-20.json.gz",
+      "sha256": "65c8cae4e79080ecae1b83729a8076d3792afc50a10feb48bdcd0b9f82120b84"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-21",
+      "price_points": 38791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 9,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-21.json.gz",
+      "sha256": "26f5f835409064311f2e398a8b3b2f072eb78fc4672e3e281cbf20ba9fd51a28"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-22",
+      "price_points": 38899,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 9,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-22.json.gz",
+      "sha256": "7252c71df402d26c8566fdb549571fe97f5e1c9cadfe6be87813e24767d0b825"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-23",
+      "price_points": 39000,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 6,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-23.json.gz",
+      "sha256": "3dc474bc72ae8a2249f6f9056a1e9aaf7bb37cb6341f966c075ca99c092485b7"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-24",
+      "price_points": 38609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 6,
+        "eligible": 10,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-24.json.gz",
+      "sha256": "16bc382422aec3daa7a39d4823438dc2d816184da9e5b336bb5995f76993b2e2"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-25",
+      "price_points": 38578,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 8,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-25.json.gz",
+      "sha256": "a0ce5048dda2f3d3be20a588df0cbd13b01251cd6e277a96db88a128637e5d59"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-26",
+      "price_points": 38740,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 5,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-26.json.gz",
+      "sha256": "08c83297f093ef65f596896a3537580a2b81a835a49fb952f6a886c4f9d460fb"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-27",
+      "price_points": 39172,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 44,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-27.json.gz",
+      "sha256": "8c139ebdbf2deadc6e7ac73a59b29bb180c094f12efec30e6f0494196b642b26"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-28",
+      "price_points": 39179,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "eligible": 16,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-28.json.gz",
+      "sha256": "829f048578bb5cd65f657dd89d580ece0801d2f062a67992bb9559391403e847"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-29",
+      "price_points": 39170,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-29.json.gz",
+      "sha256": "6c686d14c11eb479fdf286353f0b0358908ca0ffe00769757f0c27803828d5d6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-06-30",
+      "price_points": 39169,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 12,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-06-30.json.gz",
+      "sha256": "bdb159dc64bf68c73b1df3a6abc0269ec61df9671bcbcd5bae83eb8fe9388960"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-01",
+      "price_points": 38857,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 7,
+        "eligible": 5,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-01.json.gz",
+      "sha256": "bac2b59966a36031f252b414f3e5b5f1f9ffb12e58522ec44bfea3aa5bc68c05"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-02",
+      "price_points": 38776,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_above_cap": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-02.json.gz",
+      "sha256": "24275a68514bcab54cd8a0f9cdcf04e0f827803bee131976113f61fbc96ba30d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-03",
+      "price_points": 38775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 55,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-03.json.gz",
+      "sha256": "de12d65793359f1983f3a4de34330a66a1f807924358984c4bceddc9e2487651"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-04",
+      "price_points": 39165,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 7,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-04.json.gz",
+      "sha256": "293ecd71a1f37000d8b20c4b55278af7b22e2c7b9862d7952f97bef4fa8c70e6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-05",
+      "price_points": 39185,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 16,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-05.json.gz",
+      "sha256": "9c9ce74d6890ed9a127a2bdfaf3517faef93c74bdffdb57a2a15d5c85aca7624"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-06",
+      "price_points": 39174,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 25,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-06.json.gz",
+      "sha256": "100713fb281f9194b24b0d367166abadd5813f872a43581fc8920a23611b2566"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-07",
+      "price_points": 39153,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 16,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-07.json.gz",
+      "sha256": "05952ef1f23e374c7de1ab4813ea3955100284800ef53f0dae0821f449a2a9ce"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-08",
+      "price_points": 39200,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 4,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-08.json.gz",
+      "sha256": "90aad7cec8392c5b97c523a5dcb41826d5643701f9e676c8fac2a1598539b768"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-09",
+      "price_points": 39206,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 3,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-09.json.gz",
+      "sha256": "b0d7d728f7b48190b4f4dc9e28d18f9b82efa567b832b3e4989449b4af37b5d8"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-10",
+      "price_points": 39212,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 7,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-10.json.gz",
+      "sha256": "63b3e8a0371c4b6fd382e4616a4c25cd8032f833db7ff7a1161be1fa33b9d9f7"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-11",
+      "price_points": 38571,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 7,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-11.json.gz",
+      "sha256": "780b4bace428bada6c6dbc1c9bd5bdb088ce15d24ef70cc6e8175d9c1fd35856"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-12",
+      "price_points": 38474,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 8,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-12.json.gz",
+      "sha256": "70710c7afebe0aeb1a73d0a81d0d3d3e4fe17fac2d0e3833415040d44335db1e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-13",
+      "price_points": 39164,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 15,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-13.json.gz",
+      "sha256": "70d81836186dae42b6dc512fbd13b31ccc9d6c281bdd4a2bf520ae08db31dcfa"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-14",
+      "price_points": 38455,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 2,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-14.json.gz",
+      "sha256": "e65d765c477ec5593628b43dd5d206be8eaff17a08ba4a1dde3ed2e6201b9e73"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-15",
+      "price_points": 39129,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 9,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-15.json.gz",
+      "sha256": "c019adba9afd1e8d6442c2916c674152692aa2595faa38b6ec9ec0506478d824"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-16",
+      "price_points": 39117,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 7,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-16.json.gz",
+      "sha256": "495f164777922c81366a667895df6083a26ec9454d5edd25db19ad5fe089ffaf"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-17",
+      "price_points": 39114,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 2,
+        "price_above_cap": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-17.json.gz",
+      "sha256": "515c2fcaf075a0eadbd962713f4d966e051444f3626e337f6ef8ffe7ad3c171b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-18",
+      "price_points": 39124,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 37,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-18.json.gz",
+      "sha256": "ac89b12cd44738c7e61a5516e7d135d5421d62c8d5957afb06cef279ab60d6a3"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-19",
+      "price_points": 39169,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 22,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-19.json.gz",
+      "sha256": "a33d2258d81ae90b9d86dfaa5511a4c8287602ba440feb749340d3e135e86b1d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-20",
+      "price_points": 39150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 6,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-20.json.gz",
+      "sha256": "c0481b58eccd8831e9e4cd10e2bb3229b9ab8e4be55d24f58c12b4644864dfb1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-21",
+      "price_points": 38779,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 8,
+        "price_above_cap": 60,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-21.json.gz",
+      "sha256": "d2129c1e153ff2298c79d2c1dddeeb2704bcd51ce1915648ba0f96f4ffcc54fd"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-22",
+      "price_points": 38727,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 19,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-22.json.gz",
+      "sha256": "04246ecc84aed8af987bfbc4f96e0fd17289d35aa346e340645dd11a96d8b62a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-23",
+      "price_points": 38764,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 3,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-23.json.gz",
+      "sha256": "3dbd1cb1c657137ca5911f912158ca45fba9daed7750ee9318ff2c130829de9c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-24",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-24.json.gz",
+      "sha256": "94501a835061d741fcc02ec086db72534ed202cc06ebbb294d7db6854c22b744"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-25",
+      "price_points": 39141,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 4,
+        "upper_open_bucket": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-25.json.gz",
+      "sha256": "f4e81186381228716ebe0ea67bf96a1d94fe7cbceed9aa29ec6b809da5cebc8d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-26",
+      "price_points": 39101,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 3,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-26.json.gz",
+      "sha256": "541ac445d0fdadb4901607d44234c0c05c38387d43c6320e6402e6581dd9252c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-27",
+      "price_points": 39149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 7,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-27.json.gz",
+      "sha256": "156f21059570e1cc6cfe2fe2069959122c4eedeab8eec295c7d3313faa29f10b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-28",
+      "price_points": 36566,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 4,
+        "price_above_cap": 58,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-28.json.gz",
+      "sha256": "c391b14b04af59543d1b8f70e7037628d74557ebc2cea797f62e21893b03f857"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-29",
+      "price_points": 36999,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 9,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-29.json.gz",
+      "sha256": "5d74fab3bf9df1ec261b237af5bb22b5d127179a19cb46a02966a8ce528d296f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-30",
+      "price_points": 38297,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "upper_open_bucket": 2,
+        "eligible": 5,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-30.json.gz",
+      "sha256": "607836336d05fbf09e70ff15b55df0328b5d446b8bf8a06dd39730e5b238355a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-07-31",
+      "price_points": 39239,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 14,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-07-31.json.gz",
+      "sha256": "8137f7710d7ecb646c5e0af3880e416eab6907000ba26a0dcafca46ae650ec63"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-01",
+      "price_points": 39158,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 11,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-01.json.gz",
+      "sha256": "cd18d0c2dfbaed2ab27cd481eeeaa948aaf1951042278e89f7f62743c3048c79"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-02",
+      "price_points": 39154,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 13,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-02.json.gz",
+      "sha256": "db0d45ac955ec405be55c72c508945f87896054962f14fde108c1ef43ba6eb87"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-03",
+      "price_points": 39164,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-03.json.gz",
+      "sha256": "ac8a6b114f3a0f6263388c153829f78e011dab5be9ee4167b061eb360bf090d0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-04",
+      "price_points": 39485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 2,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-04.json.gz",
+      "sha256": "93d600b0643da360c74a76d0657a33c1b89fb1cc7c7d6d318a87769d05e3e1f4"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-05",
+      "price_points": 39096,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 3,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-05.json.gz",
+      "sha256": "5a92c1bd45e9435bb1b1f156d25870e9a0a1c7a7b90ed408f06afc2120ad0ea1"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-06",
+      "price_points": 39260,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 12,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-06.json.gz",
+      "sha256": "9bf77722316da20c2a382bb0f254388af0b9b05d872f11e9772c6cf14f9d879f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-07",
+      "price_points": 39120,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 16,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-07.json.gz",
+      "sha256": "696831595bd7f0d2321958b489f9485de7f919487b81b8ad7324396aaff12bfe"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-08",
+      "price_points": 39165,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 9,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-08.json.gz",
+      "sha256": "501936385576885172dd3169556c26e8949f30f91399461e0cac04e9074d9609"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-09",
+      "price_points": 39140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 4,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-09.json.gz",
+      "sha256": "adaf06369651b5c4e1e499d50dd4005a441026afebf7fb60250a750db447f089"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-10",
+      "price_points": 39538,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 9,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-10.json.gz",
+      "sha256": "11084f673833adfab4094fc6c322e74154a4dc5c586655eba8051c0cd4b6c25f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-11",
+      "price_points": 39150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 8,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-11.json.gz",
+      "sha256": "7dc820c3def72e36e058668320f95913b6fa00e2b301288a73290c5c21b1647e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-12",
+      "price_points": 39533,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 11,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-12.json.gz",
+      "sha256": "25f26b8aa23988c2ff08f2afc5cd01b1c60e6ae1c33c1363b6676c271fe5fa4b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-13",
+      "price_points": 39123,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-13.json.gz",
+      "sha256": "7f324a7853ac80ca08692bee400c3af53543b01169f271afe4582831366f2a68"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-14",
+      "price_points": 39107,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 19,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-14.json.gz",
+      "sha256": "9d61c0c54958990077fc67ea5256f1e467577a6012551e6d75895d808afa6fcd"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-15",
+      "price_points": 38762,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 6,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-15.json.gz",
+      "sha256": "48a3e7ad32326a923d43f80e88d1be983fc7b40b83dfb3b1edf3d937f9ec3bac"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-16",
+      "price_points": 38550,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-16.json.gz",
+      "sha256": "e6551b0c904aad1dbbb852e9e11dcad7206349da31fc36773e2d165440d45187"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-17",
+      "price_points": 28599,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 9,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-17.json.gz",
+      "sha256": "6b70f87bb476305af580efa77a0c4e7479c5681977d6c0d8f6c7ed738d913bfc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-18",
+      "price_points": 38540,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 5,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-18.json.gz",
+      "sha256": "f92e434598109e89e7a2544fccc218543b2bafdbd999586c83223479be1234a2"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-19",
+      "price_points": 38508,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-19.json.gz",
+      "sha256": "9d97cbd41fde622c3563573a7f7b71186380029536cc81059533452d00d9ed8c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-20",
+      "price_points": 38516,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 4,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-20.json.gz",
+      "sha256": "44a6c39eb7778363d0128fab519079a55ff85c252a2f4ebde3e38f3dc2b64973"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-21",
+      "price_points": 38390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 9,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-21.json.gz",
+      "sha256": "2da8c584366c380241293c229ddfe9d8b4f4d0cb48c4d0adfbe2c2c56baa08bf"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-22",
+      "price_points": 38553,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 19,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-22.json.gz",
+      "sha256": "762e602b1be0efc3040cf19c6a1414c2ab6041728c12a987faa6be77fd3fa078"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-23",
+      "price_points": 38533,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-23.json.gz",
+      "sha256": "059be4cf85f78ccdcb9f3db6bc5e7b323badaf8a643d9613d0d165df72f0d068"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-24",
+      "price_points": 38777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 6,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-24.json.gz",
+      "sha256": "d9170b63c40122f550c1327dcdbce30dcb242b18d6f9036a7f07ac9c5957578c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-25",
+      "price_points": 38544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 4,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-25.json.gz",
+      "sha256": "a5b6c84cae7f1e149cf81370fa1a58481538b78135a5ce526297352eee6071b8"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-26",
+      "price_points": 38572,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-26.json.gz",
+      "sha256": "34900937d8f0ecf14edf1b41829794be7a5c57b07261251862323d47953d7394"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-27",
+      "price_points": 39130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 13,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-27.json.gz",
+      "sha256": "24e379f630a8edf2efe4ae6373341495de39988aa1dd065e0f038613ecff3f07"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-28",
+      "price_points": 38387,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-28.json.gz",
+      "sha256": "56279cdda1106800260916c79cebf6beca090c1c3b730e6968c38588a504aa64"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-29",
+      "price_points": 38511,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-29.json.gz",
+      "sha256": "4263a45446e8b87604b2d6fe4129faa2e5183c54b39f3cfd7eb97444fe0fe8da"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-30",
+      "price_points": 38825,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 6,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-30.json.gz",
+      "sha256": "bec45400cf4a18ce1b5fed429c1d3b35cd0238331020513f7dcdd008f5e0e1a2"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-31",
+      "price_points": 38566,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-08-31.json.gz",
+      "sha256": "efa923b5145968ecd3fb5dfcfb3c7be9e1f1b7bd73389e896becbde50f793986"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-01",
+      "price_points": 38873,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 13,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-01.json.gz",
+      "sha256": "fc4753fb6fdca6a2e61ee27899d57cd2d1e90ba5b72e4286a3730cbdf10595a0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-02",
+      "price_points": 38240,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 2,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-02.json.gz",
+      "sha256": "f19701e112c87f37fda73d8d955c84cfc978c6d26a6eda2032e61f10e7f98e8e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-03",
+      "price_points": 37996,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 6,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-03.json.gz",
+      "sha256": "5e30a76ec869554895f173f717ce94006ce354b3b9fdc785043466e3e149785f"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-04",
+      "price_points": 38575,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 27,
+        "price_above_cap": 81,
+        "price_below_floor": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-04.json.gz",
+      "sha256": "b4d3fd11d408c5c3dbff0107ff38e206abaecaeb09a4a3207557f143b4e8ad22"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-05",
+      "price_points": 38579,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 8,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-05.json.gz",
+      "sha256": "87e8e847c5a65e620df8bba7fee4d224848b4ba554ccd943865cd726ed33e438"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-06",
+      "price_points": 38509,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-06.json.gz",
+      "sha256": "df4158563da40b80e8777184cdc9f86a56a03bde12b73fbda231e5e0b6a192a6"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-07",
+      "price_points": 38554,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 26,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-07.json.gz",
+      "sha256": "6a3ab77762c865f44b520676499dea88e1dd49109623599be38a7efe462ed1cc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-08",
+      "price_points": 38544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 9,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-08.json.gz",
+      "sha256": "0d4ca167cb2b8ea8546837775ca5d8f75926b0e619938034c6c220b1c5a8cb81"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-09",
+      "price_points": 38506,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 8,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-09.json.gz",
+      "sha256": "28efdf4c635228cfd95cca13331c630794d0e1d3eb1c67dedf544334fc92e922"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-10",
+      "price_points": 38503,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 8,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-10.json.gz",
+      "sha256": "5ede94e217626a54944469ee2e6de528c8b308d9021e4602f23bb938759662c9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-11",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 8,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-11.json.gz",
+      "sha256": "c995fa378cc96dcff99ea60b810c288cdb56ae752e75f6facf4bbca1086fc49d"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-12",
+      "price_points": 38311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 3,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-12.json.gz",
+      "sha256": "b2f851aea67f9493306a0b0b9a85321b8db7402867e867b30d685365e15fade3"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-13",
+      "price_points": 38292,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 24,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-13.json.gz",
+      "sha256": "c9c4a06e24eb545ada9f1b4b5133a48efd393f22527f4e58be9bfedab39b65cd"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-14",
+      "price_points": 38488,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 12,
+        "price_above_cap": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-14.json.gz",
+      "sha256": "0ceaca18e2b68144fe6849886aeaae42e1b65cc0feec1ba5f32020f72cbd2e59"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-15",
+      "price_points": 30615,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_below_floor": 24,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-15.json.gz",
+      "sha256": "6133cfbbeb95557a9c1ae9f66206beecc3fb721f01d2abdc278a6976f27fea94"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-16",
+      "price_points": 38445,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-16.json.gz",
+      "sha256": "7df8d58435b9926c37f2b7661406737c21a21fb61ab118431687a1be446e9fb5"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-17",
+      "price_points": 38498,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 19,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-17.json.gz",
+      "sha256": "27120bd6a5075b563db88c47bb84bb0744c94c86fa8a76d4a63f699a62c6d117"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-18",
+      "price_points": 38518,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-18.json.gz",
+      "sha256": "d9848028ed44409ec58e7ff10321c667f209a364f89751c889b7ef7fa9d2d01a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-19",
+      "price_points": 38610,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 15,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-19.json.gz",
+      "sha256": "8d97ac37de6ea1a298ccc77ad6c765deadb50fc9f4cf0fae2ff4232a1eef1223"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-20",
+      "price_points": 38608,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 17,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-20.json.gz",
+      "sha256": "aca39cd5df4f5d3af59058e4219b24a57747f2e1d6f0d207e20b98a5ee2b4c22"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-21",
+      "price_points": 38574,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 22,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-21.json.gz",
+      "sha256": "df9ac63b9c4d5d5e0d1dae5e9d115fb228ed471b873d07807f597ddf54ed9f14"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-22",
+      "price_points": 38480,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 3,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-22.json.gz",
+      "sha256": "aba50fa934770554952941e4fb008feb4667133988fc8b3c02647e75a9e292fc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-23",
+      "price_points": 38505,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-23.json.gz",
+      "sha256": "428e534418b2f200130b2e2c41002498a5b513540a03f00a36478ee3b948d031"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-24",
+      "price_points": 38503,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 8,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-24.json.gz",
+      "sha256": "7e62793f4dec500c0569ed459c42d1da6bb9bcda94a3abc0aadf14739ea0ccf3"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-25",
+      "price_points": 38492,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 44,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-25.json.gz",
+      "sha256": "b347c05848fe7620c5a579e864e1f8ea410e65abf85fd6519fadea0b7a8c0152"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-26",
+      "price_points": 38725,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-26.json.gz",
+      "sha256": "5dbe0429da2d823194b356d24baf3a163caa7c1daa3f2a97d7d0c17e48c7ea3a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-27",
+      "price_points": 38475,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 3,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-27.json.gz",
+      "sha256": "807c35ed4760c9d5e01324c6ee85222ed7ab0e5a0f2927c4a768e756001d1ad4"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-28",
+      "price_points": 38507,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 15,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-28.json.gz",
+      "sha256": "a2b245765499c10ae0e71007790d5ec9d3b675a05e5f9647960f9d982ea9ff11"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-29",
+      "price_points": 38558,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-29.json.gz",
+      "sha256": "55a3f8c48f8615e844a7cf911e792a8150d14d449c976ef146c87b0a62b1241e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-09-30",
+      "price_points": 38529,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 10,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-09-30.json.gz",
+      "sha256": "7f566759e49e19799c2d19360586ac8abc0c9646472054431ac22c31da5f0fac"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-01",
+      "price_points": 38772,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "price_above_cap": 60,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-01.json.gz",
+      "sha256": "0a5ac7c28efa94d062724de11aaa82228e40cf701f8e5fab9916713ca16c3f30"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-02",
+      "price_points": 38820,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-02.json.gz",
+      "sha256": "853074adb17e6bfefa2d591ad29f46a7a01a7e6bd52226382e4592c64f157f4b"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-03",
+      "price_points": 38478,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 9,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-03.json.gz",
+      "sha256": "978c33b04943a6632f8f44bbecdbb5cd86eb9cd0abc4f1b3d36abcf5d2cae58c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-04",
+      "price_points": 38798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 6,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-04.json.gz",
+      "sha256": "cfc0b6d03fe6a97ce4143a88c9ea606577b87d503c21e28ae609a8520615de7c"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-05",
+      "price_points": 38608,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 4,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-05.json.gz",
+      "sha256": "a950a2db4ec6dad09c952c01ee282038225bbc0d5669108158195f7af3721034"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-06",
+      "price_points": 38637,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 19,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-06.json.gz",
+      "sha256": "bf5cde0f8a4a90662c5a5217ef5703482eebf88e416110b4c5f26e15a95c7bfc"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-07",
+      "price_points": 38692,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 4,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-07.json.gz",
+      "sha256": "f3a5146fd875963485b789d2e8655a6f1b20c5b7178a29d855ac780e481df9d0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-08",
+      "price_points": 38530,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 8,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-08.json.gz",
+      "sha256": "35fb8527e0098861c25118ca670203350b73d6716904049a479776c4e3fc38d7"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-09",
+      "price_points": 38543,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 13,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-09.json.gz",
+      "sha256": "5099a6c220f6ce6e9abb5aa7f8d8cb0caf631a8c8feb33c7a857e1d0d2a78ec9"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-10",
+      "price_points": 39439,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 7,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-10.json.gz",
+      "sha256": "ef6011cd12b34cdb34c7a97418a4c9c96eb7a47c3ff27f1d4d77c1cf6f272401"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-11",
+      "price_points": 39044,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 8,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-11.json.gz",
+      "sha256": "d07dacf867905274f69b1263797562a98be35d07a2c82cde83eb189d0b53119e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-12",
+      "price_points": 38642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 1,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-12.json.gz",
+      "sha256": "56cef36d66e111522d1ba45cc42ff7b5972902464ce6331362b8d80dcf1018db"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-13",
+      "price_points": 38494,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 3,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-13.json.gz",
+      "sha256": "dfc1282801af43b6dae737287ab6053da2d8947bfaea1dc88e42aa4571640508"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-14",
+      "price_points": 38598,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "eligible": 12,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-14.json.gz",
+      "sha256": "c4c00815f3b0cb118f0e1d276436df5d4ed9d441e83c0693c68e5c25f99c759e"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-15",
+      "price_points": 38316,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 5,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-15.json.gz",
+      "sha256": "8f2efc879d1c02935cacca0d5d46e70feb602062612505c132abcbf2b4bbb245"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-16",
+      "price_points": 38418,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 1,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-16.json.gz",
+      "sha256": "a9b435c9c11aadc33f3c9948473b0587f3e0b34fd820d7b85d8bc029808ecb2a"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-17",
+      "price_points": 38046,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 17,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-17.json.gz",
+      "sha256": "548ffaf6b2e2939495b5a47cf81325e82abfa65844983fba7fd68f0bf66a4c62"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-18",
+      "price_points": 37709,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 11,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-18.json.gz",
+      "sha256": "28629c396ad7591a201ef2246fc43979e0ec8271dd216be96887e2a40d11c2c0"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-10-19",
+      "price_points": 37544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 21,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/tokyo/days/2026-10-19.json.gz",
+      "sha256": "998ba8e100571708a9367111daa81a0cfe0b343a36abb9575c67c9ecda4ab67e"
+    }
+  ]
+}

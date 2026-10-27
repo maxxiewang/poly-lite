@@ -1,0 +1,2591 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "a26bb5f33bc9d128daadbee6cb57a9e4683feaf826350a6bfb07f3e02320cd44"
+  },
+  "checkpoint_sha256": "e2277c970169cc4e5ab7bfd0fc34a6b6034c37c6520445f59176e72fcb696561",
+  "audits": [
+    {
+      "city_id": 45,
+      "market_date": "2026-04-03",
+      "price_points": 13613,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 19,
+        "price_above_cap": 5,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-03.json.gz",
+      "sha256": "24e349d3069758a1eb2dfdf4357eefa71b0385788afbc8fdfb04bd884fbc3efc"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-04",
+      "price_points": 25565,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-04.json.gz",
+      "sha256": "4d5b4f0267de2f4546753509b7416aa56c5e97724cce0b62dc7a594856cec944"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-05",
+      "price_points": 35835,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-05.json.gz",
+      "sha256": "1e9bc03ef8863ac068d40ebcaf1cbfcc9a55cf5391488e51c952ccf25ce340b3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-06",
+      "price_points": 56569,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-06.json.gz",
+      "sha256": "7a564757a193e80e3e17067ebccd4d6676f8c7fb5699a7b0ffe78ac19d8ec6ca"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-07",
+      "price_points": 76640,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-07.json.gz",
+      "sha256": "2117b0c24c25532532985db3b4d6467908c16d334558c77cafaad493720ee909"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-08",
+      "price_points": 82707,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 64,
+        "closed": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-08.json.gz",
+      "sha256": "a7494d6c52b8e768cb2ec1d6de2800c2d4440840d553608e6dfdc2f0bed890e3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-09",
+      "price_points": 66002,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 99,
+        "closed": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-09.json.gz",
+      "sha256": "70bde5db3aa70d3d1bbfd81b8625db127d246beabb46d21a0d01d77434af8e84"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-10",
+      "price_points": 75636,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-10.json.gz",
+      "sha256": "e3f9f488492e755af4d27c0510b8b046fd12644e79ba2f2257f126b4eecc4440"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-11",
+      "price_points": 73434,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 4,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-11.json.gz",
+      "sha256": "65ec17c1951c181689b72180fbed79b0def4fab6cac54f342531e7cb621ef99f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-12",
+      "price_points": 70138,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-12.json.gz",
+      "sha256": "db70ad7e74229e5dbce729da69bd8f0a2ef3cd18c59f401c999070ec923bb3bb"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-13",
+      "price_points": 72476,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-13.json.gz",
+      "sha256": "ad4673c90f19ad11f9b6aefea82bcecb42dd1f0ac086e5d8a1e5594fe81f5225"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-14",
+      "price_points": 39433,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-14.json.gz",
+      "sha256": "2d91bb1a4789073b524b30af9d1d133c762249b8c6f43be0e2873a2161361cef"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-15",
+      "price_points": 41569,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-15.json.gz",
+      "sha256": "2c446527df61fc6f09e8836a0865d8207fee977db13e5dc543e95b42671f89b8"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-16",
+      "price_points": 27337,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-16.json.gz",
+      "sha256": "c98ec4114c081ac18457d2813c283b137c2dbdbd12abf61cac63de6efe560e30"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-17",
+      "price_points": 39154,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-17.json.gz",
+      "sha256": "784c89407be461233047b483965cbfc5183b6562aeafcb8cfeb9282d91d2671e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-18",
+      "price_points": 39599,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-18.json.gz",
+      "sha256": "839e65351ac4d3b9a6282a10bd9bee79faec22cda6f80702bf3a2ccc998c8e07"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-19",
+      "price_points": 40447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-19.json.gz",
+      "sha256": "64a229376719bd81002a55132e084a324f6b7bd585b8c06538b0510ad149a11a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-20",
+      "price_points": 41614,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-20.json.gz",
+      "sha256": "5634f05edbb4a4cb4298c3d7565f7024baba8dd120f4c1f71543ab717b2b6627"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-21",
+      "price_points": 41428,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-21.json.gz",
+      "sha256": "8f7fca594c4e4d8a8fdee153cf50e59509a6073eda4dd39cb5dc8e361b9962f4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-22",
+      "price_points": 39698,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-22.json.gz",
+      "sha256": "e9615c9c806a355cc922d96fd21e7748f7a739de9c63f1c6884e1994a919b749"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-23",
+      "price_points": 40873,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-23.json.gz",
+      "sha256": "48860036e04387e38a9e727d9cb1d6c936faa1dde790ffb2de6cd3b4e9d154e8"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-24",
+      "price_points": 41300,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-24.json.gz",
+      "sha256": "ee2786e2ebb221a4ab4d6be2b2a0851f99b1c3d9578530118ed4a68a72a4a0de"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-25",
+      "price_points": 41218,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-25.json.gz",
+      "sha256": "89343de213be4d63e75ac39911fdb93d2166f87911ea8a86d997e1cada0176b4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-26",
+      "price_points": 41146,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-26.json.gz",
+      "sha256": "cf8e58c9a4c31cd50b370d777e518e80358caed8f8be09b799bd4b1a30e77613"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-27",
+      "price_points": 42734,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 5,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-27.json.gz",
+      "sha256": "35779e0e606b6de4d917d7e87ac4d00bb22166041fdf6ef5ded1ab31288ab356"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-28",
+      "price_points": 40450,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-28.json.gz",
+      "sha256": "a04f5d097a7e1aacd55b91000fcae0fd3def7313c09103df571cfc9efe2d573a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-29",
+      "price_points": 42128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-29.json.gz",
+      "sha256": "b35ab01e20557786999c1726dd1e5eb10824ead7c07735630a7d709bdbd98eed"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-04-30",
+      "price_points": 30410,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-04-30.json.gz",
+      "sha256": "da73d19091cb5f556a9971784275b749d112ffe541fef5b23c2ebd03448d4a11"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-01",
+      "price_points": 40614,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-01.json.gz",
+      "sha256": "c16f16841a51902f11d83e4c31c0df47dd9112c88fe2611c5374a2e5ad7b909c"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-02",
+      "price_points": 39499,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-02.json.gz",
+      "sha256": "53634cdcddf7eaca8d0f26f907fc65192257c1834b9f4d4741f80617d3728ecc"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-03",
+      "price_points": 37983,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-03.json.gz",
+      "sha256": "53e33774ca3cb8e2ae14670a19da83f18f6821ff133e959b15f9aec38dedafee"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-04",
+      "price_points": 39036,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-04.json.gz",
+      "sha256": "4f02eeac124106dba176771b989e2d708cb8894a1b4197d56f0a4c344cda01b0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-05",
+      "price_points": 40474,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-05.json.gz",
+      "sha256": "c012de36456a7c2d74083f586507ee7fd8b8991a7fc635c47bb721a492023f9f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-06",
+      "price_points": 27618,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-06.json.gz",
+      "sha256": "d94f96fcd8beb82f6eaf419d4fa1228c2d6556cfe9896be4322696a4857dc352"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-07",
+      "price_points": 37513,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-07.json.gz",
+      "sha256": "838791824af05af40d1655769ffeaadedff054a20313cafaae8cc27036cfc220"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-08",
+      "price_points": 39407,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-08.json.gz",
+      "sha256": "ce592ebac7273844cba64e130d3560125218220138dd01a105addff29cf50eb5"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-09",
+      "price_points": 43475,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-09.json.gz",
+      "sha256": "de6dee1148bea6408795fe624cf24ebf89b7f6843bc5fe8aad2dac7c440734d4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-10",
+      "price_points": 42760,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-10.json.gz",
+      "sha256": "58bcce51753c9f42ba515a970a1d01fe01fe9b0d0d61d5b487db05155b4d2f48"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-11",
+      "price_points": 34042,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-11.json.gz",
+      "sha256": "38417e882369e065974eebedf717e31163df03baa022125d8ff8efd6ab555cd7"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-12",
+      "price_points": 40092,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-12.json.gz",
+      "sha256": "0aaf5e96981a9a4384b063d9adf63d693abc44efb87cf876e35795762c3e73a1"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-13",
+      "price_points": 35901,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-13.json.gz",
+      "sha256": "86387cee62fa22deb3a7e415d842e14c135d569828c544c1e9fd67478e030e29"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-14",
+      "price_points": 39640,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-14.json.gz",
+      "sha256": "70006244363f2c615ad01268cbb947394d1ccf609e02161e5ec297ce66ad1f8e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-15",
+      "price_points": 41323,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 9,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-15.json.gz",
+      "sha256": "fadc833dc804af4eeef7f1e88aa832f7b274d3fdecc3f9c0de1cc9f2d8d89541"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-16",
+      "price_points": 41356,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-16.json.gz",
+      "sha256": "7b5e4b54b9de8f8a59b9df96944213f4398bd23fd3cfff406174e886cab1e5e1"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-17",
+      "price_points": 44984,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 13,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-17.json.gz",
+      "sha256": "58c0bfdf716cf0cb5f45af5043e98d3d08eb4fd82cfd262efe7a3733bf5612f7"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-18.json.gz",
+      "sha256": "76d23f69d64cef47b28de47b085c3d7bd0ba6771278877a62a67de076ef34bc0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-19",
+      "price_points": 14707,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-19.json.gz",
+      "sha256": "0b7545f3d618574fa852539339de5ba29e99522add54e316c5bd4279c11bdc35"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-20",
+      "price_points": 15260,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-20.json.gz",
+      "sha256": "66eb0e84633350aa5e846f8561e3deb56561730fec0fcc0ec71489537909a6c7"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-21",
+      "price_points": 33058,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-21.json.gz",
+      "sha256": "8503f1134d55e5d82c8c3efae3e63b5135278ecc43b4da07274c23eefc4c4fc3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-22",
+      "price_points": 41051,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-22.json.gz",
+      "sha256": "92a0cde48742794901dc6b4cad97118f1129f416b13c9494d6afb373c96b0de1"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-23",
+      "price_points": 35219,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-23.json.gz",
+      "sha256": "6ede56465399e6c2779c5d943ece76a63cb6d8f4d8b6c2f22b5f48f17ecc1856"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-24",
+      "price_points": 42198,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-24.json.gz",
+      "sha256": "5e0c20be8a333eb0cdee96925a660f145d37fccc11e496871d0683bcc920fc6e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-25",
+      "price_points": 39809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "stale_panel": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-25.json.gz",
+      "sha256": "06c6dcd192c0adccd54d7bf646b137aa17b0ee52ecfb18a3620c9115ead475e3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-26",
+      "price_points": 41320,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-26.json.gz",
+      "sha256": "858c433dd7163c0ad485b9e817483b453f4bda508b76d45787d7e6ee0dba7d1e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-27",
+      "price_points": 48647,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 14,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-27.json.gz",
+      "sha256": "2ce10a685ac42bb99fa61fba6430e2ab0d690aafce9210842241b175ede09e40"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-28",
+      "price_points": 48183,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-28.json.gz",
+      "sha256": "677423a2fd12b59a1e191f47cffa9aab494ee79df2e4c2d58de640faa6c73587"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-29",
+      "price_points": 48935,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 7,
+        "price_above_cap": 60,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-29.json.gz",
+      "sha256": "fcad7a38bd91706077a51afaf8e6700d6eda4f86570e5a5fad1e4c8725d108eb"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-30",
+      "price_points": 51597,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 4,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-30.json.gz",
+      "sha256": "304405563a756f6c80512aee4235d48e75a4f0e2baa85a6ee22f3be08f34a8f4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-05-31",
+      "price_points": 50131,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 17,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-05-31.json.gz",
+      "sha256": "c15c689f3bd9dc50dac8326b668ecce3c4b0b8f2fca82763f16101e2701aa976"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-01",
+      "price_points": 44939,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 24,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-01.json.gz",
+      "sha256": "0cc13b357121f0b9f68272af20456bc7555322e2e92c16ed60749245f9675152"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-02",
+      "price_points": 44336,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 5,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-02.json.gz",
+      "sha256": "b71ef7da53b440a423411d83a6b10bf630d471d1f1878db796f10476434bd4d4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-03",
+      "price_points": 43279,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "price_above_cap": 64,
+        "eligible": 2,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-03.json.gz",
+      "sha256": "f4a4910871ba4840f744d24812b2a976fb8fb824ab24862e62189ddda9aae68a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-04",
+      "price_points": 43263,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 11,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-04.json.gz",
+      "sha256": "b356d80199186d0f3a40f840609a20d95b6498c132307043da4c62f5d2511f2a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-05",
+      "price_points": 42713,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 22,
+        "stale_panel": 4,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-05.json.gz",
+      "sha256": "211e830110d3e2d93576af31563e6211c7e7830ebf5871fc7accc129adad10d1"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-06",
+      "price_points": 27935,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 7,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-06.json.gz",
+      "sha256": "334635bb759e9840f521854dadf6370b322244149baf38f8e7bbce83ee5b26e5"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-07",
+      "price_points": 27469,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 16,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-07.json.gz",
+      "sha256": "68516047480dace9852b342504ac9320e4c4107df6a5de0759564beb0edbe58f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-08",
+      "price_points": 34065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "price_above_cap": 53,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-08.json.gz",
+      "sha256": "f9d45dbf7e9d8dd1e09b201ebf0ef1549e35c8176b4f7bee21f4a3cc85b50749"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-09",
+      "price_points": 43747,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 2,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-09.json.gz",
+      "sha256": "1e411fc8b6986300ed6d40e47b4bd8481381884d20f195afcdb9f97ee7f7f557"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-10",
+      "price_points": 43634,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 19,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-10.json.gz",
+      "sha256": "d76129b601b17e188c1aa8de54400987383ea2afabef3ee28694707cc1a03e60"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-11",
+      "price_points": 42991,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 8,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-11.json.gz",
+      "sha256": "b96b704e2f3a901222db2f36dff1522d83f206425fc52d993565c6ff1fca3800"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-12",
+      "price_points": 43063,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "price_above_cap": 58,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-12.json.gz",
+      "sha256": "a1fdc9f0f40d2a03383abf29b46372101eef8d09a19425a4ad9bb6d3fa3f4880"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-13",
+      "price_points": 43646,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-13.json.gz",
+      "sha256": "73aeae1591502ba2b516d314a23c71bb2128507b4de4c3f77ca270a5e5272f0f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-14",
+      "price_points": 43530,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 9,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-14.json.gz",
+      "sha256": "99c6fda24450164be2ead6ffd62ae460fa3c158f1ae5d27be4c0df1bbd0ebac0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-15",
+      "price_points": 43558,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-15.json.gz",
+      "sha256": "91ca5e3819507e2b8dd09baed526d7b2add4451827c2f9a53d4705423519ca25"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-16",
+      "price_points": 43615,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 5,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-16.json.gz",
+      "sha256": "1a9da53fb301c6b5ed1ab54def6852306adb4d61320be751d3adc85d0da1573b"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-17",
+      "price_points": 43601,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "eligible": 8,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-17.json.gz",
+      "sha256": "c14e7657aa31725f491c5742b213658f37db23fa28c158d625b3d29504dc27bd"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-18",
+      "price_points": 42790,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-18.json.gz",
+      "sha256": "55d751f71fedaecd604f574486c7718468029890b60cca284f09d6964581fea3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-19",
+      "price_points": 40426,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 10,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-19.json.gz",
+      "sha256": "d55f0f5070646afb550cf4c2ba84a6c8d12b0df3386caff98e2d5f0533c08062"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-20",
+      "price_points": 43320,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 7,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-20.json.gz",
+      "sha256": "86dd55b7cd6dd7f2660ac8d039db211f1ebd77665d27ae452d9e006a76ea2ef5"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-21",
+      "price_points": 43630,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 5,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-21.json.gz",
+      "sha256": "20f3e3bae8fb45d9e99ede5e630c2d0834739495772bedd69c84daa3fb522592"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-22",
+      "price_points": 43792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 21,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-22.json.gz",
+      "sha256": "ed3c4b0fbd3b2f29c4c5e4fc06c10272c02ce0994eb222483d1f1c33c3e16df3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-23",
+      "price_points": 43749,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 98,
+        "eligible": 7,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-23.json.gz",
+      "sha256": "e7de51ba42a4d69f2c33ac833ead15524442c07715c9d7462eb7cb7bda6a4fe7"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-24",
+      "price_points": 43411,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 15,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-24.json.gz",
+      "sha256": "975c403c4a60f15ffe2fd3752b9ee2a19caa1012f4bcbaa8bf820ffba07ec674"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-25",
+      "price_points": 42773,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 8,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-25.json.gz",
+      "sha256": "7e8629cf67eb4f3e70b1341fc366fd5c989ac17179129a4b388d5b63939ff9f4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-26",
+      "price_points": 43258,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 2,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-26.json.gz",
+      "sha256": "c4ad147959c31d38d182b5e9bc3181f84e60f2d432bee82de4e507c876963555"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-27",
+      "price_points": 43371,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 14,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-27.json.gz",
+      "sha256": "65c231e1f4981cf2a9e94f6100fd7df5a2b05084d010808b4f1f5a85bf659c9e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-28",
+      "price_points": 43977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 1,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-28.json.gz",
+      "sha256": "b12eb3ded0e8c40b1b118f754868f1b65447f1665d9d13249e83a1f6aa17b2a6"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-29",
+      "price_points": 44003,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 12,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-29.json.gz",
+      "sha256": "ed452a066b96974b8777be855811609853854ee4cfab7c6fa63adbcf31c705a1"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-06-30",
+      "price_points": 43334,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-06-30.json.gz",
+      "sha256": "9fb95458930fdcc57fa19867da8d8f2a05fc679fd34538bc92692283d1f16620"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-01",
+      "price_points": 43597,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 26,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-01.json.gz",
+      "sha256": "248bee9c8315f30bba07522959b8ee28ff193cc77d8de651f31dc3ecb96c472d"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-02",
+      "price_points": 42916,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 37,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-02.json.gz",
+      "sha256": "7ee64c00b492d0658c64b0f0ac07ee83ba4624fe9ca70adef9c98fa4da45d4c9"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-03",
+      "price_points": 43621,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 10,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-03.json.gz",
+      "sha256": "a7a97782842bdebaf126a168bd791e8dfb926ff25e6750177503b39b394060b0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-04",
+      "price_points": 43308,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "price_above_cap": 40,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-04.json.gz",
+      "sha256": "8c665befe2efa6112710a3a35cdaaf4d19e7ff3bf0eabfd78ef9509dc6cae2cd"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-05",
+      "price_points": 43958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 23,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-05.json.gz",
+      "sha256": "37020bb73e47ee3f806cd926713f9f62758c706d0662e26fe0eff39338169969"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-06",
+      "price_points": 43306,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "upper_open_bucket": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-06.json.gz",
+      "sha256": "33b2d2b39efff3f33f9314ee8261cd073f1c02aa501127febfd0a3aac5a0e398"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-07",
+      "price_points": 43949,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 17,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-07.json.gz",
+      "sha256": "ecf47209c9c74e0f8cf87bb23fb2bba8d967ff34fd380bb417545f4f22b06e44"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-08",
+      "price_points": 44056,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "price_above_cap": 9,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-08.json.gz",
+      "sha256": "2f783d378a7f2189ccc413a9f8832daef522b5cfa7d56f159dba0ec320a1c216"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-09",
+      "price_points": 44019,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 14,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-09.json.gz",
+      "sha256": "45fef73c37af9fa37621f0ec488d9f92b4b1e07a09dc8c25b03de11acbbd2ffe"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-10",
+      "price_points": 43477,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 14,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-10.json.gz",
+      "sha256": "48bcdb72507e7715e21589473b39976c486a839c7c87b0ba38cf43652b24c574"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-11",
+      "price_points": 43453,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 104,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-11.json.gz",
+      "sha256": "f88eb1fce11a9e7a687897836efeab58c9186ddcb3a0e292eba10413a8508549"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-12",
+      "price_points": 43343,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 5,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-12.json.gz",
+      "sha256": "cc41faf68bdd3e97b6bf9c555a6487f974a3444c72b713c28b97ab6c62611eb0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-13",
+      "price_points": 43948,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 4,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-13.json.gz",
+      "sha256": "f6458baf49327182e8641ee5605686b5ff394bbbd2e9c2e08531cc4957502b7e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-14",
+      "price_points": 43282,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 20,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-14.json.gz",
+      "sha256": "ccaff66b86ae247eb1a232bd1af480e14a006a5fcc8402c01a46a8d075ab1868"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-15",
+      "price_points": 43947,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-15.json.gz",
+      "sha256": "180d41da59e39c542f22c06bcc05d1303fc74dba6e1db78fb9fd7ac59d2ea071"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-16",
+      "price_points": 43916,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 28,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-16.json.gz",
+      "sha256": "011038e6058c626ae60f2e79e9958c7224648835b3aab297a1b15d85ab11331d"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-17",
+      "price_points": 43936,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 18,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-17.json.gz",
+      "sha256": "5eb22a550be73ea1b07e67ec964fdb017c41f23d6f831789045e5673523f9a75"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-18",
+      "price_points": 43339,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 9,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-18.json.gz",
+      "sha256": "f8c807dc3c8737a46700a302b3026942d37cb66d1ccda5e7e0406ceea7ffe119"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-19",
+      "price_points": 43368,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 14,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-19.json.gz",
+      "sha256": "0ff7cf5fcf9f965d5307061d6f44894215650662f0c17b722168506a4c687026"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-20",
+      "price_points": 44011,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 36,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-20.json.gz",
+      "sha256": "d79484d6dd8bef668945d11321896b1d4c6b4469275bae5f7b377f066e98a463"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-21",
+      "price_points": 43671,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 14,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-21.json.gz",
+      "sha256": "f1d42ca7afac410e231c020fd5f80984426149f617984f29fde2e9a74b9c1ca4"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-22",
+      "price_points": 43489,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-22.json.gz",
+      "sha256": "535dd886b59bc4e19872bb3086150ce01dc0ce72d360b17af2d2df3767da8ffc"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-23",
+      "price_points": 43631,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 16,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-23.json.gz",
+      "sha256": "65489587399e45bdc571625c748404eb89cf863a00fd64bcfba7c156f3d5310f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-24",
+      "price_points": 44054,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 21,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-24.json.gz",
+      "sha256": "042a4dfe1b6e88892ef7d12b2afcd2439cd36671591fe62c1332c15ffdaa5b36"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-25",
+      "price_points": 43993,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "price_above_cap": 44,
+        "eligible": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-25.json.gz",
+      "sha256": "03a691783549d5916f0fbd70cd150ce24b7f02d5673c31dc89057ecc22c8d896"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-26",
+      "price_points": 44027,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 28,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-26.json.gz",
+      "sha256": "2f78ed30f6e91cb15929c75ae7b1b454cbe045bfe3a492e84fbc9cf00f883430"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-27",
+      "price_points": 44010,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 6,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-27.json.gz",
+      "sha256": "6c1c9755c56ebb3e76bcce878856fe8c5fbf1a29c7720ca1683995c7185c1aca"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-28",
+      "price_points": 41335,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 7,
+        "eligible": 21,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-28.json.gz",
+      "sha256": "f6c17c1942c83fe740343747883b7b909d0d36119fbe486b1b7d9f84ff345a54"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-29",
+      "price_points": 40473,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 33,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-29.json.gz",
+      "sha256": "9de50b61dc92c61bc3dc2e02256c8a53b1b8b21108f5c9f8ea643967906c1bea"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-30",
+      "price_points": 42926,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 15,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-30.json.gz",
+      "sha256": "e379192d798fd0c287a7ce8d7523a9abc6dd9d5a02e43f8f94ba1fcb0c6bf8ab"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-31",
+      "price_points": 43755,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 10,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-07-31.json.gz",
+      "sha256": "aa1d55f7e1a767c710540bf8bfd9411cefb9b41d3cb5230c996f22bac6ab7254"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-01",
+      "price_points": 44256,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 1,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-01.json.gz",
+      "sha256": "fbfd688debe77fb5bc6aa8b722a97f461b5a3f7540f9ee2beebfbc59a081b323"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-02",
+      "price_points": 43817,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 6,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-02.json.gz",
+      "sha256": "e682f78a04e173d75de4b0d738cc0a5ac8f5ceb6de8e3beeb20abefd4cc3197d"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-03",
+      "price_points": 43987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 2,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-03.json.gz",
+      "sha256": "5a9b7cd41f26c0a83d532c8c3f20ee239b53564f63db96638a7ac71623280601"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-04",
+      "price_points": 43897,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 4,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-04.json.gz",
+      "sha256": "be86edd90bcb66558dafc484f2414cafd969fa3e5fcc03fd4f9c9903943df603"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-05",
+      "price_points": 44004,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 4,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-05.json.gz",
+      "sha256": "9818948148b4523738fb6fa68b20464fa78075a5993955b2c779660702d7e323"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-06",
+      "price_points": 43311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 23,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-06.json.gz",
+      "sha256": "29ff3a8d956c142ed02eaa617157d7b0fea3f0aeab5c408c5a5c5e934db45205"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-07",
+      "price_points": 43944,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 3,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-07.json.gz",
+      "sha256": "82ce2bb0615c4b8f33ca71a1d5bfccf25e3587cb786ec02a96c68a779d433189"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-08",
+      "price_points": 43341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "price_above_cap": 28,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-08.json.gz",
+      "sha256": "7311862ad5d20c7c826bf60f04b6c5b4546bb9ea1ffa1eccfe5138790025cabb"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-09",
+      "price_points": 44649,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 17,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-09.json.gz",
+      "sha256": "904f15c3f0744d5fa07181bf5e012577e8162f996bf4257722fa6e1df4145ab0"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-10",
+      "price_points": 43346,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 9,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-10.json.gz",
+      "sha256": "c5f76bae5c10175e722011853ab8f712c58ebe740feb9ade9cc48b20aed9639a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-11",
+      "price_points": 43951,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 15,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-11.json.gz",
+      "sha256": "21bf076ec0f8abbca72aa4911c7056803f06088abdcbd746c42272791b83ce85"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-12",
+      "price_points": 43967,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 8,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-12.json.gz",
+      "sha256": "12ce8f6e536acc8f5cee0f7d1c30e33eb3152b0110fc7120c870973e5209a233"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-13",
+      "price_points": 43284,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-13.json.gz",
+      "sha256": "f84a6bc3416e007aec1bd40b321676a55b42423cf86bb008e0a7df6b5f88a828"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-14",
+      "price_points": 43405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 7,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-14.json.gz",
+      "sha256": "3dff4451ee3f042cf15a6ea7c50f65c0198785f1d0b67ebd444112b674ac9f2a"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-15",
+      "price_points": 43360,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 5,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-15.json.gz",
+      "sha256": "a86c998238d5e754c662bd98deda3a4a4bb7c293d900865353eb548add3bae0e"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-16",
+      "price_points": 43843,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 20,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-16.json.gz",
+      "sha256": "1d71e7aac52042ea7e3cbf47ed98ddcb1c0504f620e9140529bfc13d3b80d846"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-17",
+      "price_points": 33379,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 8,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-17.json.gz",
+      "sha256": "af6d2633a62facbc2bcb1bab889d60a5357494e3058f69e38a7510fc2d03c137"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-18",
+      "price_points": 43373,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 14,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-18.json.gz",
+      "sha256": "1f882e97a4f76e84d0bab6951af141e3b0f7d5b9fd7fe98777af9e30eb3695b9"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-19",
+      "price_points": 43351,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 7,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-19.json.gz",
+      "sha256": "dfb7fbbe780dc7d32e510f367ad618cd8115e3f6bf65fd95df15424c0fae7d2f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-20",
+      "price_points": 43355,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 23,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-20.json.gz",
+      "sha256": "e79cd89bc449547b30aa004a424b1505d7d8233944c4b99658ff25ac15d3f4b2"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-21",
+      "price_points": 43252,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 25,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-21.json.gz",
+      "sha256": "c1215dd9f3e2a5864ff2ff64dde43fb1f9225e829cff5750b8b5782d846d2dc3"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-22",
+      "price_points": 43399,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 8,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-22.json.gz",
+      "sha256": "30422eb8a49d1aaf90df1b6fa4d880b0d9b6dd6aae0630ebacb76a33c1b1a572"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-23",
+      "price_points": 43376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-23.json.gz",
+      "sha256": "bb8ae1ee6f62da5017e95eda81fd1bc1df8fcec83737e6c9a1f06e962637eedb"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-24",
+      "price_points": 44090,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 15,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-24.json.gz",
+      "sha256": "f950d168c84819fbc354dc3916b3603a6ade5da0fd13d937dfdbaac38d6594b5"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-25",
+      "price_points": 43330,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 17,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-25.json.gz",
+      "sha256": "d7768c98e0ce06257f515cd05237dd8ae59c877a03824682ddb8c72581f95651"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-26",
+      "price_points": 43389,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 12,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-26.json.gz",
+      "sha256": "be3d89cc02bf2ff366301367b8a8978f45b590999cfc7bd296a98d2f33ccccb6"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-27",
+      "price_points": 43401,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 1,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-27.json.gz",
+      "sha256": "5d86eab3957471f442d93f30501e556462118a2d3eb4218c80ac9fc4046c3e9c"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-28",
+      "price_points": 43239,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 3,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-28.json.gz",
+      "sha256": "6c375070245da37422f86beadc5d60a009483651bb982da68e3ccd157ec082ff"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-29",
+      "price_points": 43633,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 7,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-29.json.gz",
+      "sha256": "5e07005ce16f3a524e6f981e74e6cc839fb9922a002f2542201fde7281f0a431"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-30",
+      "price_points": 43924,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 19,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-30.json.gz",
+      "sha256": "2c0f46af63e4c7553cea53e13a6313d218769d2e3367411a804ff696162316df"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-08-31",
+      "price_points": 43423,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 27,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-08-31.json.gz",
+      "sha256": "e02c7784d3d2850971568f8f070fd1ab2b7651f3bb4c56da5b4997593d6f963d"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-01",
+      "price_points": 43371,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 12,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-01.json.gz",
+      "sha256": "44be42b967a8946ce457edf0facd8a0150eb8aed2576568a6d534b3a278cb7aa"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-02",
+      "price_points": 43035,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 20,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-02.json.gz",
+      "sha256": "640ff0433e800ceaa0566b2116f71900f4b50d15f2cc21c461bb8e31773be350"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-03",
+      "price_points": 42829,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-03.json.gz",
+      "sha256": "dbca7b941b968cf57d9211cce1a4fa273f1d237217e367122bbe6f608e07b636"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-04",
+      "price_points": 43393,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "price_above_cap": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-04.json.gz",
+      "sha256": "56d319d797fad0da797143473e788c09e62a49d5a7b18a1dcf23dfb9dc6f3307"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-05",
+      "price_points": 43359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "price_above_cap": 59,
+        "eligible": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-05.json.gz",
+      "sha256": "8b40e589d62f5f41614642ed56d8f769d75f7574f642cdfac517adb0ca58330d"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-06",
+      "price_points": 43398,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 17,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-06.json.gz",
+      "sha256": "f6355a527cec0b9c0038a9696c38f5448927ed352989666b7616cdd082ff33dd"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-07",
+      "price_points": 43888,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 8,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-07.json.gz",
+      "sha256": "49eb44157026c0404dd434dd9950bf3d79b9905b217e45c127003d8768472ae7"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-08",
+      "price_points": 43341,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-08.json.gz",
+      "sha256": "b8dc64f01b8c9dde6f32860017ccd65da7ce1b38645bd864d3f2f5cf1bb4db27"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-09",
+      "price_points": 43350,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 19,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-09.json.gz",
+      "sha256": "de3014772d84769ce02026d22f31a2f8c9be9a8cfada7396448e72903226cb4c"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-10",
+      "price_points": 43329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 19,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-10.json.gz",
+      "sha256": "1c7f2e31708a7472bba6700adb9b15aae4f7c7665dd471e3e2519504ddc2c905"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-11",
+      "price_points": 43136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 23,
+        "price_above_cap": 37,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-11.json.gz",
+      "sha256": "a8253f4cb65ca2c799a5946c359507839d0083123c6e26bbdcdea1f812372a28"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-12",
+      "price_points": 43149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 5,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-12.json.gz",
+      "sha256": "fef7baaafe1e623bf90a619523cace0062c634a8d07eaad1b569ceeeb5b4e60f"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-13",
+      "price_points": 43085,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 13,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-13.json.gz",
+      "sha256": "351ba1c578c81db4f767343f8aad7cf004b508748ed6c46eb08b14d853cbad69"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-09-14",
+      "price_points": 43350,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/amsterdam/days/2026-09-14.json.gz",
+      "sha256": "34f6369054ab665c482e3a9c2fa938323e9058b4d71d480a53dc3734e760436a"
+    }
+  ]
+}

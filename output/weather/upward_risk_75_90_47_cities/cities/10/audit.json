@@ -1,0 +1,2787 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "b10ac08ba63889a18f0c0727fe40b768efdd0623d4dccf17481dfe754354d5e6"
+  },
+  "checkpoint_sha256": "2d41c0070328f6eb0fc61dddcc640b40c423297c30a1cc83e2cf580cfa382ea5",
+  "audits": [
+    {
+      "city_id": 10,
+      "market_date": "2026-03-20",
+      "price_points": 9809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 10,
+        "price_above_cap": 8,
+        "upper_open_bucket": 1,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-20.json.gz",
+      "sha256": "02b8a2b4f0dca6c780c24d2eb34ec67000f95bbeef48d42fdd677ac8c06a6c0f"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-21",
+      "price_points": 24937,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-21.json.gz",
+      "sha256": "ac916b2f7e637cb309c4e0ce7430affd67da7a112531244ec6c7844d8f1ba8c7"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-22",
+      "price_points": 40056,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-22.json.gz",
+      "sha256": "d96c786e34345c8c6e3b0b2c2337c75895ec344c6c5d243f7449ae65f0a730ce"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-23",
+      "price_points": 51419,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-23.json.gz",
+      "sha256": "d1a658f40beee5da4191d874e6b42f35c4ddcbfd89d7079a0a98f47a63ec66b2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-24",
+      "price_points": 64824,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-24.json.gz",
+      "sha256": "5b2627a7e5c854925dffdc81e6bfeeb3eab1fa583c05f1c1b5f6f798dfced352"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-25",
+      "price_points": 61694,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-25.json.gz",
+      "sha256": "921ef2af343c4200071884b80f88ef693406f169cd6cd7a23b3a87b164714bf9"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-26",
+      "price_points": 59356,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-26.json.gz",
+      "sha256": "2511fcbfdef7f6eaa0c3422a84472d5ee4f865a112f8b9a4841f41effd594e78"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-27",
+      "price_points": 62678,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-27.json.gz",
+      "sha256": "6b8e8c2bc4f37560109cf814d5ec81269efc133f42714372dda47d3eac3e1f4a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-28",
+      "price_points": 57667,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 88,
+        "closed": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-28.json.gz",
+      "sha256": "b0409f0901e964d75e2b08bfbf9e7998e3f2bd11b68af877142c7ae7b2159d6b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-29",
+      "price_points": 65150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-29.json.gz",
+      "sha256": "4f4de602ed61ab0752c2c70705f726a8bafeb6589416ef0e592be8b8e13b876a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-03-30",
+      "price_points": 8538,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-03-30.json.gz",
+      "sha256": "03780fb9f13843b969cfd269b3fa96ed28abc4681ca41214e1e3c40e17e600c7"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-01",
+      "price_points": 43576,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-01.json.gz",
+      "sha256": "6c215f88d893b476dab03502f0499be00ebcad5532361b0c33ce02df8d3f1e31"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-02",
+      "price_points": 59853,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-02.json.gz",
+      "sha256": "c08d6bbb3a9e280adcd7f4192c398ad54555feb6a0486044cdb4fba27283c17d"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-03",
+      "price_points": 76422,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-03.json.gz",
+      "sha256": "9b2542b9a7f0380e7d3a7aad0628df9e7b8fe0358093b35dfb9dbeff7b64fbe9"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-04",
+      "price_points": 92150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-04.json.gz",
+      "sha256": "dc9881873a2f0a4232427551cfc72f75f2da5d1615b9885d9e2f361399397c60"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-05",
+      "price_points": 61851,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-05.json.gz",
+      "sha256": "15d3d9db78c02f51ce8e0008ea1a764e7ffc9af0ddb83c1c2a1a5d7b455974da"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-06",
+      "price_points": 67557,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 5,
+        "price_above_cap": 3,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-06.json.gz",
+      "sha256": "d4802d24579921f678b11557f9257993b68a4153ae988f6453d6f07a9f1c3be1"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-07",
+      "price_points": 66364,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-07.json.gz",
+      "sha256": "c3ea89c27c1e8efa7f96b350dfbf6d305fa472882afd653882049492b19c4d87"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-08",
+      "price_points": 62270,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-08.json.gz",
+      "sha256": "9d6e8307c2e7baa2cdbf493f023949518fe5cd10335effe9222e4a0eb4e37ddb"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-09",
+      "price_points": 66995,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-09.json.gz",
+      "sha256": "5e2862624e56298bbbe4e971a14d7ac4947d29dc6a52d6c17d4b00fdc2627fda"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-10",
+      "price_points": 66357,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-10.json.gz",
+      "sha256": "336047ea46d69add00347457eae2fbd3ef0c7c55e0050b95406d5f04aa1c6186"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-11",
+      "price_points": 70180,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-11.json.gz",
+      "sha256": "c2e0c32f06f22108a47f56d9a89dc4eabc763abff845cad38d282c521df86502"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-12",
+      "price_points": 66039,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-12.json.gz",
+      "sha256": "228bf5a0ac5a6d5732afb0aa3b3f19726e63095971832c654cb95d5a11d457b8"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-13",
+      "price_points": 68697,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-13.json.gz",
+      "sha256": "b310fe43ac40437249b25bd9de45f6f93d71b4c98519eefa773af65d72374d6e"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-14",
+      "price_points": 38571,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-14.json.gz",
+      "sha256": "6e205dd524f1921058fe19634be1598dbaaf3550a794dcba2446ecfdec258448"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-15",
+      "price_points": 41261,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 15,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-15.json.gz",
+      "sha256": "7297b576ad0e128441094a1d19b34e69bc505f19fa6f0ca032f70a3bba4bc423"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-16",
+      "price_points": 23038,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-16.json.gz",
+      "sha256": "e009215d4331bcdeb93a26206a373382134aed7db7bff4f7771923ebbfffba50"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-17",
+      "price_points": 37529,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-17.json.gz",
+      "sha256": "e456e7550ffa0248a1d77c389c2afc6d77c5dca100e7291f039887efc159f4a1"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-18",
+      "price_points": 35229,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-18.json.gz",
+      "sha256": "070a1f36f59aa4f03c90d4c3a333a14ebf416168bbca9ac81a901d0c42867430"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-19",
+      "price_points": 37558,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-19.json.gz",
+      "sha256": "394f8adc951078373f6e703dac9a5274c1701f57da0b85c26dd96664c6010963"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-20",
+      "price_points": 28125,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-20.json.gz",
+      "sha256": "4d31808d32d73e0532de2c38f3f0f34ab7a52d619b2577bca5602cd94667b7c5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-21",
+      "price_points": 28721,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-21.json.gz",
+      "sha256": "43e019b10d198c603cc89552dc86fe1920bbd3025b89de65cb13425578554fac"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-22",
+      "price_points": 34243,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-22.json.gz",
+      "sha256": "ac60fe07929cc5e4e032140251906ab0019898e8a67f926e0279ca6b5b7124f1"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-23",
+      "price_points": 39940,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-23.json.gz",
+      "sha256": "9004a6a157d86bda8504bdb7f4bdba32915a7daf5594cd3117bd0b7fb7ca231b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-24",
+      "price_points": 39329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 1,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-24.json.gz",
+      "sha256": "a39b1efb2559e7d4ce37dd48f419974600374823616929e515778b8d961c6b84"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-25",
+      "price_points": 38721,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-25.json.gz",
+      "sha256": "7fc4a2c04398cbf43f910bf44de3b2f050e471b9ab8afdf7cb6d7b19b016ca2b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-26",
+      "price_points": 37735,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-26.json.gz",
+      "sha256": "83a46f1a943142fd3a2d449ce6392bdc4452ba5aa6b8dd888866691e2e8ea8f2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-27",
+      "price_points": 34607,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-27.json.gz",
+      "sha256": "6a4160f2f69d3f2621ec15c47d315ff88f55938a536b364e5f53f6a90603542a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-28",
+      "price_points": 32499,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-28.json.gz",
+      "sha256": "037ccd1ef8e5d1eeb3b2c415d7ace0928477912d74c14e3eba88465941e4a3f3"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-29",
+      "price_points": 38895,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-29.json.gz",
+      "sha256": "93c0178263028d82a948842338289299d8e798eb0d6b9541b23502b2fb9cf107"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-04-30",
+      "price_points": 27150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-04-30.json.gz",
+      "sha256": "5e8694c82a6856f001fc52796acce175384ff2977bff6655cb8bf0784af5c314"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-01",
+      "price_points": 36581,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-01.json.gz",
+      "sha256": "3d5aa226279e16ebfd918199dfe5752f465628ee3791cdc9ebfff466475c077a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-02",
+      "price_points": 30708,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-02.json.gz",
+      "sha256": "3bb770d59e7f61934fc85a97dfe8b867c208bf7a2267757ed6e0251891ed5055"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-03",
+      "price_points": 35223,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-03.json.gz",
+      "sha256": "4b88fb46bded56d93ffc864c55afe138a43d956d7dfbb3c8fa7938d8558299c5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-04",
+      "price_points": 36311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-04.json.gz",
+      "sha256": "d20b9bb7533acbc38304cb5d5dec9c7328f9264168d3032aeb245b383e82d5f7"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-05",
+      "price_points": 35397,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-05.json.gz",
+      "sha256": "36951067f5d2c1176bf37efefdeb806b4e627ab8a302ed056763cf36f2f2bdf6"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-06",
+      "price_points": 28682,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-06.json.gz",
+      "sha256": "1546307bdfd6c76f08658e675574f249fb44d8bcdcfef3d09d4fc4c5ca603f42"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-07",
+      "price_points": 27069,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-07.json.gz",
+      "sha256": "887e3a3b4a456311c222347735c0d1865dc5291dbeeed813da608aa76293f5a0"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-08",
+      "price_points": 39373,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 4,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-08.json.gz",
+      "sha256": "0785a30b5021993362dff152ed0733015bfa689daf842db998e3cce257752e78"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-09",
+      "price_points": 37747,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-09.json.gz",
+      "sha256": "21f76925200a828835f467fc6d6fe4fd1ba2c4fad86df4e51a7ab79f402e9f18"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-10",
+      "price_points": 37847,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-10.json.gz",
+      "sha256": "336d500ee40e5e2858a736e5035713e85ab125c3ccf5e1d169fb33a59ae302da"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-11",
+      "price_points": 24420,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-11.json.gz",
+      "sha256": "246ff782ab7be623fcab614a15f501f222863a3cc65a1e5c8168f676e8e07e47"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-12",
+      "price_points": 36970,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-12.json.gz",
+      "sha256": "3b0c90bbff064e650860f160c22dc9764f4a752c6ad5f08388d9d361579cd3eb"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-13",
+      "price_points": 32879,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-13.json.gz",
+      "sha256": "41c7efa311bf01dfb40b1b03ec8dce3a9b83b07038d1ccc83fdb37c9ecaee261"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-14",
+      "price_points": 36299,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-14.json.gz",
+      "sha256": "ea2fd3d8a14d75ff5a68a889d5a66dd1fded3066e5b68851170cf2d32ab15cb8"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-15",
+      "price_points": 37648,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-15.json.gz",
+      "sha256": "563e8b231bd81742799112297f796ebb082e306ce37df2e2303260a94ad8754f"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-16",
+      "price_points": 36862,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-16.json.gz",
+      "sha256": "7e61cdb5088966a2cd2bf80e1f73c961a6db3b47d8742ee23deae44db46bf47c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-17",
+      "price_points": 43480,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 15,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-17.json.gz",
+      "sha256": "d6709902c939c61c9b957e029e41b19c3b178465f3d76c4bd63940a61c657389"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-18",
+      "price_points": 30065,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-18.json.gz",
+      "sha256": "7e07aabbdff4ee5136c7f64e1766b11ac26125b67b32c33a5dec768d03abedef"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-19",
+      "price_points": 1644,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-19.json.gz",
+      "sha256": "a8a3747ef5ae1fcfaef7224630cab9b37da7ba3519f2aba2afa14e73c4d63269"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-20",
+      "price_points": 13652,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-20.json.gz",
+      "sha256": "958e68d1a6dd2d75cd7450e0f16f97c3d407076cb9d54bd2b1eba957e828bc77"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-21",
+      "price_points": 28989,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-21.json.gz",
+      "sha256": "d6d9fd5fa6d990345f5fe2f37ad17c1f2362d5ace0e9607185e9f13c8d472775"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-22",
+      "price_points": 36988,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-22.json.gz",
+      "sha256": "2cf60b69510eed376d3369007d6e8ba6e70dfc05fdf13be774bf8a7e5000c0b8"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-23",
+      "price_points": 35815,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-23.json.gz",
+      "sha256": "2b060f68a0a0e6ee40cc625ed3ed6fd687323377c8904a94c2b6f371ce693d2a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-24",
+      "price_points": 31632,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-24.json.gz",
+      "sha256": "9bd24680c889766d27994a3b9d888bea1c842d6d6829922a95d0d52741770dce"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-25",
+      "price_points": 37840,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-25.json.gz",
+      "sha256": "562990c35ea9c5ddc73b95034e9fca5215fc4f200bbbe299383efe3273b980be"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-26",
+      "price_points": 48560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-26.json.gz",
+      "sha256": "3dd2f4fbdf4df65bffb896a9eff695317809a664dadfcd48c4830f1ac0d3c8ae"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-27",
+      "price_points": 44119,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 22,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-27.json.gz",
+      "sha256": "bf7f276ecb9279a3b9218f0f891797af0965f088bd9709ae21b625e9b83ce078"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-28",
+      "price_points": 44111,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 7,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-28.json.gz",
+      "sha256": "a794ade783819af9683aec33e7c30a50ef1815796cc0df4745c840ad5faadbd6"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-29",
+      "price_points": 43995,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 14,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-29.json.gz",
+      "sha256": "b4f35e12de3ae91e91e7a470f5d5034dd1dc1f7c4b0e750adb276f7e5f4c0633"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-30",
+      "price_points": 45767,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 16,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-30.json.gz",
+      "sha256": "0c3de7d14b5e0cc887f61d33cc8eab1239cb2abcb2916419932c02ad5e55f36b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-05-31",
+      "price_points": 46315,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 10,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-05-31.json.gz",
+      "sha256": "ba88dfdf4e414372486b971e64205b515878369747ad942d8b265fa8b200ce44"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-01",
+      "price_points": 41678,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 6,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-01.json.gz",
+      "sha256": "384e04acfc0fb73124f71b5ab7f8a876b6877904262bdab2ee498c4c5e4913c6"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-02",
+      "price_points": 40604,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 6,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-02.json.gz",
+      "sha256": "30917b3a91e331800da30273d9c533a3bb6556cd026b1cae2ac2a5d4416fd676"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-03",
+      "price_points": 38850,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 23,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-03.json.gz",
+      "sha256": "e100bbf181c2ee1c9605a8b6279a09fe52a29884b1d9bec68114f9f158e796e5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-04",
+      "price_points": 38848,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-04.json.gz",
+      "sha256": "19ac303ca6a096edd9085840ceadd7be9f371fca5ff3b5ecf74b18e4276da9e8"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-05",
+      "price_points": 39015,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 7,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-05.json.gz",
+      "sha256": "7db23d9b2b94ffe69cbfb3b093c213c3f5cefab755ff1ea6fe1564a82193ce34"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-06",
+      "price_points": 23510,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-06.json.gz",
+      "sha256": "8b31dbad3f0d887a08f9e413e8b53058f14017802e8105adbd842701de1b0463"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-07",
+      "price_points": 23155,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_above_cap": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-07.json.gz",
+      "sha256": "2fbe6752d4b183174b685a23c2d3102e405485ecb6190e766c8f08ed3be89f6c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-08",
+      "price_points": 29876,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 16,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-08.json.gz",
+      "sha256": "6f0cc30769c688dfec0ad5145034b72104b6c1f6ae75ce3d053dfab06775a837"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-09",
+      "price_points": 39687,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 21,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-09.json.gz",
+      "sha256": "b60dbdce12ca23f2f610986aa1926fa15f453af5e71b1e6a8165e6dd2fcf03c0"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-10",
+      "price_points": 39349,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "stale_panel": 4,
+        "eligible": 9,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-10.json.gz",
+      "sha256": "65ea36136731d2cd6e3ed15342354e02e1d6165eff5854af95cca49293cd7568"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-11",
+      "price_points": 39380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 25,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-11.json.gz",
+      "sha256": "2ce64fb9960c4accfaea90b319340441ccb842f49beb1d16d15e0370bef107eb"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-12",
+      "price_points": 39528,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 23,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-12.json.gz",
+      "sha256": "3324562b254c51a8eaa814ba3cad57d6a021985b93b06826b08b298244061da4"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-13",
+      "price_points": 39479,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 15,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-13.json.gz",
+      "sha256": "e22ada4d9566a2c0eb5f8d2f9e4bb4a4422fe663821fee56ba02553bf635f469"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-14",
+      "price_points": 39456,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 16,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-14.json.gz",
+      "sha256": "d232bfff7514c6efc6499ee77ab29f93df5984efd3c64ef8bb4fd89b70e61c05"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-15",
+      "price_points": 39379,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-15.json.gz",
+      "sha256": "480c40ddf61df07e5c4bd5f1c8389eaf3483089ca94169e21dbdbbe75c5bffd3"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-16",
+      "price_points": 39456,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 7,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-16.json.gz",
+      "sha256": "54606ba381328691013ac977a44764e47a83138daeee27e1c841a6607c3fb8c1"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-17",
+      "price_points": 39718,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 6,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-17.json.gz",
+      "sha256": "1061342095c777ee150ac7ee1f69006b087151e1cfd0337c0c9ad4914fe9017f"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-18",
+      "price_points": 39547,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 17,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-18.json.gz",
+      "sha256": "b07d17d8f6d26ffc5b81a35d0087eda942adc387e9c23b22660dd34a32a5c477"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-19",
+      "price_points": 35931,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "stale_panel": 6,
+        "eligible": 10,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-19.json.gz",
+      "sha256": "ecf2e9a69e660a66ec7762bdb2c582e76c176fdd08fca9a38cdad9c467697339"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-20",
+      "price_points": 39386,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 5,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-20.json.gz",
+      "sha256": "3e2770e48ddaae2343277a78f401052a1576445dbfe40d4e14eba5f1177410b4"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-21",
+      "price_points": 39417,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 23,
+        "price_below_floor": 14,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-21.json.gz",
+      "sha256": "62f02ffc71753ba5a00de26daef668ba28b85b69f6616c7a4666489456e2788a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-22",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-22.json.gz",
+      "sha256": "f759798d351dba568b31031547e4518c565016d7cd625879186e7dc836b4082a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-23",
+      "price_points": 39695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 8,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-23.json.gz",
+      "sha256": "a95726329710cb0b96d125ad9cfd0d05e41f20812f70d1e4d155f704a011f289"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-24",
+      "price_points": 39399,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 6,
+        "eligible": 8,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-24.json.gz",
+      "sha256": "c9d7dc7d445e70836b5139e0708e6ca40fd990f83c46eb8730b542cd8bbc2c60"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-25",
+      "price_points": 39246,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 15,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-25.json.gz",
+      "sha256": "1161b9533b55685e63f2455acf3dc27e9a6868437ff2a7c5904c917c6a166a33"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-26",
+      "price_points": 39402,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 22,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-26.json.gz",
+      "sha256": "47189b7bbd26f4d34ceaebf6f6982d7d5640d905a3f3b7bfa8795fa5974c2893"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-27",
+      "price_points": 39875,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-27.json.gz",
+      "sha256": "1333ad26d7fb05ec2e512fdccd80b18031b89747d3fc3a51b47d76b4caee16cf"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-28",
+      "price_points": 39842,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 6,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-28.json.gz",
+      "sha256": "d604973bfe18ad4dc6366f74f6e51e89739ff280a7ad755e8ad6ee5913a50983"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-29",
+      "price_points": 39822,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 16,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-29.json.gz",
+      "sha256": "b1ad26b9e666bbcb75616351a9926e67f446782d91ed47c155e5187f52fb6fe3"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-06-30",
+      "price_points": 39847,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 98,
+        "eligible": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-06-30.json.gz",
+      "sha256": "8735b4e7fb0aa01581ecc3040183a53036ea90c3fc51b87e107875bd5e6987c7"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-01",
+      "price_points": 39433,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 7,
+        "eligible": 20,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-01.json.gz",
+      "sha256": "49e1eb8a6d364a7d141f2ebc6dd9c28780b0d7dc2b3d71fa7b81b2f056ac0601"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-02",
+      "price_points": 39457,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 7,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-02.json.gz",
+      "sha256": "83a77802e501e441a0456cb3bf1a511b83fe127118e0866ea96b3f54f8827a99"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-03",
+      "price_points": 39424,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 30,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-03.json.gz",
+      "sha256": "6558d57c3767c4b1ed5cbe3aa9de4ad94c65da2521462f6fdb718aa442cbf3fc"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-04",
+      "price_points": 39869,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 3,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-04.json.gz",
+      "sha256": "09b7424aa21370441bf2f5f090ca9df673ca9037b4a301ca3464a2473ff83b7b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-05",
+      "price_points": 39799,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 6,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-05.json.gz",
+      "sha256": "ce5811b92938d90ad53f77f6cfab7dd925181442ed7e3024b6e9a2e696921d09"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-06",
+      "price_points": 39827,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 20,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-06.json.gz",
+      "sha256": "a62340b6d045ffbd6cbb7f34fe15d51cda40c99fd0dc4800e29a2ce634afaf23"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-07",
+      "price_points": 39806,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "upper_open_bucket": 1,
+        "eligible": 5,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-07.json.gz",
+      "sha256": "9babda77ecc8cc5a5d2b496b01981d9accd1329d68846a18c604d1631420a9e3"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-08",
+      "price_points": 39833,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 9,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-08.json.gz",
+      "sha256": "ee17facdc18b31026aec06dd2c6025cca814afbd739908e0214645696d20fd02"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-09",
+      "price_points": 39899,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 8,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-09.json.gz",
+      "sha256": "1ac1438a84cd155a75188173375dd3f32eb8ec9e5424bcba04cf182b0d580675"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-10",
+      "price_points": 39828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-10.json.gz",
+      "sha256": "e2ffb0a9d492797592b9f88bfde3d1b2a8d57bf1a943431f6ae9d848cf108f64"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-11",
+      "price_points": 39247,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 7,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-11.json.gz",
+      "sha256": "faf2e4cd93a5f8ac2d94f151ebd8ee04397e5c99145a5b401350ef3a6a92a0da"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-12",
+      "price_points": 39149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 7,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-12.json.gz",
+      "sha256": "531686ae1d210449978efb0f8a5ee07922321867d23d14c57c104d6559a4d646"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-13",
+      "price_points": 39821,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-13.json.gz",
+      "sha256": "a045bb635e0b45f5391f21d60bac111eee08e40de2879f59f0c3705eea44faae"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-14",
+      "price_points": 39093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-14.json.gz",
+      "sha256": "fdeba24f91d7811f20972989bcaeff89a855a6dbedfa95291ca1f2443ce2dcb5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-15",
+      "price_points": 39798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 13,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-15.json.gz",
+      "sha256": "79a71984a7c31ef14cbfd80943249378947082332cdb3579dee8ed91a7c66882"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-16",
+      "price_points": 39832,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 12,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-16.json.gz",
+      "sha256": "b3ae26a58b40824905e01c95bff9be622fb4230800def860a40e7a27a45f9917"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-17",
+      "price_points": 39734,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 13,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-17.json.gz",
+      "sha256": "417b9d6c6e60c0d3c6cc7bd4cce850441b612c76ac91a9651ba9abc18c56db2c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-18",
+      "price_points": 39775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 5,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-18.json.gz",
+      "sha256": "0cfe18525535705b99f5c762d5f7e4c1cfe78b9c76aeb5e305016e8145b1f64c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-19",
+      "price_points": 39813,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 12,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-19.json.gz",
+      "sha256": "d717df20cff197627d01b8ab16f28397eed56eae5e3ced8eee001a97cc2dcb92"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-20",
+      "price_points": 39838,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 48,
+        "price_below_floor": 14,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-20.json.gz",
+      "sha256": "adde634eb192f1d435cfa82437f98af23e3dc27e4f64896418e9bee83c0690ac"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-21",
+      "price_points": 39445,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 7,
+        "price_above_cap": 70,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-21.json.gz",
+      "sha256": "2193d36298feb9fea3ac66768e33dc8843d167c780edf2233417ae2868bfc26a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-22",
+      "price_points": 39369,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 26,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-22.json.gz",
+      "sha256": "59150c27b108420bf5817d7c3a4af74783b4e0a557115af78b763db2e303f6d8"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-23",
+      "price_points": 39441,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 8,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-23.json.gz",
+      "sha256": "6300c81196f84211e827e5229496b56aa089dce2ff760f171816f5ae6174e113"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-24",
+      "price_points": 39775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 15,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-24.json.gz",
+      "sha256": "fce0fc4acadab5e21761089c2b818e1d55ccc8f8a81db5d19110e19846ba6bd2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-25",
+      "price_points": 39842,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 11,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-25.json.gz",
+      "sha256": "c18077469306896283b91f7ea6c8dd5652816c7a71e901d6f13ef152558da635"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-26",
+      "price_points": 39782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 2,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-26.json.gz",
+      "sha256": "8fe849edfe040561994903fb800bbdd636e06cfa5a95ca90d1ea4218929059e0"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-27",
+      "price_points": 39792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-27.json.gz",
+      "sha256": "affd56764f75f395d7d91a41f44ab58171483056e04afb36db8fe9a9ac896ac5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-28",
+      "price_points": 38238,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 22,
+        "price_above_cap": 40,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-28.json.gz",
+      "sha256": "79a169063cadb2b31739708e02717e67164b460ace46e6bec641c2b2d9d56218"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-29",
+      "price_points": 38076,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 9,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-29.json.gz",
+      "sha256": "3f0b44337c38c5bd25fc7ce6e489b9693ba421264f4eaa21cb7d21dcf23a6d50"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-30",
+      "price_points": 38936,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 8,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-30.json.gz",
+      "sha256": "b63bc26ef04e23e362f5a7a316f3a8980f4883640a66cd8dd9df214627cc9450"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-31",
+      "price_points": 40033,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 1,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-07-31.json.gz",
+      "sha256": "9024f91226722e9ace8578773a277fe760c125f4708f7157f7d9d1d26c26608e"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-01",
+      "price_points": 39814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 12,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-01.json.gz",
+      "sha256": "3e98b7c5800f1b05fe9caf4dbc64aedd4c5d04d7203e3777daed7a80fb6f78d9"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-02",
+      "price_points": 39818,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 4,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-02.json.gz",
+      "sha256": "d0d4886856db43de41f81d62add3d5e58383842eb7b309d1e89936068b879217"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-03",
+      "price_points": 39869,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "price_above_cap": 43,
+        "eligible": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-03.json.gz",
+      "sha256": "06e5b0e3d3925c212f34905c01e778366c4c54568cf6c33e3669fe08e0484266"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-04",
+      "price_points": 39839,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 1,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-04.json.gz",
+      "sha256": "c42b5c905c35780b6dc384a750985fba6330a388ae0818357510f3e880dfaf3a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-05",
+      "price_points": 39741,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-05.json.gz",
+      "sha256": "fcb5c818e3a3a1e4edb762a817023f3b7a39ed97954d66fceb536874b539874b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-06",
+      "price_points": 39775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 7,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-06.json.gz",
+      "sha256": "aaf7b8646c2bf9927253f78e8640af4a9c26880e9ce440e8e6641af9c2ed2d01"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-07",
+      "price_points": 39711,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 6,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-07.json.gz",
+      "sha256": "c9dc13e3ae7d371f810219262405098b9400e474bc25a67ebef9ccb101b61a09"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-08",
+      "price_points": 39884,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 15,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-08.json.gz",
+      "sha256": "aae377f0a6ecea655479637954b018782eddf3b5f48f508834d0a7a71ac6c49b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-09",
+      "price_points": 39808,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 5,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-09.json.gz",
+      "sha256": "51fa73e4ee4408bcc462ce5ad78eb8164d22ad1ade5123b6bf10248d61e1843a"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-10",
+      "price_points": 39782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 8,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-10.json.gz",
+      "sha256": "5fbc1325e96a4d115d02ad36f1aeee79b23e36d79fa0c7aa3192938b7b96e506"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-11",
+      "price_points": 39756,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 7,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-11.json.gz",
+      "sha256": "be22c71ffd0ba9c0b8f42adfaef3f36e15b91b28f4bdc754a1c0341c0b7c5b36"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-12",
+      "price_points": 39763,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 6,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-12.json.gz",
+      "sha256": "47c81e4ccffee154945f7cb70e9a35695cff53897f9747316eb7705b6f351740"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-13",
+      "price_points": 39732,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 14,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-13.json.gz",
+      "sha256": "9d5269e6b938edf1dbea99823f7152fd07f79c17092d51a9e3bb5574f00e5a8f"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-14",
+      "price_points": 40091,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 5,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-14.json.gz",
+      "sha256": "cec0f5dcde13ab4d28c1911bf5e1fd972de75af6afe3b21600d1fc8bea825538"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-15",
+      "price_points": 39368,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-15.json.gz",
+      "sha256": "572c3a276d440630dcfdf11526277727a0099f1d8a9e524b00c2872aab8118f3"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-16",
+      "price_points": 39177,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-16.json.gz",
+      "sha256": "857e3a2f7f6fd484c40742ab305191379358a8514739f8c65a17d73c15ee7732"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-17",
+      "price_points": 29170,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-17.json.gz",
+      "sha256": "b7a905238072fff2b6de56d9fcc67426eeef486a77db321093e07cda97091b05"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-18",
+      "price_points": 39155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-18.json.gz",
+      "sha256": "955e8951f64b71cfd55e5e83fbd64a78cb58c612b55df30b86c0f8e33c4ea5b5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-19",
+      "price_points": 39568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 34,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-19.json.gz",
+      "sha256": "9b7e431d286e3e79de94afa551a20ae5002e9ccbaf8825534abf39edc61dda85"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-20",
+      "price_points": 39154,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 7,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-20.json.gz",
+      "sha256": "371c57f286d55cb4bbd15cca57b1c287b25fee3da4307927cbd39cf86a9889c1"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-21",
+      "price_points": 39077,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 3,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-21.json.gz",
+      "sha256": "aeaae7206e946d6c296abb77d0b670b71b5002cea19246336332ce5842d4697b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-22",
+      "price_points": 39498,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 10,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-22.json.gz",
+      "sha256": "1091126679a0458844f09b2012eb53d7cd416ea030562cf3ee1ab3af7a94cd5c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-23",
+      "price_points": 39188,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-23.json.gz",
+      "sha256": "4f8cc9abc30967d2f4bde2765161adb7f650e9ca6f2c35cd6f511ab1ffacb76e"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-24",
+      "price_points": 41506,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "upper_open_bucket": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-24.json.gz",
+      "sha256": "c8df76d9aff3f8bfb28720b0a1fcaa2c9057c8d543a9f7788426a37a0ac63f3f"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-25",
+      "price_points": 39187,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 8,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-25.json.gz",
+      "sha256": "68a7dc2cda3fc8a36b97fc71337a7bf81a8503168d39d36b8549ae93053a05f2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-26",
+      "price_points": 39202,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-26.json.gz",
+      "sha256": "0554089d5b7e205e556d5ae2a78347d1f6e5ff705daae2b0c480db22938f72e5"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-27",
+      "price_points": 39220,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 27,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-27.json.gz",
+      "sha256": "3c5f67792c4248810404222e1c2bc942024f01261c545f8312356cef1c3a5c81"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-28",
+      "price_points": 39043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-28.json.gz",
+      "sha256": "631512b3760ff1d056aab731fbdf216dde69499be009f1355bf899cea025d783"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-29",
+      "price_points": 39219,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 5,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-29.json.gz",
+      "sha256": "58a97f6d71c4189a135d5d7b7fcd262abb51cef737a53a32f374250e427c85e2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-30",
+      "price_points": 39416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 5,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-30.json.gz",
+      "sha256": "87e1aab79e2dd52ac06401cd4746b243ab146ea9e462799f5f43fcdd1d3a80ac"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-08-31",
+      "price_points": 39227,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 56,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-08-31.json.gz",
+      "sha256": "b221690813b69142d0c0c6114c067ca9134e9122079ddf837b72a06cb8dcd6a2"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-01",
+      "price_points": 39902,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 9,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-01.json.gz",
+      "sha256": "565ad966ba3ab445dc434c71723a7fac4f411f6e10c04f98f992662d3b04de05"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-02",
+      "price_points": 39034,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "upper_open_bucket": 4,
+        "eligible": 11,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-02.json.gz",
+      "sha256": "f3511e54e024ee262a31ad35a0cd1112b717c4fe81b1a8dc6cc7df74e456fdfb"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-03",
+      "price_points": 38641,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 7,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-03.json.gz",
+      "sha256": "eae0683a8305700b8432ceda165ca150bb38144bb476e8320fac643aeac9b580"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-04",
+      "price_points": 39225,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 1,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-04.json.gz",
+      "sha256": "321d247f87ef3612e722f5db808e2ad210a6fee21cc840fdc1d72596d0627bae"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-05",
+      "price_points": 41599,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-05.json.gz",
+      "sha256": "b075a46e8ea8ac363a08e91b184333d39c279f3f64087733adddcbeef1d943ec"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-06",
+      "price_points": 40178,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 3,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-06.json.gz",
+      "sha256": "31e0ed4efc0566cde4b052ce5f3bc98c7f962858b01a2dfe09ff9054b97cac62"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-07",
+      "price_points": 39220,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 16,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-07.json.gz",
+      "sha256": "07a32464e5c66e8f23a64309cb48f4ddfb282875a31d6e81bd52d622e3f7e55c"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-08",
+      "price_points": 39206,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 35,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-08.json.gz",
+      "sha256": "66fd32c353a07d7e67ad9c0cb39d1fa2a447f827921f5afcf03d24f4a083d4c9"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-09",
+      "price_points": 39156,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 10,
+        "price_above_cap": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-09.json.gz",
+      "sha256": "b9c264e7d6c7c857266c57f90527f4883b57a02088d47e6f57739d0350bccc74"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-10",
+      "price_points": 39136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 2,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-10.json.gz",
+      "sha256": "6f4708e90d7f7e0fcdbb140009e2ed8707444dc5246472ca2218a4fa8671cb29"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-11",
+      "price_points": 39156,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 8,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-11.json.gz",
+      "sha256": "4861b73b4f5096eba98f8b734f54d1c1512ba4f3e7da63e15fb505bb7e988a9b"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-12",
+      "price_points": 39040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-12.json.gz",
+      "sha256": "cfa05061c12f6eeb65a1b63ff163523973c2c0c21cbe7d6382bd0b2f9d672ec0"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-13",
+      "price_points": 38977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 10,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-13.json.gz",
+      "sha256": "53d99d5d11dec245f47ef791c03ee7e3fecae734025b7d4928e791c29d0415c0"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-09-14",
+      "price_points": 39184,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 5,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/wuhan/days/2026-09-14.json.gz",
+      "sha256": "47cca33213a27da3419c8f0c0a9dc2521cfcf1a1d8a2d892bffa5c0e290b422a"
+    }
+  ]
+}

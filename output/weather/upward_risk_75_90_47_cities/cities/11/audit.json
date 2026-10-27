@@ -1,0 +1,2934 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "11be5e82664af6d22916f9f04301fd469d07cc4628eeacaa8c001dc36e163732"
+  },
+  "checkpoint_sha256": "cc35794dc21e8529de0079287cffb1994e9033776c5d8d7c625ffb2e1e6f8144",
+  "audits": [
+    {
+      "city_id": 11,
+      "market_date": "2026-03-13",
+      "price_points": 18086,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-13.json.gz",
+      "sha256": "4f37f9793168a658ef210057f34755bf237366a5e5d651c4ec93dadb4ad4940f"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-14",
+      "price_points": 8947,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-14.json.gz",
+      "sha256": "b9c678335c5010b8abac153a180669cb46e6a52555d377b16eb3acfecfeee3f9"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-16",
+      "price_points": 11629,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-16.json.gz",
+      "sha256": "3f30579c68e5248581c7c8d3620459ed210e715f6ee4771edee1e82be8fb66ba"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-17",
+      "price_points": 23966,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "eligible": 12,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-17.json.gz",
+      "sha256": "35919738322b63865a326c83f526e82ed829da3edbaa49dd94756c28aecb9b6a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-18",
+      "price_points": 38814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 20,
+        "price_above_cap": 30,
+        "upper_open_bucket": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-18.json.gz",
+      "sha256": "471125cd87fa05404cb0e36ba3c06abebbed9fc0a0629bed40e3efcacde3ed51"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-19",
+      "price_points": 54564,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 108,
+        "price_below_floor": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-19.json.gz",
+      "sha256": "abdc9a1deec6c05b46c580eae5e98ed3c7e5b4ab38e82fb050768e0f1da1d075"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-21",
+      "price_points": 91180,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-21.json.gz",
+      "sha256": "9625b2325f83184299ebe0aafa0b7435c65bf0e430bd49e25f96a6d34569b0a9"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-22",
+      "price_points": 75516,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 3,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-22.json.gz",
+      "sha256": "706f6bfcea1fe74790cf9c4aebd76261ea7135a9bba78dfb0a4df6b4feb0d38d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-23",
+      "price_points": 75816,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 9,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-23.json.gz",
+      "sha256": "69e66065fd560ba1a807206c22c6d77be1fab9f75d60e9875ae4a701ffe36ecf"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-24",
+      "price_points": 76800,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 11,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-24.json.gz",
+      "sha256": "0e0289f3017d8a1b6dce300ed67a0631ec2acba65ee028c163a87f682b3d357f"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-25",
+      "price_points": 76518,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-25.json.gz",
+      "sha256": "13329eed991c27de2ce49bf63e2709c672f3a76042d5469e0fdda76e64d660ee"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-26",
+      "price_points": 75567,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 2,
+        "upper_open_bucket": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-26.json.gz",
+      "sha256": "f5ea564e0052911901cc6f5b9391757945fe8918e48f21a83cb7132cfe5a5483"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-27",
+      "price_points": 106860,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 23,
+        "price_below_floor": 31,
+        "eligible": 8,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-27.json.gz",
+      "sha256": "64a6a836c1855e472c5a60253ecb09d44b56e06e2a62723b24c61885bbb3c1ad"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-28",
+      "price_points": 91836,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 18,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-28.json.gz",
+      "sha256": "19cdd236900f58ad60c7732c4049e0ed9e52c8324cf228030b6c119ebac41a93"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-29",
+      "price_points": 75919,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 5,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-29.json.gz",
+      "sha256": "cb9e5d62254071ddeb6483ede30d779874ad1898d00a6fe9cf40bef6fb8eb0a6"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-03-30",
+      "price_points": 21405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 4,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-03-30.json.gz",
+      "sha256": "7d21a45ddd1b1454a9dc2610bac949d773dd6a09650a054abad0d73c5ffe0b78"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-01",
+      "price_points": 53883,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 9,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-01.json.gz",
+      "sha256": "d81bb63b44c1b5bc31cc023876fd72410ff89aecbf4028adcdd674d5710081f7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-02",
+      "price_points": 148971,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "eligible": 60,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-02.json.gz",
+      "sha256": "cecb6d2761898e0630120a1956fdc5007f74af4fb1f8e67b6013160ecd93f9ef"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-03",
+      "price_points": 149904,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 9,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-03.json.gz",
+      "sha256": "22d90df43be83d30f7047a035093c6b94cd4dd7720ec9cf6b5f9ccd934e42fc7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-04",
+      "price_points": 150396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 18,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-04.json.gz",
+      "sha256": "d94a4a70502598c99e2973928094820709856ec1afa9b9f9862a03536995a2fa"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-05",
+      "price_points": 109358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 95,
+        "eligible": 13,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-05.json.gz",
+      "sha256": "1e01c3d985133d52402436e868b25f55ce9b97203636d6be867ddfd7ef850c3d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-06",
+      "price_points": 93596,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 18,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-06.json.gz",
+      "sha256": "97b476dddda16783c480fcdde7da84e63cf0c5138854318d40910eb9beee1fa8"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-07",
+      "price_points": 77696,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 37,
+        "price_below_floor": 9,
+        "eligible": 3,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-07.json.gz",
+      "sha256": "8a52d5649aee3dcf67b4639f741615b79aaa8ae4a49c63941ff202aaca07d5b6"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-08",
+      "price_points": 79028,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-08.json.gz",
+      "sha256": "05608a71c131d0d09e1e98ab8c0eefa40a21f44ac0f77774308aef5a9aeefa2c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-09",
+      "price_points": 79308,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 29,
+        "price_below_floor": 26,
+        "eligible": 3,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-09.json.gz",
+      "sha256": "9e9a936d81b228c156580aca5dd112048d7c67ab9faeba9bdcfab8d65bb389b7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-10",
+      "price_points": 110911,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 12,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-10.json.gz",
+      "sha256": "3b6320a4e72bfb68982ca879e464bef3953128f9bf7e756e1d49faccfdcfb74d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-11",
+      "price_points": 95282,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 11,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-11.json.gz",
+      "sha256": "64f7b003c1aa0051f1debd280b4189d15b19b2cf96c629a11956329634814d59"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-12",
+      "price_points": 79083,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 3,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-12.json.gz",
+      "sha256": "b9dc0d1428bcd8c4bd4995beb0a7e92d5130c8f474e0f074811537a801469b3d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-13",
+      "price_points": 78991,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 8,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-13.json.gz",
+      "sha256": "d58069b900a300c445ad26033610f22fa7a569af0557cc5f6a5032792b71d885"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-14",
+      "price_points": 47559,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-14.json.gz",
+      "sha256": "6123f069dd2095c27c2f1b6c94cf14513fa74896a4c611cd97ed3e407cac627a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-15",
+      "price_points": 48601,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "upper_open_bucket": 5,
+        "eligible": 10,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-15.json.gz",
+      "sha256": "eef4fed477b515e238c10e18cfb3b8b495dec904215553b1546b9fd3687fd582"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-16",
+      "price_points": 36221,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "upper_open_bucket": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-16.json.gz",
+      "sha256": "50bbddd127dddeccb407331942ae1668ceeea09650315c45221c28f147031ced"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-17",
+      "price_points": 79251,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 12,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-17.json.gz",
+      "sha256": "e593f9c0ee191fce93d56be173e6aea3166f888e46a8f602e3ebd2b9f47ff450"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-18",
+      "price_points": 63419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 15,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-18.json.gz",
+      "sha256": "c32a21572bea794df298ce3be85a79e382b194eb858ce18855da9218c68748f3"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-19",
+      "price_points": 48299,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 5,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-19.json.gz",
+      "sha256": "84595393924df27ee003064039c560b7bc082418d5b6298f9a8fd05915e5f5a9"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-20",
+      "price_points": 46694,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 8,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-20.json.gz",
+      "sha256": "12843d54a4283a80606273bd60c1e5006bdbb261e2dbebfc6e6066c8ef5b953b"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-21",
+      "price_points": 46591,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 24,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-21.json.gz",
+      "sha256": "0c42666432728c70e2c2952233d6d778776e7cfad121c7f8dac69176435ac45e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-22",
+      "price_points": 47416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 7,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-22.json.gz",
+      "sha256": "5e3f235b33cddd431608f8078a90e12305af025ce79dd3be15ae32e33066667d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-23",
+      "price_points": 47710,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 10,
+        "price_below_floor": 9,
+        "price_above_cap": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-23.json.gz",
+      "sha256": "18f11e1d8c3d506831015b6d09dcbeacacd9a31555d59d34660bc5690cffec46"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-24",
+      "price_points": 79532,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 107,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-24.json.gz",
+      "sha256": "6c7fce9139b2226e0152a1f670f85f7fe8355193f381cafb4ceb57f2d5662d68"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-25",
+      "price_points": 63721,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 2,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-25.json.gz",
+      "sha256": "7578f3da390fe70b9405462c7da8e9773a41101a2a25b7c17ee5a8b39966ac7d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-26",
+      "price_points": 48015,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 23,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-26.json.gz",
+      "sha256": "230190054c5df5cbca5847cc36ccc5dbadd621166ffbb4d480f9f1b64a4e9b43"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-27",
+      "price_points": 47812,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 12,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-27.json.gz",
+      "sha256": "b0c46734d1ac1a4ed6df8e02746d613d1fd4823e72390735915992cfc96972ce"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-28",
+      "price_points": 47623,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 22,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-28.json.gz",
+      "sha256": "636bf870a01d1d84d0411574a4e99a3a7871e95250ccaf2da177d8fcd29229b8"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-29",
+      "price_points": 47392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 32,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-29.json.gz",
+      "sha256": "f49291e2a2338c07d500ccc53272487eecd13c32c8ebe0c1eb3949ad620e854e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-04-30",
+      "price_points": 85363,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-04-30.json.gz",
+      "sha256": "5f18560053005ed31b0a43cc926f2725093fbbd52740d6dcb2decae5f8b1abfc"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-01",
+      "price_points": 79030,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 8,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-01.json.gz",
+      "sha256": "e361c07319acad9df59c1404215f4fb1f2048851ee4732c31812b0f3dea11276"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-02",
+      "price_points": 63261,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-02.json.gz",
+      "sha256": "060f72dbc037481ef54034f1dce44c7ab9fb879e111624a8b1c830bc3eec6a70"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-03",
+      "price_points": 47308,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 4,
+        "upper_open_bucket": 1,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-03.json.gz",
+      "sha256": "f48029eda268c2ccf529873a9ac2fb18af62bca070a465f211c2fade4f4d2f26"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-04",
+      "price_points": 47519,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "upper_open_bucket": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-04.json.gz",
+      "sha256": "1b61870f489701be85887766779c81d05e9ce0970b476af2e02488e753934973"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-05",
+      "price_points": 47802,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "price_below_floor": 43,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-05.json.gz",
+      "sha256": "5409efd8267c572fa4518a062ccc23ff6dbac23ab4d3257565264d106db76751"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-06",
+      "price_points": 38445,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-06.json.gz",
+      "sha256": "bc1909ee687c14c6b7a5ed5fc18af87d41c274b173d5589d63d5bde4970dd93b"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-07",
+      "price_points": 46339,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 4,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-07.json.gz",
+      "sha256": "bf093f47a4fa1c3db766b80f3d8f8e2190dbd04b882c12b2d8ddbed6ac31bb19"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-08",
+      "price_points": 79814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 15,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-08.json.gz",
+      "sha256": "c96e80b8c3e30aa64523d90017bfa47b2ba7b980d1f2b7d52a3aa4f391cf087e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-09",
+      "price_points": 64300,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 1,
+        "price_above_cap": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-09.json.gz",
+      "sha256": "0856ac2399943a2abda7a4f92d98212d49f24c2379e295b48e8d87b59f2a33d2"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-10",
+      "price_points": 48693,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 4,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-10.json.gz",
+      "sha256": "3b96783aaf83bff80b3853112d7cd20dc47fed6fd0b3536d5ba56c4e29281ebd"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-11",
+      "price_points": 44629,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 8,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-11.json.gz",
+      "sha256": "ed719d0a8c0dd3a9004cbf13c16ed79ec6ceb301e81ee9bb54a88b1636e31511"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-12",
+      "price_points": 46754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "upper_open_bucket": 69,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-12.json.gz",
+      "sha256": "592193a69fa499bd5db6cc409a864e32c2c2bb0ee362e89d28a80359ca8d476e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-13",
+      "price_points": 47047,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 102,
+        "price_below_floor": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-13.json.gz",
+      "sha256": "8f42743c8b45c2693d8d4212b304540d6068b522954cd5b7fa76eea818a99e77"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-14",
+      "price_points": 46715,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 16,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-14.json.gz",
+      "sha256": "eb8a96bfb43dac5e7886ba46053e1ec4807d4baee0855fd09d4a845ec3dad8cd"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-15",
+      "price_points": 78977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 20,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-15.json.gz",
+      "sha256": "364cfe212aab5558dbbddbb89f4b1df9ecf74ab3c6105ca490e24d42fb518aef"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-16",
+      "price_points": 62747,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 23,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-16.json.gz",
+      "sha256": "646df6dfdccb468c3c8fea86cb8e634ccc762f05b2dcbef520ddfb0c681da8a0"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-17",
+      "price_points": 46174,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "eligible": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-17.json.gz",
+      "sha256": "d33d5b2a1a4ca23a1315a83e4934d50f4b3057c3e7fb70edb77d0a93e7207849"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-18",
+      "price_points": 30058,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-18.json.gz",
+      "sha256": "06eb76cd408ad7a4f3099293a1dd13cb5d7d052f4c82bff630081bec7c47d311"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-19",
+      "price_points": 3027,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-19.json.gz",
+      "sha256": "9e33362f2ced246956922435af2fdff61310d09e3ebb8faa7c06525cfbf6637b"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-20",
+      "price_points": 22419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "upper_open_bucket": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-20.json.gz",
+      "sha256": "b12fc6f24ae479d471e5418640ab81be0f2cad7552a1b83f554fdb6ca9b47c5f"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-21",
+      "price_points": 38118,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 5,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-21.json.gz",
+      "sha256": "fded94b03011a187108fba17436cb7c5e18974957664b558138ecef4853140b0"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-22",
+      "price_points": 95090,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-22.json.gz",
+      "sha256": "6dcfee26586c70ca7b6dbc5b676d89b7915d59fbdacb22c0b24b75b5a7aed56f"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-23",
+      "price_points": 75540,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 7,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-23.json.gz",
+      "sha256": "234bf3dec3a5f53d9d6894b156cea306cc12c22cf02258698f2013857f5a13b4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-24",
+      "price_points": 63271,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "upper_open_bucket": 2,
+        "eligible": 13,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-24.json.gz",
+      "sha256": "0e7c3a1e15e41258d01e0208a7b14d3019e0c4862142131738345b809f51913d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-25",
+      "price_points": 47225,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-25.json.gz",
+      "sha256": "ff2f7a9d7f3b321c1f14628f37521352067697faf60171ca08004fca50708d1e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-26",
+      "price_points": 50995,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 6,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-26.json.gz",
+      "sha256": "81776b60be616502b5f903444b31bb068daaee28d19bd9f7fde0ea5884a824de"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-27",
+      "price_points": 51453,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "upper_open_bucket": 4,
+        "eligible": 6,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-27.json.gz",
+      "sha256": "f99220303fec8a3a7b957d3c52e98bb6e5e591e06c0f1dc6067354e79aeb2333"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-28",
+      "price_points": 50574,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-28.json.gz",
+      "sha256": "28a976b0b37877627e10a2142a4ffc2ebe039b79b4c809b657954c27619bc770"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-29",
+      "price_points": 82983,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 107,
+        "price_below_floor": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-29.json.gz",
+      "sha256": "d4a216867baf05d207022e416514694186043778f8198cb19aa0861b2fa34866"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-30",
+      "price_points": 67195,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 6,
+        "upper_open_bucket": 1,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-30.json.gz",
+      "sha256": "87aa07e01c652ed7b5178e2b533d4264cba9aaa490d9527f2ae8f59d402f25b4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-05-31",
+      "price_points": 51236,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 23,
+        "price_below_floor": 23,
+        "eligible": 15,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-05-31.json.gz",
+      "sha256": "f5d544d27cbefb0147b1b0d33025cfda3bdcd5e32efcae7552fa90a59e0bd910"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-01",
+      "price_points": 47001,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 25,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-01.json.gz",
+      "sha256": "6a69193509f8f88c748a48704ac3587d751430832c5d1c31ff7b2bb42fd9769c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-02",
+      "price_points": 47140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 12,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-02.json.gz",
+      "sha256": "f254115961095d0c3ff163a6c144b26e1c950598a467b694a28b1a45eea136b3"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-03",
+      "price_points": 46057,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 76,
+        "price_below_floor": 24,
+        "eligible": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-03.json.gz",
+      "sha256": "670a54cd1e00ef835de36c4e54ebb996dacae8e320a17fb46208d470cb1976d7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-04",
+      "price_points": 46036,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-04.json.gz",
+      "sha256": "731f4336d9b57ef9530c7345eb437d92b8098b100a0c5be090ba65e6287ffb6d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-05",
+      "price_points": 77391,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 14,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-05.json.gz",
+      "sha256": "5309e46c2c1708604ff909c25d5143d5aa5979c2b3ba884bd7fd3c39ec0023af"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-06",
+      "price_points": 46319,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 25,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-06.json.gz",
+      "sha256": "a26e962ce98000c07e231cc509f2c8b6666d31821782cc75a5916e4a1f1235a7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-07",
+      "price_points": 30239,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 7,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-07.json.gz",
+      "sha256": "ea71d091d70c72c77400e088f1c5a378db6eefe13ed8e309fe21b98a1efbabe1"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-08",
+      "price_points": 36646,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 13,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-08.json.gz",
+      "sha256": "68a78f9f62af746e18ea66a83549feef612c52aa8e8cb3362fc13e4af1fbbdf6"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-09",
+      "price_points": 46418,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 20,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-09.json.gz",
+      "sha256": "7d24809072df15a7408d9ffb842e6d945b804e9f9c6d336ee1af1d63d4b28a63"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-10",
+      "price_points": 46306,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 4,
+        "eligible": 4,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-10.json.gz",
+      "sha256": "ff3d29b5914460cb5ec50b7af51848999d14cdc50a7ca05d5503a3198963bec7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-11",
+      "price_points": 46191,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 11,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-11.json.gz",
+      "sha256": "338397a06ebf425a7057043be3c4c638d31cb08469623df3e769196ddd0592c4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-12",
+      "price_points": 78043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 5,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-12.json.gz",
+      "sha256": "ef79dafe41210f74646d831977254daf7d282ee9db8847ae7ac702556ae4867e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-13",
+      "price_points": 62291,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 5,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-13.json.gz",
+      "sha256": "0e9278f9f71e3c7856bef97f3e5d4047947b3ab5841b3c1c5c73fced85e5d5fa"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-14",
+      "price_points": 46431,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 9,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-14.json.gz",
+      "sha256": "263f0c7fee46b1ab0d7607344fef29702bc09b00441d5b641ecd6a176d4a82a3"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-15",
+      "price_points": 46424,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 14,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-15.json.gz",
+      "sha256": "4f5533dcb4485ddf1acadc237259f2d3623b0165cb3fac08ae7d40aae269e66b"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-16",
+      "price_points": 46307,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 11,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-16.json.gz",
+      "sha256": "e6f86f47318df7cbbd50cbc8d8afa4e94823c2204add01e0a2fea191af592152"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-17",
+      "price_points": 47191,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 21,
+        "price_above_cap": 73,
+        "price_below_floor": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-17.json.gz",
+      "sha256": "9c6b1a683880d5fdc0320ba124421e5b3cc7ecf1224a23d02cd95f7647ff74ec"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-18",
+      "price_points": 93643,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 5,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-18.json.gz",
+      "sha256": "3b47669f7b482de5eb9bb07c863a3cfed69bf76237a73c4d6ed2f7d9021e00cb"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-19",
+      "price_points": 75609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "stale_panel": 6,
+        "eligible": 10,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-19.json.gz",
+      "sha256": "70b72114af3da9cb74cf62e9e1ab19839b73965789c02baaa8da22e229b77f40"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-20",
+      "price_points": 61974,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 15,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-20.json.gz",
+      "sha256": "38efdd5656743e5072d90fd731473f615d8eb916e090398afb50510f0e8dcba4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-21",
+      "price_points": 46257,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 6,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-21.json.gz",
+      "sha256": "adb95d45c596430e450f9b4ea9e1856dbbea45ee7fb63bddbcc89ce6e9ed407e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-22",
+      "price_points": 46500,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 3,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-22.json.gz",
+      "sha256": "9a3dd1cb1f40b070253cff5e67f39684100540574a719d5dccb11858686c5e8a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-23",
+      "price_points": 46521,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 8,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-23.json.gz",
+      "sha256": "7e5ec3f6ee0b0cd477c1447763dd95a94bf9e11fa6d93a6d9895171a8e9dea83"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-24",
+      "price_points": 46254,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 6,
+        "eligible": 12,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-24.json.gz",
+      "sha256": "b86688b4772b806b126e35782e8fa4404d37587a0b66fbeac52c7196e332405a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-25",
+      "price_points": 46222,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 12,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-25.json.gz",
+      "sha256": "fddb3a36d8f45bc237df1679e9bd136a27971601802d74de34195d99c8926e2d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-26",
+      "price_points": 77967,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 7,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-26.json.gz",
+      "sha256": "e52833744e7695c1951dbd9bd42b726fad49632e7f1fe20dc2f2f746c619850c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-27",
+      "price_points": 62548,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 4,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-27.json.gz",
+      "sha256": "324169534f5e036b9745f1863e4f33e76413025cc85115ec676978ee9faeba0e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-28",
+      "price_points": 46710,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 6,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-28.json.gz",
+      "sha256": "1d994fe8c0dc3ddb3aa9de26c0b9e90e644ee2d6cc901361f5df98573187ad15"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-29",
+      "price_points": 46690,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 20,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-29.json.gz",
+      "sha256": "dfec04e979b61f7e2ccdd736e28efd50eb14ade65ac485f7cd102fa0c53edfe4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-30",
+      "price_points": 62148,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 12,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-06-30.json.gz",
+      "sha256": "83400001c1c61d567f3e555bf5999014509582a61a526da7d23ac95be7e25e76"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-01",
+      "price_points": 46313,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 7,
+        "eligible": 9,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-01.json.gz",
+      "sha256": "69a42e1b2838f17e573e18bd301b4f7e5ab32ba09f8df98b47da083954948c44"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-02",
+      "price_points": 46322,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 2,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-02.json.gz",
+      "sha256": "fac55ec2cd52cb63ae7c90ef7a1caccc9afc569032ab5839a4b09f74c00d395d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-03",
+      "price_points": 77976,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 5,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-03.json.gz",
+      "sha256": "82b3fdff59e08fb377d70566199643f75e6bc6843c8ee46d70ab8374bbb79fae"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-04",
+      "price_points": 62531,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 5,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-04.json.gz",
+      "sha256": "dbde216898390fdf36c66bee59fff0d527f1c233c79950770e99364d10452f29"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-05",
+      "price_points": 46696,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 1,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-05.json.gz",
+      "sha256": "a473fdd17767f3b402ea35bdb72760ed96359f01204bcf2e5af67a242aeba742"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-06",
+      "price_points": 46690,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 19,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-06.json.gz",
+      "sha256": "920099a03c804767e3b4c5bbc7d2617afbe55926f9f8a6ca5bd1d42b567067a3"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-07",
+      "price_points": 46708,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 8,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-07.json.gz",
+      "sha256": "fb257685fbcee73b52ae41fb2a27d3c7937a1c792c618d0c05d37e7c260cdcec"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-08",
+      "price_points": 46745,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 6,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-08.json.gz",
+      "sha256": "60ad2a39f6ab828522cc7258c1325928889726e51a4b62cbcb23b56446a64414"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-09",
+      "price_points": 46697,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-09.json.gz",
+      "sha256": "a157a5ad31b96c36f64f6ab1ea5776126cbcaaa5873d06b64215a8cc571de985"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-10",
+      "price_points": 77737,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-10.json.gz",
+      "sha256": "8bea713db7d5801b8bb60b72dbe791a7d0746098aa3ac9ee1deaa6b9aa4ebc4e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-11",
+      "price_points": 61888,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-11.json.gz",
+      "sha256": "62ca4547999c4a3aa0ec426ec8c4ba90512e9c5d417f2aba2f84d4bd890a6bcf"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-12",
+      "price_points": 46011,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 7,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-12.json.gz",
+      "sha256": "a9fb906fc321647c96423452ceb9593b9cc2b3462de13a76aa87ab40fef63e99"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-13",
+      "price_points": 46699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 8,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-13.json.gz",
+      "sha256": "e3d7a760e211d8f47aab2b4c04a7ee357acf83beb52286af125f31e7663bf908"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-14",
+      "price_points": 46002,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 19,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-14.json.gz",
+      "sha256": "5f1990c3e1ecef2ff6675e065a3ade59c4f3ba6c1c11a545c57af52bdcd76ef6"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-15",
+      "price_points": 46695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 4,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-15.json.gz",
+      "sha256": "92770002c3340a3a0409beb4c740563037a51faa0a60142d22f84283258e7696"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-16",
+      "price_points": 46644,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 31,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-16.json.gz",
+      "sha256": "95f7ad75b60904e43c65c63dffb15033251850eb6de8099e130e93cf1cce403a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-17",
+      "price_points": 78360,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 34,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-17.json.gz",
+      "sha256": "3b47217e55b6903443bedebaa1c78ac12add4757c5b1aa49b37dbe74fd2c74c7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-18",
+      "price_points": 62522,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 26,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-18.json.gz",
+      "sha256": "0065c84f253f0c0c60fd5f38c00a391c283c42480cfc93e88bf97d672fac63b4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-19",
+      "price_points": 46704,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 10,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-19.json.gz",
+      "sha256": "4975c36d692b29b949e1bdef44e17ed717b502c8d9c2e6ed0e4eedc818724a57"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-20",
+      "price_points": 46723,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 69,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-20.json.gz",
+      "sha256": "e402a53dd797a21bc5d01c6354c752a508cb0a1e6df140e4482ec297baa12ab1"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-21",
+      "price_points": 46340,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 7,
+        "eligible": 9,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-21.json.gz",
+      "sha256": "8eaa83ba2a0822ad9dd85eea78f6fb305f2f38a5199a16e9738427830f6d5ca4"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-22",
+      "price_points": 46276,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 12,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-22.json.gz",
+      "sha256": "09c86f8b3e2ea2c951e9c772240e2a9cb54d95a480717a23dc69096bf4e1eb15"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-23",
+      "price_points": 46318,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 10,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-23.json.gz",
+      "sha256": "8ea0528399a57102c120142592a0c6d084082856f7dd34cf0641d6f84dfa8b79"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-24",
+      "price_points": 78346,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 4,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-24.json.gz",
+      "sha256": "882510c03f7fc880982349f4b1437b83297aab68c2b93f08d137216be2d0fe34"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-25",
+      "price_points": 62495,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 10,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-25.json.gz",
+      "sha256": "3ba09e37641de88616535c4e117661a11ebbae7e29605f31b9f1b4852a64d01d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-26",
+      "price_points": 46661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 34,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-26.json.gz",
+      "sha256": "1eaf0389e492aee92c527a98e489bbfac12580449912b91d10e24e156d1ab4ee"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-27",
+      "price_points": 46687,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-27.json.gz",
+      "sha256": "ad70e00451db0e2c33fe2be8062ce5ad53357fde533da384c81ff93e7937d07c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-28",
+      "price_points": 44038,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 9,
+        "price_above_cap": 36,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-28.json.gz",
+      "sha256": "dadc5522503b4189a2ca9c8feebad3ba1c63e8d0e5160fc1186395068de61ce7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-29",
+      "price_points": 43157,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 15,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-29.json.gz",
+      "sha256": "6f0ff02914f8d320215f8d0d5cdfa83a6300e9d219e53ac0027a6040be4c1e7a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-30",
+      "price_points": 45809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 17,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-30.json.gz",
+      "sha256": "b9b573e2aa1721fe1f6f9921e772a9e8359ef543aa98b6386b0ef25feb4cfb17"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-07-31",
+      "price_points": 81148,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "eligible": 13,
+        "price_above_cap": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-07-31.json.gz",
+      "sha256": "eb07d96d4337c5a1aa3b07077fcb664aaf148722a635895112c31af205d32e06"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-01",
+      "price_points": 62866,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 12,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-01.json.gz",
+      "sha256": "3b0b4bedee7447dc28f16c3db9bc6f2707f1c293e9d18756a7718759e0daa020"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-02",
+      "price_points": 46692,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 12,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-02.json.gz",
+      "sha256": "e083070d4075c1717ee581ee8e9254dd3fafdc71a2db789b13fb4c697b15e624"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-03",
+      "price_points": 46688,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 10,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-03.json.gz",
+      "sha256": "31df5547b8e25f3d0c9747ea08483876b667f1366f1130ed2b9d7052ef1d6229"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-04",
+      "price_points": 46681,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-04.json.gz",
+      "sha256": "5e2dee84db51c3a09569b36b1d2cdc02611410c8afd4a11bcf87b2dc76fa3201"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-05",
+      "price_points": 46835,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 1,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-05.json.gz",
+      "sha256": "a9bb0f060df9e7f2eb79a07aa21ef87ecac6796ac60ebbf91731e3e6a1224022"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-06",
+      "price_points": 46594,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 7,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-06.json.gz",
+      "sha256": "b7892c0f06573e860d1ca328ba91013bf4be4e28a8b3d2a481b13a8b1fdf7ab8"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-07",
+      "price_points": 78317,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 8,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-07.json.gz",
+      "sha256": "8f487bd567ed99ee6a04e2bc9e1a3ea6ec97a19ebd108471dbd804d42c25712d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-08",
+      "price_points": 62508,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 9,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-08.json.gz",
+      "sha256": "a0b1eaa1d278b20284b784c323a9d40f7ba1d130f5922042559cd5f2c3b0cd20"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-09",
+      "price_points": 46936,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 12,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-09.json.gz",
+      "sha256": "07aa7248afc47a948f673157aa37e76a8f2387456cc428c97517f73a19beffcd"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-10",
+      "price_points": 46669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-10.json.gz",
+      "sha256": "559f53f78e9daa41369320000fb5ee2a41de4d9937605fe35368f2c4ea04848c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-11",
+      "price_points": 46647,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 6,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-11.json.gz",
+      "sha256": "1477d0b36565822192079ed93a997c8b45275b107004540b9c5e0b31c535a1f0"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-12",
+      "price_points": 46652,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 3,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-12.json.gz",
+      "sha256": "b13b9db584ef81e21de27b22001392a2397c4147ac7275e3010fe8f44895d21e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-13",
+      "price_points": 46669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 2,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-13.json.gz",
+      "sha256": "ca06c6563360fd737ed2d71001f0f29f9c1096541876160dfa1d96078d1d9444"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-14",
+      "price_points": 78329,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 16,
+        "price_above_cap": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-14.json.gz",
+      "sha256": "c9be6410b22ba5e834a7d5a4ffb3d185e90d3743ece018ab1c27daa965e21b9d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-15",
+      "price_points": 61894,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 47,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-15.json.gz",
+      "sha256": "8ae7992afba66af8b4a3624efc5b237155df86a459fe8b740795299e61b7b8cd"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-16",
+      "price_points": 46065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 13,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-16.json.gz",
+      "sha256": "2061a8c49308be38872e16090f365a420ffbc26b5fb4f53bc1be928071bf6535"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-17",
+      "price_points": 36086,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 8,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-17.json.gz",
+      "sha256": "7d5aef2d3ac0c7d75b616795f55c1b902a61df58b02256c419ad2753287f76fc"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-18",
+      "price_points": 46377,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 2,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-18.json.gz",
+      "sha256": "f20f7cc3605ba7b9fb2746515e0048b1f9887c2bdb1c2c4d8bb25d0dfd949a48"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-19",
+      "price_points": 46062,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 10,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-19.json.gz",
+      "sha256": "ed7bcef93e58b297682ea2342f309c29892b4976a19212105698eff2a423108c"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-20",
+      "price_points": 46043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 14,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-20.json.gz",
+      "sha256": "9540578bed1e05a9d3b6b28f920cc48fc3fb806f193d1b811f0a9cce93a033cb"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-21",
+      "price_points": 77616,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 4,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-21.json.gz",
+      "sha256": "cf945c155f50b1f6ed74ad094ee529acecfffa215f952b09617f02d5229ca002"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-22",
+      "price_points": 61891,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 7,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-22.json.gz",
+      "sha256": "81a74fd4fdbcf07f5b6bcf0463e1c2ade746e3044e2f3e4e788afe5458772caf"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-23",
+      "price_points": 46055,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 5,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-23.json.gz",
+      "sha256": "ce7af8df59b932d0a8633fe22aa70e7abdfd4a4fabc944db3f418b30e174e27d"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-24",
+      "price_points": 46083,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 3,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-24.json.gz",
+      "sha256": "ea146706cf553ed42fd77a06bfa06bd806ff848d4abcbc102f093dcea47d0e7e"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-25",
+      "price_points": 45983,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 22,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-25.json.gz",
+      "sha256": "01840569ad204bd3dd9155c8f8c6ac8fb77263c47c5102969f394603a8f52003"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-26",
+      "price_points": 46062,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-26.json.gz",
+      "sha256": "e1d7bab3ee878ddcbf21959f18abae1b08c887a91530dd9e452f4616f7023008"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-27",
+      "price_points": 46065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 16,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-27.json.gz",
+      "sha256": "9cb6b8f68f1451322e23515e8eef18d7de89a579c273c179db1deee99c495bcd"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-28",
+      "price_points": 77872,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 5,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-28.json.gz",
+      "sha256": "210edbd5bd6fd58bd8dacd1cd0aab934abc72862517ba94a1b39137985f13ae7"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-29",
+      "price_points": 62152,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 9,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-29.json.gz",
+      "sha256": "d7f489d2b9ca87f5b5b9154288ecce5ceef2cde5b1819bd520f8d95ec4b98eb5"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-30",
+      "price_points": 46356,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 10,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-30.json.gz",
+      "sha256": "7a266844af96880d5bdb0c20f780408a498747c8a9bf8c8d9b34093dffaa5c13"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-08-31",
+      "price_points": 46637,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 6,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-08-31.json.gz",
+      "sha256": "11f54600bbefdbbe9581133167cd4e1131a32c593ce9f4d0bc30c7a362a1fc95"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-01",
+      "price_points": 46678,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "eligible": 28,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-01.json.gz",
+      "sha256": "ffe0061ada346d3af9620ef2c7029ca74ff9da227c4d8b183faa83bb09c36bbb"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-02",
+      "price_points": 45976,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 16,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-02.json.gz",
+      "sha256": "98bb30fdfa514baac22ca5da59d8b91545f2034a354a105a343eac37d42fddf8"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-03",
+      "price_points": 45538,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 13,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-03.json.gz",
+      "sha256": "ea6110507638775b9976f4da9a437fa6179a67ad2f01009621810b51adc6bb3a"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-04",
+      "price_points": 77769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-04.json.gz",
+      "sha256": "ba8e1143c7d7dc56b77af712a0c7ede89b5f76fa4dfe92657a529f0c4ac6b7d2"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-05",
+      "price_points": 61903,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 8,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-05.json.gz",
+      "sha256": "60ade9e3561ee7fb31e5ad979f192df326a315e7d354029fc1c505a0a5e3c03b"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-06",
+      "price_points": 46043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 10,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-06.json.gz",
+      "sha256": "ac1b335569e731f468adad497adf44c7af107e8c0b7668ce1141b984c06067a0"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-07",
+      "price_points": 46081,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 20,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-07.json.gz",
+      "sha256": "26825b03e10f057a76f5e33c673042c8509e77de7d7fc09bed17c25d2fca46c6"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-08",
+      "price_points": 46023,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 7,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-08.json.gz",
+      "sha256": "7fecf8677439f687b7a7fcc162913e6b3d318e3847a605b1256af11a243045bc"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-09",
+      "price_points": 46050,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 3,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-09.json.gz",
+      "sha256": "dc168a921b0c72c7b8c8b15385be737d4be24e02058b2c2c70f40ce2e32c8648"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-10",
+      "price_points": 46033,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 13,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-10.json.gz",
+      "sha256": "1d9e832d48acd8a1c96b10c8c1f82e98e7c5870192f494580d9d20284ee0e343"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-11",
+      "price_points": 77497,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 4,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-11.json.gz",
+      "sha256": "ec7be95fbaff5eca8fb0eba0372eb36e2d504a100f4823d2beaa255ef0dc27e3"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-12",
+      "price_points": 61644,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "price_above_cap": 63,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-12.json.gz",
+      "sha256": "0166f94e28c03ad2c8959226a3ffbb392ba230042f5353b76ee0ce50abcf5609"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-13",
+      "price_points": 45796,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 5,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-13.json.gz",
+      "sha256": "9df102ffd85cef275c425fe0860e346ca0fafbb9283fef148db8bcead41437d9"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-09-14",
+      "price_points": 46236,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 18,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/hong_kong/days/2026-09-14.json.gz",
+      "sha256": "dee4df91cfb3d4ba31e2b475e89ecd998980e3e1ccfed491ec48267f7246be6f"
+    }
+  ]
+}

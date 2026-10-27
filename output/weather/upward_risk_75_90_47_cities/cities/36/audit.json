@@ -1,0 +1,3279 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "2b427db8094fcafa6e7a318a5d2d5b0fbdb621e25ace943ea0f0491748a732c1"
+  },
+  "checkpoint_sha256": "b401cc3271c45691e952dfc9a9310317fffb1647d4f8280ffc6a071bf22b22c5",
+  "audits": [
+    {
+      "city_id": 36,
+      "market_date": "2025-12-04",
+      "price_points": 11657,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "eligible": 26,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2025-12-04.json.gz",
+      "sha256": "4e280a86be71c958d36b7691a4165a1e00b945d7e67317cdee22ee7302b95ba0"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2025-12-05",
+      "price_points": 22619,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2025-12-05.json.gz",
+      "sha256": "22b5b4ae0193a3061303302417b2dd6e09cafaab279ea37f357ca32bbc2a6543"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-24",
+      "price_points": 77373,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-24.json.gz",
+      "sha256": "07044c6d4a5a12fa627f6c4a1ac54d0ecc454b6da7fa35b23798fb3f37809640"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-25",
+      "price_points": 78827,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 18,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-25.json.gz",
+      "sha256": "d681946c1ff406572e6e47d4eb356100d3be1e8ff3c552468bea165610574288"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-26",
+      "price_points": 77254,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 1,
+        "price_above_cap": 22,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-26.json.gz",
+      "sha256": "2bde7c50af724065d8daa5048860517177656838afcb4bcc38ac9fd52497347a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-27",
+      "price_points": 78862,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 62,
+        "eligible": 41,
+        "price_below_floor": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-27.json.gz",
+      "sha256": "ece8a8c81fdc861c16fd5d3d088803c683b8e3568dd1d3fbba97063ae5548658"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-28",
+      "price_points": 79015,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 2,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-28.json.gz",
+      "sha256": "d3db507507f280e8267fa40d430e93bc6e6c1a2d179e955ad96eb0157b7035b5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-29",
+      "price_points": 75769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 2,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-29.json.gz",
+      "sha256": "c7292774405ea0c769a5b5e7be9e8f77c70ae72831f72712a3dea4acafb9f3fd"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-03-30",
+      "price_points": 20485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-03-30.json.gz",
+      "sha256": "4116c8bf6558026117ca7020f56872b0bb0da76e18e5f8171e9fdc1b2d227e98"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-01",
+      "price_points": 52783,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-01.json.gz",
+      "sha256": "143a0071beed891151504fce1487960572f4c4860f5f646334422fa332fbf05e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-02",
+      "price_points": 75288,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-02.json.gz",
+      "sha256": "a079f561a0e27b8887229093370410c211fdc47e02ec44088f7e3451d7399c5b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-03",
+      "price_points": 79124,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "stale_panel": 77,
+        "closed": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-03.json.gz",
+      "sha256": "ff526a77725585090601fd746bf143f043066bbc508d75ed2883e1d5a10a131e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-04",
+      "price_points": 95745,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 93,
+        "closed": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-04.json.gz",
+      "sha256": "5d3575d658456dd4d159a29f56ffff56f48bda7f40895ad49edb201a4be3b854"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-05",
+      "price_points": 75975,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-05.json.gz",
+      "sha256": "d7f7bd50afe101b4da55d4347dacb4677862bf3de1dd217e2f3ce37ad7e3bd68"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-06",
+      "price_points": 69980,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-06.json.gz",
+      "sha256": "7d2b5b47bf6b311f225212b12c630c8284addfdb0b7d3f3c0b32cdf7be45dd1e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-07",
+      "price_points": 76086,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 6,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-07.json.gz",
+      "sha256": "e6c13ce6c696e9236a74a661b1dec1d45d370594f96b8f76acbeaffb92fb49f4"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-08",
+      "price_points": 74951,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-08.json.gz",
+      "sha256": "c7ccbf047f081f0ca5e238c516a9af673203f92dcb8964afcc7a2b74b9350030"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-09",
+      "price_points": 78646,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-09.json.gz",
+      "sha256": "09e19bf5394289353bd6642ae08c793656247bb00bbd47c3451ad3de35e9721b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-10",
+      "price_points": 75510,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-10.json.gz",
+      "sha256": "4a9ffb91ddd1ebbc3dfa5ba59d4c45944c3be1b063d937ee54afa37cde51254c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-11",
+      "price_points": 74712,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-11.json.gz",
+      "sha256": "efaed4edf061b20c1c165f4d4b541b5ebc0413f0e40dffb0e17c1273212ad721"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-12",
+      "price_points": 74504,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-12.json.gz",
+      "sha256": "8371cd942ae460c187fb4ceb420feb1d26f5313d114e7091865060b3f875f8e0"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-13",
+      "price_points": 77152,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-13.json.gz",
+      "sha256": "b37c30ba64feb013f5cbe758f446c2909f8b89be5515a6082fb80dad61994b34"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-14",
+      "price_points": 44182,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-14.json.gz",
+      "sha256": "ed36ff62da1b5d7e3edbf8d4f2061e3253af695d720ca57cac05d19b3fbbe837"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-15",
+      "price_points": 42086,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-15.json.gz",
+      "sha256": "7fcdeba603197c74d90b370796026b463fcf2cf914bc713767e030098f274c9a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-16",
+      "price_points": 31282,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-16.json.gz",
+      "sha256": "d557713f6ea21c3bf074cebf37b7a001803382a5d6ef650245d1233a886b4780"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-17",
+      "price_points": 43426,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 2,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-17.json.gz",
+      "sha256": "d891be27bb0e784c5fa786613adb37429ad39a94041f7e30ae5e6ea509fead03"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-18",
+      "price_points": 38389,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-18.json.gz",
+      "sha256": "893087bb880811c80cf8764e581560383bfbc26f061837c9dfedd71c150d7e60"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-19",
+      "price_points": 41431,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-19.json.gz",
+      "sha256": "25664dc0c00cfd85d80ae1c8678210d9b2d24aa3c073f69f778f3904757ba4c1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-20",
+      "price_points": 43488,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-20.json.gz",
+      "sha256": "b77604d1941c200fa1dd3bda137f8fd76c196eb97c9a4af7b499c8406c1de001"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-21",
+      "price_points": 42632,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-21.json.gz",
+      "sha256": "209f5c613e4c8867e9e981a21cabbb68c0a34932080bd191f716476cc4e83c9b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-22",
+      "price_points": 42863,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-22.json.gz",
+      "sha256": "61420432689db4c89d4d44201c4ec97d60c2224d4f459bc55fbb14a80e3ff484"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-23",
+      "price_points": 41039,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-23.json.gz",
+      "sha256": "bd023fa0420bcbe8362caabb2fc06c4fe8acb3c6152de3c6ec850b31b3ec09fe"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-24",
+      "price_points": 41691,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-24.json.gz",
+      "sha256": "3b4edb47b87bf8a7557c29597a5b5001b3540475340da5573279c217ebf52502"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-25",
+      "price_points": 45015,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-25.json.gz",
+      "sha256": "90bd9aec67375f40a88af750c5b28a2170cde587c707f59f31821336413a3209"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-26",
+      "price_points": 45913,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-26.json.gz",
+      "sha256": "ae251cf3ef7f3a5d8f5b6d404cc189dddbf1e6f45589aa0cbb87dd6cd6a25eff"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-27",
+      "price_points": 41646,
+      "exclusion": null,
+      "status_counts": {
+        "missing_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-27.json.gz",
+      "sha256": "ce7d31eb17b6abf7d1e59bf58c595e1556f3095731d3bf7e6266c16718a5d88d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-28",
+      "price_points": 41145,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-28.json.gz",
+      "sha256": "0d63b52d637d48da515a41b842b6548f11b7a2fb97b049cfac0dab35b8e2d772"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-29",
+      "price_points": 41525,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-29.json.gz",
+      "sha256": "3953a8dc244a04d9573fcb7d1abbeb754c45dfbbcb7edef3a606feba1e8fa1c4"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-04-30",
+      "price_points": 32188,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-04-30.json.gz",
+      "sha256": "de0d63097c0d504d20789fda2b7571b43c233b10e5d595e299735dee1b862b46"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-01",
+      "price_points": 41234,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-01.json.gz",
+      "sha256": "eccf9a04c0df8bccebf48f26b715f75057211dcfa0c66521eb5ea0e4548e9752"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-02",
+      "price_points": 45031,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-02.json.gz",
+      "sha256": "22306bd0950b769cb3d670055856073b3bb5814c4e6dd3294b9e5d194c80a65a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-03",
+      "price_points": 44437,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-03.json.gz",
+      "sha256": "c0d1e51b4be6593ab87e881fb601e57d2443157c2348c4cdd3d97b333bd48878"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-04",
+      "price_points": 43064,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-04.json.gz",
+      "sha256": "1e4420e3791f7ef19d3c27bc797022435d9458d57ca5f797e0db1816e417d241"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-05",
+      "price_points": 44028,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-05.json.gz",
+      "sha256": "7d8b358b74f35121c001c0cd9aea2324e8700f6b62148e6807ec56862d8da764"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-06",
+      "price_points": 35728,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-06.json.gz",
+      "sha256": "175397180d0b762b5b6730533306b16d43a736d7b3c4184e96de0995e0f43fd1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-07",
+      "price_points": 41250,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-07.json.gz",
+      "sha256": "333172b92b4a410ffe72fbcce6ccc50541ed99dc2923f6b09a5653e8ddafce50"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-08",
+      "price_points": 41074,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-08.json.gz",
+      "sha256": "c4e8f17a3ca7ad1491c38c9ff79e412461942c93e191c3b1b2ac0497e3043df7"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-09",
+      "price_points": 41458,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-09.json.gz",
+      "sha256": "beec85a64de36381ba08a3c2aa08fe208aed3afd9cc3e3eee52e1ccabe018e0f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-10",
+      "price_points": 41698,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-10.json.gz",
+      "sha256": "e2cacfdcf525d7956b3e31e6ac92989002b2df0a23e9b6d9612d9c1c62576ac3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-11",
+      "price_points": 35573,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-11.json.gz",
+      "sha256": "0ceb58dee394e49e4d69f6b1a87f1ada57fa61116e819649351d47b70a24809b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-12",
+      "price_points": 41924,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-12.json.gz",
+      "sha256": "9e13a43a35cef2175286979ca04d77e3642a1552784d6600b65abc5d0c85e07f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-13",
+      "price_points": 41166,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-13.json.gz",
+      "sha256": "7046b953cacc4ee4d891e2ebf2710988df2b27fba2bb6e7974238d98e65ed7cd"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-14",
+      "price_points": 39688,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-14.json.gz",
+      "sha256": "a55c059e832a3b6cb6f61b56507424d601b0da811ce277423dc479f2e899db72"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-15",
+      "price_points": 42351,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-15.json.gz",
+      "sha256": "ba8b5ddaec6c607ede5d3920d40341068e1e9cf346f2db95115b25db7589314c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-16",
+      "price_points": 41202,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-16.json.gz",
+      "sha256": "f6a1ae07d85f962afead633b6ccbe752b20b524aecf9bb9acfd7cb6b92423f7a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-17",
+      "price_points": 44298,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 8,
+        "price_above_cap": 4,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-17.json.gz",
+      "sha256": "8cfabcb881c3b3f4c9464cf6c14bb3d086bcf6d56c0a34a656923e0af22896dc"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-18.json.gz",
+      "sha256": "5f11d09df1e2169159b16ce1f78a2366953088223108c83ec0dd74e07c9d49d4"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-19.json.gz",
+      "sha256": "a144d3869b12876bed2ac6b18cc7fd6a65d085775acbb3e0bd9c7a65b89c3580"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-20",
+      "price_points": 12530,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 23,
+        "closed": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-20.json.gz",
+      "sha256": "7400a437f699fc9a2af9f8e2358eb253ad75b2fd49a9ad3c1d2fe6f32175793d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-21",
+      "price_points": 31434,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-21.json.gz",
+      "sha256": "9c7897f12c6e27b5e0eb85bc87c78eb365ca6edffe5e1207b93c533bdc4711bd"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-22",
+      "price_points": 47300,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-22.json.gz",
+      "sha256": "5e30361bebaf847d5bdd330bdf6c718dc6dd0c6fcc29ec497dbf01886b117fcb"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-23",
+      "price_points": 41322,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-23.json.gz",
+      "sha256": "2a1284668c5efc64233e90934029957ece005c4fdbaa12e586476f3017b0cc2d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-24",
+      "price_points": 41899,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-24.json.gz",
+      "sha256": "3c243841954e67d19d29f1754c78f2b342bd86d06d3e2fac16b845d05d9128cf"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-25",
+      "price_points": 41208,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-25.json.gz",
+      "sha256": "626f9baa4507f93d6379cb12f27d376cf049cb3ff55eac73b3a255c19c9b1d7a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-26",
+      "price_points": 42125,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-26.json.gz",
+      "sha256": "9081a2d990f3a4ccdad7dc6e239bd30c5ef0670e49b67042fb2fe280734fdab8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-27",
+      "price_points": 52765,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 30,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-27.json.gz",
+      "sha256": "69899aacf252d1694214db884804ccc8ae5ab361d772d5d5ab75310eec3c2963"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-28",
+      "price_points": 51706,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 3,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-28.json.gz",
+      "sha256": "5cb030aba8344f00e725226a8ee175bf535da12b6808c3ec69072c15a2c1ec08"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-29",
+      "price_points": 53468,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 10,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-29.json.gz",
+      "sha256": "4d207b899751bb1538f3f4b91ebdb88bb0bd0921690baec4ddc3348534d3d94c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-30",
+      "price_points": 51798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 19,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-30.json.gz",
+      "sha256": "4ec76120804d75de69a31e8dbc2207f697977e00dedd24bb668efd0a362b0fa4"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-05-31",
+      "price_points": 53224,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 6,
+        "price_below_floor": 16,
+        "eligible": 35,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-05-31.json.gz",
+      "sha256": "8fa67fb2a0e552a69efbf71bb95dfd385d3dc49b4954b9cf4bb0a3047431fcbf"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-01",
+      "price_points": 50256,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 17,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-01.json.gz",
+      "sha256": "ccf3667e592bdec13b5a9c10fefb146dc0817b6958589d7ef369754ebef0352f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-02",
+      "price_points": 50273,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 20,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-02.json.gz",
+      "sha256": "914486b63ddf0e226c3d6bba06b7c12d8ac95ec6a9d87ce6037aef80fe5290a6"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-03",
+      "price_points": 49108,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 7,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-03.json.gz",
+      "sha256": "3f8859fd0183c4d3ab076f79dae284665efe6473684e0d870c1936419671ef2f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-04",
+      "price_points": 49536,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 37,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-04.json.gz",
+      "sha256": "d17261164e418a6357145ac2e02b93922cb3b2985e93a40be6cde64556e1404d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-05",
+      "price_points": 49243,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 18,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-05.json.gz",
+      "sha256": "16da813627e5a034dab6295c16fa12a779efe602eb119928c9fc6cde4e958f65"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-06",
+      "price_points": 34045,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 19,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-06.json.gz",
+      "sha256": "a4c666dca1de4199d048edc68193b967ab4db52f106a6ad7f14ffe926911a9f3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-07",
+      "price_points": 34188,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 13,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-07.json.gz",
+      "sha256": "0842c78d73a531f328fc9c6c323ed1876965eab617af1137e167683da54492b1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-08",
+      "price_points": 36380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 2,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-08.json.gz",
+      "sha256": "8bba48af77fd3906afde37b5d2988f2e64ee8e29b59a4172c93963198358fb8d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-09",
+      "price_points": 36098,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 23,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-09.json.gz",
+      "sha256": "3116405530989792e9b772d172f299f8f83756d7fcc23ca677c6f1caaf87246f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-10",
+      "price_points": 35290,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "price_above_cap": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-10.json.gz",
+      "sha256": "a89e7e70103f884452bb51da8163339c704f27030bfd2bdcd13abfdb5a64831b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-11",
+      "price_points": 35981,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 22,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-11.json.gz",
+      "sha256": "5d22d0a8e8f29b7eaa192db071c52a5a1af0d8898a1b4221e9f7ecd347f3e019"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-12",
+      "price_points": 36294,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 33,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-12.json.gz",
+      "sha256": "f6f09d91c1631f986b2c48d23b4f3053dadafe6a19ac669b20ff1b8036e69009"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-13",
+      "price_points": 36267,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 6,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-13.json.gz",
+      "sha256": "fe7c290fe8a5f1094719dd1088d80fff655848050cd7504419f5bc6c73607358"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-14",
+      "price_points": 36074,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 11,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-14.json.gz",
+      "sha256": "ff3c6675f452a4895e87378ec98714e5f02c077ecc9d4a86b1be021b2656acfd"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-15",
+      "price_points": 36075,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 7,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-15.json.gz",
+      "sha256": "39bf713bad787dc7b58ad96cd7504ad7bd16ac2a9591d25ee8b06fb1f54d98be"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-16",
+      "price_points": 36325,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 24,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-16.json.gz",
+      "sha256": "e9a3f90741ddb2a34dfd09a3b7c2facd8ba2a1f1c7419952aebcb251511fbfec"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-17",
+      "price_points": 35749,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 16,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-17.json.gz",
+      "sha256": "80352843b6b087c7773e4abb9865a98ea18ec047df7ed7c6b22b5619598ff583"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-19",
+      "price_points": 35987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 14,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-19.json.gz",
+      "sha256": "92bdd22e81c029d25899b9bfc876a6d4bc31dda199ec549c393434df375a8a3e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-20",
+      "price_points": 35884,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 4,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-20.json.gz",
+      "sha256": "c985186bc70f697b7206e94095ae3447e97dc9b61c40eaf3b1779073b7da6912"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-21",
+      "price_points": 36242,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-21.json.gz",
+      "sha256": "1be94d31e3e956f1cff0520ab66a2df59cfc6dffbe7d27d7e82c187ed4135c64"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-22",
+      "price_points": 36416,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_below_floor": 12,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-22.json.gz",
+      "sha256": "0a0087e2caabc08e51de129652d8c398d9d488a49669c5a92d934c6b040e565c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-23",
+      "price_points": 35958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-23.json.gz",
+      "sha256": "1360fc1d45a06aff9b385b3d803d34d48d5989ef8f346dc511e0e770edf94260"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-24",
+      "price_points": 35359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 5,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-24.json.gz",
+      "sha256": "45cae2483167456b637ca4c2b4db979e08f6b2850b40c897292666f66cf6cfa8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-25",
+      "price_points": 35997,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 16,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-25.json.gz",
+      "sha256": "6a0d751b6e04a58f8680f80110a43de4f2cb19ee13b2710b77c33ae39f661b65"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-26",
+      "price_points": 36382,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 23,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-26.json.gz",
+      "sha256": "94d1afb78d52392f0622cc0be21958a080609a4500d9ba45802e932780624a16"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-27",
+      "price_points": 36419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 3,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-27.json.gz",
+      "sha256": "2095293f255d7ecb1c21399fa9ec9513e3659ca340b776c93eb5a66a14290540"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-28",
+      "price_points": 36400,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 25,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-28.json.gz",
+      "sha256": "f76ea1e8801b3d24aca75314b6d4561e1017e9aadd7af642f848f561b0680f18"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-29",
+      "price_points": 36392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 9,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-29.json.gz",
+      "sha256": "01158c84b026f7e47753e2c945780b4c995485070865584bb5be2d93ce80b5f3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-06-30",
+      "price_points": 34636,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 12,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-06-30.json.gz",
+      "sha256": "f17bb45e19829a244df04764072ee20d2e80c16e8fdc1355b830ad4c25b4d265"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-01",
+      "price_points": 35980,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 5,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-01.json.gz",
+      "sha256": "1a2d6612ff95559ba5568d3f8ec56f45b3a830872f8bdbfa019c4b16722ef749"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-02",
+      "price_points": 36024,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "price_above_cap": 73,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-02.json.gz",
+      "sha256": "007753a7e1225cbc47264b6130512d12a016f645a05eadb8c86961bbad7f9940"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-03",
+      "price_points": 35737,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 2,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-03.json.gz",
+      "sha256": "eca0f0e5f12bbb98ec77f70dcfbd1b3ff7e4f59f6bf0d9d841fe78693bc3a8a1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-04",
+      "price_points": 36394,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 14,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-04.json.gz",
+      "sha256": "737513988329816f63571542110af923c5bf4503f62173896629fa8ab11db684"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-05",
+      "price_points": 36399,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 22,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-05.json.gz",
+      "sha256": "cb82ba5347aa9de2279d8e7c1ef07aac41f6421935fb08fa91a148a33629c3bf"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-06",
+      "price_points": 36409,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 16,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-06.json.gz",
+      "sha256": "355b5a30086e2cea3579e3c712276f74d059c40f6dd3fe28ac33b735cb9f0799"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-07",
+      "price_points": 36212,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-07.json.gz",
+      "sha256": "0d4f799fe2ac7be49e1fafe5499cfd5aea908a804ba2a29bdb4b2e59ee65f676"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-08",
+      "price_points": 35712,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 6,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-08.json.gz",
+      "sha256": "4bb47ae72f22d44252572e7929ba885779a142443e6799e266db9c13067d428b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-09",
+      "price_points": 35690,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 2,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-09.json.gz",
+      "sha256": "7484e511237276719719a53df1fea81a7599d2940a5ff683552535f4d92d8c2c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-10",
+      "price_points": 35819,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "eligible": 15,
+        "price_above_cap": 75,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-10.json.gz",
+      "sha256": "aa9e682f7e79736e7aa5cbf8cb3c9b6edd6d844ccb754ea59ae9371d0660411f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-11",
+      "price_points": 35836,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 21,
+        "price_below_floor": 30,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-11.json.gz",
+      "sha256": "a08ee96a22af03c786d647d375eb2a87a8b2766c7eb134634cdec3b34c332bb3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-12",
+      "price_points": 36364,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 4,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-12.json.gz",
+      "sha256": "7672314bd562473eec80ffeaa2759556026dc13f9a0ccee933bf6937d8bf920c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-13",
+      "price_points": 36335,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 20,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-13.json.gz",
+      "sha256": "9b0a452bbbb1cf62e0e51c9986fb4868440a87d34031cd0cc0e76dcf37f5ccca"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-14",
+      "price_points": 36376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 6,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-14.json.gz",
+      "sha256": "7bdf9dfa96c6de4413ccec6136edd7c8723fd8b6ba11426697aa6c1f85fc66d8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-15",
+      "price_points": 35705,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 11,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-15.json.gz",
+      "sha256": "a7d4d4eb236b4b61c18ced5709c50640f9ef13f1b3494b690fea07e71a85e938"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-16",
+      "price_points": 36375,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 2,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-16.json.gz",
+      "sha256": "6c1737295b8af19d8b0dfcd4ff2701bc74150814202614cced552b9d2ed4289e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-17",
+      "price_points": 36353,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 11,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-17.json.gz",
+      "sha256": "00e63d428a569a9eb1f54301037736f13ddcf40812cb1200c178ed4e1b19903e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-18",
+      "price_points": 36379,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-18.json.gz",
+      "sha256": "02fc01f53a80a7e7fc61d8a9f508e164c3fa921a3fc03aea3aa3e59f37d81130"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-19",
+      "price_points": 36273,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 32,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-19.json.gz",
+      "sha256": "e5ce4f166a0435102cea9a1fced3d05fe5784a2fd02b1d6fa80e3e73bb393c43"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-20",
+      "price_points": 35987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 5,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-20.json.gz",
+      "sha256": "2a09bd09f0cc4ffe28be79c3df6aa133ec90a6acb4339e952c14980b8401645f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-21",
+      "price_points": 35287,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 17,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-21.json.gz",
+      "sha256": "68cf5d4728d89efa65132c1e5c8debc718f663a98ddbc5b256396ca655e671ef"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-22",
+      "price_points": 36012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 13,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-22.json.gz",
+      "sha256": "c9c0bfcdd7879cd5368ab073a1eaee4b49b42f366b0ad12b7143ebdee93686bb"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-23",
+      "price_points": 36400,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 2,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-23.json.gz",
+      "sha256": "4e8c05cf9acf65aa54ee1a9ff3ea21df85a0334827ba1f93724ca19dde43deb6"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-24",
+      "price_points": 36338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 15,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-24.json.gz",
+      "sha256": "6d556ffa87118fb475dd717a2d2ec514564ff2c36d14bfca81fdcfd580fa3ba5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-25",
+      "price_points": 36341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 9,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-25.json.gz",
+      "sha256": "2775f606a605b84eabcd30affe07b858acf77209ff0b97afbb7e7ae98635f679"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-26",
+      "price_points": 36494,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 4,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-26.json.gz",
+      "sha256": "b2452dcb712abaf4a5a246f7ce9f11fb49f48f8d9c2b8b6db8579ac472b540d8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-27",
+      "price_points": 33025,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 25,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-27.json.gz",
+      "sha256": "f5844ce15fa38c833f366d53efbc293129d2622acc75cc46e50599233f49c587"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-28",
+      "price_points": 35751,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "price_below_floor": 28,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-28.json.gz",
+      "sha256": "3f7d090524c0c5b9ea4bc951ff0c1bb051fed45e671868f6fca9dee0b9bd3ce5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-29",
+      "price_points": 36256,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 9,
+        "price_above_cap": 84,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-29.json.gz",
+      "sha256": "561e521a27a4854a09c0aee74399252703cbb5137fd209c7ede33859521a6ae1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-30",
+      "price_points": 35957,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 18,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-30.json.gz",
+      "sha256": "5349b366134ff26aabe7f40487d34c1298185a87cbe1566cd94e85b6094ed1da"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-07-31",
+      "price_points": 35945,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 5,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-07-31.json.gz",
+      "sha256": "1d082e5a5e42524971c9975e335ad824e5c5ecb1e19dfb62d05569441c174710"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-01",
+      "price_points": 36382,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 10,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-01.json.gz",
+      "sha256": "5c1f9b84c91ca0a0cbcc1dfe60e64677c24d2a32c9331fcae4ff5b636f06dbc8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-02",
+      "price_points": 36331,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 5,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-02.json.gz",
+      "sha256": "f66272795233f01db11f2c5a54b4d08400008d26ecdeea4c4d113aab6d066ef8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-03",
+      "price_points": 36729,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-03.json.gz",
+      "sha256": "93a978083a65d1330b69765ef49d48e9773c2f82d8ca841a54ee7abd5f9df7e5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-04",
+      "price_points": 36306,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 16,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-04.json.gz",
+      "sha256": "b365970c31e3539a65662e03fe464e839a927687b064c730bc9a85b20234399b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-05",
+      "price_points": 36304,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 16,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-05.json.gz",
+      "sha256": "fe352332a2095b149bba471359ed70ac1c6ac8f553423a8d314403567da3170a"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-06",
+      "price_points": 36329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 20,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-06.json.gz",
+      "sha256": "806553d246d68e02c6afbfe3e5bebc9c2daba6686edd598fd2f98f0c9a6b49cf"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-07",
+      "price_points": 36417,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 21,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-07.json.gz",
+      "sha256": "f94378351cb69973227f64a4d83ae61921402aef385855e85f5c47356e39aa27"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-08",
+      "price_points": 36392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 18,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-08.json.gz",
+      "sha256": "ae89956fa9b4b43945eaff2fb6290bd6b4054a8addbb4b959b60b9a3bc96f204"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-09",
+      "price_points": 36451,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 19,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-09.json.gz",
+      "sha256": "1b410d1e54ba180a51d4a98b24f16b935ce68a50cd00739dd226ec6dcdd77efb"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-10",
+      "price_points": 36367,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 19,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-10.json.gz",
+      "sha256": "a17f4060f7ca9e3ed8c1d622ade9f9fbd9f7a0ac514060fbdcba1fc82337bf74"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-11",
+      "price_points": 36250,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "eligible": 2,
+        "price_above_cap": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-11.json.gz",
+      "sha256": "6bdd0b593a409cff41ee888461dcf1e8ccf2279c6e874ce1a3bbcaca4afa0eff"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-12",
+      "price_points": 36311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 12,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-12.json.gz",
+      "sha256": "b4d113125bfda919b0221c68ff84792b5abad1b08a07ec175decd418b5915b39"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-13",
+      "price_points": 35787,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 3,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-13.json.gz",
+      "sha256": "3d3c09fda05aae4e2452c52130c98fda836c199c620cab78af6fe66106a0172d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-14",
+      "price_points": 36616,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-14.json.gz",
+      "sha256": "1198c0f753c55bad67625330394a6e66c312a976ae74e7ce4d388d425e1443c6"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-15",
+      "price_points": 36438,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 17,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-15.json.gz",
+      "sha256": "6a0827d12525d9bc2425e36b82d3a500e02a05942a8dddc9287cadda6cf5031e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-16",
+      "price_points": 23700,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 18,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-16.json.gz",
+      "sha256": "84cbdae04c17189e9782487c52fcac38f90c934620f785a1c208efe54fef224b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-17",
+      "price_points": 35779,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 7,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-17.json.gz",
+      "sha256": "e5e5ed427b88794c7c36d209d0528770bcb87bc3dd5d7b2fa95319e57a9cea8b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-18",
+      "price_points": 35855,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 19,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-18.json.gz",
+      "sha256": "df371ab89521febd3779582a24ca0fc3b1247a9ec48b26675bebb8c6d1dc8b2d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-19",
+      "price_points": 35806,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 7,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-19.json.gz",
+      "sha256": "e521317b6a929f0d7c69791a87cb3b0c1a65ddf9838cc92163818ccd8a99e777"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-20",
+      "price_points": 35749,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-20.json.gz",
+      "sha256": "3c84b785757513f3b935e27df72c03cfe5e0613698ba96b2bf2ebdde0c041b72"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-21",
+      "price_points": 35782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 5,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-21.json.gz",
+      "sha256": "19e3b47da1b34ed01cb4ec69e0f9a72e1d389bff88593168d8a64a1830145060"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-22",
+      "price_points": 36442,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "eligible": 14,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-22.json.gz",
+      "sha256": "fe5ef73ef6fbeee0717d92e2c859f1cb0340c508976cddf780d7a5c73dd5776f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-23",
+      "price_points": 37297,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-23.json.gz",
+      "sha256": "0c1b5f3e67bce291bb851fbee108c98b236b62e8c265625673d73c8bd557fa1b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-24",
+      "price_points": 36486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 20,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-24.json.gz",
+      "sha256": "29e3970dd6682355a936dfba97cb30fe25018a3a945e20c0200deeec35b0ef4b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-25",
+      "price_points": 36428,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "eligible": 12,
+        "price_above_cap": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-25.json.gz",
+      "sha256": "c78a90cd5d657b458dfdfd74732e0dc5548f9e6624527720d6277a54d5b8d09e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-26",
+      "price_points": 36444,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 28,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-26.json.gz",
+      "sha256": "7977e8dadc9a0485b09cb5bb7434f0b45a454c93cd14d7a27cbcd2dc23bf9c01"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-27",
+      "price_points": 36315,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 15,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-27.json.gz",
+      "sha256": "9e0d5d66d31712ca9a5e18fa56b5c5880278842f7531609cc291d1dc3652f389"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-28",
+      "price_points": 36377,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-28.json.gz",
+      "sha256": "ab7ca68999c3b74e651c7a74d306546546981f65be5d54cf75892e66baf29e9b"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-29",
+      "price_points": 36645,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 10,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-29.json.gz",
+      "sha256": "038c3cb17ed2f11b113bd6cd6e07612ea0d532e904a747203c1f96665bd51622"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-30",
+      "price_points": 43398,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 6,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-30.json.gz",
+      "sha256": "e0de85a311c947364e05c0cdc411c9b34eecf9a24a335d68c49201a17568549d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-31",
+      "price_points": 45143,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 9,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-08-31.json.gz",
+      "sha256": "2ee113eed9b92118fd0b49ca770dbc9112e32d63da39abfd362e6f67e86a0b89"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-01",
+      "price_points": 44482,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 11,
+        "price_above_cap": 40,
+        "stale_panel": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-01.json.gz",
+      "sha256": "f85d5fb430438c1321baa1a5c9b503987c7b4368986ecad04bc2e4f1b630df27"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-02",
+      "price_points": 44487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 20,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-02.json.gz",
+      "sha256": "afd74973426811a59b5689522067fa689ea940391b1badd470cbf02ec567d24c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-03",
+      "price_points": 44474,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 5,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-03.json.gz",
+      "sha256": "720ed80cb5f6b824cca94a91da450323dc94016a69fedbe65702658534794f72"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-04",
+      "price_points": 45012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 34,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-04.json.gz",
+      "sha256": "da74b0805e7784921a52ecf4dd711ac3497246555fd15b332f65dcc89b493f62"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-05",
+      "price_points": 44953,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 16,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-05.json.gz",
+      "sha256": "b2bcdf6dc6b189f1e5ea32d973785bbc9dbe4474889e85ca3b81279916d50f68"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-06",
+      "price_points": 45037,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 3,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-06.json.gz",
+      "sha256": "3838b47ba4cf26a99094b09fef363dc03bcafeb203e59e8f57da7143abe66ff1"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-07",
+      "price_points": 45024,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 5,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-07.json.gz",
+      "sha256": "07a2b8553b2a1ca73d4fe48fb6ae645ff5550adb86ad34d681b1a22cbcd12a08"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-08",
+      "price_points": 45026,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 16,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-08.json.gz",
+      "sha256": "d1aed72f302438c1b1840b872f397d41bd06011cab4eb492c62f7b3af755ebad"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-09",
+      "price_points": 44945,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "upper_open_bucket": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-09.json.gz",
+      "sha256": "a412dd2f27c053d5f0e71708c5de8acbb5acece9104414d9233ad0aa7bc7715f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-10",
+      "price_points": 44961,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 14,
+        "price_below_floor": 15,
+        "eligible": 12,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-10.json.gz",
+      "sha256": "db458307a5fd129fb62310f43d6e0f28b2dc224e92d9801899e01737c950bb5d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-11",
+      "price_points": 44614,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 7,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-11.json.gz",
+      "sha256": "d90978ed0f2d2886c91b968cad0eb198ecc862a0acc44c970a35289a62799d99"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-12",
+      "price_points": 45128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 10,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-12.json.gz",
+      "sha256": "8743d34138111376d445affbe39e68f41ccfc684914a7f8a57c51eb45214767f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-13",
+      "price_points": 44701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 3,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-13.json.gz",
+      "sha256": "8e5f625b97512f8d11d21064fd2f6b549d8a7b61c0ec0c71ce6837fbad2cec4f"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-14",
+      "price_points": 45058,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 12,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-14.json.gz",
+      "sha256": "a918c48f1ee44d6e6c1f07fd7920c471e759223cb9ad208e5455aab84ca4149e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-15",
+      "price_points": 41637,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-15.json.gz",
+      "sha256": "264a556142dc773038be1dcd58a9cef02e83e3886a01fbdb0432ad72c0138482"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-16",
+      "price_points": 44961,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 11,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-16.json.gz",
+      "sha256": "a0f6f3753667faad7dbf073f08841261de3e4c7372844a35c677c18e9f569607"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-17",
+      "price_points": 44965,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 6,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-17.json.gz",
+      "sha256": "f0d5551bcbc97486f6c892a7643e482ac4113cb52e96d6916da8cd645343f0a5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-18",
+      "price_points": 44974,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 14,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-18.json.gz",
+      "sha256": "2e046635317b845540696493bcf538f13229543f9f9d277e75d8289a43a92b18"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-19",
+      "price_points": 45196,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 8,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-19.json.gz",
+      "sha256": "855cf4c30e456b11316f6a3df0e247b863ef291a6c2e8e003a9154399df2d04c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-20",
+      "price_points": 45354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 11,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-20.json.gz",
+      "sha256": "a69c436d806f5968305958cd57996bf1c5a931ccdab9b105e778fb87e48db825"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-21",
+      "price_points": 45000,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 11,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-21.json.gz",
+      "sha256": "8eec0dd7bdeabcee4f243e17042ca0593f35687565f8f16b6e61f99cdb247343"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-22",
+      "price_points": 44934,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 20,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-22.json.gz",
+      "sha256": "a73da1a429eb6ffc1acded695dc3cdd3e6d91af32b895a5bba23996c7594f9e5"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-23",
+      "price_points": 44695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 11,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-23.json.gz",
+      "sha256": "012e20be78e583b14cf770a56777fd73fc9d04f9e0b0eedb53a8c6c7e969d289"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-24",
+      "price_points": 45561,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 7,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-24.json.gz",
+      "sha256": "19df4bd0f56f0a59d839c516a342c2ae68a6a04ad7a513ad20c8020b53ffe0e2"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-25",
+      "price_points": 45071,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "eligible": 30,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-25.json.gz",
+      "sha256": "b1e82ef73b55d9dd9003cc1348154275e721be517cf31e1bc2ed93ed268a17cb"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-26",
+      "price_points": 44988,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 3,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-26.json.gz",
+      "sha256": "e3d88a9f1c6ca4aff7560a810c99d1c5f9e8c06b4ba8da657cfecfaa774821fe"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-27",
+      "price_points": 44928,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 1,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-27.json.gz",
+      "sha256": "338636a5c723d278861c55fd553204e70f161fa9f0e5419d99f873c788d99bae"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-28",
+      "price_points": 44961,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 17,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-28.json.gz",
+      "sha256": "a498ce6dc2d7abf1f6409cdccd4c554bc94df8751f828e6c7a30dc43458185a4"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-29",
+      "price_points": 44933,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 8,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-29.json.gz",
+      "sha256": "1f867e1bb3d5c82a47e7ed3ec17467fca72e9ad80d561103ab64c1cbf1d958f3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-09-30",
+      "price_points": 44943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 9,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-09-30.json.gz",
+      "sha256": "5b207e6f8e9492e2dc47db39461580d2d7fda18427de765d9903b2ea0b90d6b7"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-01",
+      "price_points": 44903,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-01.json.gz",
+      "sha256": "66a7623cc875f1772b7845a9937244c5db1c8ca9c32c548d0533732393e8f55d"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-02",
+      "price_points": 44896,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 13,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-02.json.gz",
+      "sha256": "3b561e28c1b79dce3b7c1725565f5fd06e181b96c234760e03b1eca6515e303e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-03",
+      "price_points": 44969,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 10,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-03.json.gz",
+      "sha256": "32f7e84815393338c587ed5d251ebbbb49975acd91559145b54ce57cbe099c0c"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-04",
+      "price_points": 44909,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "upper_open_bucket": 1,
+        "eligible": 4,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-04.json.gz",
+      "sha256": "8a008c5f590c9937e45755c1f257b4f24e673a6f43a034fc5d12f9edf7f036ed"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-05",
+      "price_points": 45570,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "upper_open_bucket": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-05.json.gz",
+      "sha256": "fb08e711530f3db7fc182315f020dadf1a09df09efad2714e810c1b5eea20d0e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-06",
+      "price_points": 45565,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 3,
+        "price_below_floor": 9,
+        "eligible": 13,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-06.json.gz",
+      "sha256": "0af1d5506b3d2d5646be92c5642cab49c5b17ed795a82cceb50585026ab986a7"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-07",
+      "price_points": 45558,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 3,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-07.json.gz",
+      "sha256": "6e89d81d8146e1fff81adc9add98a531ca8ba9e9693290f456ec0c8e662815f3"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-08",
+      "price_points": 45604,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 13,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-08.json.gz",
+      "sha256": "0a87b14dcb3b346fed44dfd3bf5879d04d1044a4f3bf8a569fd2b12fbf7380df"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-09",
+      "price_points": 45693,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 6,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-09.json.gz",
+      "sha256": "3127fe43d2d39563a8aa38a9b09ce1aba0e4a38d5687528fd0d79aad05e49476"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-10",
+      "price_points": 45783,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 19,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-10.json.gz",
+      "sha256": "1989ce6a0813cc5f4328084cc27737563abc18efe92986a9b0835171209722f8"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-11",
+      "price_points": 45614,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "price_below_floor": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-11.json.gz",
+      "sha256": "fa845cde2fc75e0444ebfefd9655cff879006ea73cea9b9625eea8b461c27749"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-12",
+      "price_points": 45828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 25,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-12.json.gz",
+      "sha256": "e71112e6e38279db764a1dd86471361a94f146d106a732be28c9830854c8f329"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-13",
+      "price_points": 45622,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "eligible": 30,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-13.json.gz",
+      "sha256": "bdfd0716bc67d962f139120930822b1419df051d26dbcf4e084aa6435914db50"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-14",
+      "price_points": 45322,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 1,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-14.json.gz",
+      "sha256": "2b7da2194bbe8b8f29465ee3d417e64ab0eac3ba14ac997692956a45d6cb207e"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-15",
+      "price_points": 45143,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 22,
+        "price_above_cap": 54,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-15.json.gz",
+      "sha256": "bb34039f1ec3b3dfc488a8a4bccf666bdcdaac085ff15deec25febb78b915869"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-16",
+      "price_points": 45057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-16.json.gz",
+      "sha256": "2ab4575cc76797cd6e48839bd8051bf27448e8059a8b0097b0623ea0297f2f59"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-17",
+      "price_points": 44441,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 12,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-17.json.gz",
+      "sha256": "35335ca8ff0413e2fe0e94436e51911bb1c268db0f83fe97870285f41c111c63"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-18",
+      "price_points": 44667,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 19,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-18.json.gz",
+      "sha256": "2071f39cc3d2d6eff195d70bb53b119851e53e60b66d89cff3e03fcd207b4520"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-10-19",
+      "price_points": 45285,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 13,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/los_angeles/days/2026-10-19.json.gz",
+      "sha256": "44626798a628782eca8d122f1db439d566b05ddaec6cbcd22092c6f35f62d779"
+    }
+  ]
+}

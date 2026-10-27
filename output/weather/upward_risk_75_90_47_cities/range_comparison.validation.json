@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "baseline": "output/weather/upward_risk_92_47_cities",
+  "new_output": "output/weather/upward_risk_75_90_47_cities",
+  "cities": 47,
+  "checkpoint_rows_compared": 1103625,
+  "previous_eligible_checkpoint_observations": 469044,
+  "new_eligible_checkpoint_observations": 69594,
+  "note": "All new observations exactly equal the original <=92c observations filtered to inclusive 75-90c; sources and freshness coverage unchanged. Observation counts are not pooled strategy trades."
+}

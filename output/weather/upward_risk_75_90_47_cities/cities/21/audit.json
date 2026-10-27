@@ -1,0 +1,3018 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "43a0e620e17efaa8c08eb6e9927f6719e843971a595e29a3940a3d1b9a4a0a51"
+  },
+  "checkpoint_sha256": "59e038289e3e2fae2dad0c0dfcffc2d9e9c5e6883cd09907a66557aa9b67b413",
+  "audits": [
+    {
+      "city_id": 21,
+      "market_date": "2026-03-05",
+      "price_points": 40565,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 15,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-05.json.gz",
+      "sha256": "0119e2991599873e5367499ba81fd367ebfb2cb42440a6b30794b9c0b974a723"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-06",
+      "price_points": 29425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 8,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-06.json.gz",
+      "sha256": "7450c298e0f15d6e85e719c317dedb2fa8a130b6d99bb8d24ab8b4e72cfbfe2f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-07",
+      "price_points": 29643,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-07.json.gz",
+      "sha256": "c4da84733efbf30f68f232d5798f0ef91909b9d9c99b7a35b79064aecb033182"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-08",
+      "price_points": 35283,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-08.json.gz",
+      "sha256": "bec1d157d8ecdeb0ccf9315acbe6693401c42a08c77deab7c40a1a85acdf2b94"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-09",
+      "price_points": 31293,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 10,
+        "price_above_cap": 41,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-09.json.gz",
+      "sha256": "5c21881de7c092911022a74267b8879b7cc821067dfceacd33042ce3a95e9120"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-10",
+      "price_points": 12837,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-10.json.gz",
+      "sha256": "4b5c5bfaa6407fb29a8e4ccd762faf4bf6127417f6784d562fbd8352a93b2995"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-11",
+      "price_points": 29416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-11.json.gz",
+      "sha256": "61e87bf348f230dafdecb467153a48ace149ea53ecb298c93ddb9a64469b80df"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-12",
+      "price_points": 26779,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-12.json.gz",
+      "sha256": "980a00373504df41c5e299408ba4f55902926fdf0d934c5a913fef47fa72bbb0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-13",
+      "price_points": 30410,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-13.json.gz",
+      "sha256": "0499f2bd9c6572957e3bb0f0e0391b9e17b2494e36fb69af56bad2a0ae2e759c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-14",
+      "price_points": 30231,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-14.json.gz",
+      "sha256": "05de3b332291da6966409707f9087eed56fea66a792f3a5eaf055a2b19a4ccef"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-15",
+      "price_points": 27278,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-15.json.gz",
+      "sha256": "ec4e980fe003830cba0aa2de9f4e58d0fd2d046c0e6be430410ef0399f548d11"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-16",
+      "price_points": 44994,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-16.json.gz",
+      "sha256": "1c66542aeee63f7445c9687f391645454c7afd20f70611749136e8398881bd87"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-17",
+      "price_points": 65287,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-17.json.gz",
+      "sha256": "4de87802a76ee0bf5df31cdbee55dc758e4c69827932bb8825e3444e9fde45d8"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-18",
+      "price_points": 69207,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-18.json.gz",
+      "sha256": "ead42e0b8230c50ea906c41e159b72bd3c284c1cbb5e7e14fbb49cfcb5479b28"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-19",
+      "price_points": 68350,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-19.json.gz",
+      "sha256": "9e4dce7b37455c48c90aa319c91f43345545ce2a4b7afcbb245c6e8b18949e20"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-20",
+      "price_points": 64329,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 9,
+        "stale_panel": 63,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-20.json.gz",
+      "sha256": "3b6a27d06e001e7431d07238bf9ea9a6ca900015adebf792afea318d4c9bee8e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-21",
+      "price_points": 68519,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-21.json.gz",
+      "sha256": "b53418f856611ea7ba505a118f7b43526e98315e0819c91496a77a23b29c4c97"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-22",
+      "price_points": 69070,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-22.json.gz",
+      "sha256": "4ad1c858121e0e536685fb07cbe8fb9cb33a3c2a475972d771e9bbcd869aaa88"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-23",
+      "price_points": 68069,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-23.json.gz",
+      "sha256": "855b745cb173e7c329f0fc7b55d8dbe94fdc542727b7754c41b14b0930e357c5"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-24",
+      "price_points": 66730,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-24.json.gz",
+      "sha256": "f16d4b7b1cf11999d71350de83eff0413588da4ea36835f746a98b6677541f7f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-25",
+      "price_points": 68301,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "eligible": 1,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-25.json.gz",
+      "sha256": "47c5813bfed1cc5885d0427a35fd1e3c81cf11bf08247639835fa85c14cff5a7"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-26",
+      "price_points": 65308,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-26.json.gz",
+      "sha256": "a494b0297e28b3f392951bc4d28fbee5a8073795c758de9927ef81f3002923d4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-27",
+      "price_points": 67706,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-27.json.gz",
+      "sha256": "5c8388f10966f9305b150fa404c0f61535fc728869dd9e08a12edd4c50c99f09"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-28",
+      "price_points": 71679,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-28.json.gz",
+      "sha256": "3f516bc377db55bf66a4a7a55f6ea60200255f320ab6a19a5ab41fc6c60a8699"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-29",
+      "price_points": 70385,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 7,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-29.json.gz",
+      "sha256": "5460cd213fb796f434e83f516c9c5058cd9e29c39b91d11523d2ba3119124e02"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-03-30",
+      "price_points": 11403,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-03-30.json.gz",
+      "sha256": "4b0dc11f805ec30d64e7812bacf80bd6e38745930d653124936ee346ba08c90e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-01",
+      "price_points": 42917,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-01.json.gz",
+      "sha256": "b8411cc45c32488d4b3666f0c64f2e033160b221486f55d8b0b4932480c9732a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-02",
+      "price_points": 61207,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-02.json.gz",
+      "sha256": "0055d06a7c19395c2d101b1239a4e1f911c0e133362221cfb31e14698c1f28ec"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-03",
+      "price_points": 74905,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-03.json.gz",
+      "sha256": "378b84792ea04e634bfa4925f464be20beff7ccc7af2ffd6d05a8c7c0fac3e3a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-04",
+      "price_points": 93370,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-04.json.gz",
+      "sha256": "b29307df0a8528037a7e2e800c4b5555ad51d18cd0497b4bbe48a27de1267b61"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-05",
+      "price_points": 66328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-05.json.gz",
+      "sha256": "50ed51ebfd221000ad807fbe180ac36f6427dadbc74efb1152404b2ff8160816"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-06",
+      "price_points": 66427,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-06.json.gz",
+      "sha256": "bacf3e48ff20d392474067610ff309bed024dd751594c33499ad5296843f208d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-07",
+      "price_points": 69584,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-07.json.gz",
+      "sha256": "4f7aad4847c0f9a89acecf8080e9975337463da02bdc5e883adfff473ee71232"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-08",
+      "price_points": 72522,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 5,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-08.json.gz",
+      "sha256": "20ae15003aa4c1d52c25f0ea4ec32720c3d0a59ea32cff2779cb761a9838c55d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-09",
+      "price_points": 69211,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-09.json.gz",
+      "sha256": "2ac85fa33a8291fa05da1ea7b48b196bd19ba18cc884f0eeb234fc6d068394e0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-10",
+      "price_points": 76333,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "price_above_cap": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-10.json.gz",
+      "sha256": "17c95b028dabd76e6c4a18d79ff7fa0b3957fd2e71e99fc84aafd544f9605b51"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-11",
+      "price_points": 71926,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-11.json.gz",
+      "sha256": "9c366bb28d3e320e25ef17a0276973de150566e23ed121090e73f247fe8d041c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-12",
+      "price_points": 68539,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-12.json.gz",
+      "sha256": "551a195cc993de622018b7d38a88d6d9bf0e1fd977f5c04665a008ba1c1fa02d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-13",
+      "price_points": 63903,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-13.json.gz",
+      "sha256": "b194b43ca7cc53bedf70f2fd57383b3f4280d1324219c5b819aa128664ea00dd"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-14",
+      "price_points": 37026,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-14.json.gz",
+      "sha256": "ea172f209460bd6f730d4b06a796b5bc0629b9c13bcbbc82d678d2b3ccf63425"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-15",
+      "price_points": 39634,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-15.json.gz",
+      "sha256": "0b66b484f38610ca7abf64504ccf927a7703eeb3a7458fd706bec9929cf89970"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-16",
+      "price_points": 28755,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-16.json.gz",
+      "sha256": "40ce087d118ef080b69cae795fcd9e50ce3d9f4446274e3f003a0fa2af7e7a4d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-17",
+      "price_points": 38310,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-17.json.gz",
+      "sha256": "1283acefe24dac90dae86b168f371fc9fa2e7e3da97c32d8d4bfb0b81a9da184"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-18",
+      "price_points": 37555,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-18.json.gz",
+      "sha256": "8eea0f6e16d22b08454bcff60660e448666c029e4a5aeb2e9e3cfee0d7b94e08"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-19",
+      "price_points": 39063,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-19.json.gz",
+      "sha256": "c592f01296198a4e825ef3ef3eb39b157141934b28971dcc3f8ea808aaf4eef9"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-20",
+      "price_points": 38618,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-20.json.gz",
+      "sha256": "c3eb91d6f3913e508a8625a14bb3e20071dedcb81740a9c4f10bc42ad0d8fd5e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-21",
+      "price_points": 39218,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-21.json.gz",
+      "sha256": "a241c0e9981007e72ac8d26be1accc545a620738e96990138fa1c8d3162ecac0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-22",
+      "price_points": 38949,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-22.json.gz",
+      "sha256": "e1fe965f7c64969d19e54970c464d65cf7ffdb8152fe73efa5c2548ebf16dd5c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-23",
+      "price_points": 39092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-23.json.gz",
+      "sha256": "882d385a43572775ff0f08b38aeddab231b8eb14a7ef8617ae76cfee3a9169fb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-24",
+      "price_points": 38659,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-24.json.gz",
+      "sha256": "96acbba24575305b01912a4268057a07e811c323d474c59cee35f1b6ff079b4f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-25",
+      "price_points": 37761,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-25.json.gz",
+      "sha256": "5d7c2857dbbe9ba91de663506733a50f59b643ac8dd81dba7906a5bd3b82e88f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-26",
+      "price_points": 39122,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-26.json.gz",
+      "sha256": "223a75ba1e0d2cfd0edbb2e3f9446afbc9a19cc175dd20bcab915ac625c5c934"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-27",
+      "price_points": 39226,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-27.json.gz",
+      "sha256": "5ae2405cc08c3405b4c8ac8d0dbc0eb7344e9011cafb91194ba109d65d3d2a68"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-28",
+      "price_points": 38291,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-28.json.gz",
+      "sha256": "ab10e72750aecf46f2efed48e9b69d96e4c979ee9b012106a7f92712abd3c757"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-29",
+      "price_points": 38325,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-29.json.gz",
+      "sha256": "2b7b4ddda84058cda1e5d82b99d66c73e75613762dd9ee505ec0c65c3a9395e0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-04-30",
+      "price_points": 30681,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 3,
+        "price_below_floor": 30,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-04-30.json.gz",
+      "sha256": "e1af1fbd35780d3ec86b5fd79da287f53a9f521b28c91610b474303e4a2fa84a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-01",
+      "price_points": 39866,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 5,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-01.json.gz",
+      "sha256": "0bc3d8ad283b0462aa18598082ebd5bfae0ec6546c27421dc1d07bb4b1d9f8a3"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-02",
+      "price_points": 38482,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "upper_open_bucket": 18,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-02.json.gz",
+      "sha256": "dcd4599cfa7450dc914f89190e0da976b040b8b0dfd209ac82aff4d9d7f34852"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-03",
+      "price_points": 36484,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 31,
+        "stale_panel": 53,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-03.json.gz",
+      "sha256": "dcd5c4a5af57d1da1a0a26f2817cbd59b96476843d1628f6e56f948a48897835"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-04",
+      "price_points": 38306,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-04.json.gz",
+      "sha256": "48f67a11bd3a3cbd7862be8441e0370e1ec2016c4a1148b16a1ba5ae3dff253a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-05",
+      "price_points": 34653,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 69,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-05.json.gz",
+      "sha256": "a29140660ec88f2697d81e783b16fd94207f31b8e769404875eb330459d40f57"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-06",
+      "price_points": 31096,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "stale_panel": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-06.json.gz",
+      "sha256": "560517375321c8cf392c31b9d261ecd6e55c887c64d3d57eb5d66cd682949b63"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-07",
+      "price_points": 42205,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-07.json.gz",
+      "sha256": "5856a0196a50234eb188844c6d0d34c649a8421ced911597096bbb0635479ce6"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-08",
+      "price_points": 40403,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-08.json.gz",
+      "sha256": "86838e355a24388eb2fbf7de2d18d253f5d9d81fb9060e5c51b2388dc38b6aee"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-09",
+      "price_points": 40357,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 4,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-09.json.gz",
+      "sha256": "f5206b52d17966badbcb8e12c6bcd08eed01c1a4351f4487dfab50fc53c0b927"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-10",
+      "price_points": 39298,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-10.json.gz",
+      "sha256": "d0d63e6b82a4d22961045ffb9771687df0602b1023fbe32e2cb38ab05eb3263d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-11",
+      "price_points": 32164,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-11.json.gz",
+      "sha256": "6b07097c6aa6670bab0b8ffc08522bfcdf81a44317fa3dca6935cb7c4331e663"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-12",
+      "price_points": 39053,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-12.json.gz",
+      "sha256": "f18b368cf4b62f8b45975a867312dda683613df79ce0f87cdfb3165de3e313a5"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-13",
+      "price_points": 39993,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-13.json.gz",
+      "sha256": "95ce6a9ab7ecedd6c39b588cfa2944c506745cf7c6c3a7f66c707c7f765ef96e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-14",
+      "price_points": 33655,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-14.json.gz",
+      "sha256": "b736c0fc49b708a64f46989791608d4e70a6680f96feecd443ffe5de480ea6db"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-15",
+      "price_points": 38291,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-15.json.gz",
+      "sha256": "15d6e0408c729e9f670540e5ba44f720799b9ec2ce534ce31cac36c17b89f8c0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-16",
+      "price_points": 39920,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-16.json.gz",
+      "sha256": "5b5244ca54db56f5610316041a30677f55c7c069f391123765b924971b15a365"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-17",
+      "price_points": 44871,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 95,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-17.json.gz",
+      "sha256": "2e7ee2ede2d18e201a3c795b129061a0695452bb3bdd265133bbf8e2f3589676"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-18",
+      "price_points": 30050,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-18.json.gz",
+      "sha256": "3cae3a6199ad1d9a3a740c1db2cda63e9f78f4d252bcfffe893fb84c9f695ff3"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-19",
+      "price_points": 3719,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-19.json.gz",
+      "sha256": "9958ab6019072b1768a8b8399031b9522d0369f03c808399c2bd6abcf7ddd911"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-20",
+      "price_points": 17984,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-20.json.gz",
+      "sha256": "5daf61298753f571d1a0f70857769e5ec59e791dfb03fa17be9c796d9036d00e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-21",
+      "price_points": 142,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-21.json.gz",
+      "sha256": "437f90e3bc7d60d5b96e5358c872d902b42215dd0016c4e75a5d7f662077dd23"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-22",
+      "price_points": 40323,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-22.json.gz",
+      "sha256": "9c0c563244a675aefd7ae3773bb3e42adc32ee1c5025f1849318b275749eef0b"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-23",
+      "price_points": 34940,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-23.json.gz",
+      "sha256": "c48ab81d43b2c44e500b45870759caea93dd94b2c21da7ea70c10babc08e1c83"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-24",
+      "price_points": 35701,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 101,
+        "closed": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-24.json.gz",
+      "sha256": "f3469415517aac7eb152bb8d06a300db7aecd68fef32243490bd2ef545c8817b"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-25",
+      "price_points": 38543,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-25.json.gz",
+      "sha256": "f0bb863473bff18ce61869794dd6f43eda9dbd7b91fbb1540cb26272c3ad71d2"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-26",
+      "price_points": 37097,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-26.json.gz",
+      "sha256": "8e89eaff1865b9c1c73679f5186b07474eaadf742c0c48cde163db514c8e3694"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-27",
+      "price_points": 48751,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 36,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-27.json.gz",
+      "sha256": "96b11bc5259ff9ed2995c36eaf16d498561b90deff9bfb32ced1a7d78af520ae"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-28",
+      "price_points": 48338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 1,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-28.json.gz",
+      "sha256": "d9b741bd21d82fd90b26e2c165ae2ad71c57c6d840bfe3e59bcccfa666c1ab49"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-29",
+      "price_points": 49702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "stale_panel": 6,
+        "price_above_cap": 23,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-29.json.gz",
+      "sha256": "10856168c1f28342c1c22abfbef5b2c458b8e7611f9520226649ea43deeaf9f6"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-30",
+      "price_points": 51356,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 14,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-30.json.gz",
+      "sha256": "64db1709dbac573b7bed9698415569d7c309579760c009de711057770a4b13f5"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-05-31",
+      "price_points": 49792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 3,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-05-31.json.gz",
+      "sha256": "08a8742982a3170b22ac274dc2db1edc9af9dd3411574b9d5d45bbdbb8abfffd"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-01",
+      "price_points": 45395,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 15,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-01.json.gz",
+      "sha256": "8cb2a4ba45d2cca76aa8ac5e6ed8c3294fbc7bb28cb2b060aadf42843db8ef01"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-02",
+      "price_points": 43978,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 13,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-02.json.gz",
+      "sha256": "570badc2ad770ba1f505025aa393876c74f0324ce55afae18a2cd6f79a90d79d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-03",
+      "price_points": 43043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 8,
+        "eligible": 7,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-03.json.gz",
+      "sha256": "7d6bf3fcdabac71f029c91b22fb7b3583b13d78d5748ec96d91dc7cd14879644"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-04",
+      "price_points": 43098,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-04.json.gz",
+      "sha256": "11c0fe66ef36d3d0d7c6c39c10f94d32e4502a18be3ff74c8e161612a6c2b164"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-05",
+      "price_points": 43006,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 4,
+        "eligible": 5,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-05.json.gz",
+      "sha256": "cc26b31d42fbfeaee480474ac999833dc0ca37c4cc616efbaa9237e8c39dec2e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-06",
+      "price_points": 27544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 17,
+        "price_above_cap": 6,
+        "upper_open_bucket": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-06.json.gz",
+      "sha256": "615a0f2722fc1525ba542a8efb1b260706e571d38f2efd22f369e1f617e434eb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-07",
+      "price_points": 27420,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 9,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-07.json.gz",
+      "sha256": "539a5cc496539e03a5b2b0514bbe0c8064292a2ca3f09eb9545e2f7ee345bb18"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-08",
+      "price_points": 33913,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 6,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-08.json.gz",
+      "sha256": "cf32066dc756cb234747ea564a4efcfaa81fbc995d835ad613a0b3a8295decc4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-09",
+      "price_points": 43823,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-09.json.gz",
+      "sha256": "db6bff0092691d2c99999c31bf66b95439432c8455504615d3495a42cd33758a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-10",
+      "price_points": 43485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 53,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-10.json.gz",
+      "sha256": "b6d63d76e91e47b001e55e93f4cdef618df99549a68616f09080f3630160e2c0"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-11",
+      "price_points": 42958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 31,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-11.json.gz",
+      "sha256": "27205e98953d19056341e38d3f1616b5d0a7d404345a247aeadcd9825f656e93"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-12",
+      "price_points": 43127,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 18,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-12.json.gz",
+      "sha256": "adcb9cf7f9443513df99e2866fed408879ea2cc1378e1dfb6eb0f13eeb02607c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-13",
+      "price_points": 43711,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-13.json.gz",
+      "sha256": "6d4f6830ac2555dba4271ad8afc955864a710aaa0e085e82fa5e7b98d814bc3d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-14",
+      "price_points": 43702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "eligible": 7,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-14.json.gz",
+      "sha256": "69e553c7a3f4b8e610484d13f662e0216bd7f247a1a17417e6423b2ae7304131"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-15",
+      "price_points": 43337,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 13,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-15.json.gz",
+      "sha256": "69af4727129b67153c9bc54743ab4062b8e01e41492a23d6a76688a457e83139"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-16",
+      "price_points": 43569,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 10,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-16.json.gz",
+      "sha256": "f2e67258a313bc1a2918ae02a73393426c1d695068c944c9d5bb1a4e33644d25"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-17",
+      "price_points": 43577,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 17,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-17.json.gz",
+      "sha256": "db55001acfb00cb5e2a8614034cd9df78880f8d3a68ae950b3ff7253fa2cee53"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-18",
+      "price_points": 42744,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 2,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-18.json.gz",
+      "sha256": "2bd9017bd774714dcb6fa444f7a9bca631e342a12ea90e527979291b44713b11"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-19",
+      "price_points": 40449,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 26,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-19.json.gz",
+      "sha256": "c3bbd71f35550668f8dc63e960e6b1f5ea594af409a25c47d39db58acf284599"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-20",
+      "price_points": 43335,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 17,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-20.json.gz",
+      "sha256": "72407ddcd5e4d7fed08a887a33079a86e36250f14c68efa9f816710254ea49fe"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-21",
+      "price_points": 43542,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 4,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-21.json.gz",
+      "sha256": "83ab2a1204f1a28f575d422aa0f9e5154e997211ea3b3647ba6c7ec1bcafe542"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-22",
+      "price_points": 43778,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 3,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-22.json.gz",
+      "sha256": "2463f7f996218803e0f8ec6918a8d3a0e955f3a681a65d7888ce328062e26f45"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-23",
+      "price_points": 43854,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 4,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-23.json.gz",
+      "sha256": "a7c42c431de40d6353c0071aeff735de7f71e690565dc0f08b816c3eabc7be41"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-24",
+      "price_points": 43518,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 35,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-24.json.gz",
+      "sha256": "04b03494eba91ae409143ef9298c376433f31395ce4a33355c18918fe8406245"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-25",
+      "price_points": 42780,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-25.json.gz",
+      "sha256": "a73a41984a6292ced95e7c9aa746df9dd25ac8d5059ff4544ce7b00cfee3206f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-26",
+      "price_points": 43177,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 15,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-26.json.gz",
+      "sha256": "404156f57716dd11559f2ccb9366be8cd42484c920abc3fe8226bc8d2380470c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-27",
+      "price_points": 43319,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 7,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-27.json.gz",
+      "sha256": "03e900455c4a44275a110a75ceb4656717909d234b11a3e5f7d3559f300b768e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-28",
+      "price_points": 43989,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 21,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-28.json.gz",
+      "sha256": "f0d4fb293b0c7c712c63a2955ebc38b031c1847e3713903f6df07d6b16378cb2"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-29",
+      "price_points": 43983,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 12,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-29.json.gz",
+      "sha256": "a87d58cf86c88b8a7276d2ecd2e0ff71077948867154dd9d24529aeae2fbecd6"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-06-30",
+      "price_points": 43314,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 6,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-06-30.json.gz",
+      "sha256": "001aa2bb2eccb1116828f5274128ddddb4fc051db46b4dd137d90bcbeda57c20"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-01",
+      "price_points": 43600,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 4,
+        "price_above_cap": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-01.json.gz",
+      "sha256": "231e08a28b71e9340a4abd6c75ef521e9f541226832ce205c20b7fcfbf9d636b"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-02",
+      "price_points": 42941,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 10,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-02.json.gz",
+      "sha256": "7f32fcc17601cb7d9827cf399b844a9356122aecb8c92ab1797ec08c1327c577"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-03",
+      "price_points": 43591,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 38,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-03.json.gz",
+      "sha256": "e9a63697c7b2fa0b4d5e113ff4a7b64b68cfa89ec9a56272dd5cf37f35eee1f1"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-04",
+      "price_points": 43319,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 7,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-04.json.gz",
+      "sha256": "8fa6aee1dc2a8d1a82e34f8ce5b81e5b40014fd8442982bea467f0e0b48ecc1d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-05",
+      "price_points": 43979,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 7,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-05.json.gz",
+      "sha256": "e598861bbd256b507998b033f1bcc74edde0fd4bb084172558f1f94e1dacdec5"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-06",
+      "price_points": 43328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 94,
+        "eligible": 11,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-06.json.gz",
+      "sha256": "4a3e7b501af128050df3fc8dac7164b8db06d343f662f25c4c96bb04282c872a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-07",
+      "price_points": 43982,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 16,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-07.json.gz",
+      "sha256": "764e92a2f18da53351bf2eca7439ade627439c0f88af049af6a1da31be9097de"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-08",
+      "price_points": 43959,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-08.json.gz",
+      "sha256": "cff5a081047f2c6398bffd6e6aa6452ef06f7cbeab7e8f785fd84330ccff354d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-09",
+      "price_points": 43998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 4,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-09.json.gz",
+      "sha256": "f9d7274454c4a120adf7ddf9db33cb385fbec2bd0d4491e615c61658c7213c2d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-10",
+      "price_points": 43478,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 6,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-10.json.gz",
+      "sha256": "e1d2755337bc5e0a6ddc45b119d0e2bdd24e6e4d0769373820a60690383f38c3"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-11",
+      "price_points": 43352,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 6,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-11.json.gz",
+      "sha256": "92d8ab56badc226fb21f51f7bb023cde43a6b11bbf50fc0eaacacdd836c0f339"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-12",
+      "price_points": 43274,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 11,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-12.json.gz",
+      "sha256": "8388dccc4116be471ab4360f99df3483f82a095ddfddcd2957a33ab4d73f7319"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-13",
+      "price_points": 43922,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 4,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-13.json.gz",
+      "sha256": "a6bbbdfae5bdfd1a43eb94e3aa924d018ed48e1b0c89bce47158c8deda319c12"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-14",
+      "price_points": 43296,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 3,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-14.json.gz",
+      "sha256": "876f08bf334010a850b3d6bdd92835cac666598975b0f0c548db288aee48b2fc"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-15",
+      "price_points": 43983,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-15.json.gz",
+      "sha256": "52ba334f492a719abf9eda5fddc7914f290b2b5b48b01b9fafbccc57f513732a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-16",
+      "price_points": 43989,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 16,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-16.json.gz",
+      "sha256": "501eeef8c70949b80bfbfe5ff166881c8417763f85102f0247a99a3f96189fd3"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-17",
+      "price_points": 44002,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 5,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-17.json.gz",
+      "sha256": "6793cd0081f9a6645d6a70a567dacd5fc2ffa6a36addbb284206a4c81d7725bc"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-18",
+      "price_points": 43269,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 3,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-18.json.gz",
+      "sha256": "f05ebce4cb19c79f4c09d44d6f9e0ae4a73490e8f009ded3d3023e5a4d19584a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-19",
+      "price_points": 43325,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 5,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-19.json.gz",
+      "sha256": "333a919aab5fdd796f4fff0ea1e87590e0f31aac0e5b8d50a7c554a448b9a501"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-20",
+      "price_points": 43943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 13,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-20.json.gz",
+      "sha256": "765e80cab2694a65b24348dcab306c567aced00dbe4adc8734418fb71383f9d5"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-21",
+      "price_points": 43594,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-21.json.gz",
+      "sha256": "1376f58dcd53876509889f6410d229151e0f79e815fa62a59eec550ff342533d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-22",
+      "price_points": 43551,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 37,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-22.json.gz",
+      "sha256": "8ab5388a73ee1a2a97fb4107dd7cb5552b9fa8b8182aa87b63517a32f07e8b91"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-23",
+      "price_points": 43690,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 20,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-23.json.gz",
+      "sha256": "3ef77774c954b62b7a0db525a1a27b03d06489674a0c7b8575649ef7726c8b66"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-24",
+      "price_points": 43963,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-24.json.gz",
+      "sha256": "0b25f38ecae4655c536f5311eef335bcb000623c629928258c024d201fd2eeed"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-25",
+      "price_points": 44113,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 20,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-25.json.gz",
+      "sha256": "f6ad8aec6f8484616d3c3d4e664047470bd1e2ac1b5408d651ca904e5788c5f1"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-26",
+      "price_points": 44046,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 7,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-26.json.gz",
+      "sha256": "8795065e16c6573f62d90b7023928f5041106ce343857439b363691e9fe40735"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-27",
+      "price_points": 43943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 15,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-27.json.gz",
+      "sha256": "6a10e52cf197029e716219db0e7065b8f521b46ab1e4c09e56c2cf9ebac65c1d"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-28",
+      "price_points": 41295,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "stale_panel": 7,
+        "price_above_cap": 33,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-28.json.gz",
+      "sha256": "8e9968ba99a280f9ef455433f9971a1c67424de097c312a69f35ddaee9535314"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-29",
+      "price_points": 40592,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "price_above_cap": 26,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-29.json.gz",
+      "sha256": "dbdcedc6d4bf34acbab06b267c03d844b18b6f40172ee269daf953c3c703fcd2"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-30",
+      "price_points": 42427,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 2,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-30.json.gz",
+      "sha256": "f71417d03334b3139cc48905c63228a143730c59f93b95b8684c817485238307"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-31",
+      "price_points": 43469,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 17,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-07-31.json.gz",
+      "sha256": "c08b0cc3a7396f9dffb72484df19e06c5b7755f03743732079130e748ea61112"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-01",
+      "price_points": 43958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-01.json.gz",
+      "sha256": "7853f23de55d58c80d3482b7272bf59e5e84e251be1d15b6ca0fe9629ca3e2ed"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-02",
+      "price_points": 43302,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 13,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-02.json.gz",
+      "sha256": "4e4e325639013d38c47634da9b34c98628b7129866a2c860a7489e110dfc6195"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-03",
+      "price_points": 43972,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 12,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-03.json.gz",
+      "sha256": "513fa7a13190f2541618c3aaba21f85a426db24ae740c5df36ec2522392d915a"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-04",
+      "price_points": 43969,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 24,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-04.json.gz",
+      "sha256": "7a37528d567418a3b31ebf5ccda400b78f14909c074e221003fa9d4b28d56c91"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-05",
+      "price_points": 43861,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 3,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-05.json.gz",
+      "sha256": "4a00851dd9fd33099c7ea9ef8143ef740e4ab4a3f2a3d1e158e56511506175fb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-06",
+      "price_points": 43219,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 16,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-06.json.gz",
+      "sha256": "92e391d18b3399521c0781b7d94195c4d03cb3dc25b46ab55abe2ffc4908b696"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-07",
+      "price_points": 44330,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-07.json.gz",
+      "sha256": "60016611855d7f5777e305f2cc572d63aaaacca90ad67022a5e2f67ccf14def4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-08",
+      "price_points": 43328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-08.json.gz",
+      "sha256": "c24afbf2e68ff58f66a145bf10a4615c2d9954b3dd07c041f40f1fe6c3db2a35"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-09",
+      "price_points": 44671,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 19,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-09.json.gz",
+      "sha256": "38d71b35cbab0bfd7d2f0b2894aebfa470915c64babf292a3a6cefb523b9e6de"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-10",
+      "price_points": 43310,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-10.json.gz",
+      "sha256": "922e7bc204a41fb99402138d712e571781f635c4e84db8b428fa5101427911ee"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-11",
+      "price_points": 43930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 6,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-11.json.gz",
+      "sha256": "e9e48b594e37d6fa0f7bd5c4c4fdb8b5ac401fadf6d6fde1754703da6973b4d2"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-12",
+      "price_points": 43943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 15,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-12.json.gz",
+      "sha256": "fadb1c06a7d29972dc0a4b2d4e1fca111774e1502bdb443889bf35336111bae1"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-13",
+      "price_points": 43311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 33,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-13.json.gz",
+      "sha256": "0e876f5c4046456ae962686213c5199323f833c4a38fe4a8446ab4f6c4c2c602"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-14",
+      "price_points": 43329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-14.json.gz",
+      "sha256": "f2c92bb9d8c2b66a96b1c6b3361973e001750af91dcffba3f5ac4263c05a6c91"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-15",
+      "price_points": 43573,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 45,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-15.json.gz",
+      "sha256": "0c42cae1dcd5401512ebe1873ff14154add214cd3f774532f324836224267fba"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-16",
+      "price_points": 43344,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-16.json.gz",
+      "sha256": "c1c3c77627bca3d472f0041015ca47f964f1c3cadd22d07438cac5138eb42979"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-17",
+      "price_points": 33368,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "price_above_cap": 85,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-17.json.gz",
+      "sha256": "c869fb50334fd6055922e2e296f084316f941cc72c6e2a8d17a9ba8364b1f687"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-18",
+      "price_points": 43361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 14,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-18.json.gz",
+      "sha256": "d2865574d6ecd51803f5fbfc310995483ce19873f4cb4b26e23bb9f2926c4549"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-19",
+      "price_points": 43359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-19.json.gz",
+      "sha256": "af8c1bfbd60d697c6fc0b76a7843498aba8610c82e45fe238fc94a934478ac2c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-20",
+      "price_points": 43289,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 23,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-20.json.gz",
+      "sha256": "17d68ba5653f61e8f3df848b4d418e5946d75442887de2851b5f99744f3afbc9"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-21",
+      "price_points": 43208,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 7,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-21.json.gz",
+      "sha256": "9a7251779cdf4329e268c0d765cb49165b855a235784d6fadbe259e010479122"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-22",
+      "price_points": 43354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 31,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-22.json.gz",
+      "sha256": "0ebb659a6d1c8cfeb3a53b66b4a65c7581787a564ac706c90e4ee98807e2b282"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-23",
+      "price_points": 43339,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 15,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-23.json.gz",
+      "sha256": "57157d86bc1de29277674e687614f0bf90ffe9a2a0222be9ef14c301134444a8"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-24",
+      "price_points": 43755,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 19,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-24.json.gz",
+      "sha256": "87277c1e6dd9001a7b081a516fd68d985b88618ab3cceac22c98b77f7bd99879"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-25",
+      "price_points": 43375,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "eligible": 11,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-25.json.gz",
+      "sha256": "8cdd145372607d4657eb73d9fb539079a87f548d572a622e2cd8a7f0fa290bfe"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-26",
+      "price_points": 43368,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 44,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-26.json.gz",
+      "sha256": "7b1d75a7cfdf5e6ec76764847ee10a9eb4e8cca5b4eda7ba8c9c437ab126be28"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-27",
+      "price_points": 43388,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 2,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-27.json.gz",
+      "sha256": "19033c2f04d44fb4c34e9b8476a019aa0fceafb46edaf6e9f8cee762f49fa211"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-28",
+      "price_points": 43222,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 4,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-28.json.gz",
+      "sha256": "ada39ad0efa3cb8fecf13f2739c741a0abd944859118b7e8fae9576868532080"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-29",
+      "price_points": 43595,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 2,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-29.json.gz",
+      "sha256": "d50d613fe78414ffc7063d0d11fada284db32cb408d6fbae9928d7441d8cb6a4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-30",
+      "price_points": 43914,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 44,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-30.json.gz",
+      "sha256": "7e616ddd63c1b19fdf62a8ef9c4664a4d1381d5a3453673e9dd2a912f7209ccc"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-08-31",
+      "price_points": 43370,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 22,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-08-31.json.gz",
+      "sha256": "b650ed32ab889d82834836394468c4b86394592387231634d990deac4cdc7290"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-01",
+      "price_points": 43392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 17,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-01.json.gz",
+      "sha256": "a0cbde357f6035b7534ec2817f36e7d35dba7a0699d8b081d1edda9940ef7467"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-02",
+      "price_points": 43197,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 8,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-02.json.gz",
+      "sha256": "9504bcbb4d80120156a39b0a9dfaf237b2e94ab308937f4d3572e6cfb9bc2d94"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-03",
+      "price_points": 42775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 2,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-03.json.gz",
+      "sha256": "959509fa013fcf5ebe4db6db088e3174aba65cfded2012d63dd7dc8ef7dbee5c"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-04",
+      "price_points": 43352,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 10,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-04.json.gz",
+      "sha256": "24579bcceba1f647ffa9dbbff1588defd2e53e5f742ebf58f7402f884f112a26"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-05",
+      "price_points": 43377,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 3,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-05.json.gz",
+      "sha256": "3702372c2e26183d8ab1e217cc103d6610d63be98e0374dce4371440ed9d4acb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-06",
+      "price_points": 43373,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 13,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-06.json.gz",
+      "sha256": "c9e2e857dcf968c1a0047535a7f57685298cc101fb3ba109f0bc27867c031dc4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-07",
+      "price_points": 43365,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 1,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-07.json.gz",
+      "sha256": "3ef38c25b9300b44013c909c3a16cbd5288f80a46b6dc227cbc5bed265c0143e"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-08",
+      "price_points": 43346,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 20,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-08.json.gz",
+      "sha256": "21f3690a344bd38ef1d501fbf044a54f910c4626a3490a4a45cb053e8d7f19ef"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-09",
+      "price_points": 43321,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-09.json.gz",
+      "sha256": "d6d4cc4e65394957859de980c1af14319ec14ae74e16fd20cb2849369cd398fb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-10",
+      "price_points": 43285,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 3,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-10.json.gz",
+      "sha256": "27b4c0d4d0c306b26b660d2b8d559e65775a5cffad2d64616c7ac9746597e209"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-11",
+      "price_points": 43124,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "upper_open_bucket": 10,
+        "eligible": 2,
+        "price_above_cap": 28,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-11.json.gz",
+      "sha256": "0e45d4f1538ec2932ff967a96fc73f22e96a1a57109d2f95c4534441d2d4d5ea"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-12",
+      "price_points": 43128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 21,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-12.json.gz",
+      "sha256": "e532cddd1f846ab0deacec540257c4093c19220fbd6ba4dfc8cb2ec95fca3feb"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-13",
+      "price_points": 43066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-13.json.gz",
+      "sha256": "513be8b7979070ea2fa7980cf4f5d06dbbb83869ddbd637e4ecaf2b4ef576e9f"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-09-14",
+      "price_points": 43335,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 4,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/munich/days/2026-09-14.json.gz",
+      "sha256": "bd92691204d727de106b5c4636cd650d9719fc79628c2b602e67790c2d1ee480"
+    }
+  ]
+}

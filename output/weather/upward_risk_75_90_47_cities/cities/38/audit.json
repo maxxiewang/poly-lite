@@ -1,0 +1,4269 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "11311fd27d1c797850d863dbe1f3e5f482b1aacb535c1677d54208acf5c68bf5"
+  },
+  "checkpoint_sha256": "245fd3533b88732b720cc797183369c034aa3bdcb71e892028123842a845ba07",
+  "audits": [
+    {
+      "city_id": 38,
+      "market_date": "2025-12-05",
+      "price_points": 11569,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-05.json.gz",
+      "sha256": "4318979cd706960220967868781a410f5bf68fadcd65812ffdf2c0c976cb1bd2"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-06",
+      "price_points": 14936,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-06.json.gz",
+      "sha256": "f5dc29d6cd5305b97bd3f4335a6e3c302d57ecd2c620260ccf2cb6d51d50aa0e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-09",
+      "price_points": 43090,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-09.json.gz",
+      "sha256": "9fabce8096b3df83d362a374dd2cf60837dc150b53c83423495d7ebe1d68039c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-10",
+      "price_points": 14534,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-10.json.gz",
+      "sha256": "4e63aa986e6c57013b5cf77741d6c4fdc0c5021ef6c032bab2bc8f19602b0d76"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-11",
+      "price_points": 20820,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-11.json.gz",
+      "sha256": "f1835adfd49881041255fb50b23758ead87039a12c3ad91d97f536ad94525513"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-12",
+      "price_points": 27397,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-12.json.gz",
+      "sha256": "bf37e53ba6ab33307fe848359dd54e39693ce73d988bd7ea063d3110c391ae7b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-13",
+      "price_points": 26781,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-13.json.gz",
+      "sha256": "0f5b659679b2b98f86ad2e3d982ea6b23f2f5724605998b8d6691f6a605e9108"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-14",
+      "price_points": 13123,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-14.json.gz",
+      "sha256": "33e2e6c6a73165dbdab995737e335f2ea42d0be62956c0249181b7094cf52f4b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-15",
+      "price_points": 14666,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-15.json.gz",
+      "sha256": "5776a5f2a178686bf23cf58b6ae5d3dca8ba7ad376c137beb290cd9adf396820"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-16",
+      "price_points": 14400,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-16.json.gz",
+      "sha256": "e3e89fbe356ed3459abde0abf3e8115dcb4d639faece94802a0aec9f5da138ae"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-17",
+      "price_points": 16420,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-17.json.gz",
+      "sha256": "f6c4f82c73fe833d26505ad1ca7b11cf7c548f8393912dbfe6493bae5b3e7f2b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-18",
+      "price_points": 27303,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-18.json.gz",
+      "sha256": "9a9f8f70648197ab95872de2a2d60b2e41769b8add7b252f33dc61a593f72869"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-19",
+      "price_points": 27763,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-19.json.gz",
+      "sha256": "f4bd80f09c7bbebb6070f52904a8e6b9c109ef5bb8cb498d3f35c49a15ef3681"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-20",
+      "price_points": 27348,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-20.json.gz",
+      "sha256": "1a5ac8be24d3f3b60fa9513b2e9493498408f966a3605332a18c7c28dd16859e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-21",
+      "price_points": 29825,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 23,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-21.json.gz",
+      "sha256": "9e5efd38dc094c8fddf499079a37af36516599cd5d6093bfc14971df6f55bc01"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-22",
+      "price_points": 25817,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-22.json.gz",
+      "sha256": "4c5e874cc1060333d268f7bf751721f08dc24fcd0e92fb18b155ffbc7c247066"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-23",
+      "price_points": 29127,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 9,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-23.json.gz",
+      "sha256": "e72a3eb979f8b70432b21fb7c1a7d1da022761f7f23c221ed451d449b999f7f0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-24",
+      "price_points": 23416,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-24.json.gz",
+      "sha256": "44b804ef03352e216fd6df9dd3bd7c49ceaf530a2e8059e4010f40daff139d80"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-25",
+      "price_points": 30180,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "eligible": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-25.json.gz",
+      "sha256": "d7f9097e5182db20759adccce4c94689a2863c1d21bf52101cd76816d22285df"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-26",
+      "price_points": 27578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-26.json.gz",
+      "sha256": "461963c19b1c7fdf81076054b6cb124df8c9ecfb2602b6060b35ced99cc23baa"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-27",
+      "price_points": 28300,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-27.json.gz",
+      "sha256": "96f18883a296afe60fabf4aa90aecec319602414d7e8f032c610c1558118748d"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-28",
+      "price_points": 28892,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 40,
+        "price_below_floor": 11,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-28.json.gz",
+      "sha256": "a4e22c325de7e27ddf30ed9e972f3e428ec0980bf11307711dec334e678e10f4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-29",
+      "price_points": 29852,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_below_floor": 22,
+        "price_above_cap": 17,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-29.json.gz",
+      "sha256": "0f9e1357cda7e53caa30c8c86140fb5354a06ed75cfd36666973847a0f7620d8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-30",
+      "price_points": 24795,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-30.json.gz",
+      "sha256": "dcabbabf62019f78eb5c1cd10ffb2ca6eae8d2e029f02ef585c743ab04165d87"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2025-12-31",
+      "price_points": 30602,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 22,
+        "eligible": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2025-12-31.json.gz",
+      "sha256": "7f9493070dd86d93fdaa5df55a0ce51e971ea9d21ecbc8bc0f59c0e2ecb81a7b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-01",
+      "price_points": 30108,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-01.json.gz",
+      "sha256": "93eba73d07f4f7ae67acbbc9f689aaa77f01f0bcd3cc17db4c9d129fedbbaee8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-02",
+      "price_points": 28390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-02.json.gz",
+      "sha256": "c7dbfaae87c2331d385d7845fa0fdabfbc507dc7372f53327817e21a45dc9f99"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-03",
+      "price_points": 23082,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-03.json.gz",
+      "sha256": "e71b5950c1b7160100787e4fce393bab556d7f1bcee45049ef9a486ff9cedaa9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-04",
+      "price_points": 26205,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-04.json.gz",
+      "sha256": "55cc2aa59da842a025fafece3e9591232b33bcf6a4e5784760c862863febce7b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-05",
+      "price_points": 27607,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-05.json.gz",
+      "sha256": "f012692fc9775800518c719fa8d7a346e0615a5349a4567907cf9a660b159323"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-06",
+      "price_points": 26022,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-06.json.gz",
+      "sha256": "dc9705c0ac31b09faf2c9c4fb923603a4d200fa3e2e2e358a26e9bb2b52b3a9e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-07",
+      "price_points": 26969,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-07.json.gz",
+      "sha256": "7ba15252b4eec5f1ef0b10fec230b9c5bd8c288efb7e35fd6129e388a4119103"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-08",
+      "price_points": 26175,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-08.json.gz",
+      "sha256": "c560d7327b299d2c3f86c05164b313f2ae395fa03f1ee0ef36fb393a1ffe9c0a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-09",
+      "price_points": 25248,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-09.json.gz",
+      "sha256": "8e891f2a9462d422281d799ecf19701206c36779f2e4ff65e8dcc7976cc4cd83"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-11",
+      "price_points": 26402,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-11.json.gz",
+      "sha256": "3d442cc8927dff631130e8f9fdc0d9cd5b9b65b39997e52454a5f60d273b3a53"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-12",
+      "price_points": 23690,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-12.json.gz",
+      "sha256": "26b8eaa55d01d84aeecfaf26aa987d54d7eaf76f0f062b7c8c4446b7e2154e39"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-13",
+      "price_points": 24166,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-13.json.gz",
+      "sha256": "e144e27dd61bacd7b8ac8ac649c26b2f1258c8be2281dd04bc45fa0be5bb63db"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-14",
+      "price_points": 25362,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-14.json.gz",
+      "sha256": "8eb3c1b928fa632ae4e215f28e8da57a309674ec0117041c01106586bf520c8b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-15",
+      "price_points": 24599,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-15.json.gz",
+      "sha256": "020f39d35364e42bdca67601bcef036742879b8e150e9ebed78499c7de7e6975"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-16",
+      "price_points": 29175,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 8,
+        "price_above_cap": 24,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-16.json.gz",
+      "sha256": "b3ee49aaea02a4a0102d7a3b35604cd496ac9e56b697365f2405895706bedb08"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-17",
+      "price_points": 29161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 21,
+        "price_above_cap": 3,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-17.json.gz",
+      "sha256": "8aa4d198e682e4d8e5826c913dad479772edccfe2b2413fcf0b0ac89459d386e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-18",
+      "price_points": 29931,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 13,
+        "price_above_cap": 32,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-18.json.gz",
+      "sha256": "2b1bc61203d80c694c1671ae5467060ae012e92ea9b06102f6bb3bae6f9c024a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-19",
+      "price_points": 184828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 7,
+        "price_above_cap": 29,
+        "stale_panel": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-19.json.gz",
+      "sha256": "ada9db617e1da87c1eed8d577df939998bf2eb748a9f00643bbe65614cea9d55"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-20",
+      "price_points": 27840,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 4,
+        "price_above_cap": 23,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-20.json.gz",
+      "sha256": "c1f425a373fc95388ef5290571b3f3a37fd992e387ed479608d1663f80ce51e6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-21",
+      "price_points": 30609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-21.json.gz",
+      "sha256": "277331fd4dce0ba5e2eb9189cbb0ee74b283742b511547cfb76dcbace9e2aa23"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-22",
+      "price_points": 28384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 18,
+        "price_above_cap": 6,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-22.json.gz",
+      "sha256": "c7004a03f97b2229960d4986bee360d429badbcaa81b11575f9817b6252203ca"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-23",
+      "price_points": 43801,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-23.json.gz",
+      "sha256": "a61400f73834d06449b966197b3db7feab0ae22d9acd73f7fe7e3a80f5f5bdfb"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-24",
+      "price_points": 29270,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 3,
+        "price_above_cap": 11,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-24.json.gz",
+      "sha256": "78297c10346b6b195460132cdf12a3979eef8709e535b45d77412fa416f3a9d0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-25",
+      "price_points": 29235,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 10,
+        "price_above_cap": 29,
+        "stale_panel": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-25.json.gz",
+      "sha256": "f0635ba4a2a5edc5a1517bce95e3f26e82190209251a0ceb80f8c7dba62b6eab"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-26",
+      "price_points": 28533,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 5,
+        "price_above_cap": 10,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-26.json.gz",
+      "sha256": "d2b82ba25f7925877273c13542794951afa071db97126a844b503219f4143e2e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-27",
+      "price_points": 27286,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-27.json.gz",
+      "sha256": "fc201b625aabc6243d4e22c7c3f998399f451a690fd38590c1ae2e753de069e1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-28",
+      "price_points": 28141,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 13,
+        "price_below_floor": 29,
+        "price_above_cap": 6,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-28.json.gz",
+      "sha256": "89f237f3bbc2a057f3658e6e2f444f1ea0ed95b1f97d44d3fdf6041a63741928"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-29",
+      "price_points": 26553,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-29.json.gz",
+      "sha256": "67bd6a8ce5f7319d1423d2bcc1f7fe77190b30bb4b3e923c2347ca05011930da"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-30",
+      "price_points": 29271,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-30.json.gz",
+      "sha256": "a1ad65f88d20d7175b91f7c2306b6906524be698639c7e91b86426696ff5ecea"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-01-31",
+      "price_points": 29483,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 10,
+        "price_above_cap": 16,
+        "stale_panel": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-01-31.json.gz",
+      "sha256": "488aedc81eea4c0358ad251f3f21d9deacb940fdf05265b364aa51943465706b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-01",
+      "price_points": 23238,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 86,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-01.json.gz",
+      "sha256": "437d1c5662028de777bdacf14e6520ab8810a365bf1545d17c369ceb664b6489"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-02",
+      "price_points": 27065,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-02.json.gz",
+      "sha256": "7d8ec350e16e49b2587ad598e0eddc2614192789f8aa41fd1c78790283fe9b33"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-03",
+      "price_points": 30636,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 19,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-03.json.gz",
+      "sha256": "3fe4838d3555fd52b5bff940626fffb9c9d8bb6884bfcf4a1e88993caab0665c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-04",
+      "price_points": 27836,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-04.json.gz",
+      "sha256": "c0f2b099d81fa2d46cb885f5c4e768d5e26898ef2ee6fda0e9022427496427d7"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-05",
+      "price_points": 30697,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_below_floor": 2,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-05.json.gz",
+      "sha256": "c46a928ce0cfc3243f5b8d1c7f4d312c29d17589c7898d6a0b4c24a416a2f448"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-06",
+      "price_points": 29863,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 7,
+        "price_above_cap": 18,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-06.json.gz",
+      "sha256": "34239d5faee6abd6d60af7ff550ffcc489a8684fb497e50480f63ab21ada1ebb"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-07",
+      "price_points": 26822,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-07.json.gz",
+      "sha256": "ca054c2adf0beea0ec1164ee13816fa95e12be21f9eb6a30b10d0cc742155ab2"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-08",
+      "price_points": 26265,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-08.json.gz",
+      "sha256": "81b3af0d07b4cb05fba83bee833042bfca3343a0c1cc43aa0b436a9a68d27ae0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-09",
+      "price_points": 25805,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-09.json.gz",
+      "sha256": "3e40cc97219ddd71062bf28e879740951bd392ea11132a9e12aa65806f33ff5e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-10",
+      "price_points": 23733,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 77,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-10.json.gz",
+      "sha256": "f23ff5ead60efe15cfb2d250d7dd744a6e445c6389578c33975b6660911e8363"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-11",
+      "price_points": 23060,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-11.json.gz",
+      "sha256": "10d448036bb6ca9c58282f9f093980f37281c901119f79c66ed9a98fd1584880"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-12",
+      "price_points": 25668,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 52,
+        "stale_panel": 48,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-12.json.gz",
+      "sha256": "00f1bd9fc60d1468183ebb9d1fc01709d865f93c4d6d4a10f8de88a68d1bdcac"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-13",
+      "price_points": 24008,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-13.json.gz",
+      "sha256": "00758a127d668ec51f05d2275fa33fce0a8743d527f398810943c06b9498ac0a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-14",
+      "price_points": 33373,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-14.json.gz",
+      "sha256": "8d5c88ad153d7ca7ce4f22887aa7dc0d1e49e040803b8181d9cae33190b91a6e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-15",
+      "price_points": 31311,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-15.json.gz",
+      "sha256": "83d9c60637b48234424eb783156c173c088de348010baca67f315542e2d373b6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-16",
+      "price_points": 36347,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-16.json.gz",
+      "sha256": "362e17fe7d1dde58346939a6dc4efb1aeb531c0426b6babf65aba4e31cb27f2c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-17",
+      "price_points": 36458,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 5,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-17.json.gz",
+      "sha256": "d2d137a852ffa11a109b47896aba3f8505be7719c2624399fd0a110cbc18c853"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-18",
+      "price_points": 36654,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-18.json.gz",
+      "sha256": "3a793f3bcee5f88c166e6abd26baabaa698462fd5c3f979769309681dded332b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-19",
+      "price_points": 36489,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-19.json.gz",
+      "sha256": "40a834c58bd9c681a2db4a27902a48d5ac674092952ab8885a4da1ab51118294"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-20",
+      "price_points": 36332,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-20.json.gz",
+      "sha256": "dea134be3e1b5fde4c5eac0810467d4fef0524275eabac3c0663110f24400702"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-21",
+      "price_points": 36214,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-21.json.gz",
+      "sha256": "94eed49a03131732dc2e6436cad75fdcf8eb79601624a48ae58d1cfcb90fb75c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-22",
+      "price_points": 35014,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-22.json.gz",
+      "sha256": "3fa8b7780165c0f9093cdca039e079b7170c422028a71873fa24d3fb4249e4fd"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-23",
+      "price_points": 34000,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-23.json.gz",
+      "sha256": "6805478c48c2720776b73124cf29622fc81f3af43e26302c4e19e09f912eb8f5"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-24",
+      "price_points": 32042,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-24.json.gz",
+      "sha256": "5acf1cbb7dc80a63c954bb02ede2fe0d79c78fcd9f481b38a9d699884e8b5038"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-25",
+      "price_points": 38286,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-25.json.gz",
+      "sha256": "0cf146e9700a9b27f279cc0c601f36a11e5856aa838a1e1c47e413e920f70090"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-26",
+      "price_points": 29515,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 77,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-26.json.gz",
+      "sha256": "a7394b93977085a769435e8ce33c6ad3308b022309557228603f9452d4e883dd"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-27",
+      "price_points": 32033,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-27.json.gz",
+      "sha256": "2d61169daf738415f1588a72582578cebee29168d13b7740946f244e6304c997"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-02-28",
+      "price_points": 35719,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-02-28.json.gz",
+      "sha256": "f1c30431614311df2aac2fccbd9689f7ae60a06b4cbff208c8c62faf85898c29"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-01",
+      "price_points": 36446,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 11,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-01.json.gz",
+      "sha256": "009ad2dc087f99d8c6664b03e0fbb34fe30ff4ed6202f01e7e2c849e3dc3e148"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-02",
+      "price_points": 36061,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-02.json.gz",
+      "sha256": "c64068b678b3bde4b284713cf478b47920350d3e56acf4d7b5e2431b6e2a071a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-03",
+      "price_points": 31545,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-03.json.gz",
+      "sha256": "6f4a96544d8af758cd7c1b8d1459937cbe4b90251f1ce5aac02c7201c0a1ba29"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-04",
+      "price_points": 33650,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-04.json.gz",
+      "sha256": "b8904018d6e67be8ea38e48831a819cd2632f259fc92952203cb6254c8f1b56c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-05",
+      "price_points": 31739,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-05.json.gz",
+      "sha256": "78ab7cd4c085b0e0f0cfb2d6a9fda54e02859260fd2bd4d42a1d4f232398a735"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-06",
+      "price_points": 32048,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-06.json.gz",
+      "sha256": "0fd1d8efde16f3a047fb721b4d9e6ae40008b09d94f9814b23e27373b7586bcf"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-07",
+      "price_points": 32655,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-07.json.gz",
+      "sha256": "62b58f36626437962bcea93e855b981f9a0c8acbf8aa31137663dcf3cedf8b0d"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-08",
+      "price_points": 32988,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-08.json.gz",
+      "sha256": "aa459aa8ebbc101e8d6889ded4a1569b7df72e0d061aaa83b1d130556ea437ec"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-09",
+      "price_points": 29521,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-09.json.gz",
+      "sha256": "8ff3daaaddc0777aff9b917d5141169e7445b56239f20fd08b5cb4e04c1b7379"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-10",
+      "price_points": 13932,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 90,
+        "closed": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-10.json.gz",
+      "sha256": "f7f9c5873fe52e9d92076efab2e32bc66a957d9c014ad9519b5d3f194d78eb39"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-11",
+      "price_points": 34399,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-11.json.gz",
+      "sha256": "6bac8b61cc643ee0263e9d753d01773242cb0681d492dde9ffb6c2fde35dc8fc"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-12",
+      "price_points": 33229,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-12.json.gz",
+      "sha256": "7b05f51481c0ab2883091be5e2107321f06e9ba759eaa974fdf1004c9eafe1e3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-13",
+      "price_points": 37145,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-13.json.gz",
+      "sha256": "1138f7bb91b5ef74c9f6a063cac6411e7c1e426c9d24669a2886855a28baa75c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-14",
+      "price_points": 36272,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-14.json.gz",
+      "sha256": "9393407a9f2024ed077f99cc7805d2203480de2400496715e99ca9e66c3d40d1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-15",
+      "price_points": 35146,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-15.json.gz",
+      "sha256": "80ac1857ffbe48d34b5b1694be3632d0ea831d94dd079ceccde80014a7737aa7"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-16",
+      "price_points": 48617,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-16.json.gz",
+      "sha256": "3f6f8b6ca92a16e9a683aecf1236279f70bbdbf686d8084db2554c2045b1e31e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-17",
+      "price_points": 65029,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-17.json.gz",
+      "sha256": "0282123a1ec6ffc2ff34fc3d2b2c148c3bc989bfa44f99ec3bd657128182d5d3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-18",
+      "price_points": 74451,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-18.json.gz",
+      "sha256": "9811dfb565e4886a6beaed414831823b2d15787ac7b35723cbf0e3424c6fdf30"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-19",
+      "price_points": 72144,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-19.json.gz",
+      "sha256": "18a7a547fd3818e9fdd45184e3ead94651373a6b86f462d3c6d95d1687da6fb3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-20",
+      "price_points": 69671,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-20.json.gz",
+      "sha256": "5d9d8979cb16ce0580191446114b1a3749ef736d40e9ed430eb949a5989127db"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-21",
+      "price_points": 74007,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-21.json.gz",
+      "sha256": "e4f5336ea25cf553f2cfae2404bbac40d9e5443009db8acffb1a5de30e3683e2"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-22",
+      "price_points": 76568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-22.json.gz",
+      "sha256": "882f6dfbc4dc5973b2f9f600d49bd4b7ceb69b99f8b43524221f0b7c4e6f8e52"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-23",
+      "price_points": 75679,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-23.json.gz",
+      "sha256": "5b7fbefaf294506402c05dc6c0d2a55a642f43ba714518ed8d0703ee41f7d2da"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-24",
+      "price_points": 68318,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-24.json.gz",
+      "sha256": "328baf24580d41c8018ea26805edf1f1c26f4e7255796971eeac3db30cc7f99f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-25",
+      "price_points": 72201,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-25.json.gz",
+      "sha256": "d77d1640446fc1cb42fe92fbbf4b1b69c93e18d84d8ded092cbbab718d13e139"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-26",
+      "price_points": 75755,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 3,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-26.json.gz",
+      "sha256": "6bb8aa8a9acb8ef5d3ba5dbed60ffc9abc677331f2d68d375a9df8b0233b98af"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-27",
+      "price_points": 74359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-27.json.gz",
+      "sha256": "9181d7fcde0a4abff4d66857afce023df44cf4d5439cc269a85d79e17e4ec53b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-28",
+      "price_points": 77341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-28.json.gz",
+      "sha256": "96f17cc05f2d6763b78936f38072874e3cf1687a04eca94ddeb16dbd17a6a0db"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-29",
+      "price_points": 73324,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-29.json.gz",
+      "sha256": "17bb8a77df68fbd5d29bf99e004c1e0a499e162023fbc219a1b0fe641d8cb0be"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-03-30",
+      "price_points": 22987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-03-30.json.gz",
+      "sha256": "82fb34da9596c5b6de96eb5e8d45f6e7dddf2ea660dc3b3ef9e522bc482a2763"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-01",
+      "price_points": 54119,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-01.json.gz",
+      "sha256": "a27d426a76a8107cef4898cce44e69f28b2c55b8aac79ce070bf0e514fdbb1ed"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-02",
+      "price_points": 72968,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-02.json.gz",
+      "sha256": "97cc1aaa7ca82ef44c6abc563d1ecc3b1b65b2a8eaf09ec58f7a1efba3c93a5c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-03",
+      "price_points": 85073,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-03.json.gz",
+      "sha256": "d3d5e567284e093316b0e4828986d79589d2de52c7cacd0def8c992f55777200"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-04",
+      "price_points": 99861,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-04.json.gz",
+      "sha256": "e632fc4ffabdaf989ea38686300b59b1b2c9c316b9b28465486e7a67a62d0096"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-05",
+      "price_points": 74516,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-05.json.gz",
+      "sha256": "ba6b7a3727a7916564d7bea15db0239adf177a44464fb7e51b4ab8e254ac5c70"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-06",
+      "price_points": 74977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-06.json.gz",
+      "sha256": "6c39560bace23b906fd118eb4b6b69d99c37f9298c0cec6614589dc3bc8bac2e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-07",
+      "price_points": 77609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 11,
+        "price_above_cap": 6,
+        "stale_panel": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-07.json.gz",
+      "sha256": "2bac210fba60e357bbb6750a3def2133eec5d5dd7f27b98fdabda0f2301504ab"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-08",
+      "price_points": 76096,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-08.json.gz",
+      "sha256": "8d4cdb790e00eecbdd495a61684d5a42d52e74835389cd4c9de74127d819d4b1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-09",
+      "price_points": 73080,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 99,
+        "closed": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-09.json.gz",
+      "sha256": "d8ad1fdcb4535ec344995ff9c3596aff9933770030dcbbe3a7a2516b99beb8f2"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-10",
+      "price_points": 76212,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "price_below_floor": 2,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-10.json.gz",
+      "sha256": "a9124cd427e40428c4dc199a27ab5ee389efa24ed841f68698a3838a1166cc94"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-11",
+      "price_points": 81912,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 6,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-11.json.gz",
+      "sha256": "efc1c3cf2246981b687830290c97e828ac77e5152c2c49535325f7b281a943c9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-12",
+      "price_points": 76119,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-12.json.gz",
+      "sha256": "11225f7fc2aedaf595996cdaa467f4b84ac8b98853287baefef37fc6d13f1982"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-13",
+      "price_points": 77796,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-13.json.gz",
+      "sha256": "e96ab4cf113bb20ad2048a63eb4f1bbbd595818ba6f90cde4c72e0a48f05d1c3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-14",
+      "price_points": 48784,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-14.json.gz",
+      "sha256": "0fb918b74851626b035c4f8bd071c85c2491516fb172574585a64f79944fd141"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-15",
+      "price_points": 49213,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-15.json.gz",
+      "sha256": "bfb31ca859d25602c86e60ad5058d34466bbc1a9fdba7e7ebeef991e6afe735a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-16",
+      "price_points": 33944,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-16.json.gz",
+      "sha256": "98bdff4be55ce5c45acb6478705a4aa088be160c1c35a6475b053fd6aeb01803"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-17",
+      "price_points": 45874,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 2,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-17.json.gz",
+      "sha256": "a21e599b1388052b13b03d2d2f408eb7767c26b60dc31159f010c0f3d8b7b897"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-18",
+      "price_points": 35651,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 44,
+        "closed": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-18.json.gz",
+      "sha256": "aa3df777ce956fe5cd3f6626d8a96f6a16fa997cabe70fea04f81ef01b5ee29f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-19",
+      "price_points": 39578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 50,
+        "closed": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-19.json.gz",
+      "sha256": "acd74256efed9f2bcd33b1928f87caf7a74e5f14c87f512c436d32ada6ad33dd"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-20",
+      "price_points": 38131,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-20.json.gz",
+      "sha256": "182a56f4153efe0e892dea0a7111897682ec7ee42a318f59e5a5039eee5ae677"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-21",
+      "price_points": 48195,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-21.json.gz",
+      "sha256": "a02dd160635da2ff3180cf40f28604e31ac1fcbbdd855d331171981c4fe9a045"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-22",
+      "price_points": 50353,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 12,
+        "price_above_cap": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-22.json.gz",
+      "sha256": "2a378a096905a1aca143bd2452bb3a04deeb9f5438f4afb13c91de8d29e0a221"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-23",
+      "price_points": 50853,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 7,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-23.json.gz",
+      "sha256": "d18d374f946b4d7ab7e627752ff11241ba32d3fb18f3b476b6d73fa032b2cfd0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-24",
+      "price_points": 45389,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-24.json.gz",
+      "sha256": "1e0f155e1ba9b085a10fe1b65f52e046a26496f94869b027a79dd4251c1877f8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-25",
+      "price_points": 40787,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-25.json.gz",
+      "sha256": "8102b82afc4c137aa5704774b0d4183afe559a635fe0def31816ec0d47b43fdc"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-26",
+      "price_points": 41287,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-26.json.gz",
+      "sha256": "e0a9d2a0a88cac5f6ca37725b09f26bca2c52800fc5370575996f06953179c20"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-27",
+      "price_points": 48328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-27.json.gz",
+      "sha256": "e80a6960f7eb321bb357591ded0974f8b935361c1f0ecf4ea35fa55615959a0f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-28",
+      "price_points": 50354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 2,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-28.json.gz",
+      "sha256": "cc97e3efd32bd062c9ed2a028a0bdb1adca1e0d4da28064259f00e9be3fc2bc3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-29",
+      "price_points": 47085,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-29.json.gz",
+      "sha256": "8b8b2cf7f87cf144d37cd16d1b1fc824c4363a9e52e6624244c5efdad6c593d8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-04-30",
+      "price_points": 28892,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 54,
+        "closed": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-04-30.json.gz",
+      "sha256": "8a7040cb180d2d3083735c3bf92b2e03c0d71d4cd95071b4f4573cb7ef737ad6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-01",
+      "price_points": 37110,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 44,
+        "closed": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-01.json.gz",
+      "sha256": "b3dc41c759d11569fc9ad08408f6967d5202f741f6a6ba6a49bbef44dab5fa7a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-02",
+      "price_points": 42215,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 108,
+        "closed": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-02.json.gz",
+      "sha256": "0e590c91dd41b0243362b7b85e3efa21670920de7953afc0d5c81d44c767638b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-03",
+      "price_points": 41983,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 103,
+        "closed": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-03.json.gz",
+      "sha256": "b57c35eaa7d470347f35ab673b3c51ab2c2c2e122cb85e5bedf6c16923eb2ce4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-04",
+      "price_points": 39485,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 94,
+        "closed": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-04.json.gz",
+      "sha256": "ba6b4dd5ca2ec73da13a3f142cc31bfda3430868c694c7b5af695d3caf65b512"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-05",
+      "price_points": 50039,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "stale_panel": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-05.json.gz",
+      "sha256": "60ef568b5bead6431e02a927eb66141a3d9e2ccb1e97eeba4cd66ff1c72cbf67"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-06",
+      "price_points": 41913,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 14,
+        "stale_panel": 3,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-06.json.gz",
+      "sha256": "8f26568ecdbc35b678d637db820dcfda29cac91994ce64b5590aa54e6bc3528c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-07",
+      "price_points": 48182,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-07.json.gz",
+      "sha256": "01d20bd5cda7c6abf7e60f364f5702d78a0801d7d75d46fb4c79a4712ec76c71"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-08",
+      "price_points": 47829,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-08.json.gz",
+      "sha256": "fd1fe048d6ff5f0fde60b2adef51b17d6b456def9c009a79e59a5de6861fdecf"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-09",
+      "price_points": 40718,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-09.json.gz",
+      "sha256": "37469cba0c4ce48686659f9306728091569b65d649c3baba4f55eb288744bc07"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-10",
+      "price_points": 45378,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-10.json.gz",
+      "sha256": "5f3b165bfd4be710878cbb6712c4b232abe76fbdfb2f6e0487227cf8592dbe11"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-11",
+      "price_points": 32621,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 71,
+        "closed": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-11.json.gz",
+      "sha256": "5a66eb6cb86a1d4edd6703c102cb956f25f7cb7ff97a9380e896a9be245eae5f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-12",
+      "price_points": 41272,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-12.json.gz",
+      "sha256": "52350af61abad758f5092b00407643097b4171fa16930cdd1d08645d3d0048da"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-13",
+      "price_points": 47918,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-13.json.gz",
+      "sha256": "2b19be175dfd1309a36e4fe7626572fb3d677264985114772d158c8902460dc7"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-14",
+      "price_points": 47916,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-14.json.gz",
+      "sha256": "7ed2b968e7797058f96f285b766023168ee1b25f47b4085f3e763245e698538f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-15",
+      "price_points": 50427,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-15.json.gz",
+      "sha256": "9028a5fd021a2c59ff9c1ddd4d45ab86f6bd1dcb7b71d87ac563ea9bad4b61c0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-16",
+      "price_points": 46999,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 6,
+        "price_above_cap": 4,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-16.json.gz",
+      "sha256": "cebd5708bad8b944ae73ed92a6ed700797702ab84aa744637877fda4e8b55885"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-17",
+      "price_points": 44885,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-17.json.gz",
+      "sha256": "308c6fd77fb80fe71a7e9f1098a1d395617490ad1670a636f7f4daa337612423"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-18",
+      "price_points": 30379,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-18.json.gz",
+      "sha256": "d9cfcc6a7ea499b1873e6d8460f1598cc1089e317795e3acfae5cea1ed2cc78a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-19.json.gz",
+      "sha256": "f797750b96a66210b97516d669aa922a8315b08f523e0579e793cccb573e58e9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-20",
+      "price_points": 18734,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-20.json.gz",
+      "sha256": "129693d792200965054c3e8089e7e60880ca520ae29b02f24c24fc6ff0be2baa"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-21",
+      "price_points": 33318,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-21.json.gz",
+      "sha256": "0b65760b2d926f54d05a15bd9813e7ec0451a33dd6084d7dd194d9a4e4e91609"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-22",
+      "price_points": 36295,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 30,
+        "closed": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-22.json.gz",
+      "sha256": "b1a626c868e7d06455f79280ef8a0a221cb5c26c1336d2ad8a1efb47c677e95c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-23",
+      "price_points": 46148,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 5,
+        "price_above_cap": 17,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-23.json.gz",
+      "sha256": "31352c1abc4cd84a17185d9f40bff0cdcdca08ed0e268deebc20764631abf0ba"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-24",
+      "price_points": 45667,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-24.json.gz",
+      "sha256": "4efbee5c5f00061b3bba2f10acd99c4305b8c88779bb0899666234719bdfac35"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-25",
+      "price_points": 51145,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-25.json.gz",
+      "sha256": "5bc869566ff4de284055606361f317074ca5f3cdf027dda5786d62ec5d4d8553"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-26",
+      "price_points": 51479,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-26.json.gz",
+      "sha256": "7ddb5194400c69cde623774827c17cbd0a4bb3d562f6971737ef12e2f5770ef7"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-27",
+      "price_points": 52171,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-27.json.gz",
+      "sha256": "3ca7efb4460ec3ce960bcca2fecd87f755e7a1c068a41b46eb82549c145ddb6b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-28",
+      "price_points": 52091,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-28.json.gz",
+      "sha256": "1039045896f1d0a5ece3f5d95ea71fe0c0a8f163dbc8f199af1da2bfc137a5b8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-29",
+      "price_points": 52899,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 44,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-29.json.gz",
+      "sha256": "ab52d3d0ecf64a66a1c070c7acc843844dcac83e4c42d739645fff0e12f2c856"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-30",
+      "price_points": 51829,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_below_floor": 7,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-30.json.gz",
+      "sha256": "8777065c3fca773165e262cf5d806983c69a1326659a1fef3de467f9dd75248b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-05-31",
+      "price_points": 52903,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "eligible": 4,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-05-31.json.gz",
+      "sha256": "317529cd08be96793c6220bdfd1a54d4c156507e324d0217a6578b9a9094e5d1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-01",
+      "price_points": 50453,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-01.json.gz",
+      "sha256": "59bd6f50ee342c7db59157dfb351521e41a26f6e8426dc2f634d83e30a16f69f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-02",
+      "price_points": 50161,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-02.json.gz",
+      "sha256": "ec407502360875670c21ae68e5bdeb7d2e4fc0858eb9e45c82dfaa3aa6b888b6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-03",
+      "price_points": 49515,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-03.json.gz",
+      "sha256": "5ef7f16e0d952e006dab9cdeedbb10eb5492ff99c40c3d0ba933acd6f46b4dc5"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-04",
+      "price_points": 49285,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-04.json.gz",
+      "sha256": "db9cca3be84675fb8e09f68839be2f2f8d291264371fcc191dd9daf0018dccd1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-05",
+      "price_points": 49399,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-05.json.gz",
+      "sha256": "c9c78d624f5afab8a7a37d59e96dfdd217e3dc8923033e683dcc6815cb744925"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-06",
+      "price_points": 34147,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "price_above_cap": 53,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-06.json.gz",
+      "sha256": "9cd4aea0f763ce89e06e54fe5693d6369c6ee0b068ab5c1a8fb93c797b43ff27"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-07",
+      "price_points": 34144,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 10,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-07.json.gz",
+      "sha256": "aa6917ff01e2c9de8b2e251e54884be7052143a8c1fea2182a9ead6498698276"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-08",
+      "price_points": 36358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 1,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-08.json.gz",
+      "sha256": "adaec45f462f9abfc1dc544537fcbc4929cedd34c8a4a426d05de72a5106cc45"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-09",
+      "price_points": 36033,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 18,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-09.json.gz",
+      "sha256": "98a5421bbda13915ac7b4ad8b9d429f2dbf9d78c860e81c9d8ae33a96c5b152e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-10",
+      "price_points": 35266,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 10,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-10.json.gz",
+      "sha256": "c9e010d8707946db8304e564a2781021d951c533487c8e1b0045ff0c2beb476a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-11",
+      "price_points": 35924,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 9,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-11.json.gz",
+      "sha256": "fb22dc3117e50cc730dfb7fbce0acded5d91eca91b78e5e509518681ee235268"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-12",
+      "price_points": 36211,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 2,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-12.json.gz",
+      "sha256": "c5058fa502715750d8bdb73e5a7db746d83843561e11837b831e47e4b4a33fde"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-13",
+      "price_points": 36134,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-13.json.gz",
+      "sha256": "379e367ad3ed34d21e93d6dba9c4da1967a8f631438ad4b2310aee75429dcd16"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-14",
+      "price_points": 36189,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 13,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-14.json.gz",
+      "sha256": "0f131fd43f816bab54eec1a335924551e1db3e6d6729c5176dc9829acb5252fa"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-15",
+      "price_points": 36256,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 15,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-15.json.gz",
+      "sha256": "00cca6fb05748af56e5ba8aa9c6ed8cb0d30d573f505629ec96d4061c9c91f46"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-16",
+      "price_points": 36110,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 5,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-16.json.gz",
+      "sha256": "92169ca0e062d59c5f8bcfe94414db5611d9f6394b44d4290034ea76da4580cc"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-17",
+      "price_points": 36066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 11,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-17.json.gz",
+      "sha256": "bbdb4ae9efe78a39b45a993bd7364c1c804c29473ecf54b2541380d05a06a906"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-19",
+      "price_points": 35931,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 15,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-19.json.gz",
+      "sha256": "12124f5c2134f7f661f1394205a43a8c19dded0d65b40e2090f18b789a8ef11f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-20",
+      "price_points": 35954,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 87,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-20.json.gz",
+      "sha256": "3747f518e4859e486a14bb40bb321e99f94b1b3012995b17d886bd918fb92dfb"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-21",
+      "price_points": 36348,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 9,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-21.json.gz",
+      "sha256": "60b700076894ceffb2de16349cdbebb27c948d17281cc5be73e76bc004c717da"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-22",
+      "price_points": 36428,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 14,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-22.json.gz",
+      "sha256": "dc371a35ee36a63bce28ed0484655fc8cbe77b33015ccc661d4c26c2286d0d5e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-23",
+      "price_points": 36003,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 12,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-23.json.gz",
+      "sha256": "aaf92349ae0650f9d3b0676c4b712beec5db13b03ccefe06ca87e4455894d901"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-24",
+      "price_points": 35270,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-24.json.gz",
+      "sha256": "f6e8d02779377d93e2d6a6b4ec1bf90c94a3b842fb6583d746ae341a4f795c3b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-25",
+      "price_points": 35979,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 2,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-25.json.gz",
+      "sha256": "372f0f1031cf0342243dbbc1370bf4efc74e1b0eea24d6ca755bfbfdd08a8ce3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-26",
+      "price_points": 36409,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 11,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-26.json.gz",
+      "sha256": "43b07bb0b7796779525458dba88cae598497849b06af2b58b1294c35d06d5a3e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-27",
+      "price_points": 36431,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-27.json.gz",
+      "sha256": "701f44cd25ddc25cb967bdd5c8efcb1a80abec10f5dc4e7488daddf0b574817b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-28",
+      "price_points": 36426,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 7,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-28.json.gz",
+      "sha256": "3a89ef02f2dafec60b9e572ad9bd550b69eb49aa62744dd24e678b954cf41153"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-29",
+      "price_points": 36411,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 5,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-29.json.gz",
+      "sha256": "defbff1ea07507abe3cd0b5d9fb643a94838dac084a065690faf18afac99052d"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-06-30",
+      "price_points": 34710,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 2,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-06-30.json.gz",
+      "sha256": "b46f94e3eb9660adfb233b66f9c4bb8a9cdbfacd0290992f5bccaaedbdec96c4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-01",
+      "price_points": 35998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "eligible": 6,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-01.json.gz",
+      "sha256": "b47a857755048373e7818e7bd290a179ac88fbb103bb287cad61c0158591f6f9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-02",
+      "price_points": 36024,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 18,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-02.json.gz",
+      "sha256": "6e022a44a4d548a9a7a08917648ec303dc90242a25e46f142c427be3428e2cc0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-03",
+      "price_points": 35769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 11,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-03.json.gz",
+      "sha256": "f5fcf96a1b4472f390927df5696674e9bd5c1975af81f745e2589c01d93e5c00"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-04",
+      "price_points": 36420,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "price_above_cap": 12,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-04.json.gz",
+      "sha256": "5a7702d08af2c448ab1b6f33a0f5f37cbfd5957867d8ff08b15bf88160ffdc73"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-05",
+      "price_points": 36381,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 11,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-05.json.gz",
+      "sha256": "756c5d5ff3837d9c2f30777090facdb22a38c58074eefca2da0d28020005bca9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-06",
+      "price_points": 36380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-06.json.gz",
+      "sha256": "36655c055f0bddba4a0bb2834e773bb3c4759754bbb1ec7c1c0312e8d4a3236a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-07",
+      "price_points": 36418,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "eligible": 4,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-07.json.gz",
+      "sha256": "753d4a858babdf1b48f01ec4e72b33a5a50d43e4f2f13bfd0e3f530cfc53efaf"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-08",
+      "price_points": 35733,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 97,
+        "eligible": 7,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-08.json.gz",
+      "sha256": "b5170c6443379e8ed663156e563d1609937eca94dc5786475eb0b034a836eefa"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-09",
+      "price_points": 35705,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 9,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-09.json.gz",
+      "sha256": "f1a127e23e1c1df2b3c1bcd65fc9c014da88f91bc3f7669b3a1c87d97fb6fed6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-10",
+      "price_points": 35790,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "stale_panel": 9,
+        "eligible": 10,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-10.json.gz",
+      "sha256": "232364239579d4b0689c7f00974ba12fb58441038b321b8ae7bb8c21598a941a"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-11",
+      "price_points": 35810,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 37,
+        "eligible": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-11.json.gz",
+      "sha256": "5f3c21526af95205efe4e7bdfa3107450b02febead515cf06500e475294ab520"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-12",
+      "price_points": 36361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-12.json.gz",
+      "sha256": "93b4b86e3c5f7123fc21ecf612592e2cfb17b17c7e8b05b87d03f7f1188d852d"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-13",
+      "price_points": 36348,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 4,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-13.json.gz",
+      "sha256": "0f66777283328d883d83e4a1c89d8576f52fa9a9bb4885ab636aa316ba06c175"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-14",
+      "price_points": 36958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 4,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-14.json.gz",
+      "sha256": "c3473d681310b05f1d2f621d533bcce11e0f7bc669cdc156c307b1e4ac2d2253"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-15",
+      "price_points": 35689,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 18,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-15.json.gz",
+      "sha256": "12cd1fd30b620f1346c709c61b981d08c01c7ebb5cccd3823568c79dd48a8e25"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-16",
+      "price_points": 35943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 5,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-16.json.gz",
+      "sha256": "0eb24fbceffccdb26c9c6c7a0aac95ff5ace7f43be39922042cfee0e9057ddbf"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-17",
+      "price_points": 36313,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-17.json.gz",
+      "sha256": "6e549854afb0a5b4cfca1ed49d708cf4552ed637c0c8eabf35a1b54ca228a51e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-18",
+      "price_points": 36425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 8,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-18.json.gz",
+      "sha256": "4f95ccb29239a0833c29e45e4f37dede25a2b58a611cadc3b4e22d860b48dd99"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-19",
+      "price_points": 36386,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-19.json.gz",
+      "sha256": "ed81dfa613bebf95016e191b8b043642d32de036f5459b9fee4be5458c4d4e60"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-20",
+      "price_points": 36009,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "eligible": 3,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-20.json.gz",
+      "sha256": "5824dd095b7e16d14e6399eddc18af1c705fd0ae74608e929594dcec938928ff"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-21",
+      "price_points": 36038,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 2,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-21.json.gz",
+      "sha256": "b651479fa0deff50c74184b754561e5f5aae155ef973791713af1b2ce10baf7b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-22",
+      "price_points": 36419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-22.json.gz",
+      "sha256": "0269e92ff521e881d854a4469050fcec0642ff74b2350cce9ab8becb3ec67e3d"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-23",
+      "price_points": 36326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 5,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-23.json.gz",
+      "sha256": "019395d3a009afc19f45a343c28579f73c888b041cd5f0d208d8bfcdc126999b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-24",
+      "price_points": 36354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 10,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-24.json.gz",
+      "sha256": "954e024e4143b642bcaa8cba37994c81c9a5c79545eef7271446aca108a6b53c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-25",
+      "price_points": 36338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 12,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-25.json.gz",
+      "sha256": "507fc2a444f1e232bf6ebc3b39bd300f2f2e2e9eb2be0412dd2ada635cddc075"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-26",
+      "price_points": 36500,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 10,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-26.json.gz",
+      "sha256": "6ab6963758cb1c3abeb5a733b20f1154accfd1a65c3f75f5bffebb9cd8f6a83b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-27",
+      "price_points": 33365,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-27.json.gz",
+      "sha256": "597be97aabb2fa071eeaf5f76c0a7669b6afd6920893f9157884cefbeed3d444"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-28",
+      "price_points": 35719,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 17,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-28.json.gz",
+      "sha256": "3b6c4ee9cc62ba9efae1eb1996bcbb823b4038ce4cc5f7797262b17bce915ef4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-29",
+      "price_points": 35498,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "stale_panel": 1,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-29.json.gz",
+      "sha256": "bfe132d624b1405faaa6cc2499e439ea934177eecbd1b2d7d50b13732a810442"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-30",
+      "price_points": 36136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 7,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-30.json.gz",
+      "sha256": "e53dabd09ac6f78bf90f39ab0268dad056b1c71fb4988888328bb2aceb2a7b6b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-31",
+      "price_points": 35742,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 14,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-07-31.json.gz",
+      "sha256": "85768b1eefeb5939f31072a3feceb3fb4c69e9fb8d91b4c15f68f83a0f64a480"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-01",
+      "price_points": 36385,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 2,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-01.json.gz",
+      "sha256": "2354ed2d7c53265ed60215f2a69d4c269527868ac6a55d39ef41e1abf4c30c44"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-02",
+      "price_points": 36374,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 25,
+        "eligible": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-02.json.gz",
+      "sha256": "fdf5689f9bcce5740e70c4f76912880494ca2f20c185771addf7f6eef4b7b6a5"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-03",
+      "price_points": 36782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-03.json.gz",
+      "sha256": "a891a736ba0b62b43e3a9e77d68cb546f701dd61bf9fbb01b4b52f1f719e3191"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-04",
+      "price_points": 36390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 19,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-04.json.gz",
+      "sha256": "c0785cca3452f1c0a5620d00c83e7af138c0a9b261e8b843e08cdfbbe2b58968"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-05",
+      "price_points": 36311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 3,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-05.json.gz",
+      "sha256": "4ef571fe34b67f007c73114904914783647fbe3616e74dd54953de5d42a3e6eb"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-06",
+      "price_points": 36466,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 16,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-06.json.gz",
+      "sha256": "2f556c25c6ba614eccb1c3707bcb5b56d34309db9abe1a16d84fbc8a9055e5d4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-07",
+      "price_points": 36424,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 6,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-07.json.gz",
+      "sha256": "9661aff49a29d8f440140fbd0bc8d12d7f22fbf4808c1c2abf602f9b961a6d46"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-08",
+      "price_points": 36466,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 6,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-08.json.gz",
+      "sha256": "dde24fb4f52ea54e6ab9250690138034e8f9217810767b4ee773cec5d069e3d1"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-09",
+      "price_points": 36453,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 8,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-09.json.gz",
+      "sha256": "78306b434b64c5ea28aaedabf6a92519f9f66ed63fac1cba5f5040423459ea6f"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-10",
+      "price_points": 36336,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-10.json.gz",
+      "sha256": "fc063e0f0da533ac6de4874d071134603e56c6e3feb77751865c8558514579fd"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-11",
+      "price_points": 36392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 2,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-11.json.gz",
+      "sha256": "03a5a8d4521e755825e77f304c0e32066b710a0e5ab91e35058ee14234b34da6"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-12",
+      "price_points": 36344,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-12.json.gz",
+      "sha256": "1419a3eb17de53f930a7cfb3fa01afb0bd3a555991559db242769b824295ffc8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-13",
+      "price_points": 36321,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 6,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-13.json.gz",
+      "sha256": "63dc0bde2a87794f3aeee3ddd947e9bf244b374dbfb53959b2774a3c77ffca40"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-14",
+      "price_points": 36631,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 8,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-14.json.gz",
+      "sha256": "9daeede37868d1ba349d5329e270288d537539a9bc2885ebb4c20c751208ccf0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-15",
+      "price_points": 36463,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 1,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-15.json.gz",
+      "sha256": "426e25d859d949ddfbbc760c50d76ee4425ca8b6ebb1bb479a9142801c322485"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-16",
+      "price_points": 23856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-16.json.gz",
+      "sha256": "af2bf7f399ac2de4fb2930ea6dcf76c2036210d8bc18b37a8c3547f100000c93"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-17",
+      "price_points": 35785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 9,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-17.json.gz",
+      "sha256": "08241509dea2c90954bd135887271eb6a5099300a8b3a8b823c25dcc78dbbabe"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-18",
+      "price_points": 35794,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-18.json.gz",
+      "sha256": "c3e1a4067a50850ab1801ba2ac9a435de7edb18e0623a97ada4cab4a5d7536b4"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-19",
+      "price_points": 35771,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 8,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-19.json.gz",
+      "sha256": "3e4a30ec35681506638d7582467513f3c2bac55389bb7d08f038dcc6f02b3998"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-20",
+      "price_points": 35754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 5,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-20.json.gz",
+      "sha256": "2aabd924762de9af8da77acefcfaf3f1aaa58547a7dc3e3003c3e62d45f34644"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-21",
+      "price_points": 35792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 3,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-21.json.gz",
+      "sha256": "571fd324eb7a895b8328f8c74e9938c776a6c73ff4c93dd85ed1cc029ce001d5"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-22",
+      "price_points": 36449,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-22.json.gz",
+      "sha256": "696c6d0cf99a82f3dbb652f985e42e95db3f1f6663e4a247075b482dce5ccc00"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-23",
+      "price_points": 36322,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-23.json.gz",
+      "sha256": "1eae14ca5b93577f53b4eeba26fdf558dc1499b27d00ab5790b9548e091de5b3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-24",
+      "price_points": 36434,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-24.json.gz",
+      "sha256": "1641c69447082d00eb367cfcdae9b0bd5006dd2b0fc8104e9d2c99cb45e013ba"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-25",
+      "price_points": 36445,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 10,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-25.json.gz",
+      "sha256": "f0f84bc249285f636701e70753c2346010dd9476dc34aef906329987977d4fd8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-26",
+      "price_points": 36437,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-26.json.gz",
+      "sha256": "3c18f21a273bc179ec8f168f924e61724e84e6d2737331b53cf8f26889453888"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-27",
+      "price_points": 36385,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 18,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-27.json.gz",
+      "sha256": "4ba3fa3faf215db95af34a71b5505a9322328f78a389169f0867f594111cf7d9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-28",
+      "price_points": 36380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 1,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-28.json.gz",
+      "sha256": "20b5409074de139a01ea3ce46d16032c2749f04e4667f3f520678c1638d749d3"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-29",
+      "price_points": 36653,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 32,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-29.json.gz",
+      "sha256": "e80ba2485a2f53e3d2e18c50224b31b9dc695f7e28348ee179e6ad291e3d4371"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-30",
+      "price_points": 43262,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 5,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-30.json.gz",
+      "sha256": "4f5298fecac9ac1dc4fb67365998a19eeb8adda5e9d70d81b5dccc4c9b2e54c2"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-08-31",
+      "price_points": 45114,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-08-31.json.gz",
+      "sha256": "aaead8608dea731774da88b576d958196edc18477d3d0dc29ce7c2926a11b1e8"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-01",
+      "price_points": 44406,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 3,
+        "stale_panel": 10,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-01.json.gz",
+      "sha256": "ecc24f4de1c442471a30e6d9ea6d5a30b1da54b02525e84a80fcf1aaf1476cea"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-02",
+      "price_points": 44712,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "price_above_cap": 83,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-02.json.gz",
+      "sha256": "53407643d12ebbfd24a170e9bade037c201899c35d79116a54b83767945a7fa0"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-03",
+      "price_points": 44485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 8,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-03.json.gz",
+      "sha256": "5ed6a10f1caf19116cccdfbdcc7b0e761b30fd45a3106b2cf4bcb20ada87fe1e"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-04",
+      "price_points": 45002,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 8,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-04.json.gz",
+      "sha256": "0c1641e8a5c2caa009bba18cf4ce2c0416c4298c76e7450226fa0d376b3a3b15"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-05",
+      "price_points": 45348,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 6,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-05.json.gz",
+      "sha256": "1eea8173a46ac4fc12ad5cb20d4d92e758ea8a5e1bc953d0f5bc772dab91e3f7"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-06",
+      "price_points": 45022,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 21,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-06.json.gz",
+      "sha256": "d49f5a4b6334ed479c716a13bfefa1a9ad8f39effbd3ca406ef8e2f2f8443921"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-07",
+      "price_points": 44998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-07.json.gz",
+      "sha256": "92ba19ed3c2ab0c94ef3bdbf3b07c47e3ff773f0178b7b6c492eeba08c5ed4bc"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-08",
+      "price_points": 44992,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 2,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-08.json.gz",
+      "sha256": "cf1f479d3e88e88fdc63283198aa95453c5fbce820ad34a8ccd144779407ffa9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-09",
+      "price_points": 44961,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 7,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-09.json.gz",
+      "sha256": "c5faf6f4b8050151e321f12539807699e36b0899e4f910aee31fba9d61363549"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-10",
+      "price_points": 45033,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 10,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-10.json.gz",
+      "sha256": "d407ad9ee9ffc230b514dcda82df947c0f999654d8e5ea8da1614210c73212c5"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-11",
+      "price_points": 44740,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 7,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-11.json.gz",
+      "sha256": "2638e9e7a5903a8eb783db33060b0b5e81994de8340ed36886128e03b22bb68b"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-12",
+      "price_points": 44196,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-12.json.gz",
+      "sha256": "b85c89e4151a16ad520be55a16016ad07a1138a13a8557b25201b4d374c75458"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-13",
+      "price_points": 44709,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 13,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-13.json.gz",
+      "sha256": "580bc884174fc79776a6c8309aa1a76363be793c1d3ddcb40a2bd10adfabef7c"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-09-14",
+      "price_points": 44981,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seattle/days/2026-09-14.json.gz",
+      "sha256": "33c04712b50a7cfef6524bc98409a5335025ec33c3a1313998712b16dec9316f"
+    }
+  ]
+}

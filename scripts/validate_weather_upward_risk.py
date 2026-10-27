@@ -17,7 +17,7 @@ from test_weather_upward_risk import naive_replay_oracle
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / 'output/weather/upward_risk_92_47_cities'
 LABELS = [f'{i // 60:02d}:{i % 60:02d}' for i in range(600, 1141, 5)]
-FRESH = {'eligible', 'price_above_cap', 'upper_open_bucket', 'nonpositive_price'}
+FRESH = {'eligible', 'price_above_cap', 'price_below_floor', 'upper_open_bucket', 'nonpositive_price'}
 UNKNOWN = {'missing_panel', 'stale_panel', 'excluded_day'}
 
 
@@ -70,6 +70,8 @@ def validate(output):
     summary = json.loads((output / 'summary.json').read_text())
     params, gates = summary['parameters'], summary['screening_thresholds']
     cap = params['price_cap']
+    floor = params.get('price_floor', 0)
+    assert math.isfinite(floor) and math.isfinite(cap) and 0 <= floor <= cap < 1
     total_rows = total_days = total_points = total_windows = 0
     samples, all_exclusions = [], Counter()
     for c in summary['cities']:
@@ -90,7 +92,7 @@ def validate(output):
             assert stamp.date().isoformat() == day and stamp.strftime('%H:%M') == time
             assert r['status'] in FRESH | UNKNOWN | {'closed', 'not_open'}
             if r['status'] == 'eligible':
-                assert 0 < r['entry_price'] <= cap
+                assert 0 < r['entry_price'] and floor <= r['entry_price'] <= cap
                 assert not re.search(r'or\s+(higher|above)\s*$', r['entry_bucket'], re.I)
                 delta = lower(r['winning_bucket']) - lower(r['entry_bucket'])
                 assert r['outcome'] == ('up' if delta > 0 else 'down' if delta < 0 else 'same')
@@ -99,6 +101,17 @@ def validate(output):
                 assert r['outcome'] is None and r['final_winner_is_higher'] is None
             if r['status'] in FRESH:
                 assert 0 <= r['oldest_price_age_seconds'] <= params['max_staleness_seconds']
+                upper = bool(re.search(r'or\s+(higher|above)\s*$', r['entry_bucket'], re.I))
+                if r['status'] == 'upper_open_bucket':
+                    assert upper
+                else:
+                    assert not upper  # The true upper-open favourite is excluded before price checks.
+                if r['status'] == 'price_below_floor':
+                    assert 0 < r['entry_price'] < floor
+                elif r['status'] == 'price_above_cap':
+                    assert r['entry_price'] > cap
+                elif r['status'] == 'nonpositive_price':
+                    assert r['entry_price'] == 0
             by_day[day][time] = r
             by_time[time].append(r)
         assert len(rows) == len(audits) * 109 == c['checkpoint_observations']
@@ -176,7 +189,8 @@ def validate(output):
             usable = [a for a in valid if any(r['status'] == 'eligible' for r in by_day[a['market_date']].values())] or valid
             chosen = sorted(usable, key=lambda a: a['market_date'])[len(usable) // 2]
             payload = json.loads(gzip.decompress((ROOT / chosen['source']).read_bytes()))
-            expected = naive_replay_oracle(payload, city, chosen['market_date'], cap, params['max_staleness_seconds'])
+            expected = naive_replay_oracle(payload, city, chosen['market_date'], cap,
+                                           params['max_staleness_seconds'], price_floor=floor)
             for want in expected:
                 got = by_day[chosen['market_date']][want['checkpoint_local']]
                 for field, value in want.items():

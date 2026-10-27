@@ -1,0 +1,2777 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "797a7171a1eb81580ed9174f6c43c80e85ab1b2505922b771a6926ec75618220"
+  },
+  "checkpoint_sha256": "5ba7e9e9458d61c29e3c54758054faf7032fe36d43a4394137a89af555d9d137",
+  "audits": [
+    {
+      "city_id": 6,
+      "market_date": "2026-03-20",
+      "price_points": 7989,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-20.json.gz",
+      "sha256": "95d834d7bd6d060e23bc0cc62eff0c184542682df7c5441dfe559ead499da891"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-21",
+      "price_points": 20716,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-21.json.gz",
+      "sha256": "e4006226611239f71c98a723f129758ba1d75163a1fada455348bf4ade8d98e9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-22",
+      "price_points": 40722,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-22.json.gz",
+      "sha256": "d24372e0f6cce35c140d665f437ba91a54c2300a60bcb0c72f4c576a7ee1cd85"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-23",
+      "price_points": 56332,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-23.json.gz",
+      "sha256": "6f10b818e5fc00c8adf1213e1e323a5d20b191a0a09909f23f1ceefc596e3585"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-24",
+      "price_points": 67640,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-24.json.gz",
+      "sha256": "602fd9a7e38be0a882d53ed941436494aa28047f55a152eb0d2ca29389bc403b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-25",
+      "price_points": 67544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 2,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-25.json.gz",
+      "sha256": "441bef63138b19cdb39979f94cd54aad7a23b3980d547fba6b31e4179d058431"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-26",
+      "price_points": 65233,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-26.json.gz",
+      "sha256": "efd5670caca6ab9f467b84c34a9abba39bad8c5c22e7b3fadf213ec994fce2b9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-27",
+      "price_points": 68596,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 18,
+        "price_above_cap": 26,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-27.json.gz",
+      "sha256": "1c4d5548fc47a17aa446b28ba63041b48f6e1b3d72d97d1e9df1664e9860a748"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-28",
+      "price_points": 66564,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-28.json.gz",
+      "sha256": "77a0ac21068086ab6dbab64025ab93495f3226e59b4db3fb0727cee8c3881843"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-29",
+      "price_points": 65528,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-29.json.gz",
+      "sha256": "8b92c6823938c1b4326fd8c1ec83700c686fb106ec5a6cec34e146d6625d6d92"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-03-30",
+      "price_points": 13383,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 17,
+        "price_above_cap": 14,
+        "stale_panel": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-03-30.json.gz",
+      "sha256": "928ff2e26ff17f95f5eb5167202784799e666f1200507e0dedd8c86103d34a8e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-01",
+      "price_points": 42076,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-01.json.gz",
+      "sha256": "17f5f75c641b0eb63debf9907521d67149a3758896dd59888a56823bcf37a957"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-02",
+      "price_points": 52288,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-02.json.gz",
+      "sha256": "770981e3140b6280157e0ed2bf5f869d303829f0fda52ac998c8e1ec71ea7620"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-03",
+      "price_points": 75173,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-03.json.gz",
+      "sha256": "cf11a6ccd3ebd3680dc799f73ee22b8250fcaaa73a02f77eda1c329b22904315"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-04",
+      "price_points": 91050,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-04.json.gz",
+      "sha256": "c8227f390198e490fe6c22ffa08aa9c2997a913c2ea8b668b4a9e6fc025fa77b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-05",
+      "price_points": 62713,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-05.json.gz",
+      "sha256": "5055bc46cd2122c7e6762493002fe412b77f900964a7e99a23f55602878db98a"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-06",
+      "price_points": 67218,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-06.json.gz",
+      "sha256": "68cc4c4dfabd2aa5f4fb55c3b429361633d58fa36f71e3c7aa8b94f87988f377"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-07",
+      "price_points": 60269,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-07.json.gz",
+      "sha256": "018be27585365bc37484b7ac7a3c82fc1a1b1ec46cfa511079acf21cec667791"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-08",
+      "price_points": 61740,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 92,
+        "closed": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-08.json.gz",
+      "sha256": "fab290a7b7fd3ec605bdc0b36225189df2ffa0611b11255db893dede3c2ba59a"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-09",
+      "price_points": 67076,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-09.json.gz",
+      "sha256": "13873ed745866b6ae6a932833daacdd64cee19ae5aa36a839fe63676106cc5b9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-10",
+      "price_points": 68595,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-10.json.gz",
+      "sha256": "9fdf514794a444962617d1be836b05a4c5282e85100772036a671ff34a7807b6"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-11",
+      "price_points": 72180,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-11.json.gz",
+      "sha256": "2350ec8c6580b1624e6c8776bf89f85aec38cba4d644fa661f82a4555ab0f8ad"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-12",
+      "price_points": 68632,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-12.json.gz",
+      "sha256": "2fdcbb90ddda8d5f5a0665fcfe5fdb0cc731447c0c5e5083806596b357292221"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-13",
+      "price_points": 64554,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-13.json.gz",
+      "sha256": "0fc2623004aa60465c7ab99fc0dc4273f75b47e801b81a2d7870526251ec830e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-14",
+      "price_points": 36871,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-14.json.gz",
+      "sha256": "93202501f1e00a63aee734a5964032329a30b66598fe130b84da93a80f27978f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-15",
+      "price_points": 37429,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-15.json.gz",
+      "sha256": "72cbd4f9fc5bea1c1fdb6c0124983c70978d5bb547e249a5851c603c10c2fb6d"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-16",
+      "price_points": 24703,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-16.json.gz",
+      "sha256": "82a3acacef0ac09c1d6611ffa8b9e1dbfd6d283e82644f77814a42b3b0f8365b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-17",
+      "price_points": 36882,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-17.json.gz",
+      "sha256": "19e85aa48aa7b9507429261b181dc3cdd715076dbb94aa32ee7c5f2b9433fb61"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-18",
+      "price_points": 34100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-18.json.gz",
+      "sha256": "0e7864503b16a2f7305974599767f80e352f32160fc8f20fe1cb5cd5ac48efd0"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-19",
+      "price_points": 33964,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-19.json.gz",
+      "sha256": "75021beccc0940f9e11deb021c26d02980f966cf0269296379274be54989b493"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-20",
+      "price_points": 29130,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-20.json.gz",
+      "sha256": "c2a995f62962c23affbf41d18e9350124f8468523275541497a0df57f2eaad0a"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-21",
+      "price_points": 31355,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-21.json.gz",
+      "sha256": "ba98c7755f1c82eff33a78de918fd1455ebe7f7af2a4ad7ad05d050bb5fa17cd"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-22",
+      "price_points": 36473,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-22.json.gz",
+      "sha256": "e79d4393d8370c26c8fd6657c085575184413659f3cb12107b54a38b91fb2961"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-23",
+      "price_points": 37252,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-23.json.gz",
+      "sha256": "63e033ac8e07e3204b61a841c4bff260687dfa666d64df5f3e4e2f3ab77554a4"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-24",
+      "price_points": 38329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-24.json.gz",
+      "sha256": "c070adf0f0f21ab03e674260bfbb40854039275a789bbd7c2ffb8bb715688144"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-25",
+      "price_points": 37228,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-25.json.gz",
+      "sha256": "46fa33219ccebc9107c5d4d68f0094bbad29730e20c82064882171c7e6a5e00d"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-26",
+      "price_points": 32190,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-26.json.gz",
+      "sha256": "8473bd0a8501a92c4fc3ea749ca2fdefca34cb8b8c8aee8087b3cd8c28a5ac8e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-27",
+      "price_points": 32537,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-27.json.gz",
+      "sha256": "9d905cd1c90f00390902b1ca3e57b0fae3bdd3bf46f3fe2f7b999dfbf0457d18"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-28",
+      "price_points": 29781,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-28.json.gz",
+      "sha256": "d0de0803239aa93b83892f13f6944fa55171f7163f33ce9a57a550485844a732"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-29",
+      "price_points": 35672,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-29.json.gz",
+      "sha256": "fac1bf2a6ce8eb51e3bb5c5090b66b48cd6b50841da952755287d12fdc2ecb3e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-04-30",
+      "price_points": 27024,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-04-30.json.gz",
+      "sha256": "442056a13b70ed20d06b72debba6cfba86079e2ecd52465a48f42704919e95b7"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-01",
+      "price_points": 29738,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-01.json.gz",
+      "sha256": "e594f6520a2173329ceb8133a6c6f6a601987649ed18702a9240aaad92bdc8e3"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-02",
+      "price_points": 32983,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-02.json.gz",
+      "sha256": "05177943a14eed4ab01201644244b69e6cdda4f0e93e1d358b110d09faee46ac"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-03",
+      "price_points": 38464,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-03.json.gz",
+      "sha256": "ea82bd363ef74347c6bc831999d64dea0ff2b70b550e7aac95f83fa23b03aab4"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-04",
+      "price_points": 36834,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-04.json.gz",
+      "sha256": "bd66635bfd284543950ddb428331efa9ab79f20b60c0ebfc49b1df63cc8c3131"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-05",
+      "price_points": 37137,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-05.json.gz",
+      "sha256": "5329d3c1437cccfa4a031c4e059ed6ce1b0a119ad779fd40210c4c4a6035d1f8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-06",
+      "price_points": 19116,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-06.json.gz",
+      "sha256": "ad1cda539af0a1376c6519efe23c4bcf7486cf677e7f4b2213df738e1d7cd235"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-07",
+      "price_points": 30164,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-07.json.gz",
+      "sha256": "500f1cf0d333da28ee110c962fde28cd8e903aa32159ab29e159fac092e20963"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-08",
+      "price_points": 31645,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-08.json.gz",
+      "sha256": "d57ac71373d46dbcd55b45e97ef85547ea27998821c823895065d30ba7d735ff"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-09",
+      "price_points": 37774,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-09.json.gz",
+      "sha256": "ec31d14a6d6a657d70254d26e76fa9bc77a4052ecd4d615908984cbdf2f75c75"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-10",
+      "price_points": 38806,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-10.json.gz",
+      "sha256": "d083b2533505087a9e8b6ecac989e7391ce2c0afa71ddc9c0640f31e39b4eea4"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-11",
+      "price_points": 33251,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-11.json.gz",
+      "sha256": "47439c60b0d074773b71076f4bddc156cbf9427609d55446f23e347731aad177"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-12",
+      "price_points": 34890,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-12.json.gz",
+      "sha256": "8cf5af1f69411be2f6e0797e4b44d737d6affed3c305fb0781aaf566412a1106"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-13",
+      "price_points": 37306,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-13.json.gz",
+      "sha256": "9de8e1f1d7fd515d887eec1f9e03262008c13e4d8ee6c8e82d5b1ca8e07102d3"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-14",
+      "price_points": 37412,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-14.json.gz",
+      "sha256": "647d6ca4312cc8f5e00c1abb908a3dc2c9429da4725f03e6f000e28e01cbf20e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-15",
+      "price_points": 29869,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-15.json.gz",
+      "sha256": "4498c6dd7e38e2bfa7cee87c7e1f70ee538b32845ffbb1e3dc415ab1ee15da7b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-16",
+      "price_points": 32382,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-16.json.gz",
+      "sha256": "a4279690f5f5f5765857ed14c10e8b652b7001eac25ebab5b16b904f4cd5649c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-17",
+      "price_points": 43071,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 11,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-17.json.gz",
+      "sha256": "359354e273032c33aad28612834993f10b59f58f91fe88593cf68547ebb6b6ab"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-18",
+      "price_points": 30047,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-18.json.gz",
+      "sha256": "64761ff542aafa721129ba0269e97e043d129ac03e4f48f12e18b539570dc97f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-19",
+      "price_points": 1262,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-19.json.gz",
+      "sha256": "c64307505d7006c5de5f064db6b9f3b90ef6e0e74908e9c0e948fd0837a9f844"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-20",
+      "price_points": 13324,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 2,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-20.json.gz",
+      "sha256": "43cae3cf38b2a182361d524db847856838e58e444c8d41ac657b3a04873f4e1d"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-21",
+      "price_points": 26308,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-21.json.gz",
+      "sha256": "fd581493e5a39980425cbc75f90b3508beb8889bd462c9b16edec6662090afd5"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-22",
+      "price_points": 29372,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-22.json.gz",
+      "sha256": "014cef8a03ae8550ac63451a59dbc59d04159c7c4a1eb868e1c3b2e14887e928"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-23",
+      "price_points": 35440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-23.json.gz",
+      "sha256": "583e56fb6b7eadfa7fade6dd33be3c7d909fc309219fa9f354337d2828ae48a2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-24",
+      "price_points": 32964,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-24.json.gz",
+      "sha256": "039793f9115932049ded94ff0cf0b984f817ae89243d9c88232c010a8728c567"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-25",
+      "price_points": 38304,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-25.json.gz",
+      "sha256": "72b5244891834c1703a4c4025633ae486aa316499cf9ad864433be7d0a9e6493"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-26",
+      "price_points": 49620,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 1,
+        "price_below_floor": 1,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-26.json.gz",
+      "sha256": "7450ec8ef1ff6214b8d917359c60f50cea7ea675a4ac4ced807c32bb110d46a8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-27",
+      "price_points": 44009,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-27.json.gz",
+      "sha256": "6dcf0c6e5e26bc5a8f333c35a048cd68b4d53ac84ebf58e5486a97a6d40fa897"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-28",
+      "price_points": 43996,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 22,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-28.json.gz",
+      "sha256": "ea7be25ceb7cc5778da3b7d62b0b956fd7e5309d8902fa592d11432fb5585212"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-29",
+      "price_points": 44214,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 15,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-29.json.gz",
+      "sha256": "6c39b2d27db2a47fafc4b6916995f07dff2fd3a0911648e6ce83bf97a0a5b54e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-30",
+      "price_points": 45873,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 6,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-30.json.gz",
+      "sha256": "494c1db073e561bc5cf1e49b54c527faef4cbeb6b1c281a16d9e264d9cd86669"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-05-31",
+      "price_points": 43499,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-05-31.json.gz",
+      "sha256": "b0d978a19725f9e2da1c4f36a7cc40ccb96d2982ed4a26aa62fd40385455c80c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-01",
+      "price_points": 41218,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 22,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-01.json.gz",
+      "sha256": "38f8b622f52cb8e7557b03b3fad4c9b69cf470cc86973a4b6e685483372753d4"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-02",
+      "price_points": 40361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 12,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-02.json.gz",
+      "sha256": "37e775a560bccf52092e294cd03bb6e56ee922042cf147be2412db8feef86a37"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-03",
+      "price_points": 38965,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-03.json.gz",
+      "sha256": "39ca3724c1de5455ce2c10264e9880ebf35f852916b3492c37dd0948fc0f8f53"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-04",
+      "price_points": 39217,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 21,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-04.json.gz",
+      "sha256": "eae70486f42956547c1afda843a1134035386d3516ff4382c0cfbd13e77816f3"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-05",
+      "price_points": 38908,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 14,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-05.json.gz",
+      "sha256": "699d4b16ac1b8e0dfb5cc9567bdae4b1061c26c4356f186554bfd619eab64fc9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-06",
+      "price_points": 23510,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "upper_open_bucket": 40,
+        "eligible": 13,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-06.json.gz",
+      "sha256": "f4499d560bb3c312e04e13c99ecd5fff92032f85043098d9deb7a495c9a490e5"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-07",
+      "price_points": 23903,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 17,
+        "price_above_cap": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-07.json.gz",
+      "sha256": "480231894d22ad68d051671a08844f47fb62be1ae60d00989857f90d34290b4c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-08",
+      "price_points": 29877,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 14,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-08.json.gz",
+      "sha256": "d060a49db43c9896b0864149f5fb90c02821e474ddbd4e0f7c9ba9fbe316f298"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-09",
+      "price_points": 39787,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 5,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-09.json.gz",
+      "sha256": "6a49d64cf5bce998cf38b19f788d6af6edfcd0971ec11f6930f425cf378ca6b8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-10",
+      "price_points": 39468,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "stale_panel": 4,
+        "eligible": 7,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-10.json.gz",
+      "sha256": "b2925966ec330f5c2e01ec5ba629d8546e435e4a61a03b9655c62d93a0309ca1"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-11",
+      "price_points": 39482,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-11.json.gz",
+      "sha256": "e079d795ced0e74c9338af0c064a9e3d4f24f126fbe73f7c5006cefcdfb06bb2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-12",
+      "price_points": 39528,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 2,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-12.json.gz",
+      "sha256": "c85b83fa334e5ff3d63ca4650ed22be59aa3f89d7222eee6edc38ab3faf99316"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-13",
+      "price_points": 39591,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 10,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-13.json.gz",
+      "sha256": "84f697c2d1baa70b8fa97f8d61b9d58c732d041f3e04ddb3571380e778fa5791"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-14",
+      "price_points": 39566,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-14.json.gz",
+      "sha256": "cf7f2edc09762d8b0c15c30b744894f1d2a745aac209866b11957d616d6fae5a"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-15",
+      "price_points": 39534,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 8,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-15.json.gz",
+      "sha256": "401c6da3df32bf26d6d487beaa200275b4339826ffb8c850c6dacf4b7edefdee"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-16",
+      "price_points": 39621,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 8,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-16.json.gz",
+      "sha256": "866ed6b560205e89ed57e19df5858e4e6c1ff2d3a19df1c033c5a8c0e5aaff63"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-17",
+      "price_points": 39564,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "eligible": 18,
+        "price_above_cap": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-17.json.gz",
+      "sha256": "41d50258d3cd5462317ae6380a6fdde45061d0dbaa8a222ca840efc9517a9714"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-18",
+      "price_points": 39551,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 33,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-18.json.gz",
+      "sha256": "51dcd58a313f67e375ce110ea1a69b6376f9a2420d2671fa8e23b51b69edf88e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-19",
+      "price_points": 35888,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "stale_panel": 6,
+        "eligible": 15,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-19.json.gz",
+      "sha256": "db982249869f16c12b5045cf4981f4bf53d9d82976d2b426abf45f811600ce05"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-20",
+      "price_points": 39370,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 11,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-20.json.gz",
+      "sha256": "b08b54a1f414b7b92c4e129203812aef917f74c14c23b7e8debeb3396ceefaa1"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-21",
+      "price_points": 39487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 9,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-21.json.gz",
+      "sha256": "4c02709c27dd2beaa18aa81bee29ca12463d860d80ec0fd01be438543dc381a3"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-22",
+      "price_points": 39589,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 13,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-22.json.gz",
+      "sha256": "13e2f6620c501418dff38febecd1939b7be531f9be8901ea562465a9758d5707"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-23",
+      "price_points": 39559,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 13,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-23.json.gz",
+      "sha256": "863990ef3a47e5f7082316453e2f13eba3236c3d07149ce987d8e746dcf7ea51"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-24",
+      "price_points": 39459,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 6,
+        "eligible": 22,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-24.json.gz",
+      "sha256": "8884e5af088a5b43c0c94319da0e51e285326c823a21c32cef28421fc68503bc"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-25",
+      "price_points": 39113,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 35,
+        "price_below_floor": 3,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-25.json.gz",
+      "sha256": "5872bf0ea04dedcb4c10467a9ec0ce09f7c5d9e2599bbb7c241d43c39cab83af"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-26",
+      "price_points": 39428,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 8,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-26.json.gz",
+      "sha256": "72f0baf52aa4e252cf50043f8123a62d31e7e265cc0dfd4320318b8e2afdc78b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-27",
+      "price_points": 39867,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 5,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-27.json.gz",
+      "sha256": "aa4e46eacf1a171b2acc40b26033f3965dbbd16434797302ffd8afde77f5b5a1"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-28",
+      "price_points": 39839,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 2,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-28.json.gz",
+      "sha256": "9a7fb341fe6ecbcd16aacd317f0357348db09bb20edf494cb1cf9ee2fdc324fd"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-29",
+      "price_points": 39797,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 1,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-29.json.gz",
+      "sha256": "e3fb7d12e1d4758d0407f036264c43671809f7560cc3a00d00d26aa515be53c9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-06-30",
+      "price_points": 39835,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 11,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-06-30.json.gz",
+      "sha256": "6997a9a301f96a675fca56eeb854849bd90cf712e99ebd2b93eece251075cd84"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-01",
+      "price_points": 39420,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 102,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-01.json.gz",
+      "sha256": "82b60f33492d109854f90a1476128f12a0f01d72383ecdda314528f149d9b350"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-02",
+      "price_points": 39478,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "eligible": 10,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-02.json.gz",
+      "sha256": "f2fea3f9137f3c82328b24cc2978f1f0466ca9d99c1e1002724a5ad972d60347"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-03",
+      "price_points": 39420,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 16,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-03.json.gz",
+      "sha256": "8981c40a10399dddd4f0ecc4e1e203228c290d86ff025a425e2a747d8afc8334"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-04",
+      "price_points": 39861,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-04.json.gz",
+      "sha256": "ba52bda649004957ff8af373fa5c011cbd66793149dee8e80ae969bf8785224c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-05",
+      "price_points": 39799,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-05.json.gz",
+      "sha256": "b3ccad35eac885574a2c1e9754b6d53d86596c447278430959e08dfaa5966c54"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-06",
+      "price_points": 39791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-06.json.gz",
+      "sha256": "72f7311bd29ca76bbbe1e12f5e5d86284a5419d59e500cc0b9f0d52dcd06223e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-07",
+      "price_points": 39830,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 9,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-07.json.gz",
+      "sha256": "fbec112121560413e715db228c0c2fa59d858c99456c3381ec3587ebe4f9aaa2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-08",
+      "price_points": 39809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 5,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-08.json.gz",
+      "sha256": "2e9a7467dc1f5bbfb14ee7bb71319346330bd460a2d87275a5973ae135bd7f38"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-09",
+      "price_points": 39792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 6,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-09.json.gz",
+      "sha256": "33039f4dd93b55b8e2b090692c9fb5ad3cc65a56cc548a44dec2fe76e5d83f5c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-10",
+      "price_points": 39921,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 5,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-10.json.gz",
+      "sha256": "42e82c33015f621d476ef3330dc3e2c1da49b0233c0be0447879ef10a5857410"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-11",
+      "price_points": 39271,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-11.json.gz",
+      "sha256": "05ccaedadaada6405f52bca9af86d79cc79f316622da257c8903cb2a003ef822"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-12",
+      "price_points": 39244,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-12.json.gz",
+      "sha256": "652eb3f9267806815aad28cd391d07cd5fdba13c52cb28b6378fd113ccc81943"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-13",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 8,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-13.json.gz",
+      "sha256": "6b371dbf48242d939d844c1c47e480367ca0b05cf4832d064b6b8bbf69b6236d"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-14",
+      "price_points": 39144,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 1,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-14.json.gz",
+      "sha256": "8c354702193d7c153bb5cbff3aa6f838c18ee0a2d1e80b50fb585484d87a0f80"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-15",
+      "price_points": 39822,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 12,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-15.json.gz",
+      "sha256": "9f3c706c589e74b60f1d3f64f239bba8b582018097c497da4a9e352cb8d58233"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-16",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 13,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-16.json.gz",
+      "sha256": "f67d663692a0c7e384d58ea89165922ae60e7d72dc7433dd0cade31f42aabcfc"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-17",
+      "price_points": 39846,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-17.json.gz",
+      "sha256": "06187957ef7f30b93a27ea06c2c6aa88be28fd93271189cdec70b209618dfb21"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-18",
+      "price_points": 39764,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "upper_open_bucket": 1,
+        "eligible": 2,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-18.json.gz",
+      "sha256": "90d88bdca387aa63a5748a8cd73fb5932b3f6cbaa008532307a94b8f5deb4525"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-19",
+      "price_points": 39856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-19.json.gz",
+      "sha256": "cec0b3403d2d291889b161a88af32754e92871ac5be84c73d0ca186aebe1e246"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-20",
+      "price_points": 39928,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 6,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-20.json.gz",
+      "sha256": "510e5aae8cdd58b63e8c8bcb4574aef35cb198d35c74ae32df0189ac52e5968f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-21",
+      "price_points": 39440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 7,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-21.json.gz",
+      "sha256": "f1f34a011e1a33e11bdc77bac05bc638d814e1cbc0f884d6c34e5d042ed8abe2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-22",
+      "price_points": 39410,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 10,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-22.json.gz",
+      "sha256": "3deeb251922fa152a9283ad80448dd4e33a6a647f3cb7106fee2281eb6c0fe67"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-23",
+      "price_points": 39449,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 23,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-23.json.gz",
+      "sha256": "87a1d6c2f8c598f6cd2c66f53ba73487be49d3341e8cdefe7016d1d061a24bc9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-24",
+      "price_points": 39739,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 11,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-24.json.gz",
+      "sha256": "fe55b53817570dff4d5a7902a01ca6d3af80ba31f60027592f5f7ceebfe92226"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-25",
+      "price_points": 39838,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 10,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-25.json.gz",
+      "sha256": "5db95be2d1e98fb2da6b18dc243827834d3158c6679b238274087f194bafd97a"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-26",
+      "price_points": 39809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 4,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-26.json.gz",
+      "sha256": "f87e43f70768a6a17d53d3026b6792197cee6c12954544915325a3b86cf14ab3"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-27",
+      "price_points": 39793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 5,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-27.json.gz",
+      "sha256": "9e0360379cf108f166254bd489989d1e6b1d3c349f9784cd15a204a113a2e6c1"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-28",
+      "price_points": 38164,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 5,
+        "price_above_cap": 22,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-28.json.gz",
+      "sha256": "81b8386ecb1d13a3d5b08008bc3041182b89ed37e0600735d117b5abd7d81f84"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-29",
+      "price_points": 39795,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-29.json.gz",
+      "sha256": "8f6be16a61473b05e2480ac00319128487e2318bb734ae12392c3f98e5ae3a57"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-30",
+      "price_points": 39175,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 10,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-30.json.gz",
+      "sha256": "e4fad04428b3954268fdc756fad4d3e7426f046aad4e5d91382ebc9b399254c9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-31",
+      "price_points": 39722,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 10,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-07-31.json.gz",
+      "sha256": "e44785cc354ed01df9c27ce648c7f0f7dc7a21cf8f19217786c6e9b59d166b45"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-01",
+      "price_points": 39774,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 46,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-01.json.gz",
+      "sha256": "835422eaa24995da4e574de748976f322635ce08d3325c51dc1d17f6a8d4a859"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-02",
+      "price_points": 40117,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 2,
+        "price_above_cap": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-02.json.gz",
+      "sha256": "951867dba914290437dd697a71595d6d9a607ea0af08678feb20753b486ce514"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-03",
+      "price_points": 39837,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 25,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-03.json.gz",
+      "sha256": "2e4f047ef6bbc08701a7ac70e68622115d772ea30c9bb6b462ef689a4d0fd8c8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-04",
+      "price_points": 39837,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 6,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-04.json.gz",
+      "sha256": "7a256506ea399e1b3ff91fceb82f1cad95cf333430a6d7d372ca76692b5ab2f9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-05",
+      "price_points": 39739,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 7,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-05.json.gz",
+      "sha256": "025a0b02548864951824fa28c191827c1dbc1659e12c4e5427af9699d1f6637b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-06",
+      "price_points": 39740,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 6,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-06.json.gz",
+      "sha256": "c01467056dbb785c262336605c35b4e48c44a587735dd138ed382a3f3b9ed438"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-07",
+      "price_points": 39745,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 12,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-07.json.gz",
+      "sha256": "5c6c3a90780ae852ba81b7842da8b071fb6969d2f99725f9a79f485e6496930c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-08",
+      "price_points": 40031,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 10,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-08.json.gz",
+      "sha256": "307d5f7b86cdc3b849e1b74b72edc13fd1cdcfaa12d0c67351168a27bf8a322c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-09",
+      "price_points": 39802,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 17,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-09.json.gz",
+      "sha256": "07d5dd16790b5a6ffc3a3c7ab999646cb12f12cecf4136e72739b3f8c4d38bec"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-10",
+      "price_points": 39804,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-10.json.gz",
+      "sha256": "4d3172b29ed43bc93453e91da120b35f0297205223aa102b7e4bb5942137546e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-11",
+      "price_points": 39753,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 6,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-11.json.gz",
+      "sha256": "604f41fb3ff8933c9b7017ed44aae76f5e1d89e9f59ab86a85aefeb67da59c91"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-12",
+      "price_points": 39759,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 6,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-12.json.gz",
+      "sha256": "8d3f176140bd1a47743cb3fecb4a437cf74caa8f5d01b8403dd0ca42982d11dd"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-13",
+      "price_points": 39684,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 13,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-13.json.gz",
+      "sha256": "e2544da6aaf416b583674433d6806185a416ef150b36ec38c92d7fceedeca558"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-14",
+      "price_points": 39680,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 10,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-14.json.gz",
+      "sha256": "11700161eb213fe85dcb88db58108a177d578bd30dda2be6abc58ea61bfa443b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-15",
+      "price_points": 39324,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 14,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-15.json.gz",
+      "sha256": "9b143fcf85804b52ef978128f3afae9badad649835707d728cf080241fcb1eb0"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-16",
+      "price_points": 39497,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 10,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-16.json.gz",
+      "sha256": "d473fb671af4833799d1da5f654a94a9362cf0bffcb4dafc693c14629b493f0b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-17",
+      "price_points": 29175,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 6,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-17.json.gz",
+      "sha256": "772da18716e68ba6ca8187b4102c570401f95ba7a358f6da9121682f1bd89a95"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-18",
+      "price_points": 39134,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 17,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-18.json.gz",
+      "sha256": "6321037adf18c7636d3fb6a284b5d9b9bfc23137f128281962f36bd1be87a05c"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-19",
+      "price_points": 39107,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 26,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-19.json.gz",
+      "sha256": "e1f90af725242f0b6785859656138ea6576b437c7d4404237a1fc1af9ce5cb8f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-20",
+      "price_points": 39116,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-20.json.gz",
+      "sha256": "b4b16592b5f862bf982dd6af3818fe27e2f34ef186af7fa60b7bb8d58a1995eb"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-21",
+      "price_points": 39052,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-21.json.gz",
+      "sha256": "85edf39a8f1710e8e95da70600e10365a1e3a2f3b5060128a1afd5e50955a9c8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-22",
+      "price_points": 39510,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "upper_open_bucket": 26,
+        "eligible": 3,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-22.json.gz",
+      "sha256": "485eeae723516c2842f67bdc900e91fcaeb8c978f19fd392034be82e49295716"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-23",
+      "price_points": 39498,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "upper_open_bucket": 48,
+        "eligible": 10,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-23.json.gz",
+      "sha256": "4614b8066d295c01f1a37aa02ef92e29996edc808c160c3c307535a26714cbe6"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-24",
+      "price_points": 40529,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 6,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-24.json.gz",
+      "sha256": "548542cbe015e1741aa62f2eb4ffdbd33284604fcb83f5001603f1f906d84d0b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-25",
+      "price_points": 39152,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 3,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-25.json.gz",
+      "sha256": "98367f8ad6db27efd9cf4a9ec46e6b88850d6b1885590ec469984d806e07195d"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-26",
+      "price_points": 39150,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-26.json.gz",
+      "sha256": "bdc39fed212922306c7d71dad453ff5b24b7a0ed6f16beeda11562de88257a73"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-27",
+      "price_points": 39155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 14,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-27.json.gz",
+      "sha256": "57fa1346c8ebbf0fcae9562da9b18e4459e9a9a83185f145c8a632a0c92abf8e"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-28",
+      "price_points": 39385,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 1,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-28.json.gz",
+      "sha256": "c0b87723b1778a3215ef2f39a6fb55647a19bf1711007c3a54ee08d04e85c785"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-29",
+      "price_points": 39221,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 33,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-29.json.gz",
+      "sha256": "9faa623b3f825b49db49ece9e8e7f84c091459546a6227cc3a9c92f373e90618"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-30",
+      "price_points": 39359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 16,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-30.json.gz",
+      "sha256": "547c592bf6a601ddfde1aa3a209252697a4b906328d67bb62a7b549031e76bb9"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-08-31",
+      "price_points": 39237,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-08-31.json.gz",
+      "sha256": "66bdefcbf74f2edd53b86ee84857882477873e3996c99ee4dc768209a593985f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-01",
+      "price_points": 39802,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-01.json.gz",
+      "sha256": "25b9da0a3ce04e9e08cffae0983268e63ab8baed3c4511be03e342bac7a7bf3f"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-02",
+      "price_points": 39214,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 10,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-02.json.gz",
+      "sha256": "05631bf76daf82336c6c167b34711a6f889f40b8f9e1f34091a931b9c467cf93"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-03",
+      "price_points": 38607,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 5,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-03.json.gz",
+      "sha256": "3f896da56c22e7ec0270b4c39bf50b6f82449d1d2cafcc631f8f6734f7d588ea"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-04",
+      "price_points": 39174,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 5,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-04.json.gz",
+      "sha256": "224369848d629d96fad52bf97d2f1962a90a61647108dc9fa4998b21d6876a74"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-05",
+      "price_points": 39210,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 7,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-05.json.gz",
+      "sha256": "2fcd54e977a5a562ffe6bc03fab805632d57966327b69c0ab49ec87da6788cbb"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-06",
+      "price_points": 39134,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-06.json.gz",
+      "sha256": "5d9acade1b1f97cbe08a5e6f42c89edf2d228a69f718af8f018fce900e58d841"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-07",
+      "price_points": 39142,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 3,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-07.json.gz",
+      "sha256": "759579ae16c8e49cab60064cff719ee84f85750378e167823cbc2af6e87ed5f4"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-08",
+      "price_points": 39155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 6,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-08.json.gz",
+      "sha256": "e958f9dc2db37e2a28bc4c2fed4f30a4df7e9a12167b3dec513cccf0c4bd63f2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-09",
+      "price_points": 39088,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 9,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-09.json.gz",
+      "sha256": "7c8804ac19211f4b3927ac02f1b0c83c96d643b52e5636ff732b6129178d2d7b"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-10",
+      "price_points": 39114,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-10.json.gz",
+      "sha256": "1915945a76515062d709169d056ae255e8db5d164eab697a528294b0d53933e8"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-11",
+      "price_points": 39127,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-11.json.gz",
+      "sha256": "1acbf7d0c69772aa0093df21baee165e2f1dd9098630a64877c7d59e86692542"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-12",
+      "price_points": 38934,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 47,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-12.json.gz",
+      "sha256": "dea1fdddd733fa747d24cab8ecba0c83697723405a1ab0d1411533b496f329f2"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-13",
+      "price_points": 38952,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 13,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-13.json.gz",
+      "sha256": "ff702765f94599b4b3a038095832058bee0fcd4e36c438fce6a7a8f99a9fe9b7"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-09-14",
+      "price_points": 39148,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/chongqing/days/2026-09-14.json.gz",
+      "sha256": "eef953e9ab6b4ba11454a4c6539c4905cbc0dc3216372e416852a60472c50c4c"
+    }
+  ]
+}

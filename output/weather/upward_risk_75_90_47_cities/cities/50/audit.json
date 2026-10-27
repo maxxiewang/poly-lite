@@ -1,0 +1,2967 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "71e1fe6254598516393836afede6a081ca1653c65a49bb0abe310fcef0f6e52d"
+  },
+  "checkpoint_sha256": "e0166f7e02537f0ed9528c24cb56072ce7497641cb0a2e065d0cc437818ef984",
+  "audits": [
+    {
+      "city_id": 50,
+      "market_date": "2026-04-15",
+      "price_points": 9475,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 10,
+        "price_above_cap": 13,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-15.json.gz",
+      "sha256": "3378f24d2cb6a37901b02595ec6f600c43aff69c630ab840909b88777fbdbb46"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-16",
+      "price_points": 24291,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-16.json.gz",
+      "sha256": "a8769678d54490a3319554180be3c26c9086c8a4ffee609cbea75cdfcd5617c2"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-17",
+      "price_points": 33925,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-17.json.gz",
+      "sha256": "56f4b03864840e103bd40159f1e8c98d225c121199ddd81dcf888e9df88ec4c3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-18",
+      "price_points": 33990,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-18.json.gz",
+      "sha256": "ca6de79406add0b78c82a8693b08bf2d710e098a99a1c77d439429b26bee0893"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-19",
+      "price_points": 36608,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-19.json.gz",
+      "sha256": "6d51afdbdd0d37a623d98fe7a1e1cdd97ca2fd3b10a3aa0e40879543c78065b6"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-20",
+      "price_points": 35696,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-20.json.gz",
+      "sha256": "6f921ef49ee6c64bfaa1a66efd908a3cc80308fe500b26a48e2be1a0181a356e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-21",
+      "price_points": 34752,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-21.json.gz",
+      "sha256": "3ceeaa34478bda880d4ed032926e91e91eabfcf33aededd3f82b55606fe89007"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-22",
+      "price_points": 33494,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-22.json.gz",
+      "sha256": "4eed96b1e3702f6e9568ab334a291641c59377a40489592cb680d31b9f35deac"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-23",
+      "price_points": 36038,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-23.json.gz",
+      "sha256": "c6d038936474f6a45e11c7ea35d716bbef3f5f881ec4faccbdc65c21d258c93f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-24",
+      "price_points": 35487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-24.json.gz",
+      "sha256": "46e9af1112724f5a3ff13ca66b735ec8748efef084f64b8928559949516cc35c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-25",
+      "price_points": 36200,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-25.json.gz",
+      "sha256": "d4d12eab1eee39a363798e544d68436b0fdc805b675400b5406ab6637077e6f1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-26",
+      "price_points": 36001,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-26.json.gz",
+      "sha256": "fbf6e9cc4b3ba3440c5646e4f5c5f205102f4ae6a0ac1f5732025330520379f0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-27",
+      "price_points": 34463,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-27.json.gz",
+      "sha256": "63dc543a715babbbff86708f0c24b0dcdddef878243de8057c2c4f3f4d9b9d22"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-28",
+      "price_points": 35795,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-28.json.gz",
+      "sha256": "5f0f6ff9332955a2e82d7ecbf7acfbbb5ebd12a73b6d1e0a1172f96668950392"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-29",
+      "price_points": 35661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-29.json.gz",
+      "sha256": "610385634c08ee3ca0e3b1503f47fdab4bcf205bb604f68fc76d34ea6736ada6"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-04-30",
+      "price_points": 25581,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-04-30.json.gz",
+      "sha256": "2162d06c86a0d99503b1650e7214720315f65964e2fb77aee6d4cde7377377db"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-01",
+      "price_points": 36237,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 7,
+        "stale_panel": 102
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-01.json.gz",
+      "sha256": "96938827902c1d1100d409ff575cefdba2fbc7e84a6b731f00afb13257b1176d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-02",
+      "price_points": 35489,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-02.json.gz",
+      "sha256": "729c3d8f4feb16da0c823e5a89819293d3eaae62e9b626dcfc4863fa11f39256"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-03",
+      "price_points": 34772,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-03.json.gz",
+      "sha256": "6ed8bf74d6f47568a63e3135a8a924a415ffeea510e7459605c020f6f82ac75d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-04",
+      "price_points": 36205,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 11,
+        "price_below_floor": 5,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-04.json.gz",
+      "sha256": "0f625311fe6772cdf463fd1b88d67aaddcaccddd6c8d7e00f98219cd0461e2ca"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-05",
+      "price_points": 35572,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-05.json.gz",
+      "sha256": "b76177934d6fd22b555a0d9a5aaf651f8d17dd9ace9fce45b93a5b9c9754a427"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-06",
+      "price_points": 25973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-06.json.gz",
+      "sha256": "d4b8b58f7d308ea3a47a0b94130247c0a7fe6059c2cb7fd4d60910337e42a1ee"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-07",
+      "price_points": 34759,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-07.json.gz",
+      "sha256": "31747fdbbec7d4aaf7f862496f29eeccafdd702a69ca52d871ebfbfc6ffc5d4e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-08",
+      "price_points": 35505,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-08.json.gz",
+      "sha256": "ae0a5a467c9e547e4508062aeb8fad47882d84d165f391e282d3402d1d65b380"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-09",
+      "price_points": 35819,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-09.json.gz",
+      "sha256": "89dfa2218cf95b899e51faa680ae00d54328df197a2b624fcc9d3df7cb18a62d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-10",
+      "price_points": 35208,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-10.json.gz",
+      "sha256": "b0bd97834f81243c7a0c7ec4e988c02f1de2b031b0e59eaca066b05ecfe0c740"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-11",
+      "price_points": 31562,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-11.json.gz",
+      "sha256": "45c1c9e00f82cbc64e7a5ca531517dcc887158e27ae7ad4bef896c5ebf509ba0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-12",
+      "price_points": 33290,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-12.json.gz",
+      "sha256": "ad2885e5fccec3ecc5abdcf753d82e17860ad8d7754b56a83094d7a00d4f12e3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-13",
+      "price_points": 34727,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-13.json.gz",
+      "sha256": "1c602a5d4e0d8cf207aacf5d118361bd7058039cc9a7893dbadd260e7d8260fe"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-14",
+      "price_points": 33872,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-14.json.gz",
+      "sha256": "aa20bf0ba4293bf433426e1e987f1376691c2284d9b6c8b19c696bc06cf90019"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-15",
+      "price_points": 33420,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-15.json.gz",
+      "sha256": "e0679620385b64ac0c982e22070154ff051d25bdbbb423e0b9eb3f2b53952dc1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-16",
+      "price_points": 35172,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-16.json.gz",
+      "sha256": "e0895c9a466fb489111cb90cab5bcbb1f84439145f05efce92c4f7de1a265cef"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-17",
+      "price_points": 43217,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 2,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-17.json.gz",
+      "sha256": "ebdbe8d56c0b5a3a5586d8757f730ad5964debd5c0044d4f0327e9097ba286c1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-18.json.gz",
+      "sha256": "8a71bb82f5d7a62fb3f107de511fed0baa050fb19b2bac7b2c2402e31db3f9f1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-19",
+      "price_points": 14693,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-19.json.gz",
+      "sha256": "34e2d7dc5809caccfb92d6cbb64f4a027785f0c556c4f773838e7dd9bda756a8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-20",
+      "price_points": 10833,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-20.json.gz",
+      "sha256": "22d2b657745af759a95ac23c1be89190a174e0bb4502a9699e3f70fe81b2649b"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-21",
+      "price_points": 26463,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-21.json.gz",
+      "sha256": "26c7b56f872bed39bccd9b512192b37da6f7368b088c7de555437ba639246f10"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-22",
+      "price_points": 32935,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-22.json.gz",
+      "sha256": "ffbd2dffd9699e088ef7ebcdcf818d88e5effd4e7d5717a791bde2e2fdc9f37e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-23",
+      "price_points": 30608,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-23.json.gz",
+      "sha256": "300cc8ae82116a7c4f7b3107c32ce52d5bcad0bf22bf4183173591f5be948677"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-24",
+      "price_points": 35299,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-24.json.gz",
+      "sha256": "166e1f71212e2cc6527af3dbf9e6341b5b1294b88f5b82ca36b0713b8a21b69e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-25",
+      "price_points": 34795,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-25.json.gz",
+      "sha256": "186164aced889965a6b65ee854270da6aae2f36dd43daa06b468079219c891f0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-26",
+      "price_points": 35538,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-26.json.gz",
+      "sha256": "29dc91d0f7dcc578b4c33ed5ca375bc4b864c02cbbb089cabff5ecb905b3df0f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-27",
+      "price_points": 40225,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-27.json.gz",
+      "sha256": "02acf67dda32ac9e4f316ca92b0badd1c3eb09b57a0b41d9c176e9a4b37c8596"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-28",
+      "price_points": 43779,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 8,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-28.json.gz",
+      "sha256": "bb69cee7e4ff6c50a3297e9dc0cae0e70589272dbfc12917f814628fc02db085"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-29",
+      "price_points": 44132,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 11,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-29.json.gz",
+      "sha256": "95e031c457667d5a82d7fe4fd930dec12a6bd1f52deee7f0315f9f8f3cab7d22"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-30",
+      "price_points": 45360,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-30.json.gz",
+      "sha256": "e3b6ab4a6c6d3838ac1c49cf8921ef6df1cbd03b0609f67359857ba22a2cf754"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-05-31",
+      "price_points": 45051,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-05-31.json.gz",
+      "sha256": "e42f65eec8ca609735294002daed24df5075071f77ab6b4269f6cb5c3c0bb7f1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-01",
+      "price_points": 41587,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "eligible": 4,
+        "price_above_cap": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-01.json.gz",
+      "sha256": "643bba5a2487a6c3de92aa8ce7a462e721a3f32af61a7f9cb461b80b3c21f76f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-02",
+      "price_points": 40517,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "upper_open_bucket": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-02.json.gz",
+      "sha256": "ec99c8351b14c37c99f6f4d59d065baa75e71716b93109d562cf7f0df229feb0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-03",
+      "price_points": 39056,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-03.json.gz",
+      "sha256": "16c62a82e6d114ea161cf500950a9ef785a907c4c61fff0c7b32cfb75b1ee578"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-04",
+      "price_points": 39123,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 5,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-04.json.gz",
+      "sha256": "9efceaa055c9e3a35a95ba05ee5133f9c4216b3415ec282c675fd6bdee14dd6a"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-05",
+      "price_points": 38645,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 14,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-05.json.gz",
+      "sha256": "a1e2bb0322a6f44e5434958bc3451161d67ec37aaf387594c3ba2aee586595f2"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-06",
+      "price_points": 23490,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 9,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-06.json.gz",
+      "sha256": "d4008bbf2a04e23ba538c0e15be983321f605ab363a6ad1a54a3dc512e9a6db7"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-07",
+      "price_points": 23732,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 30,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-07.json.gz",
+      "sha256": "1d764cc9e8092dc898089aae692c1f54c0df2c5b7c798a7e7eb46f6f7ab33ccf"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-08",
+      "price_points": 29766,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 9,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-08.json.gz",
+      "sha256": "c804c6bd6fd6fa57c07318938fd471149225f6da7e866626d11549f9315cbe32"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-09",
+      "price_points": 39548,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 14,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-09.json.gz",
+      "sha256": "040b8b36be6e8b95b79781c18b2252f8cb93780768f321752242c7ecb39542b3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-10",
+      "price_points": 39419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 4,
+        "eligible": 18,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-10.json.gz",
+      "sha256": "db65ab4211fdb721fd4f32c5ed134925276cd69f449af4512c625727e0d288ae"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-11",
+      "price_points": 39355,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 5,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-11.json.gz",
+      "sha256": "b383b07d0c24e5fb5b41a81e14169459f40640d75395d94343d7e5163c87ec77"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-12",
+      "price_points": 39463,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 5,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-12.json.gz",
+      "sha256": "87692db0e27b748198a918c010eee2383be852124b5a36dc79164197a1cd59a5"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-13",
+      "price_points": 39639,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "price_above_cap": 57,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-13.json.gz",
+      "sha256": "c894fe6520d2e16b982038a7628a97a600043ca9191c5e551c9820bb1e8eed4f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-14",
+      "price_points": 39440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 1,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-14.json.gz",
+      "sha256": "612409624fd948841f84cb8883caf66b71c1d1168c248f18ed677731687a9794"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-15",
+      "price_points": 39664,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 18,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-15.json.gz",
+      "sha256": "0edada4fd9275d6461706818845fe324aca711cb7622928a1ba4c7617641dcfb"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-16",
+      "price_points": 39624,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 4,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-16.json.gz",
+      "sha256": "15c3b99578eed44ca28ce31281b84a08eb4d4f32964e665c3992196f71586fa2"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-17",
+      "price_points": 39633,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 16,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-17.json.gz",
+      "sha256": "10ead5f897d06f317a00beb5da7421d947e5014c20d24eb42add45c9f5f6e7fe"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-18",
+      "price_points": 39670,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 3,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-18.json.gz",
+      "sha256": "6de3a45a795b20e3895d110902301743c48f941863201e2a2f3dea246762cfc6"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-19",
+      "price_points": 37229,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 6,
+        "eligible": 6,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-19.json.gz",
+      "sha256": "df46c4520317778b5f57a4e274021313a072c1c0e0a88d0a721dd971147b8cf8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-20",
+      "price_points": 38990,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 8,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-20.json.gz",
+      "sha256": "a13d955d6c366685f8e5269f74966be0126168b33661d4b526ae496b1a9e46ff"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-21",
+      "price_points": 39341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "upper_open_bucket": 2,
+        "eligible": 10,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-21.json.gz",
+      "sha256": "dfbb41adee17c959567e02f83ae80952417421a967f9f0e491793728cd6be207"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-22",
+      "price_points": 39512,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 9,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-22.json.gz",
+      "sha256": "bd02455c1c90d378133f3ca6cb354237349e0eba621443b6007e7e20dae862f7"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-23",
+      "price_points": 39450,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-23.json.gz",
+      "sha256": "302d974f910dfbadb2ba2bccaedff871d19b36f7035203acf1f54fa03f2c2853"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-24",
+      "price_points": 39404,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 6,
+        "eligible": 15,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-24.json.gz",
+      "sha256": "aff4f4b2b4e10a95f34a2e4ab4ca30f0e8d208ec4dc169436b2647a89df1b17f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-25",
+      "price_points": 39151,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 7,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-25.json.gz",
+      "sha256": "2f0b2ec0de757f24b38a490fd21999a3fe76a44cd1963908803a24338ca78317"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-26",
+      "price_points": 39380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 6,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-26.json.gz",
+      "sha256": "c06f01ccc797ce54dd2ae9e7af291a36d080ffb11c78447b9ccccbebb26cf5da"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-27",
+      "price_points": 39814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 5,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-27.json.gz",
+      "sha256": "f67c7519e7361593fa70be1db69d4490b45338030587e36e8607817ad082bd3f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-28",
+      "price_points": 40397,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 4,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-28.json.gz",
+      "sha256": "9a0f6909cc0e4119cb3f433bc38da88a0e62ae537bd4305687ed528cb9d1df7c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-29",
+      "price_points": 39722,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 4,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-29.json.gz",
+      "sha256": "dc81cdcf175cb859217b93fe83b717ed8e5cf4f3bb959aa49fc289b8857780a8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-06-30",
+      "price_points": 39816,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-06-30.json.gz",
+      "sha256": "7a4d0b32a14c4a120ba1b2e79e7a2af8a622ecc943c01a7c2cfece7e82b9f07c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-01",
+      "price_points": 39280,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 3,
+        "stale_panel": 7,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-01.json.gz",
+      "sha256": "5b1fdcb8b923cbbf9682762192d1fc2120c5b45de5d26b88f380c9964f54e0da"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-02",
+      "price_points": 39358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 11,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-02.json.gz",
+      "sha256": "54235439269dc15f7f577bf0f32c0ff86b96046bb6f24c6b17fe98b6e81542e9"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-03",
+      "price_points": 39359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 14,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-03.json.gz",
+      "sha256": "147890d625c816d47ac2d40a24760d683b5ed90adfde32159e188f76a0bd07f8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-04",
+      "price_points": 39747,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 22,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-04.json.gz",
+      "sha256": "6bd8a31de2906f3299ba40f4dc20e931f7a589d97752c20a78ce8568538d415d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-05",
+      "price_points": 39656,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 14,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-05.json.gz",
+      "sha256": "80eb579240172a41a11c0d2250db2ea932622522c94d35d656f17e4638888802"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-06",
+      "price_points": 39709,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 6,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-06.json.gz",
+      "sha256": "10b4c9ee33a127f81dbba7a953ccabe7bafed3cff13c98525b2dc14b598b3089"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-07",
+      "price_points": 39752,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 9,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-07.json.gz",
+      "sha256": "5be521f65a9a842045b3906e2bf7c8aa3e00ecdb1a0150e0132edfa9d908f045"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-08",
+      "price_points": 39676,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 8,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-08.json.gz",
+      "sha256": "c5aa37b6315f3413adae9758d9249f23f96f548d49a5595e623b9e4a5cc11f1a"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-09",
+      "price_points": 39689,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 12,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-09.json.gz",
+      "sha256": "21bb145b5a3ab272f07db1edf74e10eca4d869dc238e8f299f5b1ec63bd48adf"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-10",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 4,
+        "price_above_cap": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-10.json.gz",
+      "sha256": "662420455c3a01d8cb527ccf1f5183b0d078905bc80ad37c60859536a3ffa73e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-11",
+      "price_points": 39135,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 9,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-11.json.gz",
+      "sha256": "3a232013c5acd472b7d593b92151fb0f79b0eece84836050409d423a1e87563f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-12",
+      "price_points": 39064,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 5,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-12.json.gz",
+      "sha256": "9475b5072083d809f53d925763375732b896383bf175bb00b4a6bd1a62dd2d48"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-13",
+      "price_points": 39697,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 4,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-13.json.gz",
+      "sha256": "1adc402a5534fe6ed3e1c5d7aeee9e05143782607fc11b27d37cf7f25b59fc1c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-14",
+      "price_points": 38916,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 3,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-14.json.gz",
+      "sha256": "c9d422dd3953f94bbbe46e355afe5697b8dbcb67c0b6355ead780866400a44ac"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-15",
+      "price_points": 39785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 13,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-15.json.gz",
+      "sha256": "0f90a77463c51324ca1c95813550b64522ee93490b11eae00f40988a1fb3cb93"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-16",
+      "price_points": 39683,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 25,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-16.json.gz",
+      "sha256": "fbc16236b595d2c43c243d792e25c938ee2cd86acc2ca67003a8a9ac595e3531"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-17",
+      "price_points": 39641,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-17.json.gz",
+      "sha256": "f8edd52d994655855437359378a7b72b484df7cf2ac26c672fd47c258f4ea3ad"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-18",
+      "price_points": 39594,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 1,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-18.json.gz",
+      "sha256": "3a67211d0b753eba0a623ccfbfa0732f54686a3748773f895addca4ac6de01f3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-19",
+      "price_points": 39760,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 14,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-19.json.gz",
+      "sha256": "3ed85240a779bfd2bfd8704548c8a655c7686898f97d01338cfa97e3183e1738"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-20",
+      "price_points": 39671,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 5,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-20.json.gz",
+      "sha256": "80b4924bfd80b21e42cd5d7651525504a4adb1be2dd6501491a75e47b44a4047"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-21",
+      "price_points": 39326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 7,
+        "price_above_cap": 47,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-21.json.gz",
+      "sha256": "34ccf368acc94731ed6e50b47cb60c5d0aba8a6a6619440e670ad7230c3e9c93"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-22",
+      "price_points": 39142,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-22.json.gz",
+      "sha256": "fdb778e93988f0e7472e97dee61c76b80786d8cad546a9b8235c5e2082b06291"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-23",
+      "price_points": 39418,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-23.json.gz",
+      "sha256": "1deff2437d9a56a88c2ed9d9b7ef58eeb744f3f91817b9e74f6d104056fb086f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-24",
+      "price_points": 39687,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-24.json.gz",
+      "sha256": "005e10d5580c8751ab33bfc1af9b2d1adf6e9412b813f6a6e4168703092e1ae8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-25",
+      "price_points": 39739,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "eligible": 8,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-25.json.gz",
+      "sha256": "f14980f7768d6aa476217da3e9a3516f17098f43fd86f6fe11b35e3e23349c01"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-26",
+      "price_points": 39718,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 13,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-26.json.gz",
+      "sha256": "ea321e546073e429452762b959ece6d56de3734f09718ac98c5a77c7894d9111"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-27",
+      "price_points": 39670,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-27.json.gz",
+      "sha256": "3ea30ff3d86c5b1ef26420d0a0ad419a117b17b10dbb5effd9dfc4d4705937be"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-28",
+      "price_points": 38043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 1,
+        "price_above_cap": 53,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-28.json.gz",
+      "sha256": "b91a7c5b02ea2322399838aca70da88c37185db2f990f4cebcdaefbe6de45ac7"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-29",
+      "price_points": 39374,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 18,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-29.json.gz",
+      "sha256": "42fbdaf4c47c08a2a2758988185ad1d57f6e2d0d876a91f66a16cbb0dafdbbfa"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-30",
+      "price_points": 39043,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 17,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-30.json.gz",
+      "sha256": "0b1c73d90f91a1ae0ffb6992440f1b7fac98c15d363761e332c2ba77fdd9afd0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-07-31",
+      "price_points": 39770,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-07-31.json.gz",
+      "sha256": "f6b948aa6c936c46a82c5730cce8edaea18831b6fe068887d58ffd10425e27dc"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-01",
+      "price_points": 39793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 11,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-01.json.gz",
+      "sha256": "f1293ed67f57d2d8ce370d43a3ec1cadc11fc84e2b4e6b5c24ee9040421d0288"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-02",
+      "price_points": 39670,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 8,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-02.json.gz",
+      "sha256": "55e8ef1ea46a116cd6d5fb6dc79914990fc1fe73d5eee510e4743ce363dcf29d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-03",
+      "price_points": 39686,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 10,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-03.json.gz",
+      "sha256": "77f7859ff52201c04cd28e07c55daa511bc4676a8b0d109a25253102b9a3df4b"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-04",
+      "price_points": 39969,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 10,
+        "eligible": 12,
+        "price_above_cap": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-04.json.gz",
+      "sha256": "7ef6afa25ba1afeb0acd3bede7ec326d08104379efe207cc8559d64bd511e8ac"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-05",
+      "price_points": 39554,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 14,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-05.json.gz",
+      "sha256": "2b57e95671f0d5c6c359421bdece5b0e9227534e6970d893eb9327bcf4afccb6"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-06",
+      "price_points": 39652,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "eligible": 28,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-06.json.gz",
+      "sha256": "f748c03d851b9874d5d1196b34c053d5560308a649ac40b435ddd47f5fc565d0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-07",
+      "price_points": 39608,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 15,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-07.json.gz",
+      "sha256": "f0342e38fa93a105ac2314db31fefc04e8766271158e3013c061df1de8a36727"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-08",
+      "price_points": 39941,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 10,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-08.json.gz",
+      "sha256": "a690be15ab1c87f8485d5c2a8eba14e7291cc30c1dcbad1044e65138a063a0c1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-09",
+      "price_points": 39919,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "price_above_cap": 65,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-09.json.gz",
+      "sha256": "334636b10d32467d0d45794aa511d9af5e22b07c32e3d91681d64ff3bdc0b78f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-10",
+      "price_points": 39685,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 6,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-10.json.gz",
+      "sha256": "343274c5095ce1860f48ec227db8f3900baa12d0ee1dd1bbb3d2bd5bd1ded22e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-11",
+      "price_points": 39669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "price_above_cap": 74,
+        "eligible": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-11.json.gz",
+      "sha256": "fe5e8c196f982bfdf4491e8f52c2e6d34c38b128c8a3f002f94dbeb62e5f34fd"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-12",
+      "price_points": 39627,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 6,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-12.json.gz",
+      "sha256": "d61f7273afdc35973909373872990ce068ec077b882e3f087b394ba27df30754"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-13",
+      "price_points": 39648,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 16,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-13.json.gz",
+      "sha256": "205e0f9f6aa71b14e436b7f6e6efb29016a42403a75bde74bfcaceff74d7ee2e"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-14",
+      "price_points": 39995,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 16,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-14.json.gz",
+      "sha256": "66eabe495e1eff9ada923b64f3e1fae0041d881f3df5846a107587292303ed06"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-15",
+      "price_points": 39195,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 3,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-15.json.gz",
+      "sha256": "c956d5b709ae0ce42d9c16beffe125e6875074cdc25c9c6d4e109c651d50c699"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-16",
+      "price_points": 39067,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 17,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-16.json.gz",
+      "sha256": "080d222103656da13b929ffa5630fdc17940a0149991997be1029e779e1a7120"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-17",
+      "price_points": 29412,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "eligible": 8,
+        "price_above_cap": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-17.json.gz",
+      "sha256": "bec436a9b651834d1d13a66591ea9d7439d8ec9609586edcde0be8fd44e66100"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-18",
+      "price_points": 39404,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 1,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-18.json.gz",
+      "sha256": "0f32e1d49db9c6deecdf61653c2f121bf380a65d79db8235fbc54f4d2a820189"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-19",
+      "price_points": 39046,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 13,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-19.json.gz",
+      "sha256": "75866e25c4dd8a23a44ccd99e0a0b3e9f3670e57569134b5e6df2c4b9f0d24c3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-20",
+      "price_points": 39166,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 6,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-20.json.gz",
+      "sha256": "a2ce6469a26a2c2647a8d264e8fa010249b6e00583de1cf3ee8d8dc3f7625d3c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-21",
+      "price_points": 39019,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 12,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-21.json.gz",
+      "sha256": "b96b23757b8a3bce4644ce15cba9b9a6137a69e3df2f941abb0c7dbda4118b13"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-22",
+      "price_points": 39559,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 8,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-22.json.gz",
+      "sha256": "b80928d494981d3663caf23065bee2072f5dd4856b595fc29ea82bee5d55fc22"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-23",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 10,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-23.json.gz",
+      "sha256": "d91ebcf2b15b0752d7a4186e63b9808c9e52c837e5f20e63be8a346fae022d56"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-24",
+      "price_points": 40996,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 8,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-24.json.gz",
+      "sha256": "2204e26f0a17ff593bc16093ad3bcaced8804725f0b4cf5ab05f2efb2d771022"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-25",
+      "price_points": 39444,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 5,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-25.json.gz",
+      "sha256": "908a4cd1a339ce8b536d627c98b6b940fd96e9228b3e02807342e76f2dc6df39"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-26",
+      "price_points": 39456,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-26.json.gz",
+      "sha256": "7f2adc8c3fe13a07e4eea2d707f35d3532e067a440556c9160f4b8d4c25bfc63"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-27",
+      "price_points": 39417,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 1,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-27.json.gz",
+      "sha256": "29e7af1303691a9ab9257ffd246c9efbb4ec2efa4f4d90ba7d817eb23c8043d2"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-28",
+      "price_points": 38989,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 21,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-28.json.gz",
+      "sha256": "fd8afa068f29993f8d218d848492a83b615587f32af444006e902c98ebb17eb4"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-29",
+      "price_points": 39100,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 55,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-29.json.gz",
+      "sha256": "5ee07da5a83d1ec2ba2c0961fddbc36fec78cc6f849ee5691591e23d8b764313"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-30",
+      "price_points": 39340,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 16,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-30.json.gz",
+      "sha256": "b83a198e7dda94b15f88697248ce7cae6e8f4e0991aa14c16099419b1df23b73"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-31",
+      "price_points": 39130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "price_above_cap": 66,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-08-31.json.gz",
+      "sha256": "8a0fe69b8b1599554b931a204c45c384625d7843f0aa5a3dbae8cc2f37b75759"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-01",
+      "price_points": 39292,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 9,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-01.json.gz",
+      "sha256": "a2bf35a226e0c06859d680de1748fff86f0dcb78ed227da5cda8d8ce84127123"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-02",
+      "price_points": 38893,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-02.json.gz",
+      "sha256": "879010ae2a93f3a088685669cb57785dcb396506dae3605264966085bdf85ddd"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-03",
+      "price_points": 38499,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 29,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-03.json.gz",
+      "sha256": "8339f60eeb185cbffbb4eed6b23f7dfd3710ee8f39f81e14b4c8851b34318cca"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-04",
+      "price_points": 39069,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-04.json.gz",
+      "sha256": "9a1392e25072ef3ed06e0040acd1effc95520817c08fc778187c6af1e89584ee"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-05",
+      "price_points": 40070,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "eligible": 10,
+        "price_above_cap": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-05.json.gz",
+      "sha256": "445bc0c476f6199f49bdf0d2fa2c687a59625f5b63106d4d3b8bfd53e2fda5f0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-06",
+      "price_points": 39054,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 18,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-06.json.gz",
+      "sha256": "0fe8019aae4b52ef3f4574eda96d25f0428f777d5ab70ccf0d151603ed9a2c8d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-07",
+      "price_points": 39086,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 10,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-07.json.gz",
+      "sha256": "2530d6b08e83c9028cfe841a1fd56b9a9bdc3772afae036bb372416d7c924a9a"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-08",
+      "price_points": 39110,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 25,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-08.json.gz",
+      "sha256": "d0a63916aefc6551105145916dab7ca53648bdd87197ea33a2b61bc6c74d5dc2"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-09",
+      "price_points": 39034,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 13,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-09.json.gz",
+      "sha256": "f3ffad7d3b3f1da7e61e1bf23bebad16b2cc2db7093cce88fec74dcc7f5c1298"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-10",
+      "price_points": 39018,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 9,
+        "price_above_cap": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-10.json.gz",
+      "sha256": "1a46b549da120f43d5608ba4ef8c7c31cfc14b536faf01342785ecaee16f8559"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-11",
+      "price_points": 39080,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 4,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-11.json.gz",
+      "sha256": "0ae158aa442dabb2b72030e39df94226decd772117510f3059fdd771fdea438d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-12",
+      "price_points": 40447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 5,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-12.json.gz",
+      "sha256": "d412c230393d4a60a6d2d030435940ec46454c88f21998d51896bd9602ee026d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-13",
+      "price_points": 38860,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 6,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-13.json.gz",
+      "sha256": "c01b163be58e14c152283c1aa7e2a0e7f4273ab33a1619712a8e79d52f89aa4b"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-14",
+      "price_points": 39066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-14.json.gz",
+      "sha256": "d5e3e1542d084bd481ec174443b3d4762323b16959c510e9e93b09c1e4ef1ad0"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-15",
+      "price_points": 30500,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 8,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-15.json.gz",
+      "sha256": "3ca85840b8e4189bffb537246613cb6676a46c7a301afb04d99f3c8bf2cd5c49"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-16",
+      "price_points": 39040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 9,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-16.json.gz",
+      "sha256": "80ba913d3a04f5df356ee83e78e0c7ffae9fbeb7a7f5c5df07ce902439b0fbf9"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-17",
+      "price_points": 39066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 19,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-17.json.gz",
+      "sha256": "cf4c3c6b8a634e5b056a21bf9ebb57e291355aed8cfae5b323968bf32b674e8f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-18",
+      "price_points": 39072,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 11,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-18.json.gz",
+      "sha256": "f160c282fd3745fa4d064b6a8d25ee5462784fc3d6e1653d5e76c22f24e5c166"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-19",
+      "price_points": 41421,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 6,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-19.json.gz",
+      "sha256": "b94a0dfb9d32d0673032be27aaf425a52302f5ef20304d0754a6dcf25d484a2f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-20",
+      "price_points": 39292,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 36,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-20.json.gz",
+      "sha256": "4a2f1eb2e3358eb173feca089b8af0d1d63fd5049b0862419fb836cc35804cbb"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-21",
+      "price_points": 39273,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "price_above_cap": 48,
+        "eligible": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-21.json.gz",
+      "sha256": "a8ef8cc3f63f2fe523ccff89543bed8c071d22cb7c269b76f42d9655d8208569"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-22",
+      "price_points": 39090,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-22.json.gz",
+      "sha256": "37a4e68ebd1b2fa1bcdadadf8c9f4efe04f887414d79c710910f86cca4c07d15"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-23",
+      "price_points": 39244,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 14,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-23.json.gz",
+      "sha256": "fc84ad5527dda356b1fa010ac6f1f422cd897cc576140e05f2179a1ece53af0d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-24",
+      "price_points": 39135,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 11,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-24.json.gz",
+      "sha256": "a5103374e7410dadbb4bf73b536968334256e6b0805646f615ce83e9d56e9f58"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-25",
+      "price_points": 39098,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 22,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-25.json.gz",
+      "sha256": "ab3dd929d9f316f27153ad5434fc899c78aa304e33e4ea30db2e8b3e1caef0cf"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-26",
+      "price_points": 40826,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 9,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-26.json.gz",
+      "sha256": "f7fbf6e735c072e9aaee966c1b66957721645b812be39110855398d10528b59a"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-27",
+      "price_points": 39047,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 1,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-27.json.gz",
+      "sha256": "9dcd63e892cec3fb520bb6c30652c6dcc0cd406e588fbb5a07b1b6169947e934"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-28",
+      "price_points": 39120,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 3,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-28.json.gz",
+      "sha256": "534502b6bc46547fe141355189a1a47a874e17c02783e38505143f0192c23f69"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-29",
+      "price_points": 39361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-29.json.gz",
+      "sha256": "dc1f9cf250c62861fa4d3f96266efad37bc2a00e4c7b5fd9ee2a0ef68cdced8f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-09-30",
+      "price_points": 40057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 10,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-09-30.json.gz",
+      "sha256": "783098f9dea9535013d4228b7c462780259f854a9aff100e1674e49e191585f8"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-01",
+      "price_points": 39243,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 11,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-01.json.gz",
+      "sha256": "cd61a5e0a0e9768e62bd81f306162fdc371bd332cad9a1e873e76562ef137ec3"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-02",
+      "price_points": 39145,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 6,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-02.json.gz",
+      "sha256": "bf33cc3b891f452a3c2ee460fdae6da76fe4496550bf85d3a92cd8b6bfe3ac83"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-03",
+      "price_points": 39980,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 14,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-03.json.gz",
+      "sha256": "dd4f3fb7b6ce561577bae25ceb900b7087721155695d37493ffde6aa51ef590c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-04",
+      "price_points": 39186,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 19,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-04.json.gz",
+      "sha256": "5617ebdd46a933eac72abff805862e4458bbaa04496d5730f2188ed50716c20c"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-05",
+      "price_points": 39964,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 11,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-05.json.gz",
+      "sha256": "82b3708afc4df1e25eabc3846391e0a96bdafbcf6e6868179242dc1a280e22fe"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-06",
+      "price_points": 39282,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 2,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-06.json.gz",
+      "sha256": "536ab53759760fb0ff64aeb19aa6cf79c41c3d912e0177e24c8a85ea3e159d89"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-07",
+      "price_points": 39217,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 30,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-07.json.gz",
+      "sha256": "c5792f3a7fe74fcc6fc9bbfee79a8d743827c65e44818d1a7d81158992727b43"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-08",
+      "price_points": 39049,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 6,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-08.json.gz",
+      "sha256": "e89d7fce5dac682dfd9ede236035702d1d44d64c7232973f4c0bf9e19ddb229f"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-09",
+      "price_points": 39267,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 6,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-09.json.gz",
+      "sha256": "4fba96b0dfeaba0f243462a77a7177347405cdef2a52947c9f01c766ac7defb9"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-10",
+      "price_points": 40351,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 6,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-10.json.gz",
+      "sha256": "132885f3932e9e9d2f8937af3abab2f5ad81b7b77f50c4832da49495e3094c32"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-11",
+      "price_points": 39298,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 22,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-11.json.gz",
+      "sha256": "dd4bfe9c484a74b5f7c58c672c6d977c4a5fb37b384dbc626d0d79fe9f7189c7"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-12",
+      "price_points": 39874,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 5,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-12.json.gz",
+      "sha256": "6c7995f6bfea6973e98dbefa9ba37f4f0ffe8ff5a6f45140462acd309e8ddc4a"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-13",
+      "price_points": 39048,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 5,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-13.json.gz",
+      "sha256": "65f9ea11d5ae4716ef4dfd9b92f1132aa1dc9114294953b8c541ec56cdca14c1"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-14",
+      "price_points": 39568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 4,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-14.json.gz",
+      "sha256": "fa9d4eea2dd2b9290c567ce552f2d11359a61d6c21eb1ed95a9206c54f607207"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-15",
+      "price_points": 39120,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 1,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-15.json.gz",
+      "sha256": "82817ecddef5e86bc0a7bb49c8441243cd5d56fa7be8de0e5ae6c7d9ebbfdf94"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-16",
+      "price_points": 39095,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-16.json.gz",
+      "sha256": "199700093c6a551e02344911243e946f217d8db97042552ee5b914b147ab4e83"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-17",
+      "price_points": 38652,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 5,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-17.json.gz",
+      "sha256": "db3c8700a04bf3df55eb557e081516efdd651b4744a5be7e1981b40036d1b6ff"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-18",
+      "price_points": 38793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 3,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-18.json.gz",
+      "sha256": "1d21e79e976607276134aae0653c8750d57800af4fb016b49a7d26ae39fd1c2d"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-10-19",
+      "price_points": 38400,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 1,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/manila/days/2026-10-19.json.gz",
+      "sha256": "293a3990b66b6bec653234733e77b7777e24bc6b70b47643ecd5ca5eeb384104"
+    }
+  ]
+}

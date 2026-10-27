@@ -1,0 +1,4829 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "0c20dde8a65755cb1f5e0b36488dad9c5fe5bb177b689214cce3d45cea08372c"
+  },
+  "checkpoint_sha256": "d756997d0814770f5d432a175efeb5815228dd7e05cba98d69397a8360c74e92",
+  "audits": [
+    {
+      "city_id": 26,
+      "market_date": "2025-12-06",
+      "price_points": 14467,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-06.json.gz",
+      "sha256": "22658208e9c1b9aaa4bf5b3e50a3709e32514ac7fa0e412d73903ae16da6ddad"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-07",
+      "price_points": 17871,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-07.json.gz",
+      "sha256": "888680f3358f59ce45a2b38f78969dbaf88283facce205270213f9a76a6293ec"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-09",
+      "price_points": 43272,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-09.json.gz",
+      "sha256": "c3ff01ff3d6820a04fb9c523b6affdc8262d878431eba2887b483a77019aea17"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-10",
+      "price_points": 13854,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-10.json.gz",
+      "sha256": "43c3b25588bafc3540d5a5a9a0e82515b397cf16a82f8dc923d1301dda36bb37"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-11",
+      "price_points": 25410,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-11.json.gz",
+      "sha256": "ccbc6449b3e843d37e5e18521e1fd42852204082e9b5e2205e34c97c3510e926"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-12",
+      "price_points": 14775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-12.json.gz",
+      "sha256": "998376bf654d1360b0685c70c05fa8bc7c7e71a37dfb05e60d02d8e6acf96655"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-13",
+      "price_points": 24302,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-13.json.gz",
+      "sha256": "85a58d332d1471847f08bf2106bf03da3640260835184a2e37a58ab32c2dd671"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-14",
+      "price_points": 15143,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 4,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-14.json.gz",
+      "sha256": "32892145180280becfa9f5c98aef321ae6c5cbbb3c38a726e7cfeb9ad17d31ad"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-15",
+      "price_points": 14826,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 3,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-15.json.gz",
+      "sha256": "77f2961d717dc7a59609e09f99430a6da41aecf4f04d4b51eb218d29d74d09f7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-16",
+      "price_points": 14689,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 85,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-16.json.gz",
+      "sha256": "a2dd87d8093806d657ced305c0c5e5920574c6775e2578b84a53591374b13c92"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-17",
+      "price_points": 58160,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-17.json.gz",
+      "sha256": "528b1c781c3d0e64009692d61a8ccbe552d047916976c8d4d0f02e79b8ced5a2"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-18",
+      "price_points": 23669,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 20,
+        "stale_panel": 83,
+        "closed": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-18.json.gz",
+      "sha256": "f0956d7dda302509068be9c70b2a8abdcfaa39744e1b45fbe905b8ea440c495b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-19",
+      "price_points": 18913,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-19.json.gz",
+      "sha256": "7f9349cd19f2971f128bbfcff0a5952a7ed45fce2e71a610c4fd3a48af51b094"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-20",
+      "price_points": 24577,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-20.json.gz",
+      "sha256": "805a6d9a88ef147508031dd59da7ceb70c52e6c99d224841cd4502e970d077c4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-21",
+      "price_points": 18903,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-21.json.gz",
+      "sha256": "ae463b460df8e907f4bfeff5ac478f1390035489fca0e8fab0e45c63399d2bf5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-22",
+      "price_points": 23054,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 77,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-22.json.gz",
+      "sha256": "4402dbd6eaa48b121c56148b4365c82ad7616fce79ada91dd62917ed52e034d6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-23",
+      "price_points": 24571,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-23.json.gz",
+      "sha256": "f914adbfcbfa50f5c532df79e15a4618df5aa4a5722941d444a1bb903ff6db69"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-24",
+      "price_points": 18836,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-24.json.gz",
+      "sha256": "70aad6879b5ed4374cd09184ab9dc615e306e895ffe8211137e872fc2c6c6fc6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-25",
+      "price_points": 25540,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-25.json.gz",
+      "sha256": "24dba64edbf03ab08ca8758a79d60fed89fee342608e2b7d40fbcf4cc830e40f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-26",
+      "price_points": 25024,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-26.json.gz",
+      "sha256": "63673a431583527b45b2ef23204bbef15b1960823a5664bd1dd5ecbb6fe1f088"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-27",
+      "price_points": 28699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 105,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-27.json.gz",
+      "sha256": "e0f4e5762c7f8a5e03b967658c41d3d71025907661c633bbff832038891fa1d5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-28",
+      "price_points": 27914,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-28.json.gz",
+      "sha256": "5abf5fc116d7ccf7e5f170002d064c8b224076554fe3737e1391d7e8d6624213"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-29",
+      "price_points": 26564,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-29.json.gz",
+      "sha256": "bb7973d6cfae8162c0d71d9eae93b3130feac4b3b5b479a51037e6158e45537e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-30",
+      "price_points": 26648,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-30.json.gz",
+      "sha256": "0239dd633f2b1e0de659c5e283a6f36651b6c69fbb7cdb07fb07d1f105487a5a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2025-12-31",
+      "price_points": 29676,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2025-12-31.json.gz",
+      "sha256": "e0eefa53ebaf20a63ed1d852de2b0a9faafbefc07ab1e4b10e21636418e1627d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-01",
+      "price_points": 27773,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "price_above_cap": 14,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-01.json.gz",
+      "sha256": "d810d5731c3b2a5c2733255a2dec2f131bb03976d88656355eaa63b16a391487"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-02",
+      "price_points": 26859,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 6,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-02.json.gz",
+      "sha256": "5ae708bce7a086405ad1c935b7f75b0a7afb865e69a8322f07cf777d5a6a22b3"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-03",
+      "price_points": 27665,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 3,
+        "price_above_cap": 25,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-03.json.gz",
+      "sha256": "d0097bcfb9db21b88488908582e6ec4c70dbb5e58a459b8b4f6122e0825a6abd"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-04",
+      "price_points": 27083,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-04.json.gz",
+      "sha256": "b380014c5a0de4b0dc558f4a1ea5db48b69814795b130c399cae0eefe0836c00"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-05",
+      "price_points": 27501,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-05.json.gz",
+      "sha256": "bac1e250ecd3cf599b2984dfe2c2d41f2cabfe12e4422caa7df045dd2c07b68f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-06",
+      "price_points": 25702,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-06.json.gz",
+      "sha256": "e5f2788f8461fc18637e10a2657489e462c4151df116dd2fe0988d4aafa0975f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-07",
+      "price_points": 39298,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-07.json.gz",
+      "sha256": "414f075ed16348266f4de628abd5926c3981f3f9f1f0699f9566d69610c5d07a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-08",
+      "price_points": 27867,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "upper_open_bucket": 33,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-08.json.gz",
+      "sha256": "bfae522bfdd94c3a7fcb78e2809d370ceaa03cf5da5d5833d507c61536f9682f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-09",
+      "price_points": 21334,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 55,
+        "closed": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-09.json.gz",
+      "sha256": "d7be760c1d52147c809c1efa7d6c8c46a773224cddc5ac3e5f179a7b83b2baf9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-10",
+      "price_points": 19055,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-10.json.gz",
+      "sha256": "f6f1aa7ef9b8451ff14c640bf8578c76dccd25a351c2c83fa614a3ca81a48faa"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-11",
+      "price_points": 21924,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-11.json.gz",
+      "sha256": "8dc21009845dff200c8d594ca88b897ebe8af4b26b80eeb2e29476088f71032c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-12",
+      "price_points": 28136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-12.json.gz",
+      "sha256": "21c1644b46464122fa3ba904ab8ee7b12e805b96821bf7168f5528be0a3b8481"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-13",
+      "price_points": 35478,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-13.json.gz",
+      "sha256": "afd37f35456939d1da9b5cefac411a23a3fe79759ec6e855099f46032817b3ed"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-14",
+      "price_points": 22800,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-14.json.gz",
+      "sha256": "30858ebef9a0bdb9db67c700745cce16089377238d4ec18e33815e0ab4dea992"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-15",
+      "price_points": 26149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-15.json.gz",
+      "sha256": "e149ef60325099dc9e88e75212f1ee50ed3e75c20a86574014a76955159b1d34"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-16",
+      "price_points": 26237,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-16.json.gz",
+      "sha256": "6fd87f9b14bb3181b334f50ede8aafea0e4184af3ff05505c4b776eb5e5b1a1b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-17",
+      "price_points": 24586,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-17.json.gz",
+      "sha256": "7fb8d3158546a352b2c7e172fa9fbebe4ecd6476f65bb9e342ebad52c19cd6f1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-18",
+      "price_points": 28322,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 10,
+        "price_above_cap": 13,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-18.json.gz",
+      "sha256": "a46c2e017a35b7eeb62f0ed11881da5c1e2e8f3f3ee0aac22604dc6d2cb72d67"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-19",
+      "price_points": 23948,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-19.json.gz",
+      "sha256": "bed7c64b34ca53ff98a7cc21b6ffaf85a4669310f6219b9e95f4e0594e7adb69"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-20",
+      "price_points": 18938,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-20.json.gz",
+      "sha256": "5098b0c7bc8a862ad94d693d661b270ebebfe9a86cfe510ce67cb7462858f660"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-21",
+      "price_points": 28415,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-21.json.gz",
+      "sha256": "7626e10d94987a367c874c0a11eeb6233474f9c50d85d32250de10ddb97d4fdb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-22",
+      "price_points": 21842,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-22.json.gz",
+      "sha256": "da052da182e428535050819582f634afd208d44729f58fdcc3df88a586317b02"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-23",
+      "price_points": 23159,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-23.json.gz",
+      "sha256": "a03bbcccf73aab8681f4cf04038dec991fb10ef823d9af1ffc01afb78fc1ab45"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-24",
+      "price_points": 27682,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 10,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-24.json.gz",
+      "sha256": "a091de1e84a25df3557e6adba9dd95222d6f5fda49576c57ed2f9de9eea2983b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-25",
+      "price_points": 24362,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-25.json.gz",
+      "sha256": "e719657cc4be1444e1aabd5a6aa4a395f009aafcb42f270d95e2ad03282f4f64"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-26",
+      "price_points": 28343,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 13,
+        "price_above_cap": 19,
+        "stale_panel": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-26.json.gz",
+      "sha256": "da036eba407179c6b65c6c843552d025013f5914dde93b1ca749bd9100510bf0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-27",
+      "price_points": 25643,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-27.json.gz",
+      "sha256": "760b9d8e809e9dda60c496856d5b7f0ba91bde7da475fe83cb8efab89f96aab1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-28",
+      "price_points": 26869,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-28.json.gz",
+      "sha256": "0648d54bac712e0aa28d574ba934324f8f6612eb3bbb8ba23c63e42ceb86dc42"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-29",
+      "price_points": 28881,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 64,
+        "eligible": 26,
+        "price_below_floor": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-29.json.gz",
+      "sha256": "173e08c41e9f6f1cbb500b6bd5dbb8a9c2e6631f9358844b0b797c4c16ce0bac"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-30",
+      "price_points": 24416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "stale_panel": 49,
+        "closed": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-30.json.gz",
+      "sha256": "75b6364d9a703ebca47c4f4d6bd1e35da96aaf533ad9e41ce813b6151d7d8e21"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-01-31",
+      "price_points": 23074,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 105,
+        "closed": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-01-31.json.gz",
+      "sha256": "5ae513b27bf7cca953afa139bcd8385f6196c2857b20dcbd632e6dc1627f33a6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-01",
+      "price_points": 24671,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "upper_open_bucket": 18,
+        "stale_panel": 42,
+        "closed": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-01.json.gz",
+      "sha256": "ca6490e258723eb9725ade791d63572d66ad0a3764685dffe8c632730e2a6966"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-02",
+      "price_points": 23960,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 47,
+        "stale_panel": 34,
+        "closed": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-02.json.gz",
+      "sha256": "a373631c6f3c78de0b4cf0c14ddf4df36b1d12745bc440f40d89198761b34adf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-03",
+      "price_points": 26186,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-03.json.gz",
+      "sha256": "c4d543dae336361b5b6fc85b87ac5ada7ab40f8eab0aac12c544229810819d3e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-04",
+      "price_points": 26414,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 2,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-04.json.gz",
+      "sha256": "7ba16d314cf51e781b97e6ef409dac4fc737f26adb3e33d148744a87b3e0529f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-05",
+      "price_points": 27470,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-05.json.gz",
+      "sha256": "3c3ecffcba36772e270e09ba601106eab49565a7b97715066bcc8fa60c69d878"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-06",
+      "price_points": 28455,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 9,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-06.json.gz",
+      "sha256": "3fb70190498d6c2da39fa0f440e21484f83a5e63fd60df44995eaae87235e387"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-07",
+      "price_points": 27035,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-07.json.gz",
+      "sha256": "2a639a22e176172d027e1dff745845773f2e0eb1157139cf944d5fd21403ffbf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-08",
+      "price_points": 29110,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-08.json.gz",
+      "sha256": "5d56b1bf11f739b4dea058b910305abab0ef5210d899c717b1505655e726e34d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-09",
+      "price_points": 27695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-09.json.gz",
+      "sha256": "a2e0918172352c727fe0c61f3acbcffad3b00be91caa35a1790c4f5361d7f5ea"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-10",
+      "price_points": 26663,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-10.json.gz",
+      "sha256": "9cf502d647042829c55f9ec0f25a5b156ad58295b2e2c0dfa43d7e310fe27e99"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-11",
+      "price_points": 21821,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-11.json.gz",
+      "sha256": "53565cad7abcd1f9b767ffb87783b69bcd64b418b80660df7bee9b3296942ad6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-12",
+      "price_points": 24132,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-12.json.gz",
+      "sha256": "2d78e0f6cfca351363c5aee41f96d82247558d8603afd19f0c79eface1590cf1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-13",
+      "price_points": 27850,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 2,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-13.json.gz",
+      "sha256": "ef83d114046a44cbf42196739e30aacb709bc1f04d59710089d455609039dd3a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-14",
+      "price_points": 32077,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-14.json.gz",
+      "sha256": "fdaabc769fb30579127aecb23ea2fb01487e35fa82181bfd1290d8a724364936"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-15",
+      "price_points": 31117,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-15.json.gz",
+      "sha256": "f73c4cb5572be4e1aefca7a5f1a4e7c875ce008a6db24b432879e966ba79b49a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-16",
+      "price_points": 32843,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-16.json.gz",
+      "sha256": "f09d2882a54b9949e47bf14ef74f7bb877a16cf20ea8558bf054644f37f3227d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-17",
+      "price_points": 28327,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 93,
+        "closed": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-17.json.gz",
+      "sha256": "a77800583e3d3efb94d3285c96d6686bf4e6cf1a25e43c434656875b8f9adaab"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-18",
+      "price_points": 27774,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-18.json.gz",
+      "sha256": "b79d138c2c64be5094847ac7cd37c814b38ef64612f6f3f5f0a39ee9ee1fab79"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-19",
+      "price_points": 29872,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-19.json.gz",
+      "sha256": "2dc9f5140310daa1cad71da33c5c0f0c2e73c9b814412ca20ceb25d6743514fb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-20",
+      "price_points": 30205,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-20.json.gz",
+      "sha256": "9fb97cedfc907fb74dde660eac192e34d508a5659b92e047449fe462ce03332e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-21",
+      "price_points": 28186,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-21.json.gz",
+      "sha256": "1bf90727930a6fbf8a4e7cc31ee6e9f78bb22dbf985d5da4a291b74a2ec4b816"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-22",
+      "price_points": 28725,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-22.json.gz",
+      "sha256": "33e6593711fb10c86c524583febbc564da0dff3170c479cc45d80615ef4c57e0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-23",
+      "price_points": 32263,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-23.json.gz",
+      "sha256": "5d9b3b6b31e2451257afbc3de45cb89cc0fd593cfc45c006f9b9a4ce63a07c0c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-24",
+      "price_points": 32509,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "upper_open_bucket": 27,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-24.json.gz",
+      "sha256": "31e92b01dec880f5732de9f7029a19bbcd83c7060d7c6fb15a110c9032922d73"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-25",
+      "price_points": 16514,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-25.json.gz",
+      "sha256": "d4d5dda4a1f8eb36363eb0eaa33d182679b44d05d1b283a67c178211819a49b6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-26",
+      "price_points": 31709,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-26.json.gz",
+      "sha256": "5ff17c0a3a7ee5deccfae92edc99575307025385609fce7faa4ed260dcfa4f27"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-27",
+      "price_points": 33527,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 1,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-27.json.gz",
+      "sha256": "c23f05e825c95c1e862b1f5f5820822bd433442c269a8dc316cf62f42da5e6c6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-02-28",
+      "price_points": 23733,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-02-28.json.gz",
+      "sha256": "ac8d91b7c69d9f0cad9d4fae0b4a5194ea0e1ef273d3c2d858b4b698a670629e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-01",
+      "price_points": 29665,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-01.json.gz",
+      "sha256": "b33874e23b431bbf87c8ad6db5cfad02ade27e53a914add2b9440a0aa1acdfa7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-02",
+      "price_points": 33782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-02.json.gz",
+      "sha256": "90b648c22caa21a8c349aff91a220eedfc1a6addb47126827bb2ee4cb02b7c10"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-03",
+      "price_points": 33277,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-03.json.gz",
+      "sha256": "37595931ea10d6e51f409bea12a6a7742c87fcbee81a1875541b3b4cc0a31796"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-04",
+      "price_points": 27578,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 45,
+        "closed": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-04.json.gz",
+      "sha256": "490a135e9dc3258218d6bced5bb52f9bafe828ff37a2617002f26f83b7e7a0b1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-05",
+      "price_points": 26743,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 42,
+        "closed": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-05.json.gz",
+      "sha256": "3994a56376c00cfc84b41a8e7a151ca735247fa679ba17ae4602515563920c69"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-06",
+      "price_points": 29733,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-06.json.gz",
+      "sha256": "7ddb282087078a9feb769c5dd6dbad8823ea89294ab8107f63024528c54c8d5f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-07",
+      "price_points": 30911,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 21,
+        "stale_panel": 66,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-07.json.gz",
+      "sha256": "6146ee14d05ae926eb9e1eb6ce8d87718a716170874f1bf513ce2396575840a5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-08",
+      "price_points": 29617,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-08.json.gz",
+      "sha256": "40281dca490d1cb72c0b2687121a89220e7d290612e6757ae2fd8893ef6005bc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-09",
+      "price_points": 30323,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-09.json.gz",
+      "sha256": "1462a6093899930d21a67e8f287fcc3d6e00526af614d9ac733458c51ac3f2a1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-10",
+      "price_points": 10229,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 52,
+        "closed": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-10.json.gz",
+      "sha256": "723cd7889079fc912ed9b735e78961106a2a7dafb7ffed0ff181096287c6c74f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-11",
+      "price_points": 26392,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-11.json.gz",
+      "sha256": "abbb7047b248a5078108d10a57de366b66a20a790ae0c093277fa4d36f00d7b1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-12",
+      "price_points": 34592,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-12.json.gz",
+      "sha256": "a172da756c13af5e174b3ab35474f6c6b3d10fc550319430090aa886c5c34b04"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-13",
+      "price_points": 33553,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-13.json.gz",
+      "sha256": "14e0228b4669344fc3c57a0e69986ce3c2a02fa506cfcf799f3a58c6ac420b79"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-14",
+      "price_points": 28538,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-14.json.gz",
+      "sha256": "4a6314c6cd149576066d04f41b6af65adbaa7c38cca848c6b45c9039b5903709"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-15",
+      "price_points": 31148,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-15.json.gz",
+      "sha256": "eb1d858e6bf11a1cdeef0a5f94562716038432fdf7f5599d1978757d00e3b38c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-16",
+      "price_points": 45156,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-16.json.gz",
+      "sha256": "cdb17905fd12becd607331964eb78d16adef9b02e59060b05541aa09bb693fde"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-17",
+      "price_points": 58785,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-17.json.gz",
+      "sha256": "ef65fb6381114075ebec14a1cd343dbfb514987546dffc1505ebb545be97bdaf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-18",
+      "price_points": 72712,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-18.json.gz",
+      "sha256": "c03e15354d7b5d323d7b88c2c5fd77df79256cdc1bdb8f51bb45e541d4c3ddeb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-19",
+      "price_points": 67373,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 69,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-19.json.gz",
+      "sha256": "44919c19353634b0385369414b6a6564c5f4c029d21619cd13c16b476781016b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-20",
+      "price_points": 74505,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-20.json.gz",
+      "sha256": "8c1c2065083cca5a218eaca3c3c4059277fadf1102a0ff3523cb1c68e1b7e05c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-21",
+      "price_points": 67072,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-21.json.gz",
+      "sha256": "396ab05667d60a16f38be571cf0f0d30a9335ecacbc02beaf7ff894ddb57884c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-22",
+      "price_points": 76164,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-22.json.gz",
+      "sha256": "38746e0cf7a8b09cb05458fc7b098f7612d0d4cc497c7f6bca620d99bf44b82f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-23",
+      "price_points": 66263,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-23.json.gz",
+      "sha256": "fa8e0352eca39744a6a07a2ff94d552c0d42ed31af41973d278e5bb3df924250"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-24",
+      "price_points": 70632,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-24.json.gz",
+      "sha256": "4fdada8b3d45ab200391eafbb176a0a5952913fbf1fa26412973ba749760c20f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-25",
+      "price_points": 71665,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-25.json.gz",
+      "sha256": "1ab12ffc58e9db515bda028c7a77528b8c8b473d03b313658bc1b25f6c57e5e2"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-26",
+      "price_points": 75070,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 1,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-26.json.gz",
+      "sha256": "c685942540b8d8d88edc3ea376a1292d20d3cf2a8dc8a90fb4f66461b534e1c5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-27",
+      "price_points": 67302,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-27.json.gz",
+      "sha256": "19c9440f74beaa9503f1ba0d5ce7d8545f29c2d5b42e1603b9c404f588e39d97"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-28",
+      "price_points": 75339,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-28.json.gz",
+      "sha256": "7897224ef7803a23ac692180c84f24e4e9e2b17db232e6226c7fba60ff234c52"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-29",
+      "price_points": 68668,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 32,
+        "stale_panel": 62,
+        "closed": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-29.json.gz",
+      "sha256": "fb7043f96cee5b9c54ac7c658a3d85e32de290b87ccbbeae9be6afbe777adf30"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-30",
+      "price_points": 13753,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-30.json.gz",
+      "sha256": "dcf65bed998f1975100c1c27454065b194e4c7f1414aee316cb43d509cb1cebf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-03-31",
+      "price_points": 61630,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-03-31.json.gz",
+      "sha256": "a4e777bbd9a44e15de33fc27086464828861edd2aefd25290a688d4d1bc57a3b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-01",
+      "price_points": 47874,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-01.json.gz",
+      "sha256": "75e59434c42b25bb87333eb6549e45e664268bbf8eaff61964a7b64a164f1414"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-02",
+      "price_points": 60640,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-02.json.gz",
+      "sha256": "09c87ebf562897290ef80d438c265ce2b419a3feb43f7cce41019e69e83257a3"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-03",
+      "price_points": 72158,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 18,
+        "closed": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-03.json.gz",
+      "sha256": "12283c07f8131e1d926e98a9d99499714ad50b6ec8603373a539ac5a000a2a8d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-04",
+      "price_points": 94724,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-04.json.gz",
+      "sha256": "00668ea040679b6a907320843d6e9f668d32d08d43b61e80f023ad52681f6199"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-05",
+      "price_points": 68049,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-05.json.gz",
+      "sha256": "baed79c6839c6d4d1461b1a777b000d1f4e64c15a5fb0f090bf5f37a2ae35e1f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-06",
+      "price_points": 72063,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-06.json.gz",
+      "sha256": "dcba94abd26eb7a4a97ba345c488d6d62caa7930ebd193d2acc72f9253233973"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-07",
+      "price_points": 67901,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-07.json.gz",
+      "sha256": "2984e9a19cff5ca6c238e55fa5d4afe38ad925f019af0ef5be99353f5a718665"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-08",
+      "price_points": 77849,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 5,
+        "price_above_cap": 2,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-08.json.gz",
+      "sha256": "767050c747a4b789743d04538062098b9d7df7cdf9511daa90dcbfc5b6b97e95"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-09",
+      "price_points": 72242,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-09.json.gz",
+      "sha256": "2206d6c55a8fa338e46f297bdfe7479b567117172be8f87c89135911365d8dda"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-10",
+      "price_points": 79678,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 4,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-10.json.gz",
+      "sha256": "7eaf99990500904ad5fa903e8ddb61b6030c161086c30c8b413d6215c314217f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-11",
+      "price_points": 78210,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-11.json.gz",
+      "sha256": "573d573e556025fc3d1a4c66fe3ef31fd9c78c0d6879f9d704e96f73f9402c5c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-12",
+      "price_points": 79751,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-12.json.gz",
+      "sha256": "018dd86f58a14686f0cc5c4076b040a9338869a31e9d929937e8554e0fdd4c8d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-13",
+      "price_points": 75506,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-13.json.gz",
+      "sha256": "ade1193c59879bbcc12dbb61fcc2467b4c9cac24a2d5da2505231af384757ce0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-14",
+      "price_points": 47265,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 5,
+        "price_above_cap": 12,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-14.json.gz",
+      "sha256": "a7fca6df9695959bb30559320442b13f6787f3a9b19c57a386a08bd29a90f7bf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-15",
+      "price_points": 48875,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 40,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-15.json.gz",
+      "sha256": "83fb9f80db17d12f297a90f3b13103ec59a28f59cc1f061aa99db3347fd01551"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-16",
+      "price_points": 32614,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 10,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-16.json.gz",
+      "sha256": "2dda0e3def45494877c2f132e25de61df348c16dc9bf8348ca3a0c508c7af140"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-17",
+      "price_points": 47838,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 10,
+        "price_above_cap": 2,
+        "stale_panel": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-17.json.gz",
+      "sha256": "90dcaa4df844305a265eeb463d44273c6683d3b63f97dde2142804b79c07d279"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-18",
+      "price_points": 42822,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 6,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-18.json.gz",
+      "sha256": "a906e618d5bf9097b21d5fe9c05f12a2484786cb18b4ab1688d5594861308673"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-19",
+      "price_points": 40768,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-19.json.gz",
+      "sha256": "778c66827b47dcf56b2b975efeb4e8d90ead9e2782512909ed7840dd672e67a4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-20",
+      "price_points": 46342,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-20.json.gz",
+      "sha256": "d6cc35da590de5a8779af8d102f8569f96821021d7dd9b63dac5573c329cc974"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-21",
+      "price_points": 42954,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-21.json.gz",
+      "sha256": "bc4cd2047e7c05ed028f0bfb5879ee133068c7f88bf51fc18ab93d31352d83e4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-22",
+      "price_points": 41009,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-22.json.gz",
+      "sha256": "9c3e820d35338b3ee3b0d363803ca9aee9e29840e202c9e1a8ea7c6449afbc06"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-23",
+      "price_points": 45270,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-23.json.gz",
+      "sha256": "2936a40e11c46e87fa71fe5eb6f6f387cba475adced505ab14dad61d0d45658a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-24",
+      "price_points": 37973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-24.json.gz",
+      "sha256": "0fbb071570b56c5f05f209a633dfecf7ef4cf04af839b8e2c933d4dc4ecacb66"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-25",
+      "price_points": 39685,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-25.json.gz",
+      "sha256": "56341cc921a030c474612f9c4d646e7580a57c170b5168b54a64fa9ed94f4bcc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-26",
+      "price_points": 43880,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-26.json.gz",
+      "sha256": "d1b1c3c2494e355faea8d823c901281f63a8d66afec055aefff6b3f0f139c7d7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-27",
+      "price_points": 42149,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-27.json.gz",
+      "sha256": "2f2c890da04877ec781c7b50eb07d64f4e26e7fa7c8f06762ea20c8b7ac86ff6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-28",
+      "price_points": 40694,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-28.json.gz",
+      "sha256": "e15308685694984554195afe7b5a088d5182c6dc3573658959d85d6f4615d6f0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-29",
+      "price_points": 38360,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-29.json.gz",
+      "sha256": "9014d5ed1874eec31f289d314ebc1594a69b46a4eff392c541d1234c29db5dda"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-04-30",
+      "price_points": 36036,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-04-30.json.gz",
+      "sha256": "c8acd2c5a6e95993a44a307b595af4bf04d4963de4337dbf03174b1c2bf1733f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-01",
+      "price_points": 42849,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-01.json.gz",
+      "sha256": "ef244ed83c48a599a8ee55a042d099f7346dec957e544a8989fda490b20e655e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-02",
+      "price_points": 45492,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-02.json.gz",
+      "sha256": "1e833fde4042ce9442135d2acf1cfc21fb251017f9b7a4cd725362aa8d96097c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-03",
+      "price_points": 41318,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 71,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-03.json.gz",
+      "sha256": "74ca7da66fc6171fe9daced1f56785d86006e760d31de60b9975bbabe8db188e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-04",
+      "price_points": 41484,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 55,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-04.json.gz",
+      "sha256": "c7f03689da2046560bba93383fa906dcdd76c7ae6191f444fdd7d193a3b4ca11"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-05",
+      "price_points": 32913,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-05.json.gz",
+      "sha256": "ba9a487090ec80a27ad2a246bc80f401476be7ed9d1829b0bd63005a91ae8a8a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-06",
+      "price_points": 39430,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 23,
+        "price_above_cap": 34,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-06.json.gz",
+      "sha256": "2d738a652581075f7c0071c8352d7f1409111004a91240d9a41ceec26e82d2d6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-07",
+      "price_points": 43486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-07.json.gz",
+      "sha256": "4c56db656d249c21f5921db58db209b27de7a45c4ab55ad4e044699a50399661"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-08",
+      "price_points": 45074,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-08.json.gz",
+      "sha256": "3182400f017c47dfce3b8eb31c351cbb6e9549de9e3a056932b2dc57be8ce28a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-09",
+      "price_points": 42017,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-09.json.gz",
+      "sha256": "49c74918bc28db4aa3c5389261df44f0cb5c8fbcd4fbd86eccce25079f554288"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-10",
+      "price_points": 45597,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-10.json.gz",
+      "sha256": "0f7c1086e49097e9734382c0add8117516cf1513eb95c1f5fac762e3b516aee7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-11",
+      "price_points": 36571,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-11.json.gz",
+      "sha256": "3114db6961b5f0f1e45e7a737820bf13f88a2c5e6ae4f3938081a3b7ab9b611f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-12",
+      "price_points": 46256,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-12.json.gz",
+      "sha256": "546b5374d43d0b1c4fa1c73c298aa2fc0a9efa21c6c0d827d8659d3fec3db156"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-13",
+      "price_points": 42156,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-13.json.gz",
+      "sha256": "7cb27fddab00656127487453a57153db5e3a137baca3dd73b2758d80d0077288"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-14",
+      "price_points": 41962,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-14.json.gz",
+      "sha256": "04721c0de24fac58c1eb136466469bbc9bd1425448b765bda8085a175cc807e6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-15",
+      "price_points": 42161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-15.json.gz",
+      "sha256": "b94774bbf73e6e51a644dbca4759d8ac5e5f1d9c286474832d16a8797b0857ea"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-16",
+      "price_points": 46611,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-16.json.gz",
+      "sha256": "d5ed95b2e1ee273127d226ed7b153937fc6c4074685b931762e071e5669095b1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-17",
+      "price_points": 43966,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 61,
+        "price_below_floor": 2,
+        "eligible": 25,
+        "price_above_cap": 12,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-17.json.gz",
+      "sha256": "c90e2a4bea2eb2c6d350dfc043fcedaff2d65c6eeb473c7945d8bd4ebb8b5490"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-18",
+      "price_points": 30235,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-18.json.gz",
+      "sha256": "42d83a3854d9261f9b9d1dbf6fc0b591e53430a930097f5cc628c9a8cccbcdca"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-19.json.gz",
+      "sha256": "e4002055e857b1b6bc74e5d8790fb2ba5eca0aad270fab7fd145936b35e26544"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-20",
+      "price_points": 66,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-20.json.gz",
+      "sha256": "be1fbc534ff77788da682b0ef8c70eaf08f9a4bfecb312cd59682c50dee7fde7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-21",
+      "price_points": 33548,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-21.json.gz",
+      "sha256": "79ab1888b2ef3660678087e246c92451bd1d602758aa7cd14512ed64840d24f2"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-22",
+      "price_points": 43526,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "stale_panel": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-22.json.gz",
+      "sha256": "ed1aa2e4941b690560f1cdeedb5727330e8c9cc4a6f5bb4f2144e5679bac7b98"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-23",
+      "price_points": 38290,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-23.json.gz",
+      "sha256": "97f4ac5e440d78a4182d3b6088ade59bebca23a69ed70e609436b03317eeda96"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-24",
+      "price_points": 43878,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-24.json.gz",
+      "sha256": "4ae4613d9dbee180424c72fdd23bcde9f8724ca927d10e0415c1dc2985d5bc79"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-25",
+      "price_points": 45191,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-25.json.gz",
+      "sha256": "51cc4ea0d47645cccecd761fbbfca2a8989c6a2146ab884b65dbbc73be2e8918"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-26",
+      "price_points": 44383,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-26.json.gz",
+      "sha256": "9a20a1f3a72b1b3a5f01edac9c762f27fa5b995efe819ecf8475111c988bbf40"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-27",
+      "price_points": 52585,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 11,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-27.json.gz",
+      "sha256": "d1887b68c7f74d21714c6dc282f091d0c60929cb7c9a7af61412f1c6e83bf1dc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-28",
+      "price_points": 51625,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 13,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-28.json.gz",
+      "sha256": "cf919ff99ffd070364e8ae4963f85dbec083161aca8d9ea0d53d53da85093ae5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-29",
+      "price_points": 52984,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-29.json.gz",
+      "sha256": "e6cff52fd0440cf41cad49c2d4d7a59beaf01a609d19548eb34c1c9eea5181fc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-30",
+      "price_points": 54949,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "eligible": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-30.json.gz",
+      "sha256": "566459cd32d2f2e98935a814884927de88a07e8a99f0615f89c6907f4c33ddc9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-05-31",
+      "price_points": 51536,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-05-31.json.gz",
+      "sha256": "f2a750a54f6244fcefd706070b9ac6363076f4aadcf667911786fa48bbe0845d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-01",
+      "price_points": 47729,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 1,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-01.json.gz",
+      "sha256": "0cf9c3ee663ede29d2d7462e55d31ff2dabd3756db3bbf3462f515364c0a763e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-02",
+      "price_points": 48338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 10,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-02.json.gz",
+      "sha256": "c052a430503fe8f9c46fc9a21ae7524d69a6d5171ee1d487c4665742a7e29776"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-03",
+      "price_points": 47331,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-03.json.gz",
+      "sha256": "c34a955458bdc39c6dbeb9ce2ed34133206237407a2ed744da2404c46b1bbdfb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-04",
+      "price_points": 46763,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "upper_open_bucket": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-04.json.gz",
+      "sha256": "b8583b62242d51040f79a7630aad7612e41e66d61476512b88a81cc2d63b6d76"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-05",
+      "price_points": 47043,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-05.json.gz",
+      "sha256": "501ceccadc02e41f642af1d56d1994435c8441da821108040431da5082e81e7a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-06",
+      "price_points": 31777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 18,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-06.json.gz",
+      "sha256": "c9f7bd8ebfd8272c5665286827ce8169f3718079f8900c39ed04f94f1e8d8ac3"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-07",
+      "price_points": 31921,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 14,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-07.json.gz",
+      "sha256": "1d6f69a0e27ba508960d25f5c60a36237e3ccd2e4d13da170d835175a490324f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-08",
+      "price_points": 33929,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 12,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-08.json.gz",
+      "sha256": "f719c35ef0b17921be9750e0f828d0a36c4b559bba85c5502abdec3a676b7209"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-09",
+      "price_points": 33681,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 87,
+        "eligible": 4,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-09.json.gz",
+      "sha256": "639b2af33ec31725248af7feaf3ee28c8c4e5e8a4da8728336da1efac4f111f5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-10",
+      "price_points": 32960,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 16,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-10.json.gz",
+      "sha256": "53a96d04dd87bc54dea8b9c22bb0c7fa2eda7f09ada79d9d91d94e2725c3ece0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-11",
+      "price_points": 33469,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 9,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-11.json.gz",
+      "sha256": "70827019b7fd2fc4b27a94cc3050d1abe1b5484d160504959765989a608ec390"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-12",
+      "price_points": 33699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 14,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-12.json.gz",
+      "sha256": "cd6ac598c323b5f4d2b5476745a4e6f4f847f6ecc7fdd40503a8a33d6e7c7050"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-13",
+      "price_points": 33714,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 17,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-13.json.gz",
+      "sha256": "42994a62b7385ef83f236a1c56a4f597c9c3fac3a951174f3648b9150d6ab52c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-14",
+      "price_points": 33770,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-14.json.gz",
+      "sha256": "5bff53e94d677e449e4e8d95cf34353afc3906fa57533bd5d03bec7b276eca3f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-15",
+      "price_points": 33843,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 93,
+        "eligible": 6,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-15.json.gz",
+      "sha256": "f4f8a1ef5eb853fb433ebd76cc0d9aedcae483d234aa579ebe68a1d708974313"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-16",
+      "price_points": 33777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 12,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-16.json.gz",
+      "sha256": "cd0bcb293a25060aa4fa24ae2f6de23277238ad1d9a2525d524b8a8206af5db4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-17",
+      "price_points": 33829,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 10,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-17.json.gz",
+      "sha256": "a7c2cc08647cb05c53a9f2f4c43f1cf8e9ef16dee5856743cdaa6bfdb64dae42"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-19",
+      "price_points": 33338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 20,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-19.json.gz",
+      "sha256": "efedc8fb9fdf68a103046e05babb247bb8aa20acf0a8ab909cf9d0528a5ed7a5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-20",
+      "price_points": 33425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 12,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-20.json.gz",
+      "sha256": "a12d4aaad4a9769ebbcd5367fbb0e1d39db7e07edc28e4437a7e19e16c990528"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-21",
+      "price_points": 33825,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 19,
+        "price_above_cap": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-21.json.gz",
+      "sha256": "8105d7a350e6f7f4846d1c951ce1979f23efde1d0c48f45e7b46a7a694585892"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-22",
+      "price_points": 33764,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 49,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-22.json.gz",
+      "sha256": "e7f4e95724b39124e00f14f057bc29243d841a44ca8a9c9a2fabd28d75f4ca23"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-23",
+      "price_points": 33633,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 14,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-23.json.gz",
+      "sha256": "010fea9779cf0dc6d14e938d051c7a5fb1917f18055ac359e3fc9b02481daa82"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-24",
+      "price_points": 32757,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 8,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-24.json.gz",
+      "sha256": "c6d96a9937904cb522fdaf4a6a04e1dabaf4e5ef7475856fdf8ec03aa898218b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-25",
+      "price_points": 33449,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "price_above_cap": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-25.json.gz",
+      "sha256": "535a45aec1e47ff09eaa9edb8cbbc160c574ac06fbeeb930639c84376ade073c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-26",
+      "price_points": 33919,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 8,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-26.json.gz",
+      "sha256": "9cc8e51578874ba474c24a66356d9f303d92f635f710b6a0512619e8d8490ccc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-27",
+      "price_points": 33878,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "price_above_cap": 20,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-27.json.gz",
+      "sha256": "c5285660c5c6fec6c366ed34dbabd77155d6477a5e6ab6edb24ebe1e9014ed0f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-28",
+      "price_points": 33853,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-28.json.gz",
+      "sha256": "15d5167ed04dfb6dd96e6529e8c0a96d09f3940719dc9dd47580d35ff6ac1ea7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-29",
+      "price_points": 33874,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-29.json.gz",
+      "sha256": "ff706b7488e9923471054af7e5b9977e4d31ea3c23a55056ed6209a153837de2"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-06-30",
+      "price_points": 32361,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-06-30.json.gz",
+      "sha256": "017549eaf047d71a49d34b08933a82eab928204af87e49d783502407db03f24e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-01",
+      "price_points": 33486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 19,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-01.json.gz",
+      "sha256": "96d3cf7e47d48dfbcf752dfd38bafe68a3fa4533b0443a0a9556bbe12c9de1a6"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-02",
+      "price_points": 33462,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 15,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-02.json.gz",
+      "sha256": "93bbb94880cc678c7efe67324fa10b30de1e67a953ca0408a740d3c7ba1a3fff"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-03",
+      "price_points": 33208,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-03.json.gz",
+      "sha256": "82c5ea437c910a7dc7ac718c70070e23ebaf0115908633af1676949e8f0e3785"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-04",
+      "price_points": 33849,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 86,
+        "price_below_floor": 19,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-04.json.gz",
+      "sha256": "5368ebd90ca161fd502cf7aaff91bec72fe2509ad6ac34823b9328d23a1006f4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-05",
+      "price_points": 33853,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 16,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-05.json.gz",
+      "sha256": "7d366d025a50a3d9f37ccf15d9fcbf5212e34f772e2b6b7935f58c3e219574d3"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-06",
+      "price_points": 33847,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 9,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-06.json.gz",
+      "sha256": "c7bd94d2f7d25816f57989aa5d4aa59bf8fc2183c7b897b9372a358b0472ee21"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-07",
+      "price_points": 33858,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 10,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-07.json.gz",
+      "sha256": "283336a28e5f555f9e6dfd58b57bead6e8e632236f76a590b14ca9ed4bca4f89"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-08",
+      "price_points": 33250,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 1,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-08.json.gz",
+      "sha256": "68002d228183dfd3c292e4e9115cd7b804a0754956a29edc9af8d329e41c800a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-09",
+      "price_points": 33139,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-09.json.gz",
+      "sha256": "0b7004ae9e6c7823e7f0ce3dbac0d7579a7257ee89296318e302f481a936a27a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-10",
+      "price_points": 33347,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 94,
+        "eligible": 3,
+        "stale_panel": 9,
+        "price_above_cap": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-10.json.gz",
+      "sha256": "bc7065cd4de1ad3b9d93bd8df11506c032d506085ec283f80c25fb7d4d1b38ca"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-11",
+      "price_points": 33271,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 42,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-11.json.gz",
+      "sha256": "069232b408cef6abd9349c059955413ddf1663febdf223f12b6acd99dc8975f9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-12",
+      "price_points": 33813,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 8,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-12.json.gz",
+      "sha256": "6526d7682d056e4a021cc442c2350530de9d9d144bca6f5c3fe16dd545e48dfb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-13",
+      "price_points": 33804,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 4,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-13.json.gz",
+      "sha256": "b7b4824aefb1adf741490aba625eb7de6611b5c4e7f0c130f38996c725e30268"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-14",
+      "price_points": 33827,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 5,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-14.json.gz",
+      "sha256": "24e6427f758dc6bdd2100b418b21ebbcfa1d4def465382880b8bccc60b377cba"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-15",
+      "price_points": 33144,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 6,
+        "price_above_cap": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-15.json.gz",
+      "sha256": "b94fbf3b1f02b4d851e1dcda3f22d752fd1a842d454dbc7cf3a2d7de2a332aca"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-16",
+      "price_points": 33854,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 17,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-16.json.gz",
+      "sha256": "ff1cf65a728b4134fe85edfa6111fe47c642684f501c11273dafbcbae917c6a9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-17",
+      "price_points": 33805,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 2,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-17.json.gz",
+      "sha256": "7c03f9d075a76029cc2e1db26a5298c7d9bd00eef96d9a87f074e4896399d890"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-18",
+      "price_points": 33851,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 5,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-18.json.gz",
+      "sha256": "bb2183c34ff7a77b08b05751db8f73258f879a9395c4d70dd48f0e6b8fa02179"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-19",
+      "price_points": 33869,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 8,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-19.json.gz",
+      "sha256": "3dbf1f7a67e353d8fe88e444b2a00aaae2cb085b9e60fb23f7ed07feb403ec86"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-20",
+      "price_points": 33641,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 5,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-20.json.gz",
+      "sha256": "dd7a5efb4b74d698ac74198a8c1973f759ab430c77bb141031f06a758dd6bdc0"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-21",
+      "price_points": 33416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-21.json.gz",
+      "sha256": "a92b5b354d1c2ee23082f6868e56a5a755ed18dc9f5a4a02522a3557d341df81"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-22",
+      "price_points": 33451,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 8,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-22.json.gz",
+      "sha256": "b22b01a8fd9496c1eebf9ecbdf1da6fb4d61a93f72b9e539e88239f4f198535f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-23",
+      "price_points": 33814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 4,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-23.json.gz",
+      "sha256": "068f62ac2307861ecd920f7e38033c226b58e7a30dee9855018ad8eb300b0411"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-24",
+      "price_points": 33773,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 8,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-24.json.gz",
+      "sha256": "18c22651aeab86d64b69f21ebfbe077f22b653394df031dfa6801f380b55d3e8"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-25",
+      "price_points": 33791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 11,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-25.json.gz",
+      "sha256": "d2f5483b1dea7f208824bab47347669120c03f43c11241d7a9e10fdf13cdb8a9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-26",
+      "price_points": 33861,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 8,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-26.json.gz",
+      "sha256": "09159ed4ca04fe0c06745216b6a65bbae7b780ffa71bc217f7b7beaf4305288d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-27",
+      "price_points": 29887,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 16,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-27.json.gz",
+      "sha256": "d6b06e29be3357ed6d4eec1cc73ac2246ebf7fd57922ad316d7c54db84fb165b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-28",
+      "price_points": 33245,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 14,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-28.json.gz",
+      "sha256": "f9d9c11814b9e253e2172c479cc959307c2d7e79c19db57b81b380c92fb9924b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-29",
+      "price_points": 32971,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 6,
+        "price_above_cap": 53,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-29.json.gz",
+      "sha256": "5d87f6118d374cab82578013f7253b4ad09cfb1f7f954b2464735b22a51bfa61"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-30",
+      "price_points": 33611,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-30.json.gz",
+      "sha256": "aede0df63f462d1d0c8fd7630c5481d5a6040b9277751e4e8af673804f29f11d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-31",
+      "price_points": 33216,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 19,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-07-31.json.gz",
+      "sha256": "94d0a2770178a62a328a53650ae3eb939cc0bb7c02f8f193b15afb91c3715407"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-01",
+      "price_points": 33892,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 6,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-01.json.gz",
+      "sha256": "e3a973addb1b6841ab7c4415247d6a60b487041107ab9416950a9da06a573642"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-02",
+      "price_points": 33848,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-02.json.gz",
+      "sha256": "e39f9ae70218dbb0e4dccd1ae6b5a3bcc2a4ffca8344f8738683d435bfd72a1a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-03",
+      "price_points": 33213,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-03.json.gz",
+      "sha256": "5d208743abc72175464cebf906a133915f6291bd1b095b487f95a46db8ae6778"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-04",
+      "price_points": 33997,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 11,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-04.json.gz",
+      "sha256": "ea76d582bceb2e72c796d30a7cdcc940d228aba6663dccf0c0027f31d3548f01"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-05",
+      "price_points": 33758,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 8,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-05.json.gz",
+      "sha256": "2d58b7e8aaacae08f4d55c760541264e92a820a050b127e909b0bf33090b9768"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-06",
+      "price_points": 33786,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 1,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-06.json.gz",
+      "sha256": "cbf6ba28115a3ba5a491a907bf41df6e521a644aeb076327eb857e096fa7be9c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-07",
+      "price_points": 34022,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 16,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-07.json.gz",
+      "sha256": "9a9edec5219e53300e9df054916c39539b3518356e2d5c6dbee2736699822911"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-08",
+      "price_points": 33856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "price_above_cap": 50,
+        "eligible": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-08.json.gz",
+      "sha256": "fca5167413ce666d895148147cb1101f8cf3d5cc079146da5107d9027b42204c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-09",
+      "price_points": 33849,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 9,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-09.json.gz",
+      "sha256": "d05624d280a20845bceaac67a3deb28ace7938352ce1929c281544db7b1cf08b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-10",
+      "price_points": 33969,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "price_above_cap": 22,
+        "eligible": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-10.json.gz",
+      "sha256": "9ba4e986f7bc656199052b3c8c9b5bbc73b2e204143c7126a804e71e3a2eb283"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-11",
+      "price_points": 33951,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 14,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-11.json.gz",
+      "sha256": "c5e8f24bf8259d69e7f0543c297a253930e9dda41e1be4c9c22d5925ad46bfd9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-12",
+      "price_points": 34000,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 6,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-12.json.gz",
+      "sha256": "dda63790f37227ce0df7e4ed0951558fbc743a21d86fd32a3f60c464e65ce8ff"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-13",
+      "price_points": 33946,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 48,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-13.json.gz",
+      "sha256": "0fa88e2bc00d91c9d21cd69ac711bd3ebc6f6cc57d16de71a51e3ac5950a0a66"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-14",
+      "price_points": 34317,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 3,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-14.json.gz",
+      "sha256": "1ca4120362a676771f7c2a072e7241241399b3751aed72d01ef28b2bbfd5d4f4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-15",
+      "price_points": 34321,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 15,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-15.json.gz",
+      "sha256": "183c301b7cea2d788ff30b4fc7b08b2686aae52d05d5d24220c03765a7ebe234"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-16",
+      "price_points": 21352,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-16.json.gz",
+      "sha256": "de04753bbe33203379f920703b9dd7ea114004aa609db178c78c10539ccec604"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-17",
+      "price_points": 33212,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 2,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-17.json.gz",
+      "sha256": "e8e291fccc2b233028acf90b2275d0776d62544050f3adfd8f251198dedac29e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-18",
+      "price_points": 33437,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 12,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-18.json.gz",
+      "sha256": "a3e21398f66944a2a0b0c3e267a44779a2f72e70506641e33dc69050cb08c09d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-19",
+      "price_points": 33231,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-19.json.gz",
+      "sha256": "76f315d80c77a921af7ea7f57d39a8e598bc8ff2abb0227847e33b327e4776b4"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-20",
+      "price_points": 33206,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-20.json.gz",
+      "sha256": "51b32a1d4e9c5ade915d9f6dc5fa6f0bfd6c7aee18b6eeb039802972274b0bef"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-21",
+      "price_points": 33262,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 16,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-21.json.gz",
+      "sha256": "0ede75e3a2e16f5d73c19e54b394e53aef768e8c33357bb2f3e2a5eb0662ac93"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-22",
+      "price_points": 33904,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 4,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-22.json.gz",
+      "sha256": "785115de75b0867f9932dd1f455ae8ba5846d628dc520aecdaf98c5b956a1dad"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-23",
+      "price_points": 32103,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 19,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-23.json.gz",
+      "sha256": "8543859fc15ccfe2cb24393def721bd9d9810c5848e31da9f64e162c8e8935ca"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-24",
+      "price_points": 33887,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 20,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-24.json.gz",
+      "sha256": "d723c9885e069f9ea6f5d62dc207d1c93aa2508a60afa9b49e8961ad7e7b3dd7"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-25",
+      "price_points": 33852,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-25.json.gz",
+      "sha256": "e70e9b465c58515e0d8b3e55a247932809d98fe9a72ecf873acd4aaab6c94533"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-26",
+      "price_points": 33868,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 14,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-26.json.gz",
+      "sha256": "6a8562f472b22e7aee1726d1445eec4d98c2509a988ead979ef9b823ff10c76b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-27",
+      "price_points": 33777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 15,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-27.json.gz",
+      "sha256": "8f2301d7396ed7b04d114b8d68e154a650fdd639e128a18993fa7d3a79d16cdf"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-28",
+      "price_points": 33788,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 22,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-28.json.gz",
+      "sha256": "658c24d472a3d65933602597d64aed7f06f08522fcf28594210c8e94fe420604"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-29",
+      "price_points": 34309,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 11,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-29.json.gz",
+      "sha256": "460511506cb4f3ae85f26b375dcdf9eb0a291ec5ce36563fc50333809898586a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-30",
+      "price_points": 38055,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 30,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-30.json.gz",
+      "sha256": "6dc3ac0d6c8db18a7b83efad9fff612dfb348256f8e4a7731c53068dae3311fb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-08-31",
+      "price_points": 41951,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 15,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-08-31.json.gz",
+      "sha256": "c11b4f485a4cfec8d0f93ec502349dfe61a5cbc76d0a6a26c0306387afc5e27f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-01",
+      "price_points": 42155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 9,
+        "price_above_cap": 39,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-01.json.gz",
+      "sha256": "f0f6b91df69a39afa0f34f803e50d7b997317debbf83f1d1b2cea7cc2568dd93"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-02",
+      "price_points": 41555,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 2,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-02.json.gz",
+      "sha256": "57658913704d9aa3681cb36d0061f4058fd33be5376dd6abcc381357ff724147"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-03",
+      "price_points": 41197,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 5,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-03.json.gz",
+      "sha256": "ce74dab6e2853ce4ea28a0b02a2104d0d60d00177f31407885c88bdf84bd3733"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-04",
+      "price_points": 41829,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 7,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-04.json.gz",
+      "sha256": "8774b6e1d17155e48e1c5893b3ca2ca9571ced95c09f74a9bc9eee99b9825db2"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-05",
+      "price_points": 42005,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 7,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-05.json.gz",
+      "sha256": "095cc0f7d85f189702ebfcba049a25fcd1dde831f03147dd3349727975230353"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-06",
+      "price_points": 42050,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 1,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-06.json.gz",
+      "sha256": "73db96a9ae4bbc4bde4890906ae6d4b663e30bc7b784d0c9b99bd566ee7b38aa"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-07",
+      "price_points": 41781,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-07.json.gz",
+      "sha256": "0b4324a66036a55db074b0168a8517ebc10d9b226cafa9fcbfcc3b85dbd2ef6e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-08",
+      "price_points": 41789,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 13,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-08.json.gz",
+      "sha256": "4fe91c4936292b37b880b4500c010c2ab365f0c8ab9a65e5fc3b598e1ec7dd39"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-09",
+      "price_points": 41910,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-09.json.gz",
+      "sha256": "60b9fddda7b561a5c3bb7caab4af0656feb6bf4f78ab6e0d18979987408dda84"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-10",
+      "price_points": 41789,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 9,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-10.json.gz",
+      "sha256": "300ccc25947bb3b05f64993c6c4b6f5c4a71228efe7952bc49e6141c7a8d0684"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-11",
+      "price_points": 41560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 4,
+        "eligible": 7,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-11.json.gz",
+      "sha256": "0d133e84916c635385c86479e7e2bc361c9293b4cd2e9e3a847fd618afae0c7a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-12",
+      "price_points": 41516,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 6,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-12.json.gz",
+      "sha256": "c3ceb51c4812f8d66925184bbe92d6aa2afc7a8b1399e03f5c4111ac963297f5"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-13",
+      "price_points": 41560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-13.json.gz",
+      "sha256": "f27a7c3637a0103cc76ef478b4a887daa30027847de894177dbcf5e80a00b1fd"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-14",
+      "price_points": 41807,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 4,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-14.json.gz",
+      "sha256": "0b058bb48a0d8beee91be750cd329e1daa8fe618bac19ab82dbbf5697692061e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-15",
+      "price_points": 39204,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 15,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-15.json.gz",
+      "sha256": "7c3bdb78145ebd909f49a52aa0235ba13ed218d9de9f0a003139a9fa5b607ff3"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-16",
+      "price_points": 41823,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-16.json.gz",
+      "sha256": "76b7382732171f92d32ca8abbe6aee048c1235a6714b85d2b54b183975e1002b"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-17",
+      "price_points": 41761,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 10,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-17.json.gz",
+      "sha256": "565a71644ac9d91d78f53c61520790cb0175c5442e0609a634d663ac76bbed7a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-18",
+      "price_points": 41805,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 8,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-18.json.gz",
+      "sha256": "e6257626af31614b2f5db1d44b955bae7fb041bc14b9a5cc6857f23646cc659a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-19",
+      "price_points": 49511,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 14,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-19.json.gz",
+      "sha256": "7e51d54ae170bd1bfa8e107af239281c218d1ca07e9dbe1fa5e21f923bfa6e29"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-20",
+      "price_points": 42092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-20.json.gz",
+      "sha256": "4896a355dc22cc759b2f1b1643edfb625059d4c2a08b1d9faeb5f1215764befd"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-21",
+      "price_points": 41838,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-21.json.gz",
+      "sha256": "9cc51dd0492abc4661831e692354da2af2d9b2c83b3dde2ed35d13bde910f23c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-22",
+      "price_points": 41759,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 32,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-22.json.gz",
+      "sha256": "7ec06e56699816c06cd992da40e557d09c3db03fd35f3c8fe89ff3057ed8636e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-23",
+      "price_points": 41854,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-23.json.gz",
+      "sha256": "efad2c12d3c38b13af0d7b1e282ef557730b0c8c785f0d247b9be15a6e62f844"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-24",
+      "price_points": 41735,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 13,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-24.json.gz",
+      "sha256": "e95943d4892603ca2dea924ecd9224ff6bdb31ae8a66a2a2dc5096a5b6b93adb"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-25",
+      "price_points": 42486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-25.json.gz",
+      "sha256": "4f39f707602a210d7d19af3c2373db624d03b6901cc474ac6f0370fd0b63e94c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-26",
+      "price_points": 41744,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 6,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-26.json.gz",
+      "sha256": "597a847a29cbcc811cecdaca394d8d48aa009dd1f751ca7f81558f9f1501587e"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-27",
+      "price_points": 41723,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-27.json.gz",
+      "sha256": "733bef74d12b5be1bf99346b1a282425562edb9c36746ea8f79e7193acbc670f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-28",
+      "price_points": 41837,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-28.json.gz",
+      "sha256": "a5e71ce8e0bb276753f79b09005793dd0bd170c616028a64911f4de63ec539dc"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-29",
+      "price_points": 41756,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 12,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-29.json.gz",
+      "sha256": "2d89090068cbc166c62e6bbbabd92a174c2468f332883419f7d63bee364568f9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-09-30",
+      "price_points": 42511,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-09-30.json.gz",
+      "sha256": "467a4b90b3ae1644bc109c1f93a0190a95514027e4f0b33a0dfd347db39e53a1"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-01",
+      "price_points": 41888,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-01.json.gz",
+      "sha256": "59871e2eb8debb84c0a4a6a97bd134f97b0e1ba2bf0bfa58871b8fa19771a7af"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-02",
+      "price_points": 41752,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 28,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-02.json.gz",
+      "sha256": "74d5ad3c3d960c26165b597ad535cc6287eba365b2815378e79203179150816c"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-03",
+      "price_points": 41911,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 16,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-03.json.gz",
+      "sha256": "77588fcc28b40aafd32bff502b71aa770e332c712a9d59cba5c98fefff3a000d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-04",
+      "price_points": 41783,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 13,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-04.json.gz",
+      "sha256": "2c3adb44cade87d1f9470cae8270a1add8872debe903c3f160070d9ed84bc00a"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-05",
+      "price_points": 41805,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-05.json.gz",
+      "sha256": "c8a95b7566a0132ea7301410e8737d85d25588286b6d2d2de498fc1ca4c8eaa8"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-06",
+      "price_points": 41780,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 11,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-06.json.gz",
+      "sha256": "9b70a0a64219d78ea6acd24fcf9829dd1686a3553e879e433d072c9c57cf0b30"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-07",
+      "price_points": 42130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 9,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-07.json.gz",
+      "sha256": "60a8efade183b335e9f07e11799aa0c5e0c409dfe0c1f6f3990b1b9b2b5a0f29"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-08",
+      "price_points": 41762,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 7,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-08.json.gz",
+      "sha256": "f12bf6869f47bf953a318da71eb0c19db914e209cb8dce2666b168f87f00538d"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-09",
+      "price_points": 41763,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 45,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-09.json.gz",
+      "sha256": "bdc6e6c4bae9e83166ec98eb369696ce54cc556916b20178a56053c807d298e9"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-10",
+      "price_points": 41844,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-10.json.gz",
+      "sha256": "ad613a5782ac99f9373a9ed026c0ad9329fcb97c63b11835d445cfa802ccc181"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-11",
+      "price_points": 41899,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 4,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-11.json.gz",
+      "sha256": "bb6cfd4290e06c100fe29daa6aef6dd3644a8c18043d1ba0cfce5fa1f6262d52"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-12",
+      "price_points": 42578,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 5,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-12.json.gz",
+      "sha256": "3c7987076e862f405132a5e2abc2e4c3e656776d327ff286a2328b4f1d08ee5f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-13",
+      "price_points": 41796,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-13.json.gz",
+      "sha256": "01059a599f8ec819379e8fcb6ff1efd18fb221fa665cf4ab53b77e5ef2ba0440"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-14",
+      "price_points": 41545,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 5,
+        "price_above_cap": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-14.json.gz",
+      "sha256": "f6ba81c1f9fc24d278b435f7e67fc0daa39d8fea2a4ed8b92c1cdfecf4447837"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-15",
+      "price_points": 41534,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 21,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-15.json.gz",
+      "sha256": "1791a3888fc73c0a0f797bf1a3d1175907795f5c4bdaa5bebab4e1c9198447ce"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-16",
+      "price_points": 41505,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-16.json.gz",
+      "sha256": "000a9a4bbe121d792fd693a4d5554e0fd8d302092e602352f2062aade0b8005f"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-17",
+      "price_points": 41111,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 15,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-17.json.gz",
+      "sha256": "fa631aae3617f89a0f9c60321554f4c662f21c944ebea112ee13636fd80882ea"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-10-18",
+      "price_points": 40981,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/toronto/days/2026-10-18.json.gz",
+      "sha256": "25f3f426bf21bb6595f583578811769bc37fd73260756f482aa831273708f1b2"
+    }
+  ]
+}

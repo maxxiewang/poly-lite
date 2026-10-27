@@ -1,0 +1,2692 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "0e25a091c4433bc9ee1e917a2d6d8c3493ff5af3155f15004e14467cfb4d0a9a"
+  },
+  "checkpoint_sha256": "34b0913d9f8aa84b9fa6aaed22dd79798baa72aeb68b46c6613e4fafeea5eef7",
+  "audits": [
+    {
+      "city_id": 31,
+      "market_date": "2026-03-24",
+      "price_points": 74967,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-24.json.gz",
+      "sha256": "4c45477edd8873ab63bbcfd1f7e8c77016f595468292be8297880a7e699f610b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-25",
+      "price_points": 75636,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 1,
+        "stale_panel": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-25.json.gz",
+      "sha256": "15637276280754257f04d6715d0cc4dceadb2d158b5e14fe2a4046ee5c5b1138"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-26",
+      "price_points": 75231,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-26.json.gz",
+      "sha256": "7665762405d49629aa70ed346dfb86f9e89686ec3cb039a8fac3aaf273b3e969"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-27",
+      "price_points": 73868,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 1,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-27.json.gz",
+      "sha256": "bcec47935cf8434aedbebb3462045b512dfabfa676198a59069cbeb57d3b9ae9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-28",
+      "price_points": 73392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-28.json.gz",
+      "sha256": "6b9c79c3be2dfc16af47496d45e34ef6b94eefa07cbf40a2f612690745fd600e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-29",
+      "price_points": 74294,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-29.json.gz",
+      "sha256": "0f83014d4c9f910ba07cfbdcb6ee9150c2720cde0b649c87e06e040389c448fc"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-03-30",
+      "price_points": 19959,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-03-30.json.gz",
+      "sha256": "f57583e1c2afba557776d93b33738446210a27d0304be8217a451064243075ba"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-01",
+      "price_points": 51699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-01.json.gz",
+      "sha256": "112b1a3d3d9e0644891dc42b78a038de8066e770ccac13b0cd4e79688996cbcb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-02",
+      "price_points": 66474,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-02.json.gz",
+      "sha256": "ee359dc20154fedecb680cc5fa78e3f14b472d3554342e841480ccf38f7a43a0"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-03",
+      "price_points": 84943,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-03.json.gz",
+      "sha256": "68edf8e01546f09d7a7d95e043d4c95501bb59be0707df801ccdca0c270ffe2b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-04",
+      "price_points": 97943,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-04.json.gz",
+      "sha256": "c206212893b031960f0e93c929ed0210b8fe8a73ba49efb7545190b814206f12"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-05",
+      "price_points": 72168,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-05.json.gz",
+      "sha256": "7a0089144aa20eb7a99b33de9bfd64c7dcb44a7fe138080b625429bebfdad7f7"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-06",
+      "price_points": 73392,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-06.json.gz",
+      "sha256": "bc371f0529200c1153154ed97cccacd61dcc60e3c6f8061ba36e9c2e108bea0c"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-07",
+      "price_points": 74768,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-07.json.gz",
+      "sha256": "dcc119b963cfe3392a4377fbb4f8083962dbb2e32374c0e79b254b9ac5dffc5f"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-08",
+      "price_points": 75534,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-08.json.gz",
+      "sha256": "3ab2d451211c5fb723d3264ea8236560665b15a1af5059c454f6ca410dd25986"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-09",
+      "price_points": 68743,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-09.json.gz",
+      "sha256": "8bd045d8cf5e7a3adc1831a85c2cb52f2c9c80c5cc43aabc0a25e3b11913c0f2"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-10",
+      "price_points": 64855,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-10.json.gz",
+      "sha256": "907a027b536913bb8c9824036e58fa71ac169ecced49dbfcba120e78ec415a3b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-11",
+      "price_points": 65412,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-11.json.gz",
+      "sha256": "b23013d95c822608f61979685afa092b6b72f14570e82f020ac1ffff40c84979"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-12",
+      "price_points": 67813,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 98,
+        "closed": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-12.json.gz",
+      "sha256": "daa99cdbc63f3751d664dacb5fd98acc642968fea873b5c357edc06a4c0c122b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-13",
+      "price_points": 71231,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 105,
+        "closed": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-13.json.gz",
+      "sha256": "f796f5ddb5ff52c7fb6e74908641c21755527654960188852f8715a8acfd5425"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-14",
+      "price_points": 40211,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-14.json.gz",
+      "sha256": "5fbc5a4adc30fb0d989ff7ed60ebbd337fbbf42454ec1af39443199192917c9e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-15",
+      "price_points": 37616,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 106,
+        "closed": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-15.json.gz",
+      "sha256": "67581f9aac93edf10eb02d10727dc9ebac165a88b607f792c41669c65320b3d9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-16",
+      "price_points": 34158,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-16.json.gz",
+      "sha256": "7566611a4edda9320a86e55a48d31c0034d7757e4ccc04ca9bb28b41684d726a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-17",
+      "price_points": 41914,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-17.json.gz",
+      "sha256": "d157095ff9ba4335bc3cc09645a38f50e06b6b03e843d7574b268d7ec1b3b6f3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-18",
+      "price_points": 46514,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-18.json.gz",
+      "sha256": "f6fe9983cc782106015090c3fbbb0383fb4fa42d97d822eb85b947e84cc4b5b8"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-19",
+      "price_points": 48870,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 14,
+        "price_above_cap": 2,
+        "stale_panel": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-19.json.gz",
+      "sha256": "933a59b7295ffa64ff17bbbb8791d1aea0e58453b6eb31c8c2c46f11fee9198e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-20",
+      "price_points": 49002,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 93,
+        "stale_panel": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-20.json.gz",
+      "sha256": "1d6fef0692442cd6dafe2ecf548c36bc3864864664fb22b3ef87cc0507971ab8"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-21",
+      "price_points": 35340,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 107,
+        "closed": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-21.json.gz",
+      "sha256": "658dc60d1fb62f27aad57534a37ba2fe37a895f59bf41d795d70014955ee5451"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-22",
+      "price_points": 36992,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-22.json.gz",
+      "sha256": "9718e921450a82cc13daf5a475c216d610740aaf21b3f9d88c637fa85115de2d"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-23",
+      "price_points": 34182,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-23.json.gz",
+      "sha256": "8dff600f86b9f6f73a9eb6c42a96a8f0f68e92afdacd77d17869b01425584d5a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-24",
+      "price_points": 34686,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 55,
+        "closed": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-24.json.gz",
+      "sha256": "ceadb48ea9ae1d500a58fc3f4fcba8acff2853a3237a274a3a4de3ebfa4bc6b4"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-25",
+      "price_points": 37610,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 79,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-25.json.gz",
+      "sha256": "19febe1f9fff2dd20e9bd4bb14ba74751a2d5954a0606e56f03819fc3dffeb85"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-26",
+      "price_points": 39475,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-26.json.gz",
+      "sha256": "0ac2d46e18c0c2fd515a6c1eadad8329a28d33d130c27971ada63cad94d677a3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-27",
+      "price_points": 42899,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-27.json.gz",
+      "sha256": "0af3d63bddf85ea6ef86f49bfb22e027edcbbed97fac4e0a27492e73fba32e9e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-28",
+      "price_points": 42557,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-28.json.gz",
+      "sha256": "6f2eded5e2704f5c00783200525155d76acd0ff15ba4f9099dae3c8cc9798ca1"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-29",
+      "price_points": 43369,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-29.json.gz",
+      "sha256": "c5f9bc9c917fc32c39ac1b4a5b4028315db2df36bd6bf0379388276a47a2b673"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-04-30",
+      "price_points": 40891,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 28,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-04-30.json.gz",
+      "sha256": "d83780e78f49bf299ff46412409a5becca09595318dfe154275b29370993467a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-01",
+      "price_points": 50055,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 102,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-01.json.gz",
+      "sha256": "eddc88568e643d3988998461ecb19e8d6d84dac89316b03611e4e26fe7f85175"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-02",
+      "price_points": 41457,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 27,
+        "stale_panel": 69,
+        "closed": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-02.json.gz",
+      "sha256": "524feceb01c75ca0de1fe676e63c9927e1351961aedffc1604a958532a8448e2"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-03",
+      "price_points": 40841,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 31,
+        "stale_panel": 42,
+        "closed": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-03.json.gz",
+      "sha256": "eb94b28463cb31757a86867057f930f8a7ec674d44cc309f69f23b7d6355f401"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-04",
+      "price_points": 35464,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 39,
+        "closed": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-04.json.gz",
+      "sha256": "4d85bb0586b69c29603a4e8583a5046023870405809f64975455a6abc786d096"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-05",
+      "price_points": 33926,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-05.json.gz",
+      "sha256": "ed5eb52cd33c95cfa8377eb4cf8330722614fd053f87772c53e091eee14417d3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-06",
+      "price_points": 40625,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 2,
+        "price_above_cap": 104,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-06.json.gz",
+      "sha256": "7db1bc542d1331445cfac20019c4ff90f7287d5619f3fbbbe36930ab02fdf450"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-07",
+      "price_points": 48035,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-07.json.gz",
+      "sha256": "30a72db7adb5e6c15fd845d65ba0160d7e7cf07d684874e765cbd8bb0c61a515"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-08",
+      "price_points": 45794,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-08.json.gz",
+      "sha256": "4b17d09e598004ee889d00a95643c085f9af5bc3986eebd5c29eef95252d81a2"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-09",
+      "price_points": 34687,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 27,
+        "closed": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-09.json.gz",
+      "sha256": "77e243b2736e49b3fadb1aaa79d5cdb8acc4f0e978824e05dbc0bd53dfc43dee"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-10",
+      "price_points": 35949,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 62,
+        "closed": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-10.json.gz",
+      "sha256": "6f9f78153dc3969b1267999706ca1acaac30debc1d61930d7aaafafc60f4574a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-11",
+      "price_points": 40475,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-11.json.gz",
+      "sha256": "49a5bc27131a9dc505f7d312245f93a8daeadec169503b66c0d79126b2ac0a43"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-12",
+      "price_points": 41160,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-12.json.gz",
+      "sha256": "13688afd82133df897d028f568088fb7871ebae7b5b24a8d53056c3252a02ffb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-13",
+      "price_points": 37527,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 25,
+        "closed": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-13.json.gz",
+      "sha256": "01b2e8382381ae44321575278e5cdcca62c405612d2d894f94c39a35f305b8b6"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-14",
+      "price_points": 38728,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-14.json.gz",
+      "sha256": "9e13785e76c6a9980eab9257ec6e9d256d4516db322b648ff73a9e62cd04996c"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-15",
+      "price_points": 38321,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-15.json.gz",
+      "sha256": "fb5c895e50c73388aef0e5e505a80299b7cb3359c1b31c9c9ccdfc277dc292aa"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-16",
+      "price_points": 41968,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-16.json.gz",
+      "sha256": "df66beae9f29b053c90def86993b80ece27dffafca1f60e151279abd5eddfc11"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-17",
+      "price_points": 43808,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 70,
+        "price_below_floor": 8,
+        "eligible": 2,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-17.json.gz",
+      "sha256": "970db12c58ab97b2ba6212b9729506342d467f007c1c10057da7724b50aea6c7"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-18",
+      "price_points": 30048,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-18.json.gz",
+      "sha256": "51d4dbbf7d027e9b736c2c6a0326787379f251b021bdcf06a7aa37c21b5d0852"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-19",
+      "price_points": 4319,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 89,
+        "missing_panel": 2,
+        "eligible": 4,
+        "price_above_cap": 13,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-19.json.gz",
+      "sha256": "62b99e5a23b2c7fbf17ed2fb6dd68b84722a46ec9193887d314dbea7aca4dd6b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-20",
+      "price_points": 21038,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-20.json.gz",
+      "sha256": "9d071af3c3e346cad883cc351e66836050a0ce95072c4d79e87cddc50296c837"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-21",
+      "price_points": 57,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-21.json.gz",
+      "sha256": "c2b3401c0d2632f1c7134216fb91f74f93340ec995f84a3c25dc4f237b758f09"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-22",
+      "price_points": 41123,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 1,
+        "stale_panel": 108
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-22.json.gz",
+      "sha256": "8e9af4a386aa2e118ab6f63a434ab754a23f240aa6c49dca55a9027f33983b96"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-23",
+      "price_points": 38412,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-23.json.gz",
+      "sha256": "4ee9037cf8ccc4539d6ee8e1733fb26555de06c79f32cb2a1f883775e40778d6"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-24",
+      "price_points": 35993,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 71,
+        "closed": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-24.json.gz",
+      "sha256": "018c56abb97b922fb6123bd66983f0ba3655ff12171b47eacc9db2d027462e71"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-25",
+      "price_points": 48064,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 3,
+        "stale_panel": 106
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-25.json.gz",
+      "sha256": "820006ab3d923f799294c24ee024f1f499f57bb464d8ac4843bccbefabc1776f"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-26",
+      "price_points": 43248,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-26.json.gz",
+      "sha256": "0815c767bbad216756a52d3a6a2e0af663450288c16f3f50b4e9b8f538b69b76"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-27",
+      "price_points": 51736,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "eligible": 6,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-27.json.gz",
+      "sha256": "dd3559e744184326c7055acc618c321defc490a6c60a9aff3738d908f596f9ba"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-28",
+      "price_points": 52052,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-28.json.gz",
+      "sha256": "d7c1967f0cf0697968285a2c3d6ee2b06f3d851150f1bdc6362eb10ae1017392"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-29",
+      "price_points": 53125,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-29.json.gz",
+      "sha256": "cce3a9d0060ab5fc0adeec4c147f74c45f6ebc6a3f6a836f4ebba4c1f575ef1e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-30",
+      "price_points": 51608,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-30.json.gz",
+      "sha256": "24300b865f213b62b3275fd73b5d883eed17b3cd763a5c34387657bf91d34730"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-05-31",
+      "price_points": 52017,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 8,
+        "price_below_floor": 85,
+        "eligible": 10,
+        "price_above_cap": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-05-31.json.gz",
+      "sha256": "f7d7927d359a538dbb7f4851a69214b51c20432988e797cf1da9162afe7576c5"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-01",
+      "price_points": 48743,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-01.json.gz",
+      "sha256": "50441dfa202e02fb593566f178e04df6746c876def90d9f1b85da95b107dcf84"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-02",
+      "price_points": 48686,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-02.json.gz",
+      "sha256": "aa38197d378939c65ad0d95ac863c76bf7cb21d597c6a6b49729966e23beb7b3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-03",
+      "price_points": 47839,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-03.json.gz",
+      "sha256": "a827ce541d73c66d901b267430544b56231fbec345d50cf2eec1a2bd5bbd92eb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-04",
+      "price_points": 48092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 7,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-04.json.gz",
+      "sha256": "65820b29e06a3e347552fa04f0dd342d7d2106409f636beaa0d2cb21986cdc16"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-05",
+      "price_points": 47859,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 3,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-05.json.gz",
+      "sha256": "3afaac7cc31d07fbe8568894baf0eee96e41fa6ef33114e5956cae2d1e835e1e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-06",
+      "price_points": 32629,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 43,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-06.json.gz",
+      "sha256": "bb22f733797ff8b031c9c1564e756619b8ca466d6f1dc54c1bd7da2fd7561d16"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-07",
+      "price_points": 32956,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 3,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-07.json.gz",
+      "sha256": "748bef91260257ad5662f30ce6aa35f8167b0c359f5b311fb02d1ae335eb2033"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-08",
+      "price_points": 34892,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 20,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-08.json.gz",
+      "sha256": "fede0183ca0831c85ae2580d1947a6fafbc365a538b8e825178de74ffd98a4d5"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-09",
+      "price_points": 34703,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-09.json.gz",
+      "sha256": "32fb80dcd89d0dc0b671f36f5627db85b02407cf68f921ca73ac25127bdd21f0"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-10",
+      "price_points": 34022,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 6,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-10.json.gz",
+      "sha256": "f0f513b78fecdff02d0a83de787ebb65ca31eab7e9c1b640e800af73028e839f"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-11",
+      "price_points": 34366,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 19,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-11.json.gz",
+      "sha256": "8d1b204732b15d83e747a545dbb22e7393683bad3f4f277831ad84968af7d25a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-12",
+      "price_points": 34786,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 12,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-12.json.gz",
+      "sha256": "a5689c5c1292b855322529b54919bcb38b0c9ae6bca3bd7bfbde3e1f8a0fcece"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-13",
+      "price_points": 34791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 7,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-13.json.gz",
+      "sha256": "c264ab99220f19fd1868e18a86901ed1f54f88774b131369f79a4450de4bf83a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-14",
+      "price_points": 34515,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 3,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-14.json.gz",
+      "sha256": "77a794cbdc6145c797acfb95e82fcbb9f13687de94c867ebf93159afd0c32453"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-15",
+      "price_points": 34772,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "eligible": 17,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-15.json.gz",
+      "sha256": "33a9fdb913323940e58dd172b3de7826cacc6a66d8afea7e5f9e3d1a02fc39c9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-16",
+      "price_points": 34791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 48,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-16.json.gz",
+      "sha256": "f8159b53a4eb31178cd18c5dfdeddbce4713d3ff47d969604725a16ff3b3b996"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-17",
+      "price_points": 34750,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "eligible": 1,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-17.json.gz",
+      "sha256": "ec2f224ae881fc3cd678f96322f9ce222f55c5b4aacfa5031d3d74dec53787e3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-19",
+      "price_points": 34316,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 7,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-19.json.gz",
+      "sha256": "0a3577f207d92ceaea128d1a82f9c71bebf4c34c69a412f9a3bbdeedbd4a8103"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-20",
+      "price_points": 34626,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-20.json.gz",
+      "sha256": "4dd8a96c94da77713dd1d4f85c185db935958fd40a3fd342303aeaa94f3695ef"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-21",
+      "price_points": 34962,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 37,
+        "eligible": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-21.json.gz",
+      "sha256": "0480f1a361fd85c95922762d2b916e05576a1211bf265ceec4b61572d46b11ec"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-22",
+      "price_points": 34514,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 8,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-22.json.gz",
+      "sha256": "1a81dce60daa6165911fe47d17a964ce26be65152c6bb77199be90fb390840af"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-23",
+      "price_points": 34562,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 9,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-23.json.gz",
+      "sha256": "1ab82aac81eabc9b6387c31364ccc5b911043989e49336ce6c23c189c5c75567"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-24",
+      "price_points": 33981,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 8,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-24.json.gz",
+      "sha256": "a5f1e72c1bcec8031292eee9f66c6087a2dd1394c8f955267c1d7bf2e954bc92"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-25",
+      "price_points": 34583,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-25.json.gz",
+      "sha256": "54b1a7037b56cad6186d49536d6b2723d8987e9ed012652d3537dd68e6e50809"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-26",
+      "price_points": 35087,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 11,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-26.json.gz",
+      "sha256": "f3ea1cd037d289ec35ded7fecac4909643147c5aa5762114a3f33139d02b8ebd"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-27",
+      "price_points": 35065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-27.json.gz",
+      "sha256": "95eab27db45db3cd920bcaea3be04dadc5e5903cf4faa5f95970eb7fd12434d4"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-28",
+      "price_points": 35055,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-28.json.gz",
+      "sha256": "09f546b3b9c741413ac8d4624ea637d099a0eb28a36f43827ff4b952aeb456ab"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-29",
+      "price_points": 35011,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-29.json.gz",
+      "sha256": "a4b7c8123f8a467c3a8ed1e6023463213d8ada73b110c157b32ae4b8d05827a4"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-06-30",
+      "price_points": 33359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 13,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-06-30.json.gz",
+      "sha256": "9c7249c2fc6a97979f0869989baabb304f6e8b4584743fcccd2847091280881e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-01",
+      "price_points": 34664,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 1,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-01.json.gz",
+      "sha256": "a5eb14571678c0cc1de33087ed8a507bb4a5721c93f7545751487013265b7fff"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-02",
+      "price_points": 34669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "eligible": 3,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-02.json.gz",
+      "sha256": "66bd83be181bbf99f226c43b6036e50c100c684d6fcdfd5033e98a9aa65c46fe"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-03",
+      "price_points": 34507,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 21,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-03.json.gz",
+      "sha256": "4745456bf71a715980a0d8c81af63ce03512bad73f9d9f864fd44a44c1ecfd9a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-04",
+      "price_points": 35034,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 23,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-04.json.gz",
+      "sha256": "5450674a13d44df3c516d243ab0e96a576d06652b9b322b5622e55883490c58a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-05",
+      "price_points": 35062,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 8,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-05.json.gz",
+      "sha256": "0ff1f2f0fcccc7db3d1505f3b8e71ddac884c30fe27d015f4034cacbac4c8479"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-06",
+      "price_points": 35070,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 5,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-06.json.gz",
+      "sha256": "44052a048643415f02afa61b88583933f528d9d6d5883266b40339eb565acaf7"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-07",
+      "price_points": 35052,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 8,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-07.json.gz",
+      "sha256": "6dcc9b03aff985b602ac43ec457a1122bf1450b81a920b8128c64affb55215eb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-08",
+      "price_points": 34434,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 5,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-08.json.gz",
+      "sha256": "9cdeec1d3c2178f270bc2a101fc7e06830f899fa29b983065bfad30079d9c833"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-10",
+      "price_points": 34433,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 6,
+        "price_above_cap": 39,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-10.json.gz",
+      "sha256": "7723e166c1e1149e96885b680783ab87d58f4527347c564fe51a26d7d3de7c75"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-11",
+      "price_points": 34399,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 4,
+        "price_above_cap": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-11.json.gz",
+      "sha256": "cf907abd8fda3fa9e327293943bf7ebb7f9eaf2166f43ee6e0a2795887ca561b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-12",
+      "price_points": 35032,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 9,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-12.json.gz",
+      "sha256": "074b9941180ea3992b5c2796890fbeb62d8963fc58bf1e359431fbe1793ae357"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-13",
+      "price_points": 34615,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 10,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-13.json.gz",
+      "sha256": "0fd4a53ab0578daf3e44c7b964c8ddbcfdf1f4b6b03f088bd92e31f10d882626"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-14",
+      "price_points": 34987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 9,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-14.json.gz",
+      "sha256": "364380848671cdd3fc04bbe65a510d5dd3830e223cb0d72bb48723ccb27a442a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-15",
+      "price_points": 39595,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "eligible": 15,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-15.json.gz",
+      "sha256": "87a1845ac0ef7021fb4eedb7b43261b072dab3c84ea818ac92510c0786f82153"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-16",
+      "price_points": 35055,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 1,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-16.json.gz",
+      "sha256": "6cfdfa49051666ee1ff3bd270b7d6763156a8b7d1a79bff6320f47dd55f1d7bd"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-17",
+      "price_points": 34987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-17.json.gz",
+      "sha256": "ea0935093cf0f4b8a6996e4724be21807519cef039aceb7a974c6605234a0bc8"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-18",
+      "price_points": 35057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 15,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-18.json.gz",
+      "sha256": "95cbf719b8257e4fe8f70862e1ad9b9b4b28fb49e5e970d71b84665ca1cb2682"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-19",
+      "price_points": 35076,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 15,
+        "price_above_cap": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-19.json.gz",
+      "sha256": "022fb18c76a79249c9c977446544a1d80881fce3dbd1c9b78685ebede8d83301"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-20",
+      "price_points": 34645,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 14,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-20.json.gz",
+      "sha256": "629f5d8bd3c679dd2cff6fc6dc5cbef653c1f81445307dd10ee322ba99588b1a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-21",
+      "price_points": 34623,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 5,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-21.json.gz",
+      "sha256": "2aa6afa2b66f0d7c3eed5c408bbdb472c16d18d47f6f41d3dc86645c8da20bd3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-22",
+      "price_points": 34651,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-22.json.gz",
+      "sha256": "b848541dd0405bf1c011e8755d2962e3f9e34324cf385b8869d15bc75e5d1102"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-23",
+      "price_points": 34954,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 13,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-23.json.gz",
+      "sha256": "cb880a8a4a45071e93e3377837f8516a63d766c3fe364597cb06194063bbf18d"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-24",
+      "price_points": 34959,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 5,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-24.json.gz",
+      "sha256": "929b8af16202c8ae7591a794087f1f9b70d547fd52d74e9948300fc4eaef9edf"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-25",
+      "price_points": 34962,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 95,
+        "eligible": 1,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-25.json.gz",
+      "sha256": "805cacc49703203247e1f3dd387b7a2490417a6664450868ba41b96990be01f1"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-26",
+      "price_points": 34977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 23,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-26.json.gz",
+      "sha256": "8bb6733cafa336a8dd8e9579397cba210dd0eb4618741d85af12aa9f4de6526e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-27",
+      "price_points": 31040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-27.json.gz",
+      "sha256": "ae3f42a9af639efe99043e67a12d3b16728b184fb565c46ef9804ee9ad06b6ce"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-28",
+      "price_points": 34330,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 11,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-28.json.gz",
+      "sha256": "bf2bba5aff2f8c842415a830f3a8a62e7885915b9763d8f81f65aace357d2741"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-29",
+      "price_points": 34787,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "stale_panel": 1,
+        "eligible": 3,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-29.json.gz",
+      "sha256": "f3e8d6fa9f7ae87acaea324a3c96c9d1db96078a3f0ec12d1fd4752f36fe89ec"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-30",
+      "price_points": 34746,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 27,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-30.json.gz",
+      "sha256": "2290dd197ba3341ebf2216836ecd6012d1dee0281334c845b1d66881be7ac6eb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-31",
+      "price_points": 34695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 96,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-07-31.json.gz",
+      "sha256": "27e526f07f96d02c84b44a8e7a1bb835b86dca3e957bec1fd07429c54f5ecf40"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-01",
+      "price_points": 35479,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 10,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-01.json.gz",
+      "sha256": "80509ebe4888a8084fa5301b1f8e273feca06c6916d7d24354adcce25c02b6a5"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-02",
+      "price_points": 35178,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-02.json.gz",
+      "sha256": "e78228bfaca4b0f1c253d068164b592fdeac9158fa4c3daa64155ca45abf70ae"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-03",
+      "price_points": 35845,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-03.json.gz",
+      "sha256": "cf46581e9601a67af5c76fec3c4209d495700a9d748d0827b79e9f20c395b2ed"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-04",
+      "price_points": 34934,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 7,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-04.json.gz",
+      "sha256": "6c54b66bb63417a31898714bbe47addb4f8045cf7704255a9395463221dab2f3"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-05",
+      "price_points": 35175,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "price_above_cap": 22,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-05.json.gz",
+      "sha256": "7854d20706583bf550c6de515b45dda011a2d8072836b8cfae8e69c98a87e83b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-06",
+      "price_points": 35104,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 35,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-06.json.gz",
+      "sha256": "f922e86d0fe3297b329b1fdc764632796cd85c05fce6beefcff1ec8ff9dcf02e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-07",
+      "price_points": 35092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 40,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-07.json.gz",
+      "sha256": "4d004041fa89d83f03bc95aa4cb0715811ec6c153bdddd4fc022ed90cfb143c5"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-08",
+      "price_points": 35033,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-08.json.gz",
+      "sha256": "04de6e66079e5f24a58f781dc63120f24ace810055936931f33ca8ec0fc7cde4"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-09",
+      "price_points": 35012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 2,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-09.json.gz",
+      "sha256": "7b86a8bf2054e08c38c8b43276dc8ee22905242042d1168589bbbcce6eb57929"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-10",
+      "price_points": 34866,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-10.json.gz",
+      "sha256": "266ce10de03045e428cead8a5f553dc23e0849ad85fb23e01ceb231c2e506370"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-11",
+      "price_points": 34978,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 31,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-11.json.gz",
+      "sha256": "25ea7dd1beccaaa71abd43a57583cef7e9cc02e5f1aeed5968e99eb127afa466"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-12",
+      "price_points": 34949,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 23,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-12.json.gz",
+      "sha256": "872591525e6b526bd9078e97d32acf887d8a874c7d418922ae5663317d0a96e8"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-13",
+      "price_points": 34952,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-13.json.gz",
+      "sha256": "c0b2d862120bcd077f2b4956c4ed7ae73d3ccf2a25098c7a87294e23bf69277e"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-14",
+      "price_points": 35051,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 12,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-14.json.gz",
+      "sha256": "f838785a8c38f485329128b86336d710a627d70b1b4e785aec1f2596fa8d1c15"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-15",
+      "price_points": 35093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 18,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-15.json.gz",
+      "sha256": "074cd51c222be78b90fb0bc10a569c835899a0f64ed57eaffc2d71bc489150c0"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-16",
+      "price_points": 22495,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-16.json.gz",
+      "sha256": "9b8b7d5c20aff25512e1b500164d5c45d04468aa85f89b83d1e963e0a6dec2b0"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-17",
+      "price_points": 34426,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 12,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-17.json.gz",
+      "sha256": "637924742b2b016a4569e734ac96e502f329636064e8ba8f716f2faf12502bc7"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-18",
+      "price_points": 34443,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 4,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-18.json.gz",
+      "sha256": "ae13865990dff1671a6c059119883886398b8d14cd46a40ed830e435048f8e45"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-19",
+      "price_points": 34578,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 41,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-19.json.gz",
+      "sha256": "8250f785369676f445f4f374395ecc65ce394e529ea3a345399a21ed9250d534"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-20",
+      "price_points": 34376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 32,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-20.json.gz",
+      "sha256": "1de2f785df904912cc1bbc4c1647bc37f905d861eb337af817398d81001f599c"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-21",
+      "price_points": 34421,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-21.json.gz",
+      "sha256": "67d3bd599483dbb3f732ad45d1449eb85a148fe9808c27650771b558951773f9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-22",
+      "price_points": 35068,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 27,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-22.json.gz",
+      "sha256": "60a32ed5598876556ad8b629c049f172b12baf3a1291a222686d210e7e39aab7"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-23",
+      "price_points": 33820,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 5,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-23.json.gz",
+      "sha256": "8465c53cdec74c0abf7af0d6d10782f6dd31e0ad2086845279f9c8bef2b45f4a"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-24",
+      "price_points": 35079,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-24.json.gz",
+      "sha256": "f5d0c664f6969add2de5e23f26334cd94ca0212a8218ba7e9063b66e714ec7b8"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-25",
+      "price_points": 35023,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-25.json.gz",
+      "sha256": "f61af095147ce9e12c62597963f4ff26774046a41bcd6745b885e2d7cb3bb33c"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-26",
+      "price_points": 35057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 1,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-26.json.gz",
+      "sha256": "410fa1196bfc3d9ec22bc330f8a3ddca72fecbf74032245b991a92a8643ba315"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-27",
+      "price_points": 34677,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-27.json.gz",
+      "sha256": "f334cb35fc219691cad2f07e1e70fa9aca377b7da37b6a217cc3c9684aabaf97"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-28",
+      "price_points": 35306,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 3,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-28.json.gz",
+      "sha256": "a661675543d0d6923b16ce7fa0d07b190b345158cdeebea3bd61a1034100dfaa"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-29",
+      "price_points": 35694,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 19,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-29.json.gz",
+      "sha256": "6c705c232c155a3387bf5660e7b25fa8183e9899ccb649623c1dbe410a319f2b"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-30",
+      "price_points": 41794,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "eligible": 6,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-30.json.gz",
+      "sha256": "1871081f4c51ae2a7b9d8d55ce3fdec974f6faf224e1a43bb3a8f1599f0de2e9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-08-31",
+      "price_points": 46637,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 17,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-08-31.json.gz",
+      "sha256": "dfd9c8b0062cd4d4aaae5dd88fa45ddcf799c1a5d0cb9621fdb7a3f64b29fa43"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-01",
+      "price_points": 45741,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 2,
+        "price_above_cap": 27,
+        "stale_panel": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-01.json.gz",
+      "sha256": "4bd4cb3fc82bf3be1dd6e3fb6a93ba249b7a7aadc810a6a238e2527b9ff959a4"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-02",
+      "price_points": 45678,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-02.json.gz",
+      "sha256": "7a85d569846737bf39638e591afbe8720019c6a583f4421b7405cb273b1075b9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-03",
+      "price_points": 46516,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-03.json.gz",
+      "sha256": "f5f8808170984905e20eb6a970d281a5be1907ad0600521d97bb77288face1d1"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-04",
+      "price_points": 46945,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 10,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-04.json.gz",
+      "sha256": "892348c76c81a2655e9d639bfdda94382ddbe20018ac5d17550e2e5815692a36"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-05",
+      "price_points": 47036,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 3,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-05.json.gz",
+      "sha256": "134818c67d551c2830e5625dedc6baa21054ed6c2dc29276dbe7802fd15f69df"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-06",
+      "price_points": 46965,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-06.json.gz",
+      "sha256": "665a3d9c277df5fa8c201c9dadc9f590a2beb0028948cf089dfaa869bdc785a1"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-07",
+      "price_points": 46297,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-07.json.gz",
+      "sha256": "49efa6b58d536ddde2f727db767e539a0fe5804031f9cb775b12bd6d019c93fb"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-08",
+      "price_points": 46919,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 42,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-08.json.gz",
+      "sha256": "bbd297d68a8ca47526a76c23cda795ddfa7bccaf945400692224363410f3317c"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-09",
+      "price_points": 46259,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-09.json.gz",
+      "sha256": "0debb6c517e153f31a4bf50b69d7d261c51de0b7b1603951343fa4c642b7e813"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-10",
+      "price_points": 46214,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-10.json.gz",
+      "sha256": "bcdd424468c72df8d77f0abcb397820de861c729c61649aafae5e19330d60fbf"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-11",
+      "price_points": 46093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 4,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-11.json.gz",
+      "sha256": "9747db9a5f3e8fbfff15290664a45c86c891924aca05235045c3dd088183ada9"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-12",
+      "price_points": 45957,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 9,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-12.json.gz",
+      "sha256": "e471c13596aaec0030da3e8936b45462e0993df91fb42e954b9d376fd543e212"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-13",
+      "price_points": 46055,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-13.json.gz",
+      "sha256": "ce2f633993d87032b4c6cd37fe77c9a5d01b59c031704cd2034cb4fd28d15fb2"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-09-14",
+      "price_points": 46278,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/austin/days/2026-09-14.json.gz",
+      "sha256": "f5c916f396d869a7cde91df618f4350bb3ea8af7efe33b96e9279df953f008d6"
+    }
+  ]
+}

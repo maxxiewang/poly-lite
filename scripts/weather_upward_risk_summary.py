@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 
 from weather_upward_risk_replay import checkpoint_labels
 
-FRESH = {'eligible', 'price_above_cap', 'upper_open_bucket', 'nonpositive_price'}
+FRESH = {'eligible', 'price_above_cap', 'price_below_floor', 'upper_open_bucket', 'nonpositive_price'}
 UNKNOWN = {'missing_panel', 'stale_panel', 'excluded_day'}
 SCOPES = ('all', 'high_85_to_cap', 'price_lt_70', 'price_70_to_80',
           'price_80_to_85', 'price_85_to_90', 'price_90_to_cap')
@@ -43,7 +43,7 @@ def day_counts(rows):
                 incomplete_with_observed_danger=sum(not r['complete'] and r['observed_danger'] for r in rows))
 
 
-def summarize_city(city, rows, audits, *, price_cap=.92, min_window_days=60,
+def summarize_city(city, rows, audits, *, price_cap=.92, price_floor=0.0, min_window_days=60,
                    min_checkpoint_entries=30, min_coverage=.8,
                    priority_risk=.05, secondary_risk=.1):
     labels = checkpoint_labels()
@@ -58,7 +58,7 @@ def summarize_city(city, rows, audits, *, price_cap=.92, min_window_days=60,
         if row['status'] not in FRESH | UNKNOWN | {'closed', 'not_open'}:
             raise ValueError('Unknown checkpoint status')
         if row['status'] == 'eligible':
-            if not 0 < row['entry_price'] <= price_cap or row['outcome'] not in ('up', 'same', 'down'):
+            if not (0 < row['entry_price'] <= price_cap and row['entry_price'] >= price_floor) or row['outcome'] not in ('up', 'same', 'down'):
                 raise ValueError('Invalid eligible observation')
             if row['final_winner_is_higher'] != (row['outcome'] == 'up'):
                 raise ValueError('Outcome direction mismatch')

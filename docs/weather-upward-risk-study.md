@@ -60,6 +60,23 @@ python3 -m unittest discover -s scripts -p 'test_weather_upward_risk*.py' -v
 
 默认输出 `output/weather/upward_risk_92_47_cities/`，含报告、机器摘要、候选名单、逐时点和窗口CSV、月度拆解、各城逐日压缩CSV、源文件审计及独立验证结果。已结算日期集合以本地归档为准，不静默补齐新日期。
 
+## 75–90¢价格区间复测
+
+用户随后指定只接受75–90¢，两端包含。算法版本2新增 `--price-floor`：仍从完整面板先选真正热门，再检查 `0.75 <= p <= 0.90`，不等待进入区间，也不改买其他档。低于下限是 `price_below_floor`，属于完整新鲜但已知不入场；不会被当成行情缺口。其余时间、两小时窗口、上尾排除及筛选门槛不变。
+
+```bash
+python3 scripts/backtest_weather_upward_risk.py \
+  --price-floor .75 --price-cap .90 \
+  --output output/weather/upward_risk_75_90_47_cities --workers 3
+
+python3 scripts/validate_weather_upward_risk.py \
+  --output output/weather/upward_risk_75_90_47_cities
+```
+
+修改价格条件必须使用独立输出目录，脚本禁止覆盖默认92¢研究目录。两个价格参数都进入缓存指纹；旧92¢结果保留。新增价格下限默认0，原调用行为不变。
+
+固定价格分箱与75–90¢主区间取交集：不足70箱为空、70–80箱实际为75–不足80、80–85箱为80–不足85、85–90箱为85–不足90、90至上限箱仅含恰好90¢。这几个诊断分箱互斥；主结果始终包含完整75–90¢。
+
 ## 尚未完成和解释边界
 
 没有历史NWP/人工实际择时记录，不能复现其选择过的具体交易集合；没有历史ask/深度，92¢限制仅施加于显示价代理。最终向上结算不能证明实际温度何时升高。跨城日历覆盖、月份与市场档位仍不同，不能把名次解释为纯气候差异。

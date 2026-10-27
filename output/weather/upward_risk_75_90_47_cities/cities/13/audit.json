@@ -1,0 +1,3061 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "6b16363591376f74779dd418c52a138d5802202613dc7f8759cdc1c967707bf6"
+  },
+  "checkpoint_sha256": "4e2b18c44c91091270570f5727f3847d2bc6240fc39c908cafcb771f99daefcc",
+  "audits": [
+    {
+      "city_id": 13,
+      "market_date": "2026-03-05",
+      "price_points": 40547,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-05.json.gz",
+      "sha256": "134d3d2952fd002a7d1735d5fccb5e307009c8290a01101a79d5d939481c2053"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-06",
+      "price_points": 31016,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-06.json.gz",
+      "sha256": "8d6b3213449aeffa7d56188722c7949c88686b2bba17344adffe65ab05480598"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-07",
+      "price_points": 31553,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 14,
+        "price_above_cap": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-07.json.gz",
+      "sha256": "7144504d99276adfb8c5566c460a5298c0cf70ba5c7fb998cf8981f277c45158"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-08",
+      "price_points": 39961,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-08.json.gz",
+      "sha256": "3dd066deca6da4b9207251e661ea9d714575ada081ff7773405af5f5eb33c221"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-09",
+      "price_points": 31500,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-09.json.gz",
+      "sha256": "240f481cfda94b55af24ab9235ddac5a4d94954282857b19592677fc1e4d3b4e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-10",
+      "price_points": 14705,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 24,
+        "price_above_cap": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-10.json.gz",
+      "sha256": "0f9cc0c17127796eaf7a5a3798fc43ecfc446931f7e45b495029c334b867ed94"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-11",
+      "price_points": 31758,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-11.json.gz",
+      "sha256": "439d50a711d810bda30c78efef2ce6d988782104665c76a06ba939a12a85f280"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-12",
+      "price_points": 31940,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 8,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-12.json.gz",
+      "sha256": "6ab4592435b09d8200c8660748f50d2e83ab2b390619d4d1533d442246be6bdd"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-13",
+      "price_points": 31590,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 103,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-13.json.gz",
+      "sha256": "6d071cb50afca62d188549ea14b75719eb75d940cca24c8dc3fe7695db2a87fc"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-14",
+      "price_points": 32231,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-14.json.gz",
+      "sha256": "cfb4094f3f67102e89ef4b99de8cf752e2ee3e3448cbc9237a9fc8663745e3c5"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-15",
+      "price_points": 31735,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-15.json.gz",
+      "sha256": "c5e4d60c1c97091271aea91ca88645ad985304b2c1d9314f497e1b2c386d7f8f"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-16",
+      "price_points": 48289,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 17,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-16.json.gz",
+      "sha256": "84858fef3912073087e7fdc36dab41c72bbdfcf6491d6cee8496fe10969c12f6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-17",
+      "price_points": 70294,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 2,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-17.json.gz",
+      "sha256": "99d877db7e76ac9029ce300480de8cac17ad66b5c8e84cf838945b33734f3c76"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-18",
+      "price_points": 70119,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 7,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-18.json.gz",
+      "sha256": "872a6be3d92880ca45aefcd3b8f0f9b09775c6c1f6dae18c9ad9e88cf01ea1cd"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-19",
+      "price_points": 69787,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_below_floor": 40,
+        "price_above_cap": 12,
+        "stale_panel": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-19.json.gz",
+      "sha256": "bf8e19f2ef9b4360f2041d520bf007896b63d23499011d92dc1f932e8181c0cc"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-20",
+      "price_points": 71168,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-20.json.gz",
+      "sha256": "d85f29d523994c5031fd28f9fea6a983332ba27ab0ca4d584c764dcd69a0ffd3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-21",
+      "price_points": 70080,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-21.json.gz",
+      "sha256": "11fb2ba93333137d17cf1f19a400b7c5fe173a32dacff2d4b6fce2063091c176"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-22",
+      "price_points": 70364,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-22.json.gz",
+      "sha256": "acca3ba5a000ac3bb80c53335ea25da4e1838dc7f6b471f1638ab3cfcaf1dc3b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-23",
+      "price_points": 70652,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-23.json.gz",
+      "sha256": "2fd1a071c30e8e30ca77860098acdf974d7179a5346d4c9bbea17dd96aa98220"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-24",
+      "price_points": 70010,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 16,
+        "price_above_cap": 25,
+        "stale_panel": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-24.json.gz",
+      "sha256": "41bcdf424605c7799969843bdfe5f5ccef3625a92b37352d07b3e28dd2376007"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-25",
+      "price_points": 70922,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 6,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-25.json.gz",
+      "sha256": "3ae212a8ef3ea9ca72b412b0bc8761be32ed7822c9b2d478d20568d6806ca8b6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-26",
+      "price_points": 69620,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 7,
+        "price_above_cap": 6,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-26.json.gz",
+      "sha256": "d2dc275edb4e786e8df2b6ea11ad82222fa896b898c2ac3c4879d4891cf10681"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-27",
+      "price_points": 70963,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 15,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-27.json.gz",
+      "sha256": "d0a96d96464c329c7e4f6ef5bd8e30f4091e8b78195c98cf8acd90901f1015d6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-28",
+      "price_points": 70650,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 2,
+        "price_above_cap": 30,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-28.json.gz",
+      "sha256": "24e9bcbd809c51f00f6621e5c02b1333065dcd038580e30cb86ba656c291c165"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-29",
+      "price_points": 70114,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 14,
+        "price_above_cap": 17,
+        "stale_panel": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-29.json.gz",
+      "sha256": "bc53fb8a2160b71ece8946d5ef9c1d543e1e55637b898568455b330cbaad552c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-03-30",
+      "price_points": 14404,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-03-30.json.gz",
+      "sha256": "1cbb1549ec72a23365a78a828c478719af4c7bbcd203dd48c2d1001e9c132916"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-01",
+      "price_points": 45590,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 1,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-01.json.gz",
+      "sha256": "f7a2cb876b30cfd138bb2953d87e41aee7d454becef1c94c9166f9f6218e987a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-02",
+      "price_points": 61287,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-02.json.gz",
+      "sha256": "a790faff3de9491bfa9dc647b00c46928c14de49568ca049c8d592c2bd4b264c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-03",
+      "price_points": 78081,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 28,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-03.json.gz",
+      "sha256": "0497af2d550a8caa7561b71adcac3197c0e3af0f6ef0ac0d76d2dc1836d4c0b4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-04",
+      "price_points": 95230,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-04.json.gz",
+      "sha256": "708163e9dae54ca5fd3f8d69c19d89db57af2f073fb32fd69bde5a6c2a0d674c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-05",
+      "price_points": 76858,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 93,
+        "eligible": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-05.json.gz",
+      "sha256": "e33cbea79d1f2148d40419b20f7a290699e06a5d815eeac65ce7ee2a2724e1ad"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-06",
+      "price_points": 71003,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 35,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-06.json.gz",
+      "sha256": "533f34a10f0424fa2cdb775ac1eadb189c040b1f0ca48aca843a89cabb297060"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-07",
+      "price_points": 70455,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 40,
+        "eligible": 3,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-07.json.gz",
+      "sha256": "165d37739a3c60897d4b1ab4e56bc091f0efdc973d14307347a5805afd44d246"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-08",
+      "price_points": 73645,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-08.json.gz",
+      "sha256": "f3f87e2aab1cbb026c2bf6a869b058eaa4b0b529111f9e493ee480c58cdfe9ea"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-09",
+      "price_points": 72240,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 6,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-09.json.gz",
+      "sha256": "363f2947b0a0fd3759959e3ffab3cd3a35c34af4e9378ac60fbb1c278aaf0fc0"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-10",
+      "price_points": 73138,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 2,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-10.json.gz",
+      "sha256": "e0b18a504b9ebb89f3b42df125edf14be9b264244d294117fd511fb8bbbbf380"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-11",
+      "price_points": 73145,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 5,
+        "price_above_cap": 11,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-11.json.gz",
+      "sha256": "529bb08d51ee0db26c9e47e416c4454d11fb87178b2806bdb8773283c3a5df43"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-12",
+      "price_points": 72759,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-12.json.gz",
+      "sha256": "e8372136dad802aedd1f199ec47d937b75719a840e27c65bb218fa30d7ebc222"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-13",
+      "price_points": 73460,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 14,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-13.json.gz",
+      "sha256": "d65319db2dc5e39a865302b0d2d5ed5ec2dc6cf75ad8efaf6763464c2f3889d2"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-14",
+      "price_points": 40163,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-14.json.gz",
+      "sha256": "ea80d8a5560d4ed7209cdd6a51da5cc5f9dde91c9f0f3d6e6c6e556b3bf998c0"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-15",
+      "price_points": 41930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 11,
+        "price_above_cap": 4,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-15.json.gz",
+      "sha256": "6e91d072968bf2a7e7d0a8d25e4f69b8df7c2bae432f03856f6c68bbb71405a8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-16",
+      "price_points": 28941,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 5,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-16.json.gz",
+      "sha256": "05222890724d7a9547bdab8802e095f59a76242ffe88beb6c73c739bbd7ad05e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-17",
+      "price_points": 41645,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 16,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-17.json.gz",
+      "sha256": "4274204dc88628f3852742ea2e003b7d4de01983d9a3878cb4eae974567fe470"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-18",
+      "price_points": 40233,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 16,
+        "price_above_cap": 13,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-18.json.gz",
+      "sha256": "0e7b037d3e8336f08b8dd709770b0f3998d6141c0ba10c70ca403ac83b6c7e58"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-19",
+      "price_points": 41710,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 10,
+        "price_above_cap": 7,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-19.json.gz",
+      "sha256": "0227d97b7613ed083fe49ca4ebb92a71cd15f5485cc7d366333be3fe287dc3e1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-20",
+      "price_points": 42304,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 13,
+        "price_above_cap": 10,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-20.json.gz",
+      "sha256": "fe3a2a6bcf3b7da39514ec000297248ef0f9c2da08010f628f39646a258c5a0c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-21",
+      "price_points": 39402,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 4,
+        "price_above_cap": 1,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-21.json.gz",
+      "sha256": "3bb5bbd6af5ef90330fc4974730767cb9dcc8cdc5398b8c03811a9c827f1a623"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-22",
+      "price_points": 39961,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 29,
+        "price_above_cap": 4,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-22.json.gz",
+      "sha256": "4574b9ee234fd9cc8bd6d784959084f49cdbbf608cf89ef8a8acb332c811f9f9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-23",
+      "price_points": 39779,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_below_floor": 28,
+        "price_above_cap": 1,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-23.json.gz",
+      "sha256": "a6d99bc3dc4c6d7783d92fbfaa1310219ee6468830a2dbf79e90a1f636e95ae8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-24",
+      "price_points": 41699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 6,
+        "price_above_cap": 1,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-24.json.gz",
+      "sha256": "e5dda02f87bd40e1f5bdc3714e4191220c326355cffda031eea8c8b229fb910d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-25",
+      "price_points": 41009,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "eligible": 37,
+        "price_above_cap": 7,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-25.json.gz",
+      "sha256": "930268e209dc61233890369f3e9171f6c364e9105bde823ad48f7f6e85b389c9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-26",
+      "price_points": 41485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 15,
+        "price_above_cap": 9,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-26.json.gz",
+      "sha256": "ec1a4b4d346befb9c2f595d4f84c89a137f9d0628dc0016f9568ef378a1703c9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-27",
+      "price_points": 43034,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "eligible": 22,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-27.json.gz",
+      "sha256": "3fa0e886eec45a8c497cd703f91c1a04e369a6cd0a4f7078e95edbacfd8ce986"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-28",
+      "price_points": 43504,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 24,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-28.json.gz",
+      "sha256": "38fa644924f23f1e2217204620e0e12546ffa87418a999fc91d814fb9675114f"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-29",
+      "price_points": 41936,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 2,
+        "price_above_cap": 29,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-29.json.gz",
+      "sha256": "d9f740ceadd6ca28551b4a68a821628704f8e33b26e7fb7ddd4b4530d8b940c5"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-04-30",
+      "price_points": 32061,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-04-30.json.gz",
+      "sha256": "1a0aae23a65caf6e0f524019a1b2b9da42cd8417e244a0495cc7d0060cd0e601"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-01",
+      "price_points": 41914,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "eligible": 28,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-01.json.gz",
+      "sha256": "343ded2b2891099d06882ebe9721424e151db5de021a8e09ca618537877f77e3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-02",
+      "price_points": 42316,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "eligible": 16,
+        "price_above_cap": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-02.json.gz",
+      "sha256": "054b34ecf1bbd34583a380523fc461d7e59a80228d0c3f74b354f3e7abdf8a1d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-03",
+      "price_points": 42555,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 9,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-03.json.gz",
+      "sha256": "4fd5bf4ff5a3cca0d0c80c60b18891531ba2b16e3852b465b648dd98e5b20c8d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-04",
+      "price_points": 42409,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-04.json.gz",
+      "sha256": "f2ce9c87619ec4e38b4c270d0b98a9f2a86b29b0dbda12527f7507b3474e0cb8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-05",
+      "price_points": 42836,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-05.json.gz",
+      "sha256": "f42ad77d3babcf747e55cb8c32a4bf2e495b07d3b49f088bf99f7c1f8763048e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-06",
+      "price_points": 33442,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-06.json.gz",
+      "sha256": "bca8e952e80c169096f4e005db8ae68445269ebf6c3ebab2ee6ed5213c0cd5c7"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-07",
+      "price_points": 41440,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-07.json.gz",
+      "sha256": "f77f2849daaef4aea47c10dac952a3df23e77dee21885cefd872dc608ab29e3a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-08",
+      "price_points": 41753,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-08.json.gz",
+      "sha256": "f140c7d2516303b676e924c47dd6e7740a5fb782bc740aceed61b45880707ba2"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-09",
+      "price_points": 42816,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-09.json.gz",
+      "sha256": "c48dde48021c4b2832ca1c3e2679c4b7a72761ecfd7e513fdc8b1f30608d76e3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-10",
+      "price_points": 43732,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 20,
+        "price_above_cap": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-10.json.gz",
+      "sha256": "83020a2d000e4d56cc0540c15f8836af2e65ce85b5bbc3a5951f887f985ea52d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-11",
+      "price_points": 39060,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 17,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-11.json.gz",
+      "sha256": "36b9e85c9431207c8f8aeebb59ca056a40ac25057bb88a0d7380037d5fb334e5"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-12",
+      "price_points": 41876,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-12.json.gz",
+      "sha256": "6d05fe158859aa98c1456f1102bf231a3e7d903a2eca79f50f9a393a9df24ca4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-13",
+      "price_points": 41356,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 25,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-13.json.gz",
+      "sha256": "2e8409b943ec403c24255b8534c3ab99808d07190e431b9ec8272aeff38ed2e2"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-14",
+      "price_points": 42089,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-14.json.gz",
+      "sha256": "d3bcd15ca1f0c7ce4ccfc47638aa23007384162b404f18e2f6822ded7700ceb6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-15",
+      "price_points": 41462,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-15.json.gz",
+      "sha256": "493a794e975ef7986c9d0d9d38b9637f5d06b36a8e2f9a103558ff5bc20664c6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-16",
+      "price_points": 43071,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-16.json.gz",
+      "sha256": "7db681e46198536c6c10c6b5b3ac1d301feaac3612be228deef491c5c312ece4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-17",
+      "price_points": 43219,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 4,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-17.json.gz",
+      "sha256": "82e272efd4c3300be761571650d3d72044087e8c655944de5a9a1133aa8d0df1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-18",
+      "price_points": 30087,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-18.json.gz",
+      "sha256": "033d150d1b8a1bfcb103a1d9087d8df41ba6341ebf9eaae996f710c92de4c06a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-19",
+      "price_points": 1373,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-19.json.gz",
+      "sha256": "5700aaec3aea09323332e1880549452e7cc97106432853485e265a17927489c4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-20",
+      "price_points": 17047,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_above_cap": 16,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-20.json.gz",
+      "sha256": "d25a701b215969e432a04b6c46df26afce7d8e2bd38eaf2d13ba648672eb8aff"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-21",
+      "price_points": 32744,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 45,
+        "price_below_floor": 28,
+        "price_above_cap": 4,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-21.json.gz",
+      "sha256": "8f63aac34deba1ca8106dce439b0947c055ad6258031662224a29c52a04f79d5"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-22",
+      "price_points": 41314,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 2,
+        "price_above_cap": 22,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-22.json.gz",
+      "sha256": "565d817330e92772894284507c33cc38df8c6f020efc5dd4183694bf36a1c05b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-23",
+      "price_points": 37157,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-23.json.gz",
+      "sha256": "7b1842729ef88d6271af7b10a928737441420af9a09ce6f7d131b1b31af5c55b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-24",
+      "price_points": 43220,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 9,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-24.json.gz",
+      "sha256": "153d05fc1890ff89aeb9ddb9605bd989aa0cb1a4978277bcb7c2834e92b7ea9d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-25",
+      "price_points": 41427,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 24,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-25.json.gz",
+      "sha256": "7633432017f6f8bc5b6146719ae3578cb4f9745d0946fb3dfe5d06f734861a16"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-26",
+      "price_points": 43145,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "price_above_cap": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-26.json.gz",
+      "sha256": "5dc54134646246acf73ffa438c192c88d177f5cb1ae04fc995db37b59af427a1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-27",
+      "price_points": 44694,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 5,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-27.json.gz",
+      "sha256": "a334d769605d59ecb62e459d7ca25d1ed74596ef645dee237d01d49ec7938ffe"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-28",
+      "price_points": 45112,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-28.json.gz",
+      "sha256": "b46030f805270c3a293c422ff96a2195b0366ff2368e09134a3b4f2668835b25"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-29",
+      "price_points": 46458,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 103,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-29.json.gz",
+      "sha256": "1bb6489caf1f52708be9371ef9f0f1beea63b6011e71f1c23a3c382a22c721de"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-30",
+      "price_points": 48439,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-30.json.gz",
+      "sha256": "b26021ab5f15b2d69b56de781abec1d2c8a43aca08e34aa2247756fcb1aa3efc"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-05-31",
+      "price_points": 47925,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 102,
+        "eligible": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-05-31.json.gz",
+      "sha256": "b9f3884a4a9ea7218f90f4cff7a5d62e487281cfe647ff3c1238a6bd10f05a5c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-01",
+      "price_points": 42856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 9,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-01.json.gz",
+      "sha256": "869ff08fd6a5410f59e7fa5217cc901b80174e4db209e5b0caa81d7364905a7e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-02",
+      "price_points": 42145,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-02.json.gz",
+      "sha256": "ab3ebb0bf98890185efacc2f89d7f5af27aa4c2df1b386df65eb74ebeb196d3d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-03",
+      "price_points": 40971,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 101,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-03.json.gz",
+      "sha256": "c29689b3bf9c75b9a5f75880526f1b9987bbe749a6369fbe1f14bf4d92634b1b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-04",
+      "price_points": 40579,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 15,
+        "price_above_cap": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-04.json.gz",
+      "sha256": "c8cf41e687604d4932d99d5aa02eb41cf09422bddad86b3f54de039beb3e56da"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-05",
+      "price_points": 40701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "eligible": 24,
+        "price_above_cap": 72,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-05.json.gz",
+      "sha256": "c5f7fe7dfe5186eed900f334e727b4f7022904bba52c0323970adf500cf18921"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-06",
+      "price_points": 25374,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 13,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-06.json.gz",
+      "sha256": "5c96d244841589dea047ce483d2b35e8e2f37cda77c0aeba2a86a730fd741cc1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-07",
+      "price_points": 25447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-07.json.gz",
+      "sha256": "ab37e98cd4cbd04df2c2b8bd71e31ef4aafb266e8cc2daf9a16b06992d4ccfea"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-08",
+      "price_points": 31511,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-08.json.gz",
+      "sha256": "6e482782d0091becbc759c7e2f79a4bfb7018f817bfd973537b8b1558a65cbb9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-09",
+      "price_points": 41315,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 9,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-09.json.gz",
+      "sha256": "f5ec83194c65efc05725d45b26d8604bb51e2549b73d9e10c29d12a1285bcd43"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-10",
+      "price_points": 40543,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 1,
+        "price_below_floor": 64,
+        "eligible": 10,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-10.json.gz",
+      "sha256": "382e15e969f5f0ba4f87cb9e5e52686beadbf5b592c4eb9e2e28f46d663fd5ef"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-11",
+      "price_points": 40616,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 13,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-11.json.gz",
+      "sha256": "16d479326a23b81287c9bae6e757f7f02b973c62a71a78b40bdc077676dd08a2"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-12",
+      "price_points": 40601,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-12.json.gz",
+      "sha256": "f7b290d2dfd09495d226b88a8fcc3b7299a92b748c49b9b449608c3a94cfacf4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-13",
+      "price_points": 41082,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 18,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-13.json.gz",
+      "sha256": "c6ce042a71958a96745f37a068d467caa979a88bfb5f7a44554dffe3e4b22a59"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-14",
+      "price_points": 40467,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 22,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-14.json.gz",
+      "sha256": "0b0f4587e0e413be871731d38bb0c5ca765fca265dcde57629f635e9aec0b1ef"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-15",
+      "price_points": 40528,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 21,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-15.json.gz",
+      "sha256": "beed317ff602d6ce1eb0235f46ea30de8f2fb0c90d39df362635372748137196"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-16",
+      "price_points": 39609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-16.json.gz",
+      "sha256": "f4164a84515a6ef3571e911b153184f87da016be12916f068efbecfcd6b6e5c6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-17",
+      "price_points": 40532,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 52,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-17.json.gz",
+      "sha256": "8170760ccb9b4e9e44fe15abfddb3844b33e39ddb4355638c386d51b863a6a03"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-18",
+      "price_points": 40564,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 3,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-18.json.gz",
+      "sha256": "d705b3d3175c39023f0e4ca2f0be3724a8a3a9f44f7d292230cf7c61560e4078"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-19",
+      "price_points": 37778,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 3,
+        "price_below_floor": 53,
+        "eligible": 5,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-19.json.gz",
+      "sha256": "a96fde6a80be728d914429ea50ae87ce8195423268d8c07624dcc16fba19aa28"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-20",
+      "price_points": 40254,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 3,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-20.json.gz",
+      "sha256": "d478a5a44d5c31c7d89fa8ca1e1e652e915ebbedaab1219ad830a822d97ab5e3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-21",
+      "price_points": 40635,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-21.json.gz",
+      "sha256": "b3f9f7abde0e847ca902b841b263984794e629b31f6fee7b991ced8afeaa0d04"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-22",
+      "price_points": 40750,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-22.json.gz",
+      "sha256": "f72232ad2ed064e2648b58251be84f5594f9780982a95561ec76dfd38441798e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-23",
+      "price_points": 40520,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 14,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-23.json.gz",
+      "sha256": "5f29febb48db570eec057da652f12807a5dfe6dd5353fb5af70de78cd2820350"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-24",
+      "price_points": 40400,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 3,
+        "price_below_floor": 62,
+        "eligible": 5,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-24.json.gz",
+      "sha256": "df482b3c3e0ac030d906e5bfab2ab2b385a956ea4cd1787e162fd1a246ad28a9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-25",
+      "price_points": 40128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-25.json.gz",
+      "sha256": "8dc9478127025801074e97e060c34d78ebae980099c632d56567ce5a7265c27f"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-26",
+      "price_points": 40739,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 5,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-26.json.gz",
+      "sha256": "8ae8978329997b2e7508c238bea0ee1dd6b2fde1369ed38dee41fe2a30c6f276"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-27",
+      "price_points": 40788,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 13,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-27.json.gz",
+      "sha256": "40c1495afb441571660c5fd420ba9d1c51dabbb7b542548434f5cef8c74dd437"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-28",
+      "price_points": 40737,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 11,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-28.json.gz",
+      "sha256": "55d1a0cb284f47656e47bcd29d2e307f6b1a9348af5d49fb9051814b4a214f1c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-29",
+      "price_points": 40806,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 4,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-29.json.gz",
+      "sha256": "7a7b7f0448058032bcc7d5b7308b53653d262866c765cedbaed6da57efc1e3f3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-30",
+      "price_points": 40819,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 41,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-06-30.json.gz",
+      "sha256": "641bda404fa1c29b7a2ee735f7866bfebe2f55c35cb40858a80c69353e304283"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-01",
+      "price_points": 40415,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 4,
+        "upper_open_bucket": 34,
+        "price_below_floor": 5,
+        "eligible": 3,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-01.json.gz",
+      "sha256": "e754cab44b814dc7a898b2f4fecef0be8e3264cf34b44acf2afc1c6da356be9c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-02",
+      "price_points": 40466,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 3,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-02.json.gz",
+      "sha256": "25197f265b0586563063c68272541a3668d373e535b2d497818fb63c44012edf"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-03",
+      "price_points": 40788,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 14,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-03.json.gz",
+      "sha256": "fbd6f3835da4b8062bfb97e1903bcb73673eee821ebd37c8aedff37028fc6393"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-04",
+      "price_points": 40774,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 15,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-04.json.gz",
+      "sha256": "5a0381349411201e522490110348ded3de57e209c0bbf2f1d2c4a3e3671c009a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-05",
+      "price_points": 41745,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 19,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-05.json.gz",
+      "sha256": "e998f793bb41710000425a3ec36636c381cce0ae36a1ca3ddf75ca175d092c8a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-06",
+      "price_points": 40770,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 29,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-06.json.gz",
+      "sha256": "700a0fc24a77834db06e3349d02b841f5b7d6d9eadfffc256c9e95d8530e517e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-07",
+      "price_points": 40791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 20,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-07.json.gz",
+      "sha256": "adaf0ab67348c19e5dd1b65fc8c048cbd3a5b0fdc96d29fe2fe8e3d4f5bfedf1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-08",
+      "price_points": 41473,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 7,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-08.json.gz",
+      "sha256": "0de7771aeebce040f303af35dd20a6fa40860d3070673a481f18a27542fef020"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-09",
+      "price_points": 40794,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 16,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-09.json.gz",
+      "sha256": "e2fabc75168c0dc8979832c20db667c23834a00bb438907f50782c77885eb2a4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-10",
+      "price_points": 40777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "price_above_cap": 38,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-10.json.gz",
+      "sha256": "d3068f2c0f1bb988e4774a2727dc013c9dd637ee8dd1dd8a71165668c53b036f"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-11",
+      "price_points": 40912,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-11.json.gz",
+      "sha256": "3544b7b189ea3417fd45dac7b8b84c58e73be5af33138bb976c2b2c3d78074f8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-12",
+      "price_points": 40171,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 71,
+        "price_below_floor": 8,
+        "eligible": 10,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-12.json.gz",
+      "sha256": "40866e166762128b701bcfde66783836d7935424abb747b9beb72232bc604cda"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-13",
+      "price_points": 40672,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 13,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-13.json.gz",
+      "sha256": "18528aefb4601600fd9de3269b570846f0cd1445598549a22e10dc8a59af9ad4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-14",
+      "price_points": 40721,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-14.json.gz",
+      "sha256": "e5dc7a2ddcc9371455d087b657eaf3af12dbec5a16523da77b8ea4a68f687b91"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-15",
+      "price_points": 40832,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 19,
+        "price_below_floor": 39,
+        "eligible": 4,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-15.json.gz",
+      "sha256": "5778c3a90cdd6ea5af6600f307ee3d1df65b668a602a43a7b04eb2cc7134fb88"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-16",
+      "price_points": 40731,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 12,
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-16.json.gz",
+      "sha256": "e2ffcb928c93716481f9f4a495bcd452741d4aae5e194af05a4aede929ea8a5e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-17",
+      "price_points": 40735,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "upper_open_bucket": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-17.json.gz",
+      "sha256": "76199c28c460174165cf26a5a3e31e785647cb4b601d95d31377d745a78e4323"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-18",
+      "price_points": 40831,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 13,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-18.json.gz",
+      "sha256": "8b33959abbec02f68747da7b244886edae776961c16246e0f0dce0b45c1a7147"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-19",
+      "price_points": 40772,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 29,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-19.json.gz",
+      "sha256": "abdbcdd69bb91534d623597d3f05cffe24c2f0a193c756b50233ce48043a7a9a"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-20",
+      "price_points": 40803,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 15,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-20.json.gz",
+      "sha256": "b45414893f39e58a5325baf4eb490eeea9660ecc6585fb9250aafd6c5f4bc5dd"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-21",
+      "price_points": 40405,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 4,
+        "price_below_floor": 39,
+        "eligible": 13,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-21.json.gz",
+      "sha256": "10b6b9a4b075c99a38ac92dd3196c008c1a688f33a194da5b20596b87b3f8486"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-22",
+      "price_points": 41191,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 19,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-22.json.gz",
+      "sha256": "0c0870f401e39212462332a2738409e6a87adf816643623ae48c2c3e73fd476b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-23",
+      "price_points": 40798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 6,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-23.json.gz",
+      "sha256": "1aac8c0b3f1fffbb4ae0c7f12024591fc641c962a31f80216e9d3206ae096328"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-24",
+      "price_points": 41376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "price_above_cap": 58,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-24.json.gz",
+      "sha256": "18c930d771977ce81a3f9dc763492c410c616ab10d6171ccc62ea842e1a7abac"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-25",
+      "price_points": 40827,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 4,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-25.json.gz",
+      "sha256": "48c6160b8cf11d5972926bcfd922212453c99cf98ce2d1c073c75516738c8cf8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-26",
+      "price_points": 41967,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-26.json.gz",
+      "sha256": "7a93df3e88b02613f2b4e3d129f13c56591891d3476ff694695118a1ca32696d"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-27",
+      "price_points": 40727,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 4,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-27.json.gz",
+      "sha256": "5996e3a7d9ff501f35b2d44a43414ba53a498e28b55cb61f8f1492f19eb4cc83"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-28",
+      "price_points": 39170,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "price_above_cap": 44,
+        "eligible": 14,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-28.json.gz",
+      "sha256": "a6ddf5ffb5eca96431ccb4a9cd76b979a199658278dd7b051d80a15c63f8e7ba"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-29",
+      "price_points": 38810,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 15,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-29.json.gz",
+      "sha256": "88a023af1ad68c1a4fe2d4845efa393453d17238911d444e40dc6551fea10499"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-30",
+      "price_points": 39887,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 22,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-30.json.gz",
+      "sha256": "141201a0fad9cd1f0cf1287e225d20a8ce4b70dd4965cdbda3c27fc57d98f4dc"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-07-31",
+      "price_points": 40551,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 21,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-07-31.json.gz",
+      "sha256": "de8df0df1258c63b931a28a0c98f3c83476d4337cd13569bd8ae3d0a9d492c89"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-01",
+      "price_points": 40775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 23,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-01.json.gz",
+      "sha256": "6d9baaa351f55480285c08ea2835b3d6b3d5c25311c1ae62ddc6342d8744f3e9"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-02",
+      "price_points": 40799,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-02.json.gz",
+      "sha256": "5d7e75829105d975e1a4d0b799015d7b76a48f2b12cbb8d515e774fd12ef5253"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-03",
+      "price_points": 41011,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 4,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-03.json.gz",
+      "sha256": "964102efdf16c16398414cca5ca41c6b7bbd94b0bfeb4749d89266ffbc270bbb"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-04",
+      "price_points": 40751,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 26,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-04.json.gz",
+      "sha256": "72061676e967092c35e971a9eeddee6f965b6724d8c35aeb92edba80e8203b37"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-05",
+      "price_points": 40864,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "price_above_cap": 43,
+        "eligible": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-05.json.gz",
+      "sha256": "354ce950719015b45088d164a9035bb64b14e25e02af1ac35c81cdc90a3560a6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-06",
+      "price_points": 40700,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 9,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-06.json.gz",
+      "sha256": "4f53b318b680642805eae55aae752dc5dd5d89673fcb20e48138906211fcdef3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-07",
+      "price_points": 40862,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 40,
+        "eligible": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-07.json.gz",
+      "sha256": "2f7c550398d4e503ebef48725b3b23b074c22fbb6d7a3335ffc41abbf2b81fe5"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-08",
+      "price_points": 40814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 21,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-08.json.gz",
+      "sha256": "aab5d811296de743915db5cf39262675131fcd4b39409b669b886d4588c7f97b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-09",
+      "price_points": 40813,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 1,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-09.json.gz",
+      "sha256": "d96d7ccc63e801586e5a403b3b25e7f4f6cc0f5453a22adabc52f1146f059d42"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-10",
+      "price_points": 40821,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-10.json.gz",
+      "sha256": "299e5364a33fd5d6543adc0b0eeb681ce820f72ce2ce4df45668f06fd928e14e"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-11",
+      "price_points": 40754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 15,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-11.json.gz",
+      "sha256": "ab7b59906b13a0734fac8fcbc4cd5039fe4eb8746cf79c59070a79ee806a80a2"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-12",
+      "price_points": 40737,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 24,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-12.json.gz",
+      "sha256": "0ed7d86199735ed61824bf8dd1d02899b4bba0c7961b5df99e84c8d5ed5cadad"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-13",
+      "price_points": 40676,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 12,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-13.json.gz",
+      "sha256": "c4200b278531fcfca68ad25e5d50e4d47055d5443223e7da533e41b789aa33e1"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-14",
+      "price_points": 40686,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 24,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-14.json.gz",
+      "sha256": "7aa6e7e6f52d3ee119e0a858c3a0f7658085a173f5705725024ba3275a8e4fb3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-15",
+      "price_points": 40769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "price_above_cap": 46,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-15.json.gz",
+      "sha256": "d53dafb7039fd19cd825a95a1d32df11fae015d5520fb098a9f5892efc3f558f"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-16",
+      "price_points": 41046,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-16.json.gz",
+      "sha256": "9eef9794749a033c53b3a9403086ac26ebbd717a8b428279e81006ad5ae05930"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-17",
+      "price_points": 30998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 12,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-17.json.gz",
+      "sha256": "acc27aac54eab7ab02f2216531a3ed3ecad4624c57cc1c2eaa3b3378d28f5616"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-18",
+      "price_points": 40796,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 11,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-18.json.gz",
+      "sha256": "c26251f4d288a201f5c6d597d8be30ef078cc493c2dcd795cc413c7206d8c64b"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-19",
+      "price_points": 41026,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 7,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-19.json.gz",
+      "sha256": "49b6210707647e4dabb7f8d3a30333e7a4d7b0194b01ab2dbb15c8ef717b0f70"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-20",
+      "price_points": 40749,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-20.json.gz",
+      "sha256": "5428cedbc9d86064605a79d473d12dfa011a11bd342b62cd53c852ba6ce426f4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-21",
+      "price_points": 40656,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-21.json.gz",
+      "sha256": "3db22111be0e8fb5129058462acb55cc5882bb63312fb47fe2f9e91fbba04a14"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-22",
+      "price_points": 40812,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 13,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-22.json.gz",
+      "sha256": "20cb506e62496a0f0d1bca1c9bfd8459907d5d926c1b2b8b09d24f6a9f0c49c3"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-23",
+      "price_points": 40801,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-23.json.gz",
+      "sha256": "9904ea2e3d2ac822d906765a75e268f904781da3eaebd2683c639e6620224b85"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-24",
+      "price_points": 41405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-24.json.gz",
+      "sha256": "4242b4cb8e0c0d8488d1a0053b8ec3d45d2c9df3a7b8f0c485c8ff387c6dc367"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-25",
+      "price_points": 40853,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-25.json.gz",
+      "sha256": "4891f6fcf234438981c4e4abdba53dff9422116917db9b810f5d73aa953a15a8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-26",
+      "price_points": 40828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-26.json.gz",
+      "sha256": "491c763d03663e57e55abdb0aafa6da79a6fabeeb0a75608ccd8b96d7c13e1c4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-27",
+      "price_points": 40838,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 3,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-27.json.gz",
+      "sha256": "4865022b72e2c504359cda773fb581a105fda8deafb711d03dbfcedfcde81cd6"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-28",
+      "price_points": 40695,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-28.json.gz",
+      "sha256": "63e48a8760b8801f3d482a3f3282f11483fd0276183708cdc2de91d9bc42c8e4"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-29",
+      "price_points": 40866,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "price_above_cap": 78,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-29.json.gz",
+      "sha256": "96a6fb37fc1867513e05fe24588c489ba2de63f06de61a6c841754fba29aadca"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-30",
+      "price_points": 41054,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-30.json.gz",
+      "sha256": "13cd8d544fbcf5d8d7c09ace3bce52d6b7ae17db073cc84b1aa720d6dea94b85"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-08-31",
+      "price_points": 40852,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 3,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-08-31.json.gz",
+      "sha256": "ed623d5f5ee75d08f1edd14b2e5910a09b6bf788b7556c6e21b3957a7463d113"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-01",
+      "price_points": 40880,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-01.json.gz",
+      "sha256": "5f36496ccd9c3222223688f3374814021957cc2a505900288df406516775a390"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-02",
+      "price_points": 40556,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 16,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-02.json.gz",
+      "sha256": "6dbfd9d5c215c015cf3af93c3957c28597a0ef17587842bf343d0b49c64f659c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-03",
+      "price_points": 40281,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 6,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-03.json.gz",
+      "sha256": "c1abe4e52b1d201aed7b5ccd622fa6a6929b0f4524a839fca848ba98229c97b8"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-04",
+      "price_points": 40860,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 19,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-04.json.gz",
+      "sha256": "c863e320a1df3b9e57dc99c660c654e80ad909b56abe024f828db9ec6546a234"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-05",
+      "price_points": 42305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 12,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-05.json.gz",
+      "sha256": "4df3ca7675284ac4a08d40ea7e12c02d0bb8f43d67e91d11abe33ffa7da06a03"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-06",
+      "price_points": 40806,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 27,
+        "upper_open_bucket": 7,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-06.json.gz",
+      "sha256": "d11942a232740d2c720a73f4cffc85363652c065ff672ea33a088ea8f1b23d96"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-07",
+      "price_points": 40813,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 21,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-07.json.gz",
+      "sha256": "9202d8e334a04e906d9cadd61565e87567e51f209a929e9182108022cd61f622"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-08",
+      "price_points": 40795,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 45,
+        "eligible": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-08.json.gz",
+      "sha256": "a9d0c87b22501cf55b93f51b654500d323a85d8b61fe0fb2258486485a645040"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-09",
+      "price_points": 40768,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 5,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-09.json.gz",
+      "sha256": "3152acf0a5029e77f8a89d83b039260b4540576f3fd67c0f1b172e94da296a8c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-10",
+      "price_points": 40763,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 13,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-10.json.gz",
+      "sha256": "d586b7490f293a0e4d77dada6ee37d1e92b6e74b36d8a058152e64842bb05313"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-11",
+      "price_points": 40661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 2,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-11.json.gz",
+      "sha256": "9e603da1103e42c9dd7ce0d0aee80dc6926cff493d8d612021e874a3ce4e5dac"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-12",
+      "price_points": 40625,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 7,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-12.json.gz",
+      "sha256": "79da8d0c38749dfae194e77660f3a6e7811c9198f397ddb5ea19e17a01ce6b33"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-13",
+      "price_points": 40602,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 8,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-13.json.gz",
+      "sha256": "04ab43374df329b6764bef1d08f6a63446b4ed231666b6fa32446f2d4aeb7e6c"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-09-14",
+      "price_points": 40826,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 1,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/lucknow/days/2026-09-14.json.gz",
+      "sha256": "00d9b4478230a47619ee49e7892824d5c1aafd47be486a5ffe75e156a07aeb50"
+    }
+  ]
+}

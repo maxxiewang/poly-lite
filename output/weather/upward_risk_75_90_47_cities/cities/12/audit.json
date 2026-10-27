@@ -1,0 +1,2834 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "8df4644cda6ba6f394217e1477b9258ae1d0597e4c9b74b0eb82ae2b64140c0f"
+  },
+  "checkpoint_sha256": "985f6c659856e6f90169d923e39416e74a69fe375187e768adc9f84e2e64e00f",
+  "audits": [
+    {
+      "city_id": 12,
+      "market_date": "2026-03-13",
+      "price_points": 24809,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-13.json.gz",
+      "sha256": "e58d388f1675e291371a81c98fa8c17c2073e2a6e1163502955af83bd212b87b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-14",
+      "price_points": 23761,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-14.json.gz",
+      "sha256": "c172632ca5402bedb2c3876a892618d0b845f16f9cec58f01302f4051845257c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-15",
+      "price_points": 26684,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-15.json.gz",
+      "sha256": "719341f49760fee2cff5ca6ec485dcab1cb4f29064de3626f1137750535bffcf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-16",
+      "price_points": 40133,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-16.json.gz",
+      "sha256": "1ba13fd837b41817d2d334b357e2902e0e0452fc339efc29aecc429a4f4246e7"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-17",
+      "price_points": 54497,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-17.json.gz",
+      "sha256": "848063cf9f817d3a7264313955eb60a5ef6fc0339a54fc5de39c1e5dd57031ff"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-18",
+      "price_points": 61840,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-18.json.gz",
+      "sha256": "c220b45d4209e37a2b06b12ec326e7db628df23040670b66e8fc86164d7bdfdf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-19",
+      "price_points": 61076,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-19.json.gz",
+      "sha256": "27182e5849dcf22ed84830833e947ad5c37fbcb99303b61841b8c35ec03c2dc8"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-20",
+      "price_points": 62806,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-20.json.gz",
+      "sha256": "75ee82b7f3836b47fe81811e01fdd97e3b7ab1f8aa63fb32568ba074dfce3914"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-21",
+      "price_points": 61765,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-21.json.gz",
+      "sha256": "b4cd69d391478f369ca89e09869a09f56e737e6f6a382c104cdb2e121ea6e8fe"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-22",
+      "price_points": 63277,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-22.json.gz",
+      "sha256": "48a6ac88da4e40326bc37826604c26d3b2f92689ac9c5b25c4c8c8b883304865"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-23",
+      "price_points": 63837,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-23.json.gz",
+      "sha256": "054be2f91108486ecce5666019017330babfd4a16230d45a302c395e9606cc01"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-24",
+      "price_points": 62190,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-24.json.gz",
+      "sha256": "f74668128479e1124f83ee35e3383090cad54d15a719396b1569ff81b6e4db61"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-25",
+      "price_points": 63609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-25.json.gz",
+      "sha256": "f48ce5cfe0485a72156b2e510c690af228dc3f9e7485fd3d10b42e80df43170f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-26",
+      "price_points": 62503,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-26.json.gz",
+      "sha256": "79f2a955e07b5a6ac75fc6e53bf068da78b88c9b6855c30873a5a5bd9b6fa888"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-27",
+      "price_points": 63446,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-27.json.gz",
+      "sha256": "711efac4af25d5d8982a363a3d062e00b6ece51adc147eb5b76da39afe7d7602"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-28",
+      "price_points": 63943,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-28.json.gz",
+      "sha256": "8a5764d434ad53333a17a5918d541263a874d5279d61d24643ee217c069b3f74"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-29",
+      "price_points": 63334,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-29.json.gz",
+      "sha256": "ec3ac1d2440a6a52a24fe80233f1b552684367a2cb09222ae260ddcaa14af942"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-03-30",
+      "price_points": 9180,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-03-30.json.gz",
+      "sha256": "b870fea1b5573e2e16a97ba86a59472f6e11f15039266a102501c903c17bb7ba"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-01",
+      "price_points": 39342,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-01.json.gz",
+      "sha256": "1d75260d139734501eb8cafeff617d043b8373e6ea5e25a092cd4b344b3b3e69"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-02",
+      "price_points": 54923,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-02.json.gz",
+      "sha256": "e22049236016ed0710007c632aa9b1031b8ba7349732a4f50e0819cc191726cf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-03",
+      "price_points": 71806,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-03.json.gz",
+      "sha256": "2807034a98fa01919f498c6c36b606d548ec5df2a36bf8cbe1fa2cc7a15e894c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-04",
+      "price_points": 85406,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-04.json.gz",
+      "sha256": "2b0c0bf8f4c0acd76886bbf19cbc9d3b1fc32c31791f2340c3dfb3e31632ed98"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-05",
+      "price_points": 60961,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-05.json.gz",
+      "sha256": "b6265586721d025e23414cf7880648b5137e398ea72b5f0a190dd6ebf3d03efe"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-06",
+      "price_points": 61284,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-06.json.gz",
+      "sha256": "a56938bcb9a19443e02d9b9c8f5ae8d8c31b82782f7c90f377ddc8cd73afa68c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-07",
+      "price_points": 60279,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-07.json.gz",
+      "sha256": "f497ac3a022434bf0f0e4fffb55618eb26603a4763974fdc000ea335575e05fa"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-08",
+      "price_points": 64045,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-08.json.gz",
+      "sha256": "cd0d9eeab74104d1f5f8c34a151c351c87bf25d698d85e4d9501098162d24f59"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-09",
+      "price_points": 66983,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-09.json.gz",
+      "sha256": "2340177675ebd0685ddf0160d8f90c9bb1010eeb48601c2058bf23ad5a9f848c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-10",
+      "price_points": 65644,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-10.json.gz",
+      "sha256": "5f4edd889780beb985299f3014b510e0cb81b146a7d36bdcb7f5660dbf4e6ffa"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-11",
+      "price_points": 64307,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-11.json.gz",
+      "sha256": "14eed2775a38c49be75553c4f81fc4f689cdad9fa0538a670d6a7f0dfe5f12a9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-12",
+      "price_points": 66287,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-12.json.gz",
+      "sha256": "cad1f4ddf9e2838f365ce6e06821ee96213f302b246c528489fb47084df113bf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-13",
+      "price_points": 64008,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-13.json.gz",
+      "sha256": "1e604a4add3be4b5728cc08077e273693a6fc26c5803c730874dab2a1035147e"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-14",
+      "price_points": 28389,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 48,
+        "closed": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-14.json.gz",
+      "sha256": "71825b12fd35c99a28a649f9da16bd28b59c40f67947e55f449367dec9902581"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-15",
+      "price_points": 33559,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-15.json.gz",
+      "sha256": "4acca74a2f8058362491eb87a53b067d0c52882c2febe9107570ecf7ed80d845"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-16",
+      "price_points": 18654,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-16.json.gz",
+      "sha256": "596ba7839a4d9e2113cd226eeed1e2261451558a224c0e1e7fdbf07b32a291bd"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-17",
+      "price_points": 31182,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-17.json.gz",
+      "sha256": "fbe8878c35183ee03aeb97e51ddf85b8ba97cbc0cb97005e6a73b99a2b259b30"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-18",
+      "price_points": 30742,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-18.json.gz",
+      "sha256": "7f904a002825ebac5ec16405dfcc368cebaee2f0418e260bfc6473ecdd943923"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-19",
+      "price_points": 32831,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-19.json.gz",
+      "sha256": "5b3259d484294e5df97244e33cebcc7a7985f4035b6875bf77572e01a283d95f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-20",
+      "price_points": 29325,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 58,
+        "closed": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-20.json.gz",
+      "sha256": "174635a42a24bb56139909d27752d2525c1756b79574e18ce101bfe9b6781441"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-21",
+      "price_points": 31698,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-21.json.gz",
+      "sha256": "7f0cc37f1bf89e09de96bdb99a73170b319c8c8b22cbda9f329e0a01196c40cf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-22",
+      "price_points": 31468,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-22.json.gz",
+      "sha256": "12a68ad95988acdbb84e040a530c59bafc2ed2adb245a7a3a36a7b478607ef72"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-23",
+      "price_points": 29711,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 93,
+        "closed": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-23.json.gz",
+      "sha256": "90c7cdf3fe4fb4b5901751dbb9ee1f7b36153e3f77bd0ab0103e3cb2c62a310a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-24",
+      "price_points": 32894,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-24.json.gz",
+      "sha256": "2f5d3e46bd7d782b685499f7e38248bf27f342178ea05e75ec04d4c639cd1822"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-25",
+      "price_points": 33324,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-25.json.gz",
+      "sha256": "8af986b84537ea4a854efa92edee749d93e0638e57b4344c03051c138cb99471"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-26",
+      "price_points": 34707,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-26.json.gz",
+      "sha256": "91d950ac300a845c14aa9b6f531da9cf45819192359d93d29c3dee993ee43d0b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-27",
+      "price_points": 34527,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-27.json.gz",
+      "sha256": "ba2fc7d3f51bbd88078f197e194413529e2f9e702a8ce757656aba48e31fd5ed"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-28",
+      "price_points": 33177,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-28.json.gz",
+      "sha256": "7ff80efe86261b62605aacd4545272526a159fd0729b33249197c21aab8a967d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-29",
+      "price_points": 33729,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-29.json.gz",
+      "sha256": "77badb9d7e7545cc4e28bae7eb48c3e079568af961f69ca8ce09aee28796c6fe"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-04-30",
+      "price_points": 21051,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-04-30.json.gz",
+      "sha256": "aae9383e53761ad040fec0802a98fc64ba714316fdf38546276025e2f928f361"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-01",
+      "price_points": 32972,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-01.json.gz",
+      "sha256": "bea7194b97120f766f1f4b98221c5bade1ec7874621321e23475f8993d33efd3"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-02",
+      "price_points": 32685,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-02.json.gz",
+      "sha256": "6728fc07a8246035e4f581cdfc0f65ffd5e2ec89d9d4e6a703857dcca90bdd12"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-03",
+      "price_points": 31817,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-03.json.gz",
+      "sha256": "57ebfc02a349dd3836ca171b48f9d3e1d01794623d45fa5df6f3bb4332779e00"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-04",
+      "price_points": 35084,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-04.json.gz",
+      "sha256": "99173e4b33ca4b14581c04bda8473cf8e2e373f1b4762129b2f1c0b0b75b57c2"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-05",
+      "price_points": 32528,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-05.json.gz",
+      "sha256": "dafe6cb5e69b4e9f291ae4e9a9f46778dac04e3adb09b2b3aaad3af6585592aa"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-06",
+      "price_points": 25206,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-06.json.gz",
+      "sha256": "b91e49d2b739954236d04f84a818c3aafce680b021d9fcd5825c7a10fce5902d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-07",
+      "price_points": 32610,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-07.json.gz",
+      "sha256": "1c1c1e0b7af6cf8f24feadbe4c466a3b36ea6cd4fb47b43cf26efe8ec54bfb5d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-08",
+      "price_points": 33541,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-08.json.gz",
+      "sha256": "12f50b43249bd01c20f62d1e9d174aa8d7031286cbcd2d8d735028ad6eb6b6a0"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-09",
+      "price_points": 36045,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-09.json.gz",
+      "sha256": "8955af8e5d84c65bd64235e5ba474c0d7b21ad95357aeee28a5ee58a6e6ffe20"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-10",
+      "price_points": 32896,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-10.json.gz",
+      "sha256": "0cbee965be6ed6c40dc0da174a58306cbfd0505612fcc9598145f7775cb337e6"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-11",
+      "price_points": 29879,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-11.json.gz",
+      "sha256": "df17ec5ded95f56a23046829b4c86089a4b8b82d0864635fd238d61e507f3a37"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-12",
+      "price_points": 32466,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-12.json.gz",
+      "sha256": "5549c7e0153e20d30120bcb7184724b7a8d8fb1bcd08164df12dcb320e53a785"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-13",
+      "price_points": 35786,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-13.json.gz",
+      "sha256": "94d39486c4b889322a19468e95cb1777ec1edd9e98cedf8556fe5af12e9c7e31"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-14",
+      "price_points": 32119,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-14.json.gz",
+      "sha256": "9de3bd74ccf38fd3e013ec3bf2c268781089453ad194c68989b9b28f7c76cb66"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-15",
+      "price_points": 31538,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-15.json.gz",
+      "sha256": "78cf09d1e97f97667add05c93a291d8380344d0ebd83d17ca987772b34a2c7c1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-16",
+      "price_points": 32814,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-16.json.gz",
+      "sha256": "27a7a6f80a9e6b1b9c763d9a402da211b53d5bce827db70904dd428555420a4a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-17",
+      "price_points": 43403,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-17.json.gz",
+      "sha256": "5adb4287558c141fc602b7d0a8e8d8de253a0a7215f88103f16f6f65258ba377"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-18",
+      "price_points": 30059,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-18.json.gz",
+      "sha256": "93fd6325e3686e019c7761f13b67350815e6336e34a9245a71d372ac7339a367"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-19",
+      "price_points": 1317,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-19.json.gz",
+      "sha256": "e3510a6c9a2a394b3cdd3de6f6bfe285477718f11abc149b8fb53d97e33f714a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-20",
+      "price_points": 9660,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-20.json.gz",
+      "sha256": "4e64bb8fbaadb0d630b9397c8a7bbbd052410fe0e3a8d7736afd7365d1e29939"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-21",
+      "price_points": 38,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-21.json.gz",
+      "sha256": "3debb371b81af523f089750cb6e38f8d1854b69dae4c24a168c9ad3ed3153b99"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-22",
+      "price_points": 32113,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-22.json.gz",
+      "sha256": "c978f34436baa3e2f529714ff692d77a7ba9d88b51a341df38b812f3a5f62143"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-23",
+      "price_points": 28287,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-23.json.gz",
+      "sha256": "37bab38b7c7e36bb8c4ea17867cf7a62c9cbc8e63ec07fb544965964869ccb00"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-24",
+      "price_points": 32040,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-24.json.gz",
+      "sha256": "75da3532dbdaffcd762b88c24be3452670805760a528120f066eefe673b8df0c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-25",
+      "price_points": 34699,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-25.json.gz",
+      "sha256": "14f0525af9ccb4ee9a71eda5a8d5f2f3379c5ec177a5e713c881c2c44f68b615"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-26",
+      "price_points": 38001,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-26.json.gz",
+      "sha256": "8c14efe3f02835c32f1a2b24f87e3be6686f10d1e00e1b08f224842091c1dcb2"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-27",
+      "price_points": 40135,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-27.json.gz",
+      "sha256": "61dcef83d69a52bf070a80bbe8a0b711ec8ab56588ffc1928c4fef1835babd2e"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-28",
+      "price_points": 44101,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 23,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-28.json.gz",
+      "sha256": "05eaed0c46bb8c16283664d1c8e2b670f2cf2c941067a24fa2a9d471532cb9a9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-29",
+      "price_points": 43062,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 13,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-29.json.gz",
+      "sha256": "bbe9393e7d3048467434db937a6bbda944edaa3d471b12f90d760aca38c5f474"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-30",
+      "price_points": 45004,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-30.json.gz",
+      "sha256": "ba20fab1befc6dc6a343454d7891150c6c64883d124b0f42b30c14a4b9abed10"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-05-31",
+      "price_points": 44446,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-05-31.json.gz",
+      "sha256": "e22dab3699db4bed8d9021185087395e81ef7a3e832acccbc0ec6168ff96abc7"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-01",
+      "price_points": 41588,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 6,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-01.json.gz",
+      "sha256": "a2f4855783320286e69356d18b90415f3a428b096d8c24df8534e0f361e4b4ef"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-02",
+      "price_points": 40464,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 3,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-02.json.gz",
+      "sha256": "04f77735dbdd0adeea135891b44152d30d1faea7ed0ce66515353b57cb9c4b18"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-03",
+      "price_points": 39029,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 12,
+        "price_above_cap": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-03.json.gz",
+      "sha256": "77a60c55b4e0b02917102b75028a9c4190b924968ba79da6c6d7904705120931"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-04",
+      "price_points": 39116,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 4,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-04.json.gz",
+      "sha256": "7f16fa27feca066e4ba09a1393c258d3fea53a057b02307ad224e254cbc0d492"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-05",
+      "price_points": 39007,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 11,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-05.json.gz",
+      "sha256": "b0375aba6ca9f25fafdef68e55a7c6ac5cf335428f00c226b21f64490c2ce032"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-06",
+      "price_points": 23353,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 19,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-06.json.gz",
+      "sha256": "587da9b973c0c534ef9605a9679e28a117c06bc583b95cc33611bbbc2db8c653"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-07",
+      "price_points": 23650,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 1,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-07.json.gz",
+      "sha256": "c9e7c8bd55059ed202472db8790a79508dceaeedb57a6f3057f486711324ce8b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-08",
+      "price_points": 29799,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 6,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-08.json.gz",
+      "sha256": "be6c21ae1c5067ed16bf71f2d5510da546febf71035684cc3d342430e43c9ea2"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-09",
+      "price_points": 39488,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 14,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-09.json.gz",
+      "sha256": "3dd33efd7ead7908da1d88199354a6b99df1a39e1ac34da43b8956034559518f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-10",
+      "price_points": 39391,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 4,
+        "price_above_cap": 49,
+        "eligible": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-10.json.gz",
+      "sha256": "9d858412d64c331e4682308d06154a1aef7e22691bc128dfafd7b2f25acf70a3"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-11",
+      "price_points": 39396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 24,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-11.json.gz",
+      "sha256": "be8987f9c4bb22379df8df8815a1eae89c5f63b7a9d5472e67cb7eae94a942ba"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-12",
+      "price_points": 39466,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "eligible": 1,
+        "price_above_cap": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-12.json.gz",
+      "sha256": "cafa3b6b86de0918e0eb068606ccc440cf5a895ecfe1e65d58db792c97311475"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-13",
+      "price_points": 39400,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 10,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-13.json.gz",
+      "sha256": "0f4d4be81e0821287fd3e85deae6bc1a580120eace8d08c5cf160382a0257d90"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-14",
+      "price_points": 39391,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 8,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-14.json.gz",
+      "sha256": "b69a4181b302557bf2778c1b4c43eeb1f07e7ae9cd1e6b0d982b95445302767e"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-15",
+      "price_points": 39488,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 9,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-15.json.gz",
+      "sha256": "4741d67d9d40f0bb0bad1c66575850f7820a7180f47d0c34dfb86d46bb1065cc"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-16",
+      "price_points": 39366,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 2,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-16.json.gz",
+      "sha256": "8c3fd4e6d3d71c094f0f624750da7698aec59b6d1dffbf5c26e5fcee38cae8d9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-17",
+      "price_points": 39423,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 6,
+        "price_above_cap": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-17.json.gz",
+      "sha256": "0847ac2ba3af44eb47368e3ac0d9ce71e8d9ac5421405bbf87898ed91099a1a9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-18",
+      "price_points": 39447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 9,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-18.json.gz",
+      "sha256": "662efb1f126b6898851fcbef56dd0295b81d537edb2aa5ad19ba80281103b8d1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-19",
+      "price_points": 35791,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 6,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-19.json.gz",
+      "sha256": "c7ce9dc731132f0ed18fc4fc569dd07cc2e995892620fa5e575ba3dc01fdde30"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-20",
+      "price_points": 39022,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 17,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-20.json.gz",
+      "sha256": "3bb53f5b811ac3adc4eace16d7eeb14eda421497d7efe96cf3b2455f8f51845a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-21",
+      "price_points": 39367,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 5,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-21.json.gz",
+      "sha256": "96678bb10f2b4b862384e690795d8f581e90e4645f7cff4a0bbf98a6adbf2a23"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-22",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-22.json.gz",
+      "sha256": "20b435f4ee8f3f6f7ccc8db8c6a25c9ee109921af7a4d72715fff198bdc5c324"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-23",
+      "price_points": 39658,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 11,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-23.json.gz",
+      "sha256": "ac148ece756b3c39c2a823d2362a4014ac4d299a7e0e108ec6de3b49d2fc238c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-24",
+      "price_points": 39200,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 6,
+        "eligible": 7,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-24.json.gz",
+      "sha256": "3979abd7017fc46f4386652864c93fed29514795250eefa898ddddfc1af4aa51"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-25",
+      "price_points": 39193,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 17,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-25.json.gz",
+      "sha256": "25b5a122b80936d212d83d7495b4413eb78f76cbf54c51f347fb12241a06bbf0"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-26",
+      "price_points": 39373,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 15,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-26.json.gz",
+      "sha256": "e0c19f56850944c04f16c3269b5cfcbca58ffc29d360cc2d9e5a097b5ec50feb"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-27",
+      "price_points": 39754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 3,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-27.json.gz",
+      "sha256": "b8cd9a2a6fc7287c1a63cb2d81621083ae4b97f822107acac9a6d452526c461d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-28",
+      "price_points": 39779,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 22,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-28.json.gz",
+      "sha256": "4e2c27200d9d91bcb18473827cbce54ca8e8404bfa414f21d257f1d7e27d2c59"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-29",
+      "price_points": 39765,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 5,
+        "price_above_cap": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-29.json.gz",
+      "sha256": "2e510488b801c118b7453eb99459eef8ff18e4566a063431fc7d97cb63563e24"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-06-30",
+      "price_points": 39759,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 7,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-06-30.json.gz",
+      "sha256": "5f105030a00368fbf6529735440b9deb20351a1cfc7012a375267e0f5c3bd974"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-01",
+      "price_points": 39390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 7,
+        "price_above_cap": 67,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-01.json.gz",
+      "sha256": "6e498ea884f1b080104c6e5e4e6e70609686248df5d53317b43094cd81fd0af6"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-02",
+      "price_points": 39397,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-02.json.gz",
+      "sha256": "78931461a5b1810cf6837ff182afad417bf2a607d7ea62d562f87d3848fd483c"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-03",
+      "price_points": 39358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 16,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-03.json.gz",
+      "sha256": "93e5121361af746dc686e60aadbbe2773d91c4fb4d1f243d6b4895ac47164c16"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-04",
+      "price_points": 39743,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 10,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-04.json.gz",
+      "sha256": "652508ff0ddf6c364618b02a442d2c0549e9adbecbf31963350d8da88ef812c9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-05",
+      "price_points": 39764,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 7,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-05.json.gz",
+      "sha256": "1f1bc5ac10881c6ea27d475b397486c52f94896afab270de6e7cb6df8537072d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-06",
+      "price_points": 39754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 6,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-06.json.gz",
+      "sha256": "8daa13327366d9ce4b31b863577f238f8846a4898b987c0f385459d30151702b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-07",
+      "price_points": 39828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 17,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-07.json.gz",
+      "sha256": "a20989ce1a9de6f607bfb970ee810673e641d5bf52920a21fd3c9c2d835ac0d9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-08",
+      "price_points": 39741,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 21,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-08.json.gz",
+      "sha256": "70cb06c7501a2581530aa7fbfb54c9fbe206007f48f854c89338edcea90619c6"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-09",
+      "price_points": 39801,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 6,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-09.json.gz",
+      "sha256": "00bf1ecd948f4e36c66479af9bcb891feb10591511f081c2b104e23992872100"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-10",
+      "price_points": 39738,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 16,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-10.json.gz",
+      "sha256": "e2887ec28083895f1a52abca544dfae5dbd0dc404023efb3a95391e2d7749edc"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-11",
+      "price_points": 39207,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "eligible": 15,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-11.json.gz",
+      "sha256": "42171c51ce3b3bfb90f7e1306faea4b8d74ff7c36653432be24423ea2c8af061"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-12",
+      "price_points": 39190,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 13,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-12.json.gz",
+      "sha256": "d3de28056be9e8178dd32623c4257a2b73ee7487db17ec8ce25655acf358494a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-13",
+      "price_points": 39713,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 8,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-13.json.gz",
+      "sha256": "7c2e55aa1c5cec1833df29f48700a46df89e97d789abc878243fb94213f42aa0"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-14",
+      "price_points": 39068,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 27,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-14.json.gz",
+      "sha256": "8a20789abff07519de60929f806cea0997fc322fc7ddba8a75ae4b51c2b7aae4"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-15",
+      "price_points": 39729,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 5,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-15.json.gz",
+      "sha256": "5b81c4f1408e4fdbc25e04577f0823d01d5dc3a50bf45b3157cfafa4d5248c0f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-16",
+      "price_points": 39699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 17,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-16.json.gz",
+      "sha256": "8ba6977e743dcf55d3727ab0a060f817a7de8c67e964cccf2bfc362b13428740"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-17",
+      "price_points": 39796,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 2,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-17.json.gz",
+      "sha256": "93708989ddeb955688ad4115d342b505b3547aee74d9a9cef80b1cfb74727804"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-18",
+      "price_points": 39793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 8,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-18.json.gz",
+      "sha256": "1aadf098df334a246187db8f9eb6c258970a7aded63574958e7df66b911d6cb9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-19",
+      "price_points": 39750,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 9,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-19.json.gz",
+      "sha256": "4398c3a6d0abb3ac0dda32867976243393b337e72e378596387e3e0034e53180"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-20",
+      "price_points": 39731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 11,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-20.json.gz",
+      "sha256": "0322df16189d52aea1d00aac56e62a4b524afabef3e2d6d3b77fb94c8a7e8b11"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-21",
+      "price_points": 39470,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 7,
+        "eligible": 1,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-21.json.gz",
+      "sha256": "ffcc1035357535b5430333d7ce966f72767bae499297a7a64c7a0e21b7d0285f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-22",
+      "price_points": 39316,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 7,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-22.json.gz",
+      "sha256": "a332a551e5b2a3be00ad157b2f1a49dc2fd1dc97312a5d638d1ddb5414a0459d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-23",
+      "price_points": 39396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 3,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-23.json.gz",
+      "sha256": "d74345c0fb46aa052f1a64e42dc0e087bd2d0affff83188a35786616f4a1f8d7"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-24",
+      "price_points": 39825,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 7,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-24.json.gz",
+      "sha256": "4f96980ff5be3ce22b77631d70b69b14ce359556d3280a85aa152673b97260c4"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-25",
+      "price_points": 39711,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 9,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-25.json.gz",
+      "sha256": "95b249c1eea94ce55af7a5e57df52090636b6362e17cd5b21b6ab25724d2925f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-26",
+      "price_points": 39756,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 29,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-26.json.gz",
+      "sha256": "34ae2cd5d125e0c6b05849a5839d9b04cabcf68d9ae926c52bbd27b8b07bc057"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-27",
+      "price_points": 39702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 11,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-27.json.gz",
+      "sha256": "10a57fb3b8e309326fb10332cfffffeac90f1c5a11de2887bf4c3e2dc7fb4fad"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-28",
+      "price_points": 38125,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 6,
+        "price_above_cap": 46,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-28.json.gz",
+      "sha256": "a93b5bae2f8b1ceefafe4600cf01305cf57fd19e40082a4c6a5c40d7cc9f277b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-29",
+      "price_points": 39780,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "price_above_cap": 68,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-29.json.gz",
+      "sha256": "b8385601c9cc60f88ee264412891513233f729a6778de5983c5f4ef36347b192"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-30",
+      "price_points": 38844,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 11,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-30.json.gz",
+      "sha256": "ae76d02fa3688bfabf0def6261f1ddc84382f0492bd2a98525933a5b2eae9bf9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-31",
+      "price_points": 40097,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 33,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-07-31.json.gz",
+      "sha256": "1e6a1112fd2e05fb8aa361847fdf1dace89f114507a9f3ca61fa81cbeaf57dfb"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-01",
+      "price_points": 39757,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 2,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-01.json.gz",
+      "sha256": "afbf1e150e791d7207763b4f52ca7c236c7612113e5c50f400af81513a6814b9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-02",
+      "price_points": 39733,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 11,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-02.json.gz",
+      "sha256": "d57895b31a52b4fa36201225b70de290e2a93131ee1cc7f84b64babc5af6fa79"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-03",
+      "price_points": 39748,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 4,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-03.json.gz",
+      "sha256": "d32d9c2709386ae85e6e012562c4704a83e058a03721c6084af73cf3423f1e78"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-04",
+      "price_points": 39746,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 22,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-04.json.gz",
+      "sha256": "40da121536a67f1b611d5e37911cc78452bb30bd9b58b60bbce762d2c7fbfda1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-05",
+      "price_points": 39669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 15,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-05.json.gz",
+      "sha256": "7305383f00ab4aaa21719762aaf12d656285dc80081fa69916a953a62d896118"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-06",
+      "price_points": 39673,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 15,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-06.json.gz",
+      "sha256": "df4d499eb552dc95cf5c66e1e5b5dc5ed4fab3a51fd6e60447bdecf42d7380a7"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-07",
+      "price_points": 39679,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 11,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-07.json.gz",
+      "sha256": "bb9084d127cb51ecf949c9181973240308815c99828a3ba852a3412591a187d1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-08",
+      "price_points": 39855,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 11,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-08.json.gz",
+      "sha256": "359923a65b9c6723b6c83b108a9012912800306a674ad83826f4faa731248136"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-09",
+      "price_points": 39963,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 12,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-09.json.gz",
+      "sha256": "ba87f75ed9977f07ca7c94b4f33069d02fdf8364b07dab9637cc253634d354b5"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-10",
+      "price_points": 39722,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "eligible": 33,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-10.json.gz",
+      "sha256": "1efce722cf32e75f7e4cdee2e712f15cc9323e6bb7c57853239ad5518f74216f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-11",
+      "price_points": 39701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 30,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-11.json.gz",
+      "sha256": "08ab16a081c8b1027d0102011ca258473cbf27ce63ad90c9473c8ace8ca1db83"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-12",
+      "price_points": 40066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 7,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-12.json.gz",
+      "sha256": "f3c2b2c8c0563a8bce3ed3fe706ec2e36909fc5499d62ba5e8e1d09ba49fbae3"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-13",
+      "price_points": 39668,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 39,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-13.json.gz",
+      "sha256": "862c011dbfe61de2eb6d8196129ad9ffc24ea8f66a7b711f06546c94758bb4a7"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-14",
+      "price_points": 40040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 8,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-14.json.gz",
+      "sha256": "a1e235ad156d8a477b6be0499ef43688d677d461c3960ebd9e89fa9287f2b253"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-15",
+      "price_points": 39284,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-15.json.gz",
+      "sha256": "00bd4c102872a8c7c1f56db37e57e4bb5f7f6f2d7e86e353eb4d2ea835c525df"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-16",
+      "price_points": 39101,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 12,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-16.json.gz",
+      "sha256": "ffc2e3b72c343d2ff2235b43fd1526bd046888189f46beb5e6bab0579bbf5a46"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-17",
+      "price_points": 29128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-17.json.gz",
+      "sha256": "521eb894ad6b25ffb07f56c3e8fbd825831aac7b1ba9cb444fb424ab551e60f4"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-18",
+      "price_points": 39482,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 28,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-18.json.gz",
+      "sha256": "d8dc21b016f20de2c26f3475b42cb785485d5401e788c6a336347f39e60137e1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-19",
+      "price_points": 39276,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 3,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-19.json.gz",
+      "sha256": "4160c10dcc6b8bda52fd7c3f402c63841b3f54810c26b3d786ae4e4bd0e930f1"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-20",
+      "price_points": 39105,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 6,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-20.json.gz",
+      "sha256": "d90ebb4c7b091dd9526f4509081aa579269f52c11cb2e77fd1f41f79fef674d6"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-21",
+      "price_points": 38997,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 17,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-21.json.gz",
+      "sha256": "0bfa40e0a205ce4e7557d7cccf10f840dedc5d6322e410668ffa82510ac1c96a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-22",
+      "price_points": 39518,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 19,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-22.json.gz",
+      "sha256": "ae96e9ae35df94f2576fcd006ec2d803a912ab44c3216c90786ea5d847f8484f"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-23",
+      "price_points": 39164,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 19,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-23.json.gz",
+      "sha256": "0496baae91e43b67b98e19e15de99855a76e42f3f8c0677d3dbf334336e5ca6b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-24",
+      "price_points": 40834,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "price_below_floor": 24,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-24.json.gz",
+      "sha256": "51557664a84a5f755d467ce00e3f35c64b1986d7690657080e5893cf00bef934"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-25",
+      "price_points": 39071,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 8,
+        "eligible": 34,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-25.json.gz",
+      "sha256": "48fc7d87c456bd9927b76dd969f6ddb7c9430a4f2e7e9209fb5cc548ac666015"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-26",
+      "price_points": 39084,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-26.json.gz",
+      "sha256": "d62f8a31620afceee1d7280adca556247c45c23f02b254f56ac771deb32668bf"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-27",
+      "price_points": 39140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 9,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-27.json.gz",
+      "sha256": "aa7620836af89dc5df89a524adb526b5fca6fc91e37bc9aff0622f441ca75997"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-28",
+      "price_points": 39413,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 37,
+        "price_below_floor": 28,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-28.json.gz",
+      "sha256": "f54120d309a85620d8185c7fdabf81c1c3d93661f78fda7a61dc4cbbe047452b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-29",
+      "price_points": 39183,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_below_floor": 5,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-29.json.gz",
+      "sha256": "7a9cee25af05941afefc01db7e1604df3c7e2a2c789e7c93190ce881af9e0b03"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-30",
+      "price_points": 39341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 53,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-30.json.gz",
+      "sha256": "c7bc0b994f2721b4c144ee442cc5cef48c3249efaca3131f969f5719bf022137"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-08-31",
+      "price_points": 39191,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 105,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-08-31.json.gz",
+      "sha256": "53a964ce0a3ec53b8d357db8feb6d8fc314c415908ef27feee0ccf549a64179b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-01",
+      "price_points": 39441,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 7,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-01.json.gz",
+      "sha256": "f4e135e257145b253345fad6296e41a837c75073b91a17ec6c83bca6662f0410"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-02",
+      "price_points": 38888,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 41,
+        "price_below_floor": 12,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-02.json.gz",
+      "sha256": "cc43334a82d1b0c0641fbe0f1de63b353cd3a038eed93a0931ada01fe6556616"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-03",
+      "price_points": 38888,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 43,
+        "price_below_floor": 5,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-03.json.gz",
+      "sha256": "6d8dc5bb8687eabf8c3b850e4c9e0357d36bc29f1a3f2b0c78804240315c2572"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-04",
+      "price_points": 39105,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 23,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-04.json.gz",
+      "sha256": "b271c79cede7ad7e9f513f5e269dd84ea5466c0460310ff0a70bf72f0101774d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-05",
+      "price_points": 40122,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-05.json.gz",
+      "sha256": "8fb655d67fa31ef2a8c0ec4aaa9deebebfba1e126bdfb52a40c58816c049b22b"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-06",
+      "price_points": 39095,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-06.json.gz",
+      "sha256": "c79dd8c03605a47fd2cb246d20620698fe5c1c69c94c1b96dd25c3bc3d177a32"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-07",
+      "price_points": 39114,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-07.json.gz",
+      "sha256": "65e03db23f8d411f048ed2de0f4e5df4adc578f27739db6d6ff2df1227eabe79"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-08",
+      "price_points": 39122,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-08.json.gz",
+      "sha256": "54ff7ccc5911867e760239e62b080c14fadb2bd9a87723765d5fc0088e7d4339"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-09",
+      "price_points": 39065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-09.json.gz",
+      "sha256": "13428716005ae755531ef31bce6932274a25c3211ed30318ec0327d92a5bba5a"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-10",
+      "price_points": 39048,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 19,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-10.json.gz",
+      "sha256": "0de4c26ea0a9812c1b4aa500587ce4eb8e6223e0cf72504ff1395d1aa97a8304"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-11",
+      "price_points": 39115,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 7,
+        "price_above_cap": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-11.json.gz",
+      "sha256": "7eaf4ed87eb4aff16609ab546a25687dd2fbf6044ff52c04f4e7e584a12aa0a6"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-12",
+      "price_points": 40499,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 4,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-12.json.gz",
+      "sha256": "05b5a75fcfe9691817b726ecb8b149083dbad6bb03bb833d502e2444623dc55d"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-13",
+      "price_points": 38919,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-13.json.gz",
+      "sha256": "b58010ed1fd7061429bd485504bbb38903c473fa679e9eab99bf8f1b3736c6f9"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-09-14",
+      "price_points": 39116,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/singapore/days/2026-09-14.json.gz",
+      "sha256": "d74aea15e638da188ba324f04cce464066741c5b44d6fdb0746b27912ab13605"
+    }
+  ]
+}

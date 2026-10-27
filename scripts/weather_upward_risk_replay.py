@@ -71,7 +71,7 @@ def _checked_history(points):
     return points, None, True, duplicates
 
 
-def replay_day(payload, city, day, *, price_cap=0.92,
+def replay_day(payload, city, day, *, price_cap=0.92, price_floor=0.0,
                max_staleness_seconds=300):
     """Return 109 checkpoint rows and a day audit from a local raw archive.
 
@@ -82,6 +82,9 @@ def replay_day(payload, city, day, *, price_cap=0.92,
     if (isinstance(price_cap, bool) or not isinstance(price_cap, (int, float))
             or not math.isfinite(price_cap) or not 0 < price_cap <= 1):
         raise ValueError("price_cap must be finite and in (0, 1]")
+    if (isinstance(price_floor, bool) or not isinstance(price_floor, (int, float))
+            or not math.isfinite(price_floor) or not 0 <= price_floor <= price_cap):
+        raise ValueError("price_floor must be finite and in [0, price_cap]")
     if (isinstance(max_staleness_seconds, bool)
             or not isinstance(max_staleness_seconds, (int, float))
             or not math.isfinite(max_staleness_seconds)
@@ -221,6 +224,8 @@ def replay_day(payload, city, day, *, price_cap=0.92,
             row["status"] = "price_above_cap"
         elif price <= 0:
             row["status"] = "nonpositive_price"
+        elif price < price_floor:
+            row["status"] = "price_below_floor"
         else:
             outcome = ("same" if token == winner_token else "up"
                        if order[winner_token][0] > order[token][0] else "down")

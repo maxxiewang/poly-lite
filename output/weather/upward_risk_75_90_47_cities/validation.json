@@ -1,0 +1,294 @@
+{
+  "passed": true,
+  "partial": false,
+  "cities": 47,
+  "archived_city_days": 10125,
+  "source_sha256_files_verified": 10125,
+  "price_points": 403072020,
+  "checkpoint_observations": 1103625,
+  "city_window_scope_groups": 2632,
+  "independently_replayed_samples": [
+    {
+      "city_id": 1,
+      "market_date": "2026-07-21",
+      "checkpoints": 109,
+      "source_sha256": "afc3bba69a7f05855dcf3474983345fda0bafddee9e9a3d5ff8846a136f62284"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-07",
+      "checkpoints": 109,
+      "source_sha256": "fecdb095f4a81f503ce7a2a3bde71ce3e7a1b54fe29f0424e290253857949044"
+    },
+    {
+      "city_id": 3,
+      "market_date": "2026-08-05",
+      "checkpoints": 109,
+      "source_sha256": "5a92c1bd45e9435bb1b1f156d25870e9a0a1c7a7b90ed408f06afc2120ad0ea1"
+    },
+    {
+      "city_id": 4,
+      "market_date": "2026-07-23",
+      "checkpoints": 109,
+      "source_sha256": "4f87a0d4f4f0c30aa4986555ca7bdf3d8bd5b67827866f2d8e108ebe2cd7fb63"
+    },
+    {
+      "city_id": 5,
+      "market_date": "2026-07-18",
+      "checkpoints": 109,
+      "source_sha256": "693a21c0ce3915d56f0a31c8b3a74bba2fb963dbc6efdf4c44d73bed26f615bd"
+    },
+    {
+      "city_id": 6,
+      "market_date": "2026-07-17",
+      "checkpoints": 109,
+      "source_sha256": "06187957ef7f30b93a27ea06c2c6aa88be28fd93271189cdec70b209618dfb21"
+    },
+    {
+      "city_id": 7,
+      "market_date": "2026-07-19",
+      "checkpoints": 109,
+      "source_sha256": "0348b16a70d2c8e684f9111f5ffb8b154712c9925b7e19cac4f160a4a87564be"
+    },
+    {
+      "city_id": 8,
+      "market_date": "2026-08-05",
+      "checkpoints": 109,
+      "source_sha256": "c8f1110ef239bfd0805be43debf3cff96c1cf2b8da83ff82a8c2630d2795120f"
+    },
+    {
+      "city_id": 9,
+      "market_date": "2026-08-01",
+      "checkpoints": 109,
+      "source_sha256": "46f1d173b1ed2ba33e653ef4a2afc923f688acd6d1324c37cc9035608b6c4a42"
+    },
+    {
+      "city_id": 10,
+      "market_date": "2026-07-15",
+      "checkpoints": 109,
+      "source_sha256": "79a71984a7c31ef14cbfd80943249378947082332cdb3579dee8ed91a7c66882"
+    },
+    {
+      "city_id": 11,
+      "market_date": "2026-06-23",
+      "checkpoints": 109,
+      "source_sha256": "7e5ec3f6ee0b0cd477c1447763dd95a94bf9e11fa6d93a6d9895171a8e9dea83"
+    },
+    {
+      "city_id": 12,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "0322df16189d52aea1d00aac56e62a4b524afabef3e2d6d3b77fb94c8a7e8b11"
+    },
+    {
+      "city_id": 13,
+      "market_date": "2026-06-24",
+      "checkpoints": 109,
+      "source_sha256": "df482b3c3e0ac030d906e5bfab2ab2b385a956ea4cd1787e162fd1a246ad28a9"
+    },
+    {
+      "city_id": 14,
+      "market_date": "2026-07-17",
+      "checkpoints": 109,
+      "source_sha256": "fd7f8dcbfbd4f0550f768ee389c34e35b4e49c760b9e99284fa712f2d7eb2249"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-14",
+      "checkpoints": 109,
+      "source_sha256": "772adeb88ba0c10625aae45eaf4a379c4f7e2d723d8d8eb4387d3c80d450ff4c"
+    },
+    {
+      "city_id": 16,
+      "market_date": "2026-08-06",
+      "checkpoints": 109,
+      "source_sha256": "6c5f03c6362c015276a9ee87f79f678230fed0b40f6a3940e29cea258ec234b2"
+    },
+    {
+      "city_id": 17,
+      "market_date": "2026-07-31",
+      "checkpoints": 109,
+      "source_sha256": "5c1e22c55d8d7cb268285b90c7fd6d31e9be251da8e3a89ce7e28749e4bcaede"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-14",
+      "checkpoints": 109,
+      "source_sha256": "5f3d75b58d66823ddd10f2ff3798c2127827674d29fc7a2ab0ebfc66b007a4d1"
+    },
+    {
+      "city_id": 20,
+      "market_date": "2026-07-19",
+      "checkpoints": 109,
+      "source_sha256": "f4645e3c0bffe01e17678d0baa7d1054f8ea5646693a0b7bf677e6fce8dc2eb4"
+    },
+    {
+      "city_id": 21,
+      "market_date": "2026-07-14",
+      "checkpoints": 109,
+      "source_sha256": "876f08bf334010a850b3d6bdd92835cac666598975b0f0c548db288aee48b2fc"
+    },
+    {
+      "city_id": 22,
+      "market_date": "2026-07-29",
+      "checkpoints": 109,
+      "source_sha256": "5c12ef70528d867262a272872a1f3d2cbacf2b01e1499c739f59c161716ede09"
+    },
+    {
+      "city_id": 23,
+      "market_date": "2025-09-23",
+      "checkpoints": 109,
+      "source_sha256": "ab0955094d85d74577c5b0f5a69f2594dc663d0573fdd3fb9dc0f117be73cfd0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-02",
+      "checkpoints": 109,
+      "source_sha256": "895c7f0ec02ed19a7edc1b8b0ad648936fcbd67f600c2fcc67aa2faca72650a5"
+    },
+    {
+      "city_id": 25,
+      "market_date": "2026-07-19",
+      "checkpoints": 109,
+      "source_sha256": "7d1af3e5feb02e247c0a49c448b256cc5a54df7a884c1ec3c172448da696b4ab"
+    },
+    {
+      "city_id": 26,
+      "market_date": "2026-07-25",
+      "checkpoints": 109,
+      "source_sha256": "d2f5483b1dea7f208824bab47347669120c03f43c11241d7a9e10fdf13cdb8a9"
+    },
+    {
+      "city_id": 28,
+      "market_date": "2026-07-06",
+      "checkpoints": 109,
+      "source_sha256": "30c2dd8fa40515afbb499b168c62ebc8070a09c83f62bb16bb3fd4676cd223f7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "7d98621473f29e30c9b9471e7f1304f37979a4760be83a79888f6aea03684d3d"
+    },
+    {
+      "city_id": 30,
+      "market_date": "2026-07-31",
+      "checkpoints": 109,
+      "source_sha256": "d036a3d43faaeb604be93a6688b9da3408966ff31af0f22561d74727eece7aff"
+    },
+    {
+      "city_id": 31,
+      "market_date": "2026-07-18",
+      "checkpoints": 109,
+      "source_sha256": "95cbf719b8257e4fe8f70862e1ad9b9b4b28fb49e5e970d71b84665ca1cb2682"
+    },
+    {
+      "city_id": 32,
+      "market_date": "2026-06-28",
+      "checkpoints": 109,
+      "source_sha256": "4d798fcd90c0c4dd30a659bc759f1b777932700d444645dc80ce89acdc6bb7e8"
+    },
+    {
+      "city_id": 33,
+      "market_date": "2026-08-07",
+      "checkpoints": 109,
+      "source_sha256": "313f1ab3a02c38c8e028f0f53a78a0ee8a1df0a9725d37bc9d2ebdd946a56bf1"
+    },
+    {
+      "city_id": 34,
+      "market_date": "2026-07-23",
+      "checkpoints": 109,
+      "source_sha256": "d78373eadee04a86acd5c7f471c36879423f48c41f65f707470c4bd923540960"
+    },
+    {
+      "city_id": 35,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "832190231eff40e35c7936e44400f24b3eb556b8181fbf7b81922bdcf37df800"
+    },
+    {
+      "city_id": 36,
+      "market_date": "2026-08-01",
+      "checkpoints": 109,
+      "source_sha256": "5c1f9b84c91ca0a0cbcc1dfe60e64677c24d2a32c9331fcae4ff5b636f06dbc8"
+    },
+    {
+      "city_id": 37,
+      "market_date": "2026-08-09",
+      "checkpoints": 109,
+      "source_sha256": "3b7ef842e5f036c67edb16de0d10abd7bd94fb2d1ce2c3f06af5b84ef88bb4f9"
+    },
+    {
+      "city_id": 38,
+      "market_date": "2026-07-04",
+      "checkpoints": 109,
+      "source_sha256": "5a7702d08af2c448ab1b6f33a0f5f37cbfd5957867d8ff08b15bf88160ffdc73"
+    },
+    {
+      "city_id": 39,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "2da1fea4c0e6b39828dde6f95ceadf20a4904cbf8fff97b0b3118634081f12e9"
+    },
+    {
+      "city_id": 40,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "12c94aa55a141ef634aa2b209a7515e6b980a578f672165679bbe2cf0bfa8429"
+    },
+    {
+      "city_id": 42,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "d05965ccfe495b0eacdc0a522beac9e4ffb81041d9da08e17ed845cddee1aebd"
+    },
+    {
+      "city_id": 43,
+      "market_date": "2026-07-21",
+      "checkpoints": 109,
+      "source_sha256": "840842e6595f496acfefbf739bdf950a4f1cc535c737c68b023bfa65e81a4eef"
+    },
+    {
+      "city_id": 44,
+      "market_date": "2026-07-16",
+      "checkpoints": 109,
+      "source_sha256": "08cb16fec9983d26935306db1578cffe39e822a35c6d7f2b2669b86aaed6c647"
+    },
+    {
+      "city_id": 45,
+      "market_date": "2026-07-20",
+      "checkpoints": 109,
+      "source_sha256": "d79484d6dd8bef668945d11321896b1d4c6b4469275bae5f7b377f066e98a463"
+    },
+    {
+      "city_id": 47,
+      "market_date": "2026-08-06",
+      "checkpoints": 109,
+      "source_sha256": "215261693e0afce34b5aae1f1e2c0319754c93ae4d68cd253e2fcbf1f6027ad1"
+    },
+    {
+      "city_id": 48,
+      "market_date": "2026-07-19",
+      "checkpoints": 109,
+      "source_sha256": "3a421a676017270953ba25f810563ef261cf408f9958f45c5b2ee49fd19de826"
+    },
+    {
+      "city_id": 49,
+      "market_date": "2026-08-07",
+      "checkpoints": 109,
+      "source_sha256": "b8a9377c4191024c16c39a9d882b91e1875d467532c56833ed927115fcb19272"
+    },
+    {
+      "city_id": 50,
+      "market_date": "2026-08-09",
+      "checkpoints": 109,
+      "source_sha256": "334636b10d32467d0d45794aa511d9af5e22b07c32e3d91681d64ff3bdc0b78f"
+    },
+    {
+      "city_id": 51,
+      "market_date": "2026-08-06",
+      "checkpoints": 109,
+      "source_sha256": "786306366b040ec8899e191a158d1e8c5ffbe69b6b16ee026eeaff6647e59463"
+    }
+  ]
+}

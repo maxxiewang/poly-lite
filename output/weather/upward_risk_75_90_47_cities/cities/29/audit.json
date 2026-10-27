@@ -1,0 +1,4922 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "fb226964823ffa5831c33d4371cb309fa47b05472d7d37382ff1abf618ffaf07"
+  },
+  "checkpoint_sha256": "8ee8bbe1667c7646edb4f70411995680164d30d86ffc04fff7f77486b4003eaa",
+  "audits": [
+    {
+      "city_id": 29,
+      "market_date": "2025-12-05",
+      "price_points": 16305,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 22,
+        "price_below_floor": 76,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-05.json.gz",
+      "sha256": "58fc196373872fb21bb447c73f87a6f62c96dc9306f30b7ddc385c4e60c6609d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-06",
+      "price_points": 15149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 10,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-06.json.gz",
+      "sha256": "ebc0ab6b6a2a3a17e56a346362db3c2db6692cbf3bab497cbd9789c75c4e7703"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-09",
+      "price_points": 42372,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 7,
+        "price_above_cap": 11,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-09.json.gz",
+      "sha256": "7ec5264ec4613f8caea5bec74fb0e54e772fa5edda1d23dccb097d8022a87366"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-10",
+      "price_points": 15189,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 4,
+        "price_above_cap": 10,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-10.json.gz",
+      "sha256": "3f2795e26a3f07f0c8f5aa21a80c2cd06047b288c26c95466a8b34063e03fcad"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-11",
+      "price_points": 23817,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-11.json.gz",
+      "sha256": "ddbd465d559507754b24e810122cc8c6d4068dd540cb75965bb76393dee92530"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-12",
+      "price_points": 24010,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 7,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-12.json.gz",
+      "sha256": "b5c26ed558327de4a674ce35fd7e53d30cb3ef92acc62f09c537763574e197b0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-13",
+      "price_points": 23240,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 54,
+        "stale_panel": 25,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-13.json.gz",
+      "sha256": "ca74d93a7c536b4e1291c406db830f38d1d198862add4734a87a5d2c077b26ee"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-14",
+      "price_points": 6980,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-14.json.gz",
+      "sha256": "8c44ca6b59556b7c15e1b77ad3d674962a2944c86bbb43efcf63a6eab0cc912c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-15",
+      "price_points": 15976,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-15.json.gz",
+      "sha256": "936353b64cc21b6a1cbc2ae5e186bfaf114473f827ccacd1f6e8e0b211f44f9e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-16",
+      "price_points": 13972,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 14,
+        "price_above_cap": 9,
+        "stale_panel": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-16.json.gz",
+      "sha256": "22be06e2e56a1ac39e44c53381e441667501f1c3b1f5e346201d8c31b1300244"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-17",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-17.json.gz",
+      "sha256": "f76164cd96597930a5ab9d92b46f49393e2630d0eb986525e8566510c0ad8225"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-18",
+      "price_points": 21338,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 73,
+        "closed": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-18.json.gz",
+      "sha256": "aaf83d6df740a7c4301f451c2e20d1d5312924b4d2274e88485392c0b47334f5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-19",
+      "price_points": 19147,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-19.json.gz",
+      "sha256": "aad75aacafac62c60a4ab702b09280f90c937b2b57d0a172beafe6175a5182e4"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-20",
+      "price_points": 25814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "upper_open_bucket": 1,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-20.json.gz",
+      "sha256": "6dcdf57de2f6a5f68baba085c27a9f20f628000defa4ff057c9a2f73d7650ebe"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-21",
+      "price_points": 27683,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 15,
+        "price_below_floor": 41,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-21.json.gz",
+      "sha256": "344b83e6d603d281e0848b21f654a96ab3f41da77806b88f817f717444161034"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-22",
+      "price_points": 22165,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 86,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-22.json.gz",
+      "sha256": "2c9d53fe90a28f50292faa31856b47592533f7716cadacc60dadfd5e43282dd2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-23",
+      "price_points": 24158,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 52,
+        "stale_panel": 34,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-23.json.gz",
+      "sha256": "21e9ffb15d809887df9ec84eb1e04b0a90ac2770101892b6701ee90f0d0f9cf1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-24",
+      "price_points": 23443,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "stale_panel": 23,
+        "closed": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-24.json.gz",
+      "sha256": "a95b44e36fc2839d1fd4d1f8dac03ae7dd62f7e06a3fc5de0a0a7356b83bd04d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-25",
+      "price_points": 20813,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-25.json.gz",
+      "sha256": "08c490081890811d2ebcdcda194f5516cc75e425c6b40dceac6ed068a83c3f00"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-26",
+      "price_points": 20385,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 49,
+        "closed": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-26.json.gz",
+      "sha256": "4c0f753617249449621a4c485239901918edc6a05274243d93c58b396e2e3648"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-27",
+      "price_points": 21650,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 63,
+        "closed": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-27.json.gz",
+      "sha256": "7b012811380e128be9c58b34934f19adf3fcba3f0318593a40cb08ca42a141f9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-28",
+      "price_points": 26017,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-28.json.gz",
+      "sha256": "f1002d51e7ed9613909c3071bd856eb685b72d27924ab5d00d898959a3cb9f06"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-29",
+      "price_points": 25150,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-29.json.gz",
+      "sha256": "066df711e7be791b1c6d4a43077fa137ff57a1f9ae134355cd78e0a352b4899a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-30",
+      "price_points": 27212,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-30.json.gz",
+      "sha256": "0a7768d6ea32d413b9738bfe303a42946176098952b9876c8fef608170ec31f1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2025-12-31",
+      "price_points": 25834,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2025-12-31.json.gz",
+      "sha256": "6cb7c651290228e682793bff61192198ebc8f5500fb82bc848fcd9a753625d47"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-01",
+      "price_points": 24204,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 55,
+        "stale_panel": 31,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-01.json.gz",
+      "sha256": "9072471aa57ae069534bdd4f4a9a02608829eb445389b25a722e58d4e8407d77"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-02",
+      "price_points": 27005,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-02.json.gz",
+      "sha256": "0c1fefd98bf496e98532f43d2f8616c7f63b6aa44c7bb8821e0979c6b579fec6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-03",
+      "price_points": 29278,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-03.json.gz",
+      "sha256": "ed4c255741194842d35236f7e81c33c4666fada10ba2988cf04010f321d1d1cd"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-04",
+      "price_points": 23593,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 74,
+        "closed": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-04.json.gz",
+      "sha256": "a56b8f8ae49a8bd742e35ab8d79ed7d38f6ac2a3b5d7a74afe4adccb7b99b001"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-05",
+      "price_points": 22040,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-05.json.gz",
+      "sha256": "902ca50ba5f529974fd2c0aa09874f42ec2c5b9fef7ecda1124dcb621ef8559a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-06",
+      "price_points": 23315,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 76,
+        "closed": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-06.json.gz",
+      "sha256": "de6d2c8b30f07bb8222a35b60fca7ba21b400a489d7e994cd728736f41e950c1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-07",
+      "price_points": 23390,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 87,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-07.json.gz",
+      "sha256": "12d52cb3525a251d9c8ce8c7ad6ad9930e50835d914b2a19010f4b9e18d3e40a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-08",
+      "price_points": 23388,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 30,
+        "stale_panel": 36,
+        "closed": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-08.json.gz",
+      "sha256": "43255d1fbb1d08665e5aae4dea1a9990d55e917f84a2975c607bb5ee340942fb"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-09",
+      "price_points": 24973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-09.json.gz",
+      "sha256": "b6a0807b7bea8f808d14b0ac72801e7d1012ce424c88d24691c0c3824a6f58b5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-10",
+      "price_points": 23171,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-10.json.gz",
+      "sha256": "86a94481e7f0cf1002e95ff2d1690d399d1c061c590aaa34b6c4eb73f2af193b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-11",
+      "price_points": 22179,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-11.json.gz",
+      "sha256": "c4340c2695e73eea4f0e32310f791fc0eefc691652bd43b821fb005ccb2394a1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-12",
+      "price_points": 27452,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 6,
+        "price_above_cap": 10,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-12.json.gz",
+      "sha256": "1e7f3bfe7f199f77d4eb7a96167f3b7ff2cc49c10ec9d2cb2d3f8abaafd32c11"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-13",
+      "price_points": 26979,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 23,
+        "price_above_cap": 3,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-13.json.gz",
+      "sha256": "fc62f14eb016c1ae28a18c161aca7b78a143d1452d5db1d2e28d083fd178280b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-14",
+      "price_points": 28922,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-14.json.gz",
+      "sha256": "1f67c679bab5d27fb086a20c86010507df3822a39eab1b8529369abc9ffc8b4b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-15",
+      "price_points": 27948,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-15.json.gz",
+      "sha256": "73dd13d277e5820f95eddda9675dab1e38e27f03149d0df8b32b06d06f66de30"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-16",
+      "price_points": 24339,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 67,
+        "stale_panel": 23,
+        "closed": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-16.json.gz",
+      "sha256": "e5a43a8f790cb0abb9490939eb042c0c20c7d422c39b753d79fd7c5bcf3eca97"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-17",
+      "price_points": 21768,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-17.json.gz",
+      "sha256": "9b389085e2bff93f199c3f5f1f0264bffdda4defdd2ded37602ab78b6ef03fed"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-18",
+      "price_points": 19355,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-18.json.gz",
+      "sha256": "ca885b7b791452b64bf5b3bd6d7ff06e98b9fb2edbb4957e8b296c463e63d059"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-19",
+      "price_points": 34846,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 2,
+        "price_above_cap": 7,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-19.json.gz",
+      "sha256": "6f3f532ecc9038ce2ec35beb1fb6aeb04c4b6dba041468a088e41b90430e17c6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-20",
+      "price_points": 24231,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 45,
+        "price_below_floor": 5,
+        "stale_panel": 40,
+        "closed": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-20.json.gz",
+      "sha256": "07bbbb2b3e819aac82fafdd95dc8c894b94a397a1f48033966a6b0bb769ccb37"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-21",
+      "price_points": 26000,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 53,
+        "price_below_floor": 19,
+        "eligible": 4,
+        "price_above_cap": 1,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-21.json.gz",
+      "sha256": "c6a6a969141564f12f63fccb6948b34d0a7aeb78c2d863914d4f809253accb15"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-22",
+      "price_points": 23717,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-22.json.gz",
+      "sha256": "303cd14c456ea691d95b9de0733a6d97454a05282244e65a9546a6b7000226db"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-23",
+      "price_points": 21419,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 84,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-23.json.gz",
+      "sha256": "34e62fb2f89cdcc21cf5b0c9fc859584e46bc899ffee0a6963a797d4b7acb015"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-24",
+      "price_points": 21040,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 70,
+        "closed": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-24.json.gz",
+      "sha256": "a55ce2ea37f5640057d85d1c4c257494d352236587f6d85b357945515e7b4c05"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-25",
+      "price_points": 25530,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-25.json.gz",
+      "sha256": "f25ed5eb4257b2638035ac3fac3a9f3864430b164fe3a15000d6bfa5cab0a51a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-26",
+      "price_points": 24831,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-26.json.gz",
+      "sha256": "00b5d8d6443df6640ca33c7f4edd57bafce18696d708cae1a7d0ff8ffde4fbf6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-27",
+      "price_points": 26144,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 4,
+        "upper_open_bucket": 1,
+        "price_above_cap": 3,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-27.json.gz",
+      "sha256": "00557d91adeb024e5439cdb2ff30ade97b5dab9cd9d006bb022b62cbb9cdaf49"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-28",
+      "price_points": 25046,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "upper_open_bucket": 52,
+        "stale_panel": 7,
+        "closed": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-28.json.gz",
+      "sha256": "0fa456c342a87045b1a64ed8f0142392c5584cde07191ab7904261bcd449dd17"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-29",
+      "price_points": 27133,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-29.json.gz",
+      "sha256": "5323c000d8dc6cf0ab504ca4541dc9088e6d2e0317fc5615b7a4e5074897d432"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-30",
+      "price_points": 24047,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 51,
+        "stale_panel": 36,
+        "closed": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-30.json.gz",
+      "sha256": "1ed6cdea618c6226908c8203612b8609a54cd35e7d1955c84f6bda00d9ead376"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-01-31",
+      "price_points": 19320,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-01-31.json.gz",
+      "sha256": "8a5b1bd421a21e29ff02e9f5cb5a40f7581a0805dc3dc31c68904244c2c66733"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-01",
+      "price_points": 28853,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 20,
+        "price_above_cap": 34,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-01.json.gz",
+      "sha256": "f2f22968dc3a9636d6f76be89dd7947b691b461c997b15770e3404db6be3b781"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-02",
+      "price_points": 24873,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 66,
+        "price_below_floor": 3,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-02.json.gz",
+      "sha256": "de10a18b591bc9cd7b53d89768043f801e70b1c28a6ffeb500e1a4427aee22c8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-03",
+      "price_points": 23637,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 51,
+        "stale_panel": 13,
+        "closed": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-03.json.gz",
+      "sha256": "58141ddf884a105a15126ff4245d629c1c78e971190d891b6f272e1be9585133"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-04",
+      "price_points": 22539,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-04.json.gz",
+      "sha256": "33a3d3a46dd3a21cfe695fbd4d42a024fc9f195b22aadb733b7626fec4785da2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-05",
+      "price_points": 28130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 7,
+        "price_above_cap": 13,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-05.json.gz",
+      "sha256": "3f687043fd78b1210e3b48ced845b0532b34c556476a64846087ac03254cc439"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-06",
+      "price_points": 26187,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "price_above_cap": 21,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-06.json.gz",
+      "sha256": "31c7868fd93e3ef5ad533f829cfac4d2a00030a8bf662b1ab96abae35451d1e9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-07",
+      "price_points": 23261,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-07.json.gz",
+      "sha256": "14d9673e6482ff328a82e39d5399945091107eeab0d1eb2dcd131237aa2635aa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-08",
+      "price_points": 24997,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "upper_open_bucket": 29,
+        "stale_panel": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-08.json.gz",
+      "sha256": "57e2d75f7bd7d7340cd918f15b1ce7cf4187fe359797e371e26ed9e4f69a377c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-09",
+      "price_points": 26998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 6,
+        "price_above_cap": 8,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-09.json.gz",
+      "sha256": "27ab6758c073f545b1036daa817bb9bf825178a7887ef47305cf54269821003a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-10",
+      "price_points": 23977,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 57,
+        "stale_panel": 18,
+        "closed": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-10.json.gz",
+      "sha256": "c056ed50eac8590238f8d365d5b74002c4350815e5f0364d6936f78079c86848"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-11",
+      "price_points": 23399,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-11.json.gz",
+      "sha256": "6ea31d17492924574d04829fc84614bc221679e44e6e0f08ca9dbec744c24bf3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-12",
+      "price_points": 25892,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 5,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-12.json.gz",
+      "sha256": "5562b1f0a83b1b7d80506a65719ca7b3ad044027a7b5e0a44e2f311455d3c2fb"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-13",
+      "price_points": 24583,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-13.json.gz",
+      "sha256": "85ecddfba570284e328f68fc2e90e54ef30dac96fc287fa72a4d372b047e566b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-14",
+      "price_points": 33073,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "price_above_cap": 2,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-14.json.gz",
+      "sha256": "05909b4b2f6fb75ecca9d3cf57287e395c7f3aabdb8c79b90f0f5de24962c9b5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-15",
+      "price_points": 33230,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-15.json.gz",
+      "sha256": "8b4521cfa8901f0cbbd3063cbe0624e564ea99e5e0052884a302b40be31184ba"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-16",
+      "price_points": 29208,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 76,
+        "closed": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-16.json.gz",
+      "sha256": "a90e95149d11831fae16f755d51703a36b70de4242594f36a178d84bd4ff580d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-17",
+      "price_points": 33417,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-17.json.gz",
+      "sha256": "e6d905096ca1ca76d86c891357986f7a4c365933ecdebf11938cc82a11680738"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-18",
+      "price_points": 30376,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 91,
+        "closed": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-18.json.gz",
+      "sha256": "556ad8693b51a8b63848b349d1fd557a17fa3df2e70e67fa3de9127e0933a7dc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-19",
+      "price_points": 30970,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-19.json.gz",
+      "sha256": "76a1238b975be4fa266b857e6e0a6c1b0b605e5e754d512543ea7409ccad9963"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-20",
+      "price_points": 31836,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-20.json.gz",
+      "sha256": "61ebbdd707992cfa3a30286be522346a3b544f47646d3e04a1f99b1b0d89eadc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-21",
+      "price_points": 35747,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-21.json.gz",
+      "sha256": "848375e40655b4f5ae009d5e02fcf2a2518eea707b63257469640e54653c33e5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-22",
+      "price_points": 32591,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-22.json.gz",
+      "sha256": "6204e88bdcae800b444b624d60593ae2b07442523b462c682ee1dd45c290ea77"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-23",
+      "price_points": 36415,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "price_above_cap": 28,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-23.json.gz",
+      "sha256": "0a1e2b893f8e729b96956aa504dab59b4aa7b78b4dc55b2700ca60106a3ccdf3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-24",
+      "price_points": 33440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 1,
+        "stale_panel": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-24.json.gz",
+      "sha256": "f8087bfb3cacd53ae371338ffd8094eeae0b009d7d84cf37e12fd25b552ad967"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-25",
+      "price_points": 13371,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 69,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-25.json.gz",
+      "sha256": "4956389fbce8c1bfedf7f150a467a75feed4d2cb132ce2b2563905ea38010c10"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-26",
+      "price_points": 34875,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-26.json.gz",
+      "sha256": "4d9489e8f6c7ca9a9ff9ee0ba6a05b0ae57e06d8dc9974268929f221cc1d04cc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-27",
+      "price_points": 32969,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-27.json.gz",
+      "sha256": "9d3713cab123b897fdf077c6f6399b737e34bb7d3538989dd5d0ad5a018b8d67"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-02-28",
+      "price_points": 32662,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-02-28.json.gz",
+      "sha256": "e7604aaa44882f9299fe8bde59539560006d51254d5a4dc456afe3c92622f812"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-01",
+      "price_points": 30341,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 30,
+        "stale_panel": 52,
+        "closed": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-01.json.gz",
+      "sha256": "48d68222835425979c5a5b6cce2ab1747a53164c38f21a38b4d7c7b616887c64"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-02",
+      "price_points": 26878,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-02.json.gz",
+      "sha256": "1b6c8dec97b03a5b5048da38973fcc44133a0c44e3a0c80f750900cdf3f1e72b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-03",
+      "price_points": 30247,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-03.json.gz",
+      "sha256": "7c0bc17c6774d11bd157f61c756025e8a1457d02ac963a2493d2156d6ba002ac"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-04",
+      "price_points": 31132,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-04.json.gz",
+      "sha256": "01ef02e9915d508920cc40e0628244cbc0352db5825cebeb5be9de8310e7b873"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-05",
+      "price_points": 32587,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-05.json.gz",
+      "sha256": "9f3d8c9b158165f24cfb7c2919a228d40e8a2a693568505537ae5ed003ff946d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-06",
+      "price_points": 29142,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 65,
+        "closed": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-06.json.gz",
+      "sha256": "07a302b7911d0f9225f8817d7ee1484a2bc6ede953e966e040c20d6bb54a4a13"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-07",
+      "price_points": 32530,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-07.json.gz",
+      "sha256": "16a684f21d57e58924f5d4bad15c5054e020ada68b8f86b353300a603e98cdff"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-08",
+      "price_points": 31943,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-08.json.gz",
+      "sha256": "719b03b637f566c8a2a6f191ff8b3a80cfafe7d7d9fb04dc04add9c5c6480e71"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-09",
+      "price_points": 33677,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "stale_panel": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-09.json.gz",
+      "sha256": "3bd92e9aa34d88b30d8a551f9596c92df7a9a7ecd7b9019ee6970bdd2d0e9f31"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-10",
+      "price_points": 14399,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-10.json.gz",
+      "sha256": "5591bfeed4db34bf40e1a24b38f191cdd2611dfcf704a9d9dea7539752162ae8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-11",
+      "price_points": 33686,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-11.json.gz",
+      "sha256": "910115e57d8a48a70311a2d644c80416c278d7d0a6f0907d27bcd9f7754c5758"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-12",
+      "price_points": 24516,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-12.json.gz",
+      "sha256": "b37eeeb8dc6f01f4b8f81022f3555de429f0bfda22a4abcf757ac693b1d285fe"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-13",
+      "price_points": 34007,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-13.json.gz",
+      "sha256": "d98fa9d045c5c0e2324a9ceaf30e57e53888f6d63be80f58c5c41ac0ce3d5820"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-14",
+      "price_points": 33098,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-14.json.gz",
+      "sha256": "3c88eeec4eaf4db03937a795f860a2f48545ed727037a2f10e98acbb44cd0e0a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-15",
+      "price_points": 29075,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-15.json.gz",
+      "sha256": "09e7a1132003dc63740fe8fc1d91235c01621c33956c2b1f90a72dd2ecb34058"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-16",
+      "price_points": 45063,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-16.json.gz",
+      "sha256": "e190e500821dd25e38c7d8892445d5631881f2f47a2bbbd72b162de6eb56a424"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-17",
+      "price_points": 67058,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-17.json.gz",
+      "sha256": "0f30c0c97bfa88deb1f9748dbfe239dae3c002d12bd1794cb33263ad01bc65c9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-18",
+      "price_points": 72692,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-18.json.gz",
+      "sha256": "b45a103ca9b3f117138e979ca9e1cf66067295485eb4263e9cd87ade3d8f669e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-19",
+      "price_points": 74138,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-19.json.gz",
+      "sha256": "bdc9dab4baeda236f0d218ef3c3c05340b5acaada7143bff984362c9d61b5329"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-20",
+      "price_points": 71652,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-20.json.gz",
+      "sha256": "2e502bcb97552df7c5c90a534734822244c43dee966c09aa4b5a3509c0f20a23"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-21",
+      "price_points": 73073,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "stale_panel": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-21.json.gz",
+      "sha256": "5fd27790d56149fd2a5d6d7a7d7cd06a7b362134c26a00f3153614996cace8a2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-22",
+      "price_points": 73897,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-22.json.gz",
+      "sha256": "3d9a9688793eb0d8ec7c90bbb64c718980da644a17dfaa3a496e2ad3dc76a1f9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-23",
+      "price_points": 69082,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-23.json.gz",
+      "sha256": "617735c1dcc8e37d934428ef41391988ab543e5b3071e5c3f5b901eb210eadda"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-24",
+      "price_points": 73932,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-24.json.gz",
+      "sha256": "c6962e900d7704e58fe27e2399ca19ad9daa3c34b735a7e071ac6df2fa5aaf3f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-25",
+      "price_points": 62983,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 73,
+        "closed": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-25.json.gz",
+      "sha256": "7b89af54a517099c12bd6d2a8f64df5eeda3194bf7b11ee60ab3c7937592e85e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-26",
+      "price_points": 74716,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-26.json.gz",
+      "sha256": "2fd6a9d9d7e7f0bacf430dd00bf03535a22ce39b9ffacf731139a55c471d6b98"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-27",
+      "price_points": 74042,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 1,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-27.json.gz",
+      "sha256": "30c87b8e10fa31b52da86ace427e815b72131ee9556e180eaec3c235b8c120e2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-28",
+      "price_points": 69936,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-28.json.gz",
+      "sha256": "fe5a227d8890b75e37ebb2fcb502bea6f9b67a87222242935ca5969207b4c5a2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-29",
+      "price_points": 75721,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 95,
+        "price_above_cap": 2,
+        "eligible": 1,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-29.json.gz",
+      "sha256": "a57653a99b67f4df5835f6321a39e6ea4beac3bbe7243a6087270f3dea9d77d2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-03-30",
+      "price_points": 17752,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-03-30.json.gz",
+      "sha256": "f2d04ca784b1627e33efb4b64a3213355a6f706acc9983dc810491b8171cdaa3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-01",
+      "price_points": 49435,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "stale_panel": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-01.json.gz",
+      "sha256": "cddd88a3fee80d69e5bb47c1281183566049f22c624b4719f2f30c5e944e8dfe"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-02",
+      "price_points": 65301,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-02.json.gz",
+      "sha256": "c7e653d5aa284cbe1fe3a091c8ba39a113037cc7c8e644dbd577685a80c9369b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-03",
+      "price_points": 76871,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-03.json.gz",
+      "sha256": "f8fd3d893eeab9ce3b439874699c3326261040f0777411d48ecdcbb4cfecd22d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-04",
+      "price_points": 94568,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-04.json.gz",
+      "sha256": "9624c80a0fb6699002f84c02e6a259384ff132c5ad7b216d08b5b5a5c7016840"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-05",
+      "price_points": 75434,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-05.json.gz",
+      "sha256": "52f0c41974c29b2d3de86a555378546fa3fc21af41371d11de125c82f45834e0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-06",
+      "price_points": 73541,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-06.json.gz",
+      "sha256": "f70dc68141432c60787d90d0ea0f6440229ca5e134775c9883aa71a65f8e1712"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-07",
+      "price_points": 67705,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-07.json.gz",
+      "sha256": "c1f11475a65aa10c5391ee17a004567ea9a8f84f0e413f49a7889a1cc19d40ab"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-08",
+      "price_points": 73205,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-08.json.gz",
+      "sha256": "c9c6ed1ce72a8ff4cc1d60c63f92de0f3bd176d1e7c50e7e22188e351ee3f13c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-09",
+      "price_points": 77262,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-09.json.gz",
+      "sha256": "60e0a1733ca21bb981592af70fa0f3f6693d1704b89af403b86bc7627f634f02"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-10",
+      "price_points": 77718,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-10.json.gz",
+      "sha256": "ef8cc4e713c4e3892981760d5939a7d7389b3dcd02ac8e55f8384c6f60200143"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-11",
+      "price_points": 76642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-11.json.gz",
+      "sha256": "3e16d7c53722b2758138003491dae161ee4adaa8eb5424f135dbaf4da3b8f4e4"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-12",
+      "price_points": 76245,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-12.json.gz",
+      "sha256": "738ea0e331ec8b91618b1b2b1f60f933fde54f916265cc6530d43b9d83e76e41"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-13",
+      "price_points": 77900,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-13.json.gz",
+      "sha256": "15dfd604a5ff1fb9fceda35731d87086a3cafc261f435e2fc167f3c15bb0664c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-14",
+      "price_points": 45887,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-14.json.gz",
+      "sha256": "09677a8c8e44dbd5caec36e84b066832675225608ffeb917986f5e03db8f47d6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-15",
+      "price_points": 45854,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 1,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-15.json.gz",
+      "sha256": "c41f935c7178af5bdba7f4b4770d1e83d0d7a6a308a1171dcd648585bb7287a7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-16",
+      "price_points": 33998,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-16.json.gz",
+      "sha256": "4da54a414262cebe7acfa71d400ecb54cc0983371d31d533f8282f58da6543b3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-17",
+      "price_points": 45705,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 15,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-17.json.gz",
+      "sha256": "30b25bca8b52f715ee8dabdf4b00e61bd76e8fad8de67a261ab2a474c972af1e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-18",
+      "price_points": 45814,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 6,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-18.json.gz",
+      "sha256": "da2d2e0b8496204072ce59bce49467845030c92e9e772c0734c59e5c73a5bd45"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-19",
+      "price_points": 37884,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-19.json.gz",
+      "sha256": "edb7f55bcf655d88a99662e828615f5be15a2d7e6d828c864b05b3b8e69f9efb"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-20",
+      "price_points": 46715,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 16,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-20.json.gz",
+      "sha256": "8e9b99325f87a7c9c4063bc1bafeb508462032e27d81266a5d5d9892f3f97b78"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-21",
+      "price_points": 45530,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-21.json.gz",
+      "sha256": "7129bfd9b211ed3f66cde636e1015659a48a2d968fb027907df3b046211f9f87"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-22",
+      "price_points": 45039,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-22.json.gz",
+      "sha256": "ae7e7dcc1cb4c0bc5bd6215b18852d1de0e4835091af20b70b23ad3ddfb637c8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-23",
+      "price_points": 45313,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-23.json.gz",
+      "sha256": "f65f54c9ae8b4bac107b778b4c169727b89cf41a85d77a8e7c1cd1c2fe7b4ec8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-24",
+      "price_points": 45229,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-24.json.gz",
+      "sha256": "e1d152d5aa0269126a08ba0a37ada2fdfe2c80461444e6b5f92e357aaf7829aa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-25",
+      "price_points": 48792,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-25.json.gz",
+      "sha256": "3e08887d7cb22910e07ae01ef99e6c3dd7831af88194bf9d61d1e276da414d94"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-26",
+      "price_points": 46109,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-26.json.gz",
+      "sha256": "612f16babeb62a8ea23c5d5770038a761f757a95b8bba9b15251864f1edfc05d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-27",
+      "price_points": 48155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 6,
+        "price_above_cap": 11,
+        "stale_panel": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-27.json.gz",
+      "sha256": "df6ffec394318b4f6fc741e2b22d79784b80a4358416507c9acc4ddd8f564a5a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-28",
+      "price_points": 48931,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "eligible": 60,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-28.json.gz",
+      "sha256": "8bb2b07e7232a4998fdceb286d87e02859df0fc988c9e19d451b93ba74a46765"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-29",
+      "price_points": 44455,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 7,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-29.json.gz",
+      "sha256": "cfc3de9b9c636e150625f89b29a1799a958983a79e70cface50f90ba4a569cea"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-04-30",
+      "price_points": 34644,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-04-30.json.gz",
+      "sha256": "68ce9c49953a33f9ee70f0a0e683461daf6702803c673e3f6d610d3881cffb7e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-01",
+      "price_points": 40560,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-01.json.gz",
+      "sha256": "5f89abb6b91ec492890cb8bc1c63fcf37476b3714ebf3cd1fc5e1470957d587d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-02",
+      "price_points": 43416,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-02.json.gz",
+      "sha256": "956617da6abcc6b11db56396aa3a2b73a4db5fb527c1ea171448e5a2d1a1ca08"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-03",
+      "price_points": 45379,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "stale_panel": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-03.json.gz",
+      "sha256": "b6b6ef06cdc1cd5b202835e10a40717f51a21395fc9160513416047bcc499333"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-04",
+      "price_points": 46633,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-04.json.gz",
+      "sha256": "99118662fea02a573ad9c649719bbbf0a02b7f7473138d3e5a21e28ea23487bc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-05",
+      "price_points": 46698,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-05.json.gz",
+      "sha256": "3282c1991ae63872fad5b07620e99435a04f1d4b2f38fefb1551653a185ee9de"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-06",
+      "price_points": 38797,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 1,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-06.json.gz",
+      "sha256": "562dd64a9fcf1666fbd499c8342fd86a2357acd7ddc73d09c7ce6f3cea263e0b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-07",
+      "price_points": 44782,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-07.json.gz",
+      "sha256": "081be21c46cf38d658d7c316cf8d0c0bc286ad6f2bcb24dbbf4ff39c443381d8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-08",
+      "price_points": 45534,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-08.json.gz",
+      "sha256": "25307f678fd710ec23b8059754de66da0c3b203c3bf6dc665da5ad630b9b3d84"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-09",
+      "price_points": 46607,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-09.json.gz",
+      "sha256": "ccea407a1f2bf0646cec82c81091e66e3f3e1af10d8ec7efb64eb9e47e643038"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-10",
+      "price_points": 45571,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-10.json.gz",
+      "sha256": "83dc429c69533ac236fdfc91800a355898f4749de9ce066aec63fc541fc14f9e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-11",
+      "price_points": 29868,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 40,
+        "closed": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-11.json.gz",
+      "sha256": "88eafdaaea8a52e436daf3934e468d0ce88d0e7fd66f4cfc413e06ee91003e26"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-12",
+      "price_points": 48235,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 11,
+        "price_above_cap": 16,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-12.json.gz",
+      "sha256": "970629b382cbf94651b755af2f79dc169f764b4f1184aba888f85bf3abee148e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-13",
+      "price_points": 46416,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-13.json.gz",
+      "sha256": "2e9e8d7254485aa2c5b768f1779db89a4b7f3815917260f224bf99b487aad934"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-14",
+      "price_points": 43310,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-14.json.gz",
+      "sha256": "0d08d156594e6ccef6be90a1f792793b05ce5f26423c2a1e11b232a7de069d13"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-16",
+      "price_points": 45930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-16.json.gz",
+      "sha256": "d74c76041b98a1ae863719c472582ecf5f7fdfe292ccdbe6a62465472c4db893"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-17",
+      "price_points": 44763,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 11,
+        "price_above_cap": 21,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-17.json.gz",
+      "sha256": "2a602e507e3ed43942689a8cdb3787396226ffcbfa93bb70f692b941bd59b207"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-18.json.gz",
+      "sha256": "b4afabd3ffbe1db8d1146c560c2fcde8a4e4e9ca9851240e26824626c58a460d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-19.json.gz",
+      "sha256": "5814d48302a48ece2015636ad1e28b4be6b845b39c634fff6b9f8ce16fb4f0f8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-20",
+      "price_points": 22158,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-20.json.gz",
+      "sha256": "db8fec163d768a886c249859a9f40649813ef0ec52e4dabb9171f8effcbf687d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-21",
+      "price_points": 39687,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 103,
+        "eligible": 4,
+        "price_below_floor": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-21.json.gz",
+      "sha256": "26716b4cab8970dd0d2b1c3ceb22eeae5e46823578f915d98ebddcb29a51e6c2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-22",
+      "price_points": 44358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-22.json.gz",
+      "sha256": "bfe1249d8db63d7286b4e0316d7c5901200221176472cb99088f9f8fdc8b5ef1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-23",
+      "price_points": 42163,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "price_above_cap": 1,
+        "eligible": 11,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-23.json.gz",
+      "sha256": "74166ca458f1ed8d95e73faeebc2c482fae2b9362b772d88ec302ec1f73c365e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-24",
+      "price_points": 44789,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 3,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-24.json.gz",
+      "sha256": "fccc0b86e8abb61cd6d5318661a60104cce555f03a960b8acf1dca2617ad0d88"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-25",
+      "price_points": 48885,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-25.json.gz",
+      "sha256": "e2a40e6730d349977f407e4d2e43dd72506f1d26dcdd69790ef28abbcc1f6a6d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-26",
+      "price_points": 50250,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 20,
+        "price_above_cap": 4,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-26.json.gz",
+      "sha256": "85b0d8c2a873f3828bd7b005d9637bef1cf3b1973b5fd9c897b17750633590be"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-27",
+      "price_points": 52030,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-27.json.gz",
+      "sha256": "991f4cd6497758338458b1c9b110f8a36a95f8075e8217602baf532a67e5cfba"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-28",
+      "price_points": 51325,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 32,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-28.json.gz",
+      "sha256": "510706ad3eb9dda5b846859b65c15a160b2fb6b45355f685442f71a5f4822945"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-29",
+      "price_points": 49560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 28,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-29.json.gz",
+      "sha256": "7a9edab1f224f6aac264b86463e0f4d3a3640beafe1b1ca41b4756ae7195b992"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-30",
+      "price_points": 52131,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 18,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-30.json.gz",
+      "sha256": "8b7d945064e042aab80b89e70e4988d08ec0b63ea340f8b2e9b631e15db4bf88"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-05-31",
+      "price_points": 52102,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 45,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-05-31.json.gz",
+      "sha256": "dc6f52331dbfc04fadd2c65d7da8b93c934b96c9527e5f3ec4d2577a01e07b05"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-01",
+      "price_points": 47864,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-01.json.gz",
+      "sha256": "96bfba9fff7d9fc43c3ef53d36bc7649f7b5901618ea118ca6cbd0557bdc5efa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-02",
+      "price_points": 48762,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 9,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-02.json.gz",
+      "sha256": "0a84c268010ce4431799251fd896590cc9c55f4ef576e54e01d7e8018c7c97de"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-03",
+      "price_points": 47557,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 20,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-03.json.gz",
+      "sha256": "584eef4f984e064b97e3e695a6388a151fea0a9a62aa0b0acc54ebc882245767"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-04",
+      "price_points": 47467,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 6,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-04.json.gz",
+      "sha256": "cde69a5141007654d44d2cfdfb33e2eb9d0c0b51d13eb7e7da223e0fa1502f10"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-05",
+      "price_points": 47592,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 5,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-05.json.gz",
+      "sha256": "3f0741b49a8e9438699ed254ed13e11b1928d7de6fa899a4b7a57570a5db95e0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-06",
+      "price_points": 32221,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-06.json.gz",
+      "sha256": "5b307859dfaf7d08e03667a836072ff7790183ff393d5b54e844134536d2009b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-07",
+      "price_points": 32338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 2,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-07.json.gz",
+      "sha256": "41c3351a4c86a2a72d3e84ebb7a0e7f0ad424376b659b0e1525a56d62614f935"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-08",
+      "price_points": 34258,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 3,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-08.json.gz",
+      "sha256": "8e46accefc2457fe0128ef87468510fa6a45f2d4784a3c8fb72ca97cf4bb64ee"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-09",
+      "price_points": 34117,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 10,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-09.json.gz",
+      "sha256": "03a1ff38965a36c15f4cc18224f015f994b0fef39d2dff0d9b2f9ff494b8404b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-10",
+      "price_points": 33487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 24,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-10.json.gz",
+      "sha256": "35a8f05db968d224e7b185c5e2c94a32f412928665d26ef99813d5ffd6a26339"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-11",
+      "price_points": 34024,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 12,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-11.json.gz",
+      "sha256": "66aed2dce2663f10234dd0bdee52bf764ce8956c43ee40d13a2d76bd0e929abc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-12",
+      "price_points": 34328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 18,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-12.json.gz",
+      "sha256": "f33a63dbab22c55ac953eedfb869ce3bc51d958fac6e0c0f1090df4ae794e925"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-13",
+      "price_points": 34305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 12,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-13.json.gz",
+      "sha256": "9cc35bb8cac03a2eb58a40244557524f71680273c6e537cfae9403c31e720698"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-14",
+      "price_points": 34244,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 17,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-14.json.gz",
+      "sha256": "8e957f96793b8efca8c1ed493bf6df0dfd6fce1f1458fbb1334c4ea83a5762dc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-15",
+      "price_points": 34243,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 5,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-15.json.gz",
+      "sha256": "e3e453688f91d8dcc68030505cfe0425029f0ab99fe38dddbc3a3eaf48b28d3a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-16",
+      "price_points": 34342,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 27,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-16.json.gz",
+      "sha256": "64e3f2b4cb6d6e1aa651f023a430acae1473182fcc0f8307d78a7315efa51edb"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-17",
+      "price_points": 34236,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 87,
+        "eligible": 9,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-17.json.gz",
+      "sha256": "715cd00100191ac32c435683382537726e4259883bff04ccba637cd8213091ea"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-19",
+      "price_points": 34008,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-19.json.gz",
+      "sha256": "66ca337c5ade28b984c3ce6182fa1db590b23f58b49e1e4e3054257c77f93ba5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-20",
+      "price_points": 33930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 3,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-20.json.gz",
+      "sha256": "5976c5ded15b3d0d3208c054ec712374cb8622663e7aa72acd818ad8640c076f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-21",
+      "price_points": 34305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-21.json.gz",
+      "sha256": "d7874d498e4ba10aac590bd887c86a1cdeb78ab0fee89ad3c272624de547a288"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-22",
+      "price_points": 34122,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 6,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-22.json.gz",
+      "sha256": "c2d8ae5e6e3845d1441917d38ddefd81ee1431e673d6891d787fcb00c068174e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-23",
+      "price_points": 33831,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 4,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-23.json.gz",
+      "sha256": "5596792300afd56c2ae565103632c511d19ccb390da1768770daa43c44cc75d3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-24",
+      "price_points": 33288,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 6,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-24.json.gz",
+      "sha256": "0e09947f4381227a72da747d45416505fb3ac9f2dcc5dbbcd530cb4b62be70a5"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-25",
+      "price_points": 33960,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 14,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-25.json.gz",
+      "sha256": "a5a7813e2c3f7e0093c6716a5c3c047f02e59ffb02979b26e0c37e9bb8533ba1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-26",
+      "price_points": 34429,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 94,
+        "eligible": 2,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-26.json.gz",
+      "sha256": "f320e0b8636dd10ca0b69e0430cc9df65062e0d0ee076d400a70af955459bac9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-27",
+      "price_points": 34415,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 6,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-27.json.gz",
+      "sha256": "a6cfdbfee71dc402dc9a49d6a5562127d70a70cfa6db286d072e9181e836e943"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-28",
+      "price_points": 34408,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 7,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-28.json.gz",
+      "sha256": "593359b1f16d3b1766c3ca590b6b06b121d3cf6e336058c75fe04bf786bbef39"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-29",
+      "price_points": 34409,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "eligible": 7,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-29.json.gz",
+      "sha256": "bb0ac876f7da3aed27e8e3afc8d1aa6fa9a77142cdbbd7034d53ab571d75cdb3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-06-30",
+      "price_points": 32713,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 6,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-06-30.json.gz",
+      "sha256": "5b9a32b3abd805a422bf0faba0936f1c229327f1192fe026d2e4c3840ee534f7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-01",
+      "price_points": 34028,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-01.json.gz",
+      "sha256": "f52797038badaeeb92a4a82bcf6a9dd4bf3e67a083ec2bd1cebd8e54b8793eac"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-02",
+      "price_points": 34040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-02.json.gz",
+      "sha256": "e4c4ced7a4207d24d75e8c302ad1ba5705dc474c68af505ecead6b3ad3eeb84a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-03",
+      "price_points": 33741,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-03.json.gz",
+      "sha256": "c1eb5973101e0759be5135b7294b6d9df7c275463e9195d72c333ae2bfa00315"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-04",
+      "price_points": 34378,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 3,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-04.json.gz",
+      "sha256": "28a1a5d9e0a1ce78c25884009870027bc9804b524c95c972c9c6118cada00fc1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-05",
+      "price_points": 34410,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 21,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-05.json.gz",
+      "sha256": "8bbeb847d2faa18e757977d020e9a0487abcb6d1f2bb80671213f3cdd65d6407"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-06",
+      "price_points": 34409,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 4,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-06.json.gz",
+      "sha256": "f0b7afdd12ea3dedc6aa95632fcb9f76554314fae3b4d333a74324f3c46568b8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-07",
+      "price_points": 34396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 7,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-07.json.gz",
+      "sha256": "65ff6d4f2479444756acbce6b197af295c26fc1f2bcf160ac72a97dd2d37c297"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-08",
+      "price_points": 33747,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 9,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-08.json.gz",
+      "sha256": "c083516adc1355bfbc1fe59dd370512285665cec64f3cfcd7e762dae94bac63a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-09",
+      "price_points": 33701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 2,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-09.json.gz",
+      "sha256": "b2342f145d8662d086d463e48413a4321ae9b5f1497d33b195987ffd102ade3a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-10",
+      "price_points": 33856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 13,
+        "price_above_cap": 37,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-10.json.gz",
+      "sha256": "d5e11b99f471f0618f01691a3e0543d6c2541c3c266272c1f56f29f13bc91d5a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-11",
+      "price_points": 33798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 4,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-11.json.gz",
+      "sha256": "1174d306d5beeb4bbb0ff516522115060fcebadaaba01357e9cf02adaab1482d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-12",
+      "price_points": 34365,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "eligible": 13,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-12.json.gz",
+      "sha256": "76076b1eb437438b287c68f879f1b93e3875f003f1426646f1604b2be1a6a723"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-13",
+      "price_points": 34349,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 26,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-13.json.gz",
+      "sha256": "f7672099ea91eaaa270f9ef05eb1ea86ccb5218e06531d6049a64fcacc9e1cc3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-14",
+      "price_points": 34365,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 9,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-14.json.gz",
+      "sha256": "52c95162922b5f6c6741a196885b8b40d0037931e113f951e2e6424f62b4ae67"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-15",
+      "price_points": 34203,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-15.json.gz",
+      "sha256": "f7d21ff9c3cc433d21a63b1cae2a9b1d5fa34d8414e866258155a6495d6ef6e2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-16",
+      "price_points": 34382,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 42,
+        "eligible": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-16.json.gz",
+      "sha256": "7545376c6ebf3dd48bcca2d5f01822c9f4403986cd7a814ab660f9faf9380d69"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-17",
+      "price_points": 34354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 19,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-17.json.gz",
+      "sha256": "8d86912fd7475715e5a29c1dc8d3f19ed4ed4f7f6a215c3a48d71b573c084327"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-18",
+      "price_points": 34486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 17,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-18.json.gz",
+      "sha256": "a5ce9190ed010638924c902546b38bf5391a12b8304ecbde0faf491696e58b3a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-19",
+      "price_points": 34402,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 4,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-19.json.gz",
+      "sha256": "bf7a134ced6786fa0d3175c468b469bb8653bb7a351448067833782f42946f54"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-20",
+      "price_points": 33997,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-20.json.gz",
+      "sha256": "7d98621473f29e30c9b9471e7f1304f37979a4760be83a79888f6aea03684d3d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-21",
+      "price_points": 33986,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 2,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-21.json.gz",
+      "sha256": "907eac3f315f88ed252fc65ca2576c97f4bdbefcff2189555927f7165940cae3"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-22",
+      "price_points": 34032,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 7,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-22.json.gz",
+      "sha256": "78083194f15f8fb1f44e3b3c5df103aaba0858c5be8dbe4165bd46a8aedb2845"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-23",
+      "price_points": 34376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-23.json.gz",
+      "sha256": "14ba2a0f2243383445b642a67cb409dc25d0f451ae60c285799bd1af2009a816"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-24",
+      "price_points": 34359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-24.json.gz",
+      "sha256": "1f5ab90414fd5f08dd9299a1bf04081967b3b889008b248fcc64bc064f26d44f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-25",
+      "price_points": 34405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 3,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-25.json.gz",
+      "sha256": "a38c28123d4c9cc44254598ceb0b36ae40ad0920fa02a48b65232ded09b9dafc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-26",
+      "price_points": 34419,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 87,
+        "eligible": 9,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-26.json.gz",
+      "sha256": "4330c96358233477e18b02bcb6f443ee0a392ed5e8c35293369c67011bd208fd"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-27",
+      "price_points": 30440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 13,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-27.json.gz",
+      "sha256": "ed48e5a6fe3cd1f9203fb2a47f1728b5d7fe5b7d8f819db4fe18487b211ba64c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-28",
+      "price_points": 33447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 2,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-28.json.gz",
+      "sha256": "03c03ccae1a4c011d12f65764a151689f04a103c1164905474ff2ec2a5f17eaa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-29",
+      "price_points": 34161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 94,
+        "eligible": 3,
+        "stale_panel": 1,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-29.json.gz",
+      "sha256": "8194cdbbc4403edc5ed8e04b716d3aa1ab959ff9b0a33ac135841ecba591b45e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-30",
+      "price_points": 34142,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 10,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-30.json.gz",
+      "sha256": "3f68ed4333aa6f7ecba7e83d507e78439273e49fb67a5e5c5b6e4ccaf12b9aaa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-07-31",
+      "price_points": 34125,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-07-31.json.gz",
+      "sha256": "f8a303b6422af4248d42bb12daabbbbc4976780ddec93fce50d6198bd486fd7b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-01",
+      "price_points": 34971,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-01.json.gz",
+      "sha256": "c6512e088efa24263123d3736d4ce9a1ba2bb207cd6fd69a87e4c7c811e7afb9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-02",
+      "price_points": 34563,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 22,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-02.json.gz",
+      "sha256": "b11cad4cdca26bf314c87a98a0d41ebd25ec5e33a9c68ec1c58c7b0c270fac54"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-03",
+      "price_points": 34341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 8,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-03.json.gz",
+      "sha256": "f7e5d1658a0cfe4a4e26a738841af015e4a471227a6549d1e51b94c93205f1c0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-04",
+      "price_points": 34326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 24,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-04.json.gz",
+      "sha256": "de6308f98364436f7d75a9a6062d6a241f3762d3977e69d61f7d1637f92bc939"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-05",
+      "price_points": 34564,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 11,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-05.json.gz",
+      "sha256": "9b9db0af2d5ec05ef3a680adaa456e70a2f9a84a7d6803952d236a28613ad16c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-06",
+      "price_points": 34295,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 5,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-06.json.gz",
+      "sha256": "344af7eac74147fcf7e3d870337e15f78946786ea7fece35a55d9a5b6921313a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-07",
+      "price_points": 34376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 13,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-07.json.gz",
+      "sha256": "f71a245ad2d19d94fb3a37b8dbb3a767925cd9256c3500aacf76fe2596546cb9"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-08",
+      "price_points": 34383,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 9,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-08.json.gz",
+      "sha256": "c6b28aff70d319fb707248d831d40b332c5cba6422996de00ed86ed54acb9b6d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-09",
+      "price_points": 34406,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 13,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-09.json.gz",
+      "sha256": "eecc383ad598d475a83f361835fea3126e8c5504eeeabf853bab77e5ae1118ed"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-10",
+      "price_points": 34636,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 5,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-10.json.gz",
+      "sha256": "42008e0c6298c8852d9096e900ce96ce114dbbad869bea589f53d89cfc76afd7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-11",
+      "price_points": 34473,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 7,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-11.json.gz",
+      "sha256": "5e5a24ebae72d6c422de76c39bb76ebc267d7bfd2e2cfcdfe46daf7404731632"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-12",
+      "price_points": 34400,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-12.json.gz",
+      "sha256": "64dd43626285b6ef0fb19cef96ed99b096affd93e5fff17564dea9b36461b918"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-13",
+      "price_points": 34352,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 12,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-13.json.gz",
+      "sha256": "07ffba51c3041198f646c816d66d03a365f568a48b3351e862ad5e54c4df5bd6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-14",
+      "price_points": 34420,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 12,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-14.json.gz",
+      "sha256": "0f40544ca059324dffa20bd8d9b38bd4291e1fb69d5d0a05827242de70f341a8"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-15",
+      "price_points": 34474,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 19,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-15.json.gz",
+      "sha256": "17f53d8eb2fc3c328c784f3809e7929576d16357ab30f67595df3e4b3c4dbd0c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-16",
+      "price_points": 21869,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 41,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-16.json.gz",
+      "sha256": "d1270de63742a8d17bef3ef98eb2707ef7d776815c6953012ecf9933f3bca4db"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-17",
+      "price_points": 33801,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 11,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-17.json.gz",
+      "sha256": "d25cbb07757b8af40004ae30c4a2aecaa1204dd2cddd0bcd72d625748789c0a0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-18",
+      "price_points": 33783,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-18.json.gz",
+      "sha256": "095e8ed589033117289c85b867d22b93277fdb7b2351b1956cad0901ee470730"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-19",
+      "price_points": 33733,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 28,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-19.json.gz",
+      "sha256": "e03d0e4a7543c3df7015425ec1e5b45467a403749642020d7e8b6a62cbc3d21b"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-20",
+      "price_points": 33762,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 5,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-20.json.gz",
+      "sha256": "e3e3f12b51294a9531fa491d7ef2545ca414dbf4b5c979175c453339c199bd8f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-21",
+      "price_points": 33803,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-21.json.gz",
+      "sha256": "8ceace2ca87d65d2f77006a9351c61047c0031296c62a542fadf5ba3c5807672"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-22",
+      "price_points": 34467,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 11,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-22.json.gz",
+      "sha256": "29355c7afd31cb3e2eda58c6acbb75387a698980e1a61b1457081fc7bd7c673f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-23",
+      "price_points": 33421,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 13,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-23.json.gz",
+      "sha256": "81fd571daed322e568d7d47ea9415b6752cdff10c9f22f99111804b106b71e4f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-24",
+      "price_points": 34454,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 23,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-24.json.gz",
+      "sha256": "e1047639c8f805ccb7c079b10bf2b995a83c24cda768cc180879e536bd0d8603"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-25",
+      "price_points": 34441,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 41,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-25.json.gz",
+      "sha256": "0e0ed9be3cba38b5f7eea1985b000e5c990049a27fa85f9e7f0f745f3ed2237c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-26",
+      "price_points": 34427,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 10,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-26.json.gz",
+      "sha256": "afddc46ef5a5ca1f31619c0e4d8775b453463a9970bd1c79e3ac5be5ea30a3e7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-27",
+      "price_points": 34617,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 17,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-27.json.gz",
+      "sha256": "883b5b7b5fa2056ed101aa7fb92787927157aa2873650dddc97e29de3c03a7b2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-28",
+      "price_points": 34775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 8,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-28.json.gz",
+      "sha256": "0dca842aa18594d85732fb699ad18c322b558491610704ab2f90ff5b0397fb6e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-29",
+      "price_points": 34835,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 10,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-29.json.gz",
+      "sha256": "7167c9bd16e14347c84a3f2f9a20f55b8254711885de7fd740c9368a52a295cc"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-30",
+      "price_points": 41245,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "eligible": 4,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-30.json.gz",
+      "sha256": "3f1da7d463a7de5dac4a1087180f466a36bc954cf1cdcd19f7ee955ce89e9cd1"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-08-31",
+      "price_points": 46425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 4,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-08-31.json.gz",
+      "sha256": "feebf97e5bfdf702f41844fb6db50ddd2f51db903d528eb371dca1570a6d35bb"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-01",
+      "price_points": 45556,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 7,
+        "price_above_cap": 23,
+        "stale_panel": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-01.json.gz",
+      "sha256": "051ceebaea613b5ef5c71d817a4b3e1bc2ab723a5c9cda7cd1b7908a96e14857"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-02",
+      "price_points": 45196,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 8,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-02.json.gz",
+      "sha256": "61faad1966c4e04fa6bd1850ac864b8d6a9f0fe13028f0a092729d59a42c2c63"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-03",
+      "price_points": 45094,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 13,
+        "price_above_cap": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-03.json.gz",
+      "sha256": "2fa23ba10b380b01b29b735e4db2e0118b2d522251eb0167921c177b11e97243"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-04",
+      "price_points": 46341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-04.json.gz",
+      "sha256": "d65cea1daf4e7c00813538625b0eba8ed48dda7334e5325fe746211c7f157723"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-05",
+      "price_points": 46268,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 14,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-05.json.gz",
+      "sha256": "f0e3f2ad4006a694db0d24360f3cc46a6346db7a5cd05ff3b2c6c2a4bdd539a2"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-06",
+      "price_points": 45878,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 9,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-06.json.gz",
+      "sha256": "7202e83076d6763c8491c69ec9b24a3ff0e4aa731e61cabdd61bc51a5b440175"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-07",
+      "price_points": 46364,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 13,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-07.json.gz",
+      "sha256": "99ad526e95b2d16ccd978d690985335eb835b69a76079f312dc030281e0290ef"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-08",
+      "price_points": 45738,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-08.json.gz",
+      "sha256": "004e0ec10e3b4f5a7144e36d50cf76eb5a04228ae018f5df8173ff6ffa70eb2f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-09",
+      "price_points": 46246,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 4,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-09.json.gz",
+      "sha256": "4b15fa0db0ec61347c87834a1a0128a4145621b5f90795dd4fb01418d21ed533"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-10",
+      "price_points": 46276,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 7,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-10.json.gz",
+      "sha256": "297fad5e279d5ca6650084892cece1430581333611b789caab631f66710fcd94"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-11",
+      "price_points": 46063,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 4,
+        "eligible": 4,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-11.json.gz",
+      "sha256": "3a7716776bb13cb1ed9c71a453ffaaa22c94bfc088567e166a8167b380d11d2a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-12",
+      "price_points": 45425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 2,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-12.json.gz",
+      "sha256": "b45c05f8dfe76a55f4648d5dd0dce88b80dc110d6efaffd46a6eb1082fcd1391"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-13",
+      "price_points": 46107,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 17,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-13.json.gz",
+      "sha256": "6e038d53d2d32c542c82f224ac7db70c21e7a55b5ade8cf016a44e3ce7025417"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-14",
+      "price_points": 45619,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 11,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-14.json.gz",
+      "sha256": "6467b6f7e8161e6184c4a9efb04d46e6233fe404b0b35a3869fabbb85a0af192"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-15",
+      "price_points": 39664,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 10,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-15.json.gz",
+      "sha256": "044a3f44f3dccc300b3d114fd37c4de6b43b6e3c9015718616182feef0eb8197"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-16",
+      "price_points": 46183,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 10,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-16.json.gz",
+      "sha256": "3452ffbff69513103449d1793b589022ef68b80c7e722f0b288a2fe51e424198"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-17",
+      "price_points": 46008,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 17,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-17.json.gz",
+      "sha256": "a21f27eb47dbfa74491bf5d52cb3f650f54d9c1f1444734e736a00522a6bee54"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-18",
+      "price_points": 46357,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 2,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-18.json.gz",
+      "sha256": "b183bf76cec090547a795a4a64263abfa4a04f28f74fd535b7ec5b88bc427aed"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-19",
+      "price_points": 47807,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 8,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-19.json.gz",
+      "sha256": "6598c7a4874bcbc286ac64927b0ba34b7d6a28b4173637d45b3841097dd0e470"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-20",
+      "price_points": 46447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 6,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-20.json.gz",
+      "sha256": "f269fa123551e3b40671db4c4cf8ede8aa0f482070f4dcb058d8854ddd122aca"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-21",
+      "price_points": 45621,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-21.json.gz",
+      "sha256": "270c3200404c26a5d9c52476032959a8b7ea9ca55b11d35c6368f95b4255c1a0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-22",
+      "price_points": 46328,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 4,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-22.json.gz",
+      "sha256": "f2d232546c5b5fc5289ef4c4f153c829222169152c22098b4cb780983e8a181e"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-23",
+      "price_points": 45767,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 6,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-23.json.gz",
+      "sha256": "c815c0743371ce0030d006817af1373f1dcb078e37c7ad6d7fbcd257bbfcea27"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-24",
+      "price_points": 45592,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 1,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-24.json.gz",
+      "sha256": "9920cfa500fd5443198d7647f8439270c4934b7522ba3e38c20c22307a568b50"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-25",
+      "price_points": 46402,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 1,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-25.json.gz",
+      "sha256": "6a2e11e17dd87d5145caa4a80350870893d6c7ef51516e35ad8894517ece2944"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-26",
+      "price_points": 45622,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 17,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-26.json.gz",
+      "sha256": "2c269848df09d02c7c8c3489950df495b0cb48bef338251423bfb4abab978421"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-27",
+      "price_points": 45578,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 6,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-27.json.gz",
+      "sha256": "b03ab67980b67b01960c1bca96f286eeefb989ebbf9009b95cd1742e1422b0c0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-28",
+      "price_points": 45677,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 3,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-28.json.gz",
+      "sha256": "259f45604fc9f58110e1198c17b30436e93d7c4a9c9ba72a6de9e882f146f098"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-29",
+      "price_points": 45598,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-29.json.gz",
+      "sha256": "a7a2602e3c41d489b8d7ee4901b18b453fbf638d6031bd10f960d88c07579425"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-09-30",
+      "price_points": 46396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 14,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-09-30.json.gz",
+      "sha256": "809053a0defe7ac967a292ed33d1ca6a089d1aaa52a7edc05b50fb6f92cc7bb7"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-01",
+      "price_points": 45681,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 22,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-01.json.gz",
+      "sha256": "70ae917f3e0c2e8d717fd7931bd53e80677c71b0330ae41384751d33d5ca9af0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-02",
+      "price_points": 45724,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 3,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-02.json.gz",
+      "sha256": "b4a68c30343b5fd2cb8c70c3de4ada9cc4bd8c0d59c99733428dab3add55172d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-03",
+      "price_points": 46303,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 8,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-03.json.gz",
+      "sha256": "1bc11e16b9b525e660a91710a78ef811cf2276f6f059b4b22738eccd251e5707"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-04",
+      "price_points": 45613,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 21,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-04.json.gz",
+      "sha256": "41248d233f60d0e424f0acedc55cfc72a141d77d5ba1deeca7646eb26cd2eec6"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-05",
+      "price_points": 45788,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 19,
+        "price_above_cap": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-05.json.gz",
+      "sha256": "33a4a065b86b2b30ca5506edf85f3c47fbb96f8582eaca219a159000c1172a7c"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-06",
+      "price_points": 45610,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 14,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-06.json.gz",
+      "sha256": "a6a0fe74077ba93500859ce27c1ba25e5af63ac30602ff8ed45017a702c9ca42"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-07",
+      "price_points": 45584,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 10,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-07.json.gz",
+      "sha256": "3369de4af64dce560808e1d95bd0259f65db18e5ea2f1f5830cd58441ef0415d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-08",
+      "price_points": 46201,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-08.json.gz",
+      "sha256": "7fec4e7645f0aec8098fbab39d18b1641d2364a11673129cff51a25f11e7e5bd"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-09",
+      "price_points": 45526,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-09.json.gz",
+      "sha256": "b8913d0b51b5c0b3a1e4630752c55c57c28cc6532388bfe5db552e3d0fc7c23a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-10",
+      "price_points": 45703,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-10.json.gz",
+      "sha256": "d0afe360e25c09b4a4863dceaa7ac9727a8648135575ddccd0dbcebc28d1c977"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-11",
+      "price_points": 46264,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-11.json.gz",
+      "sha256": "6f3a2799ecf40e9ff96cef120f70c669e397e0aa9a160541037344b706c76e08"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-12",
+      "price_points": 46460,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 11,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-12.json.gz",
+      "sha256": "8219249caeccabeb9ea61a699707b4191befa418485c580d19aff2f13bd614f0"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-13",
+      "price_points": 46333,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 3,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-13.json.gz",
+      "sha256": "adc5bf170e1d1fd0bfa0a53e71e21fea4f18d671188206207de88cf397f30833"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-14",
+      "price_points": 45468,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 15,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-14.json.gz",
+      "sha256": "5e8982295b929cb91725be7afdef0bce77984ef35888de0ca56e98422830bc7d"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-15",
+      "price_points": 45161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 14,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-15.json.gz",
+      "sha256": "37d05374e60b1a757e4e5eac3353fcc107ab155a47c95e32c8fd6bb9206bd26a"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-16",
+      "price_points": 45164,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-16.json.gz",
+      "sha256": "d097bfebad94c061bcfa279dd33798f21e750fade825bbe8f848f577a821ad24"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-17",
+      "price_points": 44696,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 10,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-17.json.gz",
+      "sha256": "4984a411b70d5963f73852ce47718d1b052b44ada8329a2a5953191620610aaa"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-18",
+      "price_points": 45323,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 6,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-18.json.gz",
+      "sha256": "29e62ca8e46add4e136c464aa7cc8c36b734f8904ba0cc6be1ca0fed15708b9f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-19",
+      "price_points": 45971,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 9,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-19.json.gz",
+      "sha256": "70e969ee9289d38af0dac71650b94218a5a50508c80c5b856a726bea54e3aa4f"
+    },
+    {
+      "city_id": 29,
+      "market_date": "2026-10-20",
+      "price_points": 45365,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 4,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/atlanta/days/2026-10-20.json.gz",
+      "sha256": "8ba2134d67134465c9176568d268ef421ba8314b063ccbff06f0f0e155ca2391"
+    }
+  ]
+}

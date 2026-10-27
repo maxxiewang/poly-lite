@@ -1,0 +1,4306 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "7c2770d18a1c7327f7dd41c51985392c3a4ec14597d878a06ee780a8a34474a7"
+  },
+  "checkpoint_sha256": "c41f6e32cfb4e432ef88341f0169adebb94a4fc512c790a7c70322b630d39a11",
+  "audits": [
+    {
+      "city_id": 2,
+      "market_date": "2025-12-06",
+      "price_points": 7744,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "upper_open_bucket": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-06.json.gz",
+      "sha256": "e206b47d4e9bcbf83f5e41632a001ff0a21acee148d9d050bd652dca86070060"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-09",
+      "price_points": 32408,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 34,
+        "stale_panel": 41,
+        "closed": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-09.json.gz",
+      "sha256": "8775ffbe7f9a3425ecc858676682fda0e2c12e17b1d9c46f05e4529da5f220eb"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-10",
+      "price_points": 8987,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "price_above_cap": 16,
+        "stale_panel": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-10.json.gz",
+      "sha256": "28fcfba365b481fdbf3cedeadaad111328871e848bfc0bc27eb868a3b6ef40eb"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-11",
+      "price_points": 15762,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-11.json.gz",
+      "sha256": "ead14e8049d60a49c71d2386a9b1d996ec629d9c4e6075d5ab5b546063971585"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-12",
+      "price_points": 19654,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 6,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-12.json.gz",
+      "sha256": "46a3bf4de12987abf7db8e8ffe6735dd901e623d18ac22c2482f21955777b2ad"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-13",
+      "price_points": 15494,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-13.json.gz",
+      "sha256": "8ce9cce28b71c5f412086dec8f14507136a9247ede060af4def0cd6de875cddc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-14",
+      "price_points": 7261,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-14.json.gz",
+      "sha256": "4c518b263156f85f43fb1834394d1ecc6f23c3968bc778c3932857e1e3179a14"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-15",
+      "price_points": 8836,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 3,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-15.json.gz",
+      "sha256": "3b5d5cf951269b24d58b19e99d0c5697ffe4d69e2a6f9399e71312fb980cab98"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-16",
+      "price_points": 10609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-16.json.gz",
+      "sha256": "8b0c9df25eff8ae7c75210406903f5dbb6c00a646a32683a66d0fd2e31e12844"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-17",
+      "price_points": 15848,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-17.json.gz",
+      "sha256": "56d08f37ef6776f7ec3ab05af4c955dea6be2ccc3adf0aadf69007319a243973"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-18",
+      "price_points": 20053,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 1,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-18.json.gz",
+      "sha256": "faada9805682976798807d1bbd782ef123254330814187c3860b986c7afa82ad"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-19",
+      "price_points": 19864,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "price_above_cap": 4,
+        "eligible": 4,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-19.json.gz",
+      "sha256": "111ddcb466e9a8b826b6e4e51f3b4c2328666ee2bb182dcaccb322d32a5a2f64"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-20",
+      "price_points": 16456,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-20.json.gz",
+      "sha256": "f779848962ec4ba4a41a122e5afca07ef7ad2ffe42a973ce279be885fafe4083"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-21",
+      "price_points": 18759,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-21.json.gz",
+      "sha256": "6027a30844992af50b9fc522e47bb593982b10fc57866a02d2303a9d6ba3ae90"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-22",
+      "price_points": 21140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 5,
+        "price_above_cap": 3,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-22.json.gz",
+      "sha256": "bb0e0ab9b74549a91a1333fae8b4f0d97fe5a15c62295a5918ba6ed99b4f1242"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-23",
+      "price_points": 21425,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-23.json.gz",
+      "sha256": "d414f643cb52d347d4438142d36c72ceee31a65d1e7de06a8aa91d519e7d6c80"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-24",
+      "price_points": 19482,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-24.json.gz",
+      "sha256": "3ce94fe7928703851e71c13e71d1c91f235e1169d8b12b08d1bc8d078394d369"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-25",
+      "price_points": 20657,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-25.json.gz",
+      "sha256": "7543c2d0b3025491e5d6be1b3c434e0f62abc6e98f2993a0a88686349ae3c650"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-26",
+      "price_points": 19552,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-26.json.gz",
+      "sha256": "c5a9576f84ffef12410ca02ddaa5bce69853c5c4346488ddca428a89888e4a1f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-27",
+      "price_points": 20109,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 38,
+        "price_below_floor": 3,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-27.json.gz",
+      "sha256": "3b1bab9b5f171baa4f1e81db796a02c5a553ee2ceb13ff1ff69e297fa2505e89"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-28",
+      "price_points": 20574,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 2,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-28.json.gz",
+      "sha256": "ede889738c14c594150985973f6fe64c2b28fd6ab1e202e7c6a42ce34bbba1a1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-29",
+      "price_points": 18039,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-29.json.gz",
+      "sha256": "0f7c1f1219311458bbd79aeb5e994cec637f9a52d3ea77b76753bc495b752f1e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-30",
+      "price_points": 20315,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-30.json.gz",
+      "sha256": "cc2aa13eb0666d397b686ceb50421a47fb934037e909fc2594136f4b0dad6afc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2025-12-31",
+      "price_points": 12974,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2025-12-31.json.gz",
+      "sha256": "b3f9564af207636e93720c3625395aeaa2489c4fe3a936f7f1a4897e162e19da"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-01",
+      "price_points": 21040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 4,
+        "price_above_cap": 2,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-01.json.gz",
+      "sha256": "b0caec7720e8a7c98b30bae2c08c950253fc8b8608b00fbe1e58cd6156e659d9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-02",
+      "price_points": 20517,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "stale_panel": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-02.json.gz",
+      "sha256": "877ea82f375d88462f069c073314a75ab31ce49470f0e21e0ac33b9aa09417f5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-03",
+      "price_points": 22544,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 2,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-03.json.gz",
+      "sha256": "fe63e884414469d6034e4748bc93e731d30000d7c1ebc7bbe02e83b834465bc2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-04",
+      "price_points": 19978,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "eligible": 3,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-04.json.gz",
+      "sha256": "7c3752fa4571701a6739687816f74d10055730887a4e8c6c4f081dbb4cbee337"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-05",
+      "price_points": 19771,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-05.json.gz",
+      "sha256": "f56fb45c850b035741e56b3112b539cd4798ecced9479ab2060c3232bbc17cdc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-06",
+      "price_points": 20702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 27,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-06.json.gz",
+      "sha256": "c2a368495eb556a7f500137534977896547e0ec22ed95e54cc8c103be9b8b06d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-07",
+      "price_points": 13579,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-07.json.gz",
+      "sha256": "df0ce317f79465731745af974491c00e8f6a5dfe00e6f97a36db371e180f7b44"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-08",
+      "price_points": 23889,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 14,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-08.json.gz",
+      "sha256": "d737802c50894642d01a0e33783daf06e479e7cba5f1a5ab2a096d5a1108b377"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-09",
+      "price_points": 20554,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 1,
+        "stale_panel": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-09.json.gz",
+      "sha256": "84c8f0ee7eb6ba4d2ac7dfddda7c2dae9ebc2bc416b439b60fb6bee8bfc9dfd9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-10",
+      "price_points": 17405,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-10.json.gz",
+      "sha256": "19044a1310b371127e4af49088e5230242585cbdd50e8a7b72f5092f77561def"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-11",
+      "price_points": 18174,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-11.json.gz",
+      "sha256": "3ec2f9effbe7142ec5380182b5aa01eca36b97a66cf0de851785e4ec4e4a62c1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-12",
+      "price_points": 22920,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-12.json.gz",
+      "sha256": "03e90a6519644cefd7fc2aaf6c0f143e6281af2c9f2d08f4f62a17eb8178f437"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-13",
+      "price_points": 13013,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-13.json.gz",
+      "sha256": "b8f59022a32e45c8b3317d72b61950e89fb1d849557dba9815a7ad848c8e73b9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-14",
+      "price_points": 19311,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-14.json.gz",
+      "sha256": "074d3dafe1becb5686dd2675a44f60168ce405d8111c7f5bbaa24d3f27ada313"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-15",
+      "price_points": 15736,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 24,
+        "closed": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-15.json.gz",
+      "sha256": "6d097aee321e1d14b862f63e5e70cf2c4c311e800746543f7ae7eb594dbd0cce"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-16",
+      "price_points": 20057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "upper_open_bucket": 6,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-16.json.gz",
+      "sha256": "e8ba8b047ea0dab8db9eae9e11eb6df6fac9ec2adf86e1943afb0dc1222b7b2a"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-17",
+      "price_points": 18839,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-17.json.gz",
+      "sha256": "a9de396f450eb2b21d3ea4cc4b18d5bf2ee994d0a2895a3ca294ef4d1e310987"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-18",
+      "price_points": 22555,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 16,
+        "price_above_cap": 12,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-18.json.gz",
+      "sha256": "2b2775fd0aa9af68bf5b6eca16d128b068184916ac36269918a6bd3275cdada8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-19",
+      "price_points": 21718,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-19.json.gz",
+      "sha256": "f5e4dedfeaef274fe1d63554b902bfe7e325ed55eba6c47f59bbfa078366f7ba"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-20",
+      "price_points": 20500,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 6,
+        "price_below_floor": 54,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-20.json.gz",
+      "sha256": "cabf6d0f8c9a51702736156dda08011d93a235bb00fad558853971571e245a1f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-21",
+      "price_points": 21859,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 10,
+        "price_above_cap": 13,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-21.json.gz",
+      "sha256": "9939fab925f3b7f16f820e302a9ca4d819bf55ce1e5195be3a670762201c8a19"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-22",
+      "price_points": 21883,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 13,
+        "price_above_cap": 5,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-22.json.gz",
+      "sha256": "3a5be5fd61fcbb6eae1136d114101c4d8917f5ed2919ecbb80e63e2cb7e31511"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-23",
+      "price_points": 19769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-23.json.gz",
+      "sha256": "b4ca323ca7714084adf453af496906874ce370bf75574d67a5ebec3114cee0b4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-24",
+      "price_points": 17356,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-24.json.gz",
+      "sha256": "e28005198446b4f151f907615c6fb7c911214526869290451b7cf830d6dc5289"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-25",
+      "price_points": 20501,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-25.json.gz",
+      "sha256": "fc591e953e9950bde1ab09585f2ffb75087aa392179e9d08973da286e49e1ccd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-26",
+      "price_points": 20250,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-26.json.gz",
+      "sha256": "74b2e4a16a6f83625bf334690d3783b6bd8f87dbfb527cdda01f2dd82a3c65b5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-27",
+      "price_points": 18153,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-27.json.gz",
+      "sha256": "41f7c835d889f176f4f142a486c1b4e8892e8607788cc139143f15b45d20568d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-28",
+      "price_points": 21071,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-28.json.gz",
+      "sha256": "b4d7b6fb2cfe6a0577e0c329834f01e0e07b05a651b6dd3388bd265dfaa5e319"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-29",
+      "price_points": 18803,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-29.json.gz",
+      "sha256": "f7ee6a278d7ae46a8fd3acfe517bf979c831a5338fc99b5e1e67cd5b980ac667"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-30",
+      "price_points": 19751,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-30.json.gz",
+      "sha256": "fc6969017abed3eaae1196bc01fce84290bb1e4f240f9daeaada322b8e3e2c4c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-01-31",
+      "price_points": 21013,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 1,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-01-31.json.gz",
+      "sha256": "478e18c4f606e5bb1776cf67dfec41a883c9927afc8945af78a345b7919a9550"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-01",
+      "price_points": 21610,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-01.json.gz",
+      "sha256": "702477dbf4b7566f4aae3690c60cc5880eba46ea94ef33076c0f3e4a79b51b56"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-02",
+      "price_points": 19771,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-02.json.gz",
+      "sha256": "43552942150952310bbf600745b0c4f2116b9a0e1d766a8b0edf568fbdd14750"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-03",
+      "price_points": 19487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 4,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-03.json.gz",
+      "sha256": "6ca949d108325a609a65015206221829f45270a81f5086e9e02bd0b857b2c96c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-04",
+      "price_points": 18262,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 16,
+        "stale_panel": 54,
+        "closed": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-04.json.gz",
+      "sha256": "a694af799dc9ff22b3476fe6154f3ba4b6e56e48ff01064b29438e784c678ed5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-05",
+      "price_points": 16951,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-05.json.gz",
+      "sha256": "1e91e9270bc0d57b65b2abd33690366f751dc59c0b8b2d7911db28e66831984a"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-06",
+      "price_points": 17418,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-06.json.gz",
+      "sha256": "8128e94ac785219501fce957eb0db36b86661494b3ac8cd982ae54a7bbc135de"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-07",
+      "price_points": 21121,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-07.json.gz",
+      "sha256": "c7e055b79e21a8cc92544f8205fbe496e9136de8fd34c10e1b1526e2fb50a281"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-08",
+      "price_points": 22154,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 5,
+        "price_above_cap": 20,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-08.json.gz",
+      "sha256": "a3ece607e1dcb40d5d4596cee90291451340481e5cd0863c4bbabccc8db28b2b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-09",
+      "price_points": 21442,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 10,
+        "price_above_cap": 15,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-09.json.gz",
+      "sha256": "2f509207fb95b0f20dafcf2b29224e3c69202159114640592e60c92c6d5a082e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-10",
+      "price_points": 19828,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-10.json.gz",
+      "sha256": "543314ff5fb251075b671eefb52c513b95fb44e608f0133f1a911a3cb273663b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-11",
+      "price_points": 19861,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-11.json.gz",
+      "sha256": "a402e7b0007df08ac26075170dd0fa48f80aafcba7227645e4bfde4e0ae04279"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-12",
+      "price_points": 18548,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 17,
+        "price_below_floor": 41,
+        "stale_panel": 35,
+        "closed": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-12.json.gz",
+      "sha256": "79e79b66135e9365e68e3fb3eff1854bb43e130dc60af6daa0b10558ae0964c8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-13",
+      "price_points": 17912,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 24,
+        "price_below_floor": 8,
+        "stale_panel": 51,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-13.json.gz",
+      "sha256": "62ddf547e2232ca461700bc173a67a67864c07238b877d046c3d5b9f0ddab4d9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-14",
+      "price_points": 21506,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 84,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-14.json.gz",
+      "sha256": "fb063f96eea6c6b57a5a8591e2a2c67098ad6a6feff1c8f46ec486197110e04c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-15",
+      "price_points": 20862,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-15.json.gz",
+      "sha256": "2b2ce1a603673106cb23f0ed557256b57421a751364aeb0148307eb0b4e71698"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-16",
+      "price_points": 24864,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-16.json.gz",
+      "sha256": "586f052eb5e0661eb68f391a1b31ae59d1ce751e88df1d88e3e3a0231706d1c0"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-17",
+      "price_points": 25515,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-17.json.gz",
+      "sha256": "9b50f579dfa3033971bf0f5ef46a01544cdbe110487b0946a1258cf90402a36a"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-18",
+      "price_points": 23210,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-18.json.gz",
+      "sha256": "6f5ace194aa690312a5f729b62df9b2e52f36eb2d27eb5bd198968fe9cdeef13"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-19",
+      "price_points": 24953,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-19.json.gz",
+      "sha256": "bed917fe17aa2761d55c67c491f6b9767e2e2368aeabca8d11ff8b02e81d000d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-20",
+      "price_points": 23141,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 51,
+        "closed": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-20.json.gz",
+      "sha256": "f6020980bb821564f20d4b5581acbbb7b62e1fd11f476e6bf77a2290a9d04ed2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-21",
+      "price_points": 22147,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 15,
+        "stale_panel": 46,
+        "closed": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-21.json.gz",
+      "sha256": "676dfaa981420bc5f6ddd67e062838e9324a3a1ec5222caab0898335ddefd6fd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-22",
+      "price_points": 19020,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-22.json.gz",
+      "sha256": "b3a01642ac35f637ebc38d1563d6314a8711ad4843b3ef03b0acace2433c4280"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-23",
+      "price_points": 25126,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-23.json.gz",
+      "sha256": "bac8d7ec4ea0360dd17af69b90b5ac9409c6b07d8f7a8ba5fa6bfdd6e01094c4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-24",
+      "price_points": 24753,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-24.json.gz",
+      "sha256": "85f0b966dd0f73607d750655bbee4d5dd869a1cc9a0a2a9d970df55a23dd55e3"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-25",
+      "price_points": 11391,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-25.json.gz",
+      "sha256": "ddf4ddfd8c5243d72c78680b4ed276a2f7f187581d967346325fffa5643b7e8d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-26",
+      "price_points": 24669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "eligible": 1,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-26.json.gz",
+      "sha256": "86042cb235b3d0a48e2f2ae55c65934c39217ade7846a165ac57eaacee225293"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-27",
+      "price_points": 21452,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 90,
+        "closed": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-27.json.gz",
+      "sha256": "0396ee223739fcce9583ac58c1027e019a3c1c305f741872fd83813aae720ee4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-02-28",
+      "price_points": 25035,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "upper_open_bucket": 6,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-02-28.json.gz",
+      "sha256": "4832d7bb990c3b2bb382f870b4904a531cd34d09014e1b0a1545075e77b2d440"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-01",
+      "price_points": 24309,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-01.json.gz",
+      "sha256": "5eac09ea6a8c686e4539661bf22421984db4c175e021adcc4e3f80b1163fd711"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-02",
+      "price_points": 23487,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-02.json.gz",
+      "sha256": "02d76a28a418e97ed4ef21636dc09931b3919769dd176843ca977cb92ee532d2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-03",
+      "price_points": 25210,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-03.json.gz",
+      "sha256": "842290ab395792a805aaa0438bc9bd677777196bedd702622fb73d719cb00c3a"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-04",
+      "price_points": 23113,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-04.json.gz",
+      "sha256": "8de1fd1e992fa8d490e2688b406af00b6eadc2ca9075d616672a44fecb3e7706"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-05",
+      "price_points": 23734,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-05.json.gz",
+      "sha256": "73687fef039cf3612d414b8bd2c4046b3c4d9c5bdf939f972bedd0b4a20f664e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-06",
+      "price_points": 23206,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-06.json.gz",
+      "sha256": "666e0b31e5d9234c31ee54b51903cad13eda63559087a375ffa09ebd2ea52f69"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-07",
+      "price_points": 26025,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-07.json.gz",
+      "sha256": "f4b32cda1addaf42c10a8851206fd958a094fe72fec2c3606868fe5c2a69bed0"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-08",
+      "price_points": 26012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-08.json.gz",
+      "sha256": "265b409686831f2b7001cb6fe4730f8fc6ce1d1d7b72cf6e885406aae42d0044"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-09",
+      "price_points": 25776,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-09.json.gz",
+      "sha256": "3a1b3009a7fcb50584e3923d81ba09f569dc39b2fd82a2e1465abd8f5e2557ac"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-10",
+      "price_points": 7570,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-10.json.gz",
+      "sha256": "ef2f6bad711db1a9845b60ced2c7e9b3cb7d8692aeceed3afe9c6ccdb0b3b1d2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-11",
+      "price_points": 26599,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-11.json.gz",
+      "sha256": "f59fd3fc8416c698ca66ed1f8ed2a5c52cf2beb98387dcc348a647d0f4a446dc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-12",
+      "price_points": 25512,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-12.json.gz",
+      "sha256": "e53aac8e2692e0e1e5ce3b2beee597135f2fb01e2dd5b24184a331c9c9e16cbd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-13",
+      "price_points": 23907,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-13.json.gz",
+      "sha256": "d4cf5084f3d4b8f3bc118e6be8d7ce4c720506028e14d5b4cb1d77ade7771456"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-14",
+      "price_points": 22155,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 64,
+        "closed": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-14.json.gz",
+      "sha256": "110b4e15d1b967427eab03389c694cccb31a5c76315046f8770c69a8f467ae35"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-15",
+      "price_points": 22476,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-15.json.gz",
+      "sha256": "8b87bfd8e7c8af0779be6d0e83f3fba8fd50d247faab083e8348e3b4e5072034"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-16",
+      "price_points": 38709,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-16.json.gz",
+      "sha256": "fb80f4f54b0166f14a86e3f44f10fc5f03d17480e1356127d428362303c37171"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-17",
+      "price_points": 54683,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-17.json.gz",
+      "sha256": "1d497e3929c2381c8f97bd0679b1c730b0a596c4fa8640aeaf75d3cf9f0c029d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-18",
+      "price_points": 62982,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-18.json.gz",
+      "sha256": "1d077f5e5ba82397a4a38f41fb38308bab5fa7f9423ce03a3a79a922160cfcee"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-19",
+      "price_points": 62603,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-19.json.gz",
+      "sha256": "67b44042431c8ce66a89e758915cf93059b68881914062b405f24c1aa8ea9e81"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-20",
+      "price_points": 63190,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-20.json.gz",
+      "sha256": "1c118022af3e085f6c359daa2fed60f256f4d6f718a7e5da0be55c6b22291a58"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-21",
+      "price_points": 62424,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-21.json.gz",
+      "sha256": "28eb0deaaa6cfb00bef371883d82f214f188dc4976f1415741eaf195230490ce"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-22",
+      "price_points": 59058,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 77,
+        "closed": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-22.json.gz",
+      "sha256": "9767663bbdc3f405aaaf4126f1712b76408c52c7721e20d7d5375f6629634add"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-23",
+      "price_points": 61147,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-23.json.gz",
+      "sha256": "470df5eddd76139180fc4ebc5497ef8039cd52aaf146397e9774427414e81216"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-24",
+      "price_points": 60468,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-24.json.gz",
+      "sha256": "d28431453d8bafabc24ac722644bc454035de73e90fa2794881cdcaec7ffd19c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-25",
+      "price_points": 59998,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-25.json.gz",
+      "sha256": "0dd803c45bfaa5b8b84e5ecca58d08b18404558f4e775440c9b6ea0cf6c06b4c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-26",
+      "price_points": 65223,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-26.json.gz",
+      "sha256": "c5dc7f75d5cca9f63b498608ac0e9bbea2873dd7834b5f47eeb091cf097b8917"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-27",
+      "price_points": 64032,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "upper_open_bucket": 1,
+        "eligible": 4,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-27.json.gz",
+      "sha256": "7c762b57bc6d328d8533eba0b31004111a0947f34ead775fc2cf36bd267da1f3"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-28",
+      "price_points": 64999,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-28.json.gz",
+      "sha256": "3ed703d8512902c77ab3ed763e72435ee1efc79d4468ef272be0b2e9066546dd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-29",
+      "price_points": 61411,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "upper_open_bucket": 14,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-29.json.gz",
+      "sha256": "086fc9c77850cdbb8a9a31026e320d089f9c82caf57b0cbcf37a2aebcc5cfe29"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-03-30",
+      "price_points": 9667,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-03-30.json.gz",
+      "sha256": "5bc70f2dd1645563393a83d6510b1eb3889ba548288c7e7805341fd7487844f6"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-01",
+      "price_points": 38538,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-01.json.gz",
+      "sha256": "a90538e303a35d61a18d76f0a9c93bf7c01ce42eb5677cfe597ad536ac69b80f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-02",
+      "price_points": 55437,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-02.json.gz",
+      "sha256": "136b274f86a9b86ae94f0c2bfc3b00f0b65511e9bc120bdb1ffe390e2fa3765b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-03",
+      "price_points": 70459,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-03.json.gz",
+      "sha256": "3d3c517d497bfd073082ee084680388be96ebbbbc2b538782dede3002a43abf3"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-04",
+      "price_points": 83410,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-04.json.gz",
+      "sha256": "805839b806560745ce3360369e2a6f1cea09a11ee9b2999f0e60a1a9b68437e1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-05",
+      "price_points": 63539,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-05.json.gz",
+      "sha256": "a3325f4234d8fba051d173692440f48c3619291d12566c5adda4b2b3eec90476"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-06",
+      "price_points": 63495,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-06.json.gz",
+      "sha256": "94b33bd97d344aa5eda63c4d3556af7256d1580b64b5d9e36a3382f520e078ce"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-07",
+      "price_points": 63278,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-07.json.gz",
+      "sha256": "e65624a7540573fd3005b41aa5e79618f448d2478ae1684206c5e82ce87f0149"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-08",
+      "price_points": 64737,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-08.json.gz",
+      "sha256": "e08727d2511b27e4f38af3607a48ceefcbdb1f45f6503c06949c2a5a378c34d8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-09",
+      "price_points": 63126,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-09.json.gz",
+      "sha256": "3a80da2d4e56b39042f5ed2c81af02504cb1fb07becb15ca63dcad51c05d25d4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-10",
+      "price_points": 65350,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-10.json.gz",
+      "sha256": "38a834b2e2ab3625d1b63d81b5e082634bd61ecddf11215652d5e1e340a657d6"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-11",
+      "price_points": 66808,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-11.json.gz",
+      "sha256": "d29c4d33df0a672d825a6ce64328ea4d2782992d84ee8149c7c7a868a241cafa"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-12",
+      "price_points": 68888,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 1,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-12.json.gz",
+      "sha256": "65a992f85d9dd9fb4fff72074150050ee4df9bc2ae5d0464d0254dcb3b8bb909"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-13",
+      "price_points": 66475,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 7,
+        "upper_open_bucket": 7,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-13.json.gz",
+      "sha256": "c43b8520d201d2ea76220ccac6629ba9883b1276722dd86a2a83b6801e288dca"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-14",
+      "price_points": 32451,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-14.json.gz",
+      "sha256": "66930399f8b43b8be7d70462613ad3ce37f494c7ea4b94aeb1a0048b6ea8c454"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-15",
+      "price_points": 30719,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 68,
+        "closed": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-15.json.gz",
+      "sha256": "80360547ac926bdb31e225ae249f7a31e0bb9c564db108b9add5e9bf60b2e2c0"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-16",
+      "price_points": 19878,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 26,
+        "price_below_floor": 7,
+        "stale_panel": 36,
+        "closed": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-16.json.gz",
+      "sha256": "68da1676fa17ed5c27959253e8d6c413e4d7fec0b1827ff68b45e1a30a0cb574"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-17",
+      "price_points": 29827,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-17.json.gz",
+      "sha256": "e292acabb0611426ee41b800162e3e3f68188ed7f7b208be6acd0e6c6e3f56bb"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-18",
+      "price_points": 30151,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 9,
+        "stale_panel": 91,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-18.json.gz",
+      "sha256": "4d993335ae07e6ca9055daaaae411ed38dbeb78eb0ad51b46bb192b398a37ab1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-19",
+      "price_points": 31898,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 8,
+        "price_below_floor": 6,
+        "stale_panel": 58,
+        "closed": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-19.json.gz",
+      "sha256": "0222b16e35c7ce523f2a15e6ecebb3417470133b9aee88fedb45906af7ec62c4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-20",
+      "price_points": 29854,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-20.json.gz",
+      "sha256": "b53bf6a22cae033cd47d1fa12d654bb422f817bde5cfadc305df9f860f3548c1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-21",
+      "price_points": 34490,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-21.json.gz",
+      "sha256": "6adfe7263233d94761e8ca3197f42f2bde1ae697d5ad35794deeed3cc0611b5e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-22",
+      "price_points": 31787,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-22.json.gz",
+      "sha256": "17f8e0f54204f6c3648d8c716050092b5ec2aa8b7757163cbf15872d0e17e6d9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-23",
+      "price_points": 33222,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 13,
+        "price_below_floor": 2,
+        "stale_panel": 94
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-23.json.gz",
+      "sha256": "e10c926abe551b960a53e5cc908914343fda88faf7b3a897cce65a1f2cc30043"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-24",
+      "price_points": 28885,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 67,
+        "closed": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-24.json.gz",
+      "sha256": "ab779ab8c663681cee706551a962a36eae87d65c92e51206e10f426ea0a35027"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-25",
+      "price_points": 31961,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-25.json.gz",
+      "sha256": "536a47cf0c0a83efc40609129c51fc5a69541859290a9db2163ef15520f523c8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-26",
+      "price_points": 30243,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 54,
+        "closed": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-26.json.gz",
+      "sha256": "24f795c191ea36233db4d97c6b616d1632b7305999004dca48d7f9f04b935601"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-27",
+      "price_points": 34689,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-27.json.gz",
+      "sha256": "557eaff0c7bad609226db3eb72d5271314f94b3124fd9f6536a90b927f694fb4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-28",
+      "price_points": 32920,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-28.json.gz",
+      "sha256": "78d97724c794a18fc49dcc52e0ff23ab26f5dfd28ee9ddbae3e3c8fe41c60430"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-29",
+      "price_points": 31886,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-29.json.gz",
+      "sha256": "309e9786947b8ff6efdedb4b9245265926075692cc9855987d7690914b4d039b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-04-30",
+      "price_points": 21878,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-04-30.json.gz",
+      "sha256": "b5d4f60a9599ac21208dac7ad9c9e5d5b1d96e3be86059b2dd0e9c5eb3794ce1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-01",
+      "price_points": 31420,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-01.json.gz",
+      "sha256": "da80de4dcabc171989a960bc30b9b1a957531f0fc1a982dc084620dedda58a99"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-02",
+      "price_points": 33016,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-02.json.gz",
+      "sha256": "cb7ba8c66e5577b4076617fdecca0773ea23d5b2d08dd69839b0eaf2bf68edb9"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-03",
+      "price_points": 32195,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-03.json.gz",
+      "sha256": "f67a27f7e0fd24675fcbefe1b28958a1885e4c09a6d4adccf0b0b688eee75d70"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-04",
+      "price_points": 32971,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-04.json.gz",
+      "sha256": "d034a1bf7d86b2aa722b4770b447fdaaca01b3a260f1bd875db5306e2f626529"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-05",
+      "price_points": 33564,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-05.json.gz",
+      "sha256": "a802709ef6571917fda127c71db6db2fdf01a248ce73f3876170941acf828ba2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-06",
+      "price_points": 22056,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-06.json.gz",
+      "sha256": "068ba8b6043db160725b81434bdb26722165d25250c72d5399b6160eccf65e42"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-07",
+      "price_points": 29944,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-07.json.gz",
+      "sha256": "38ea9fc8430dae03c6acd5f726a56b801476c2442a2fe65e7afce9e1432848d0"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-08",
+      "price_points": 34026,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-08.json.gz",
+      "sha256": "f1fbdba3b7224802af9cca6237f25f359fbd03baaad77d42967bee7c68790175"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-09",
+      "price_points": 32435,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-09.json.gz",
+      "sha256": "58f5c9c965d1bf386e5852b88a71b980c5aa20052ca1ebe1d895d53c933fa2cf"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-10",
+      "price_points": 31406,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 76,
+        "closed": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-10.json.gz",
+      "sha256": "c2f1ba368f1eadfb6a1991b9e9b4811f0f5b34081020b3c46f1101c8f02e90df"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-11",
+      "price_points": 26308,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-11.json.gz",
+      "sha256": "1c05062050ae931d3f46926205eb5a84b879691177f1c9b86d785c6f540998a7"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-12",
+      "price_points": 29477,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-12.json.gz",
+      "sha256": "5d941a348dfc1bb3eb6ee5aa23193f714bdd1976bdb37812dde12c59db68eb84"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-13",
+      "price_points": 32414,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-13.json.gz",
+      "sha256": "c76ff552c5290275f23de9cce639e98507f4d69f103208cbaf4e06bfedee97ea"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-14",
+      "price_points": 32110,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-14.json.gz",
+      "sha256": "291effc9c584d334f44336fca3cfc9681c9671cb4742954589ff694d154b4ad6"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-15",
+      "price_points": 29301,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 31,
+        "closed": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-15.json.gz",
+      "sha256": "cea36b7aad1b9f1b69e091133c42cb900352132b7308a71543ba7d209085e0c4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-16",
+      "price_points": 32534,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-16.json.gz",
+      "sha256": "ce6a858ac7078da3279e5bdb031a190417901d4b7d695adb1b7ee807e2968674"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-17",
+      "price_points": 43351,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "upper_open_bucket": 3,
+        "eligible": 10,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-17.json.gz",
+      "sha256": "1855a3fdb8d3d266926d71c2ae8e439c6d62b08ba62989288fd0ba2ef3b0e649"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-18",
+      "price_points": 30321,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 10,
+        "stale_panel": 99
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-18.json.gz",
+      "sha256": "bf314d1175314ff46b3911dc0ceb97ffd7bb8bb6f8bc011e48b0ddb5222a2be2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-19",
+      "price_points": 421,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-19.json.gz",
+      "sha256": "0556eca516fa78b334baa8420f7b92dab0d10280ea0d5220dfb3a81660fdd1ee"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-20",
+      "price_points": 8650,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-20.json.gz",
+      "sha256": "49843b46441133013bd695f7c6c3afa54c5f37e980ed574348fb58b235db99bc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-21",
+      "price_points": 22912,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-21.json.gz",
+      "sha256": "9d11c53707c55986b69588fccf82dd807771b8b43f23abca230a4a0ab6d43733"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-22",
+      "price_points": 32521,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-22.json.gz",
+      "sha256": "fda9a8397482d8feb5cbebb71ab89c71dd47ae502ff90819633cc798a93ea624"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-23",
+      "price_points": 28462,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-23.json.gz",
+      "sha256": "ab9cbe3375527a7354602f7aa5bcd5bcc2d36b14ff749454ce5fc2080bee6dd2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-24",
+      "price_points": 32053,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-24.json.gz",
+      "sha256": "ec863e74338c7ec59fcdd8c1991cc0190276af5a8059d56eb5cf5b5a452badab"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-25",
+      "price_points": 32527,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-25.json.gz",
+      "sha256": "023daca0aec01211fe9fb6b521b7df4ab0c37f897362f8c62514677a5076a038"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-26",
+      "price_points": 25139,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 24,
+        "closed": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-26.json.gz",
+      "sha256": "b1ca040abe5fd5a516d0ab6a47d193ee61ecc130ea9bfe168a077ce6edeb2a89"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-27",
+      "price_points": 30225,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-27.json.gz",
+      "sha256": "8ce95f9a002e1ee76a98adc6ceac86e3122c7d976014973573f04cc2b75f0135"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-28",
+      "price_points": 42482,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 11,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-28.json.gz",
+      "sha256": "a0bd8cade3c0cbed3e26820bbb2b2fe14db1cd289b34dc2e9d6302814ff261df"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-29",
+      "price_points": 42390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-29.json.gz",
+      "sha256": "44be1fb69910c14c61d3337c91b9e70454a17a92e2442a3c6df597b1c7c33dc8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-30",
+      "price_points": 43623,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 6,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-30.json.gz",
+      "sha256": "c45be8d75539b531f5ed55f6c8bc1106fc148806f4678aa00fbf47a68d58cc8e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-05-31",
+      "price_points": 42437,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "upper_open_bucket": 20,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-05-31.json.gz",
+      "sha256": "e1bcff5170f339392e4d2f416ddd4e13a7548c5d537b374f6729b7b615b08b19"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-01",
+      "price_points": 39723,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "upper_open_bucket": 4,
+        "eligible": 5,
+        "price_above_cap": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-01.json.gz",
+      "sha256": "46221137c48c444c361ed61dc71bc7ee324f8ec9177ded3d4987bdf3656a654e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-02",
+      "price_points": 39384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 14,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-02.json.gz",
+      "sha256": "6ef819f1e9ce96584e6f68936a5bee33ac54d7e1d040bd3e056d27aea85679cc"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-03",
+      "price_points": 38661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 10,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-03.json.gz",
+      "sha256": "8ad8da91f5092f33e44999102519039b2df43c4e3b53b2c3848fefbb710ab46e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-04",
+      "price_points": 38550,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "eligible": 11,
+        "upper_open_bucket": 11,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-04.json.gz",
+      "sha256": "9dbeba094325a19e654270a7a0c473753b0de1900ad6b6bab2f99cf27f440191"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-05",
+      "price_points": 38224,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 6,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-05.json.gz",
+      "sha256": "9709bee5ad49bd7e7b8b3a63e403ed8a7793c8b79f35623c8a6ba9b6ac90b4c5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-06",
+      "price_points": 23032,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 36,
+        "price_below_floor": 9,
+        "eligible": 14,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-06.json.gz",
+      "sha256": "906f19cb54200528316dd7c3411ae0454ed9c727b006640ba9c755c99b0f0735"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-07",
+      "price_points": 22807,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 15,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-07.json.gz",
+      "sha256": "09fa5b0f9c7286a50aa18fe354ebe56546c6d643d1f625cc0a9f68284ae22a95"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-08",
+      "price_points": 29135,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 13,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-08.json.gz",
+      "sha256": "f6b110d8662553c25590750f33c69d029169422f203e3325e4a7c2606316a4cb"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-09",
+      "price_points": 39061,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 12,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-09.json.gz",
+      "sha256": "1ae75a9acaad4b74de0dac5d2976e8b8e8ea4e5bf02f29dd5de9419ed412755e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-10",
+      "price_points": 38826,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 4,
+        "eligible": 11,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-10.json.gz",
+      "sha256": "fddf1edac5b9ff35a711c64e2714b83d358e0563b126a9df24e2bd430a85e68e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-11",
+      "price_points": 38734,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 12,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-11.json.gz",
+      "sha256": "8423717b99ac2ceaf478cbf34860aa094ef80181299d9b5cace54f0127cede20"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-12",
+      "price_points": 38804,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 4,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-12.json.gz",
+      "sha256": "f325056d6e96e202be2a827c0a5f6206f3013afda00fa601954716dad4ea70a5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-13",
+      "price_points": 38960,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 3,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-13.json.gz",
+      "sha256": "d40b0cd4513da87b1e8b28ce8a223494f16d17f5bf6c311a092216ef29c26515"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-14",
+      "price_points": 38948,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 1,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-14.json.gz",
+      "sha256": "9a8719c96f7847b9934d9fd885a4069485bca83f001e94310bdc132edd5997fe"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-15",
+      "price_points": 38688,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 11,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-15.json.gz",
+      "sha256": "fd7826fe8e9f73ef3891340781f5c8273849d56597b0a8339f127b76222344ed"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-16",
+      "price_points": 38716,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 15,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-16.json.gz",
+      "sha256": "404ae27e46ca637ab431c76981cb4ab3af23da1da7ede4af4bd144f1b616b4dd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-17",
+      "price_points": 38707,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 9,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-17.json.gz",
+      "sha256": "5c290c76a43185d3fffaa31ec8712568164831bbe98ba7a77fd984a769e2e6b7"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-18",
+      "price_points": 38785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 14,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-18.json.gz",
+      "sha256": "e52a17513de9db9aebb874d83f8700c1b60516ab435d0222b5688b7f917eeefd"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-19",
+      "price_points": 35054,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 5,
+        "stale_panel": 6,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-19.json.gz",
+      "sha256": "1aa98963eeea4d0b3c2a2039a96296f31c9aeb8b22077d4183fb3a991f00219e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-20",
+      "price_points": 38628,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 28,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-20.json.gz",
+      "sha256": "0e5df8a7825a176e125556be49c4d047458d250d901b96e420d96264f7f4a2fe"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-21",
+      "price_points": 38664,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 6,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-21.json.gz",
+      "sha256": "a17683e9e17156413615301f7dd1f16d546e3f705da74409320d5c3cf7a54826"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-22",
+      "price_points": 39702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 10,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-22.json.gz",
+      "sha256": "e34a29d17d6c4686e97f75f883e6afb5a121aab47b768b409f1da881864ede0b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-23",
+      "price_points": 39021,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 6,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-23.json.gz",
+      "sha256": "d23e0388dcef7457bae714f137d667f8c52549886043ec291e43b1faaafa98ea"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-24",
+      "price_points": 38640,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 6,
+        "price_above_cap": 30,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-24.json.gz",
+      "sha256": "31c968699137b6732919a196e5af53425f933d14332f55dfbf9e4f1b575d6438"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-25",
+      "price_points": 38557,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 7,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-25.json.gz",
+      "sha256": "88723f0f242e6f38c073b6821af5b6c51b0579224259aea38e56de6e88a71226"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-26",
+      "price_points": 38685,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 14,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-26.json.gz",
+      "sha256": "424cede4a75307e3d1728ce0ad7dd188362a5a11d90254d1a000c7e4854a0a8f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-27",
+      "price_points": 39067,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 3,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-27.json.gz",
+      "sha256": "477316e157b480303c491ce6e63d9501c74af1ae69fa84bb9bd133545dc5d87b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-28",
+      "price_points": 39110,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 29,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-28.json.gz",
+      "sha256": "d121b081f083ccd4a0b85330ef6831b051e1128ece031dd251c0a70262ada419"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-29",
+      "price_points": 39097,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 8,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-29.json.gz",
+      "sha256": "7189bc65b1315fbb8033307d87626d32a89072c8856aec3c3c2d07a577f194f1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-06-30",
+      "price_points": 39080,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 6,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-06-30.json.gz",
+      "sha256": "5909a6477b9a6870655438ef287972fc72192e004f7751ffb6a8fad629d78bcf"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-01",
+      "price_points": 38731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 1,
+        "stale_panel": 7,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-01.json.gz",
+      "sha256": "dab5f23494432e44ea1d0a3bf4393b9f8701c1f873cab43b468f6bc3c5be666c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-02",
+      "price_points": 38740,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 53,
+        "eligible": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-02.json.gz",
+      "sha256": "85eef50d63a8cee0a6043b8e68db45bca9f0f14f801b3c95765a5919b1f7dcec"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-03",
+      "price_points": 38689,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 26,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-03.json.gz",
+      "sha256": "827542dadd262decd4df06a073c65b805646fd7d77067d0f8b2ed74b0d03be4a"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-04",
+      "price_points": 39114,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-04.json.gz",
+      "sha256": "ddb0109769ec4c41c713a593aee17ce01e59fbc292a988115a7e4b0e54f3c71e"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-05",
+      "price_points": 39101,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 14,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-05.json.gz",
+      "sha256": "46207b2d1fd008427e7494fc3258c1966f7719fb150dde4e99cd27ee3e86a734"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-06",
+      "price_points": 39092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 7,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-06.json.gz",
+      "sha256": "ddbd5d084eecc0085b26233962dd4a3ddd8f1d1b3f405f53c7e4e82261e55056"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-07",
+      "price_points": 39112,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "upper_open_bucket": 61,
+        "eligible": 12,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-07.json.gz",
+      "sha256": "fecdb095f4a81f503ce7a2a3bde71ce3e7a1b54fe29f0424e290253857949044"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-08",
+      "price_points": 39125,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 21,
+        "price_above_cap": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-08.json.gz",
+      "sha256": "461995a36cda426791632552973ae41cd6769601cc2b6944af88083402e1b778"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-09",
+      "price_points": 39065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 35,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-09.json.gz",
+      "sha256": "8377282e0c5292ec869dc2da25fd148ac4596a07eb9c3e213f6524a09d6af920"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-10",
+      "price_points": 39023,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 28,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-10.json.gz",
+      "sha256": "dd1946f388a212167ac96b47074fc5ec992b00d3c22f0725bb7a0fc7f2ab5792"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-11",
+      "price_points": 38566,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 11,
+        "upper_open_bucket": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-11.json.gz",
+      "sha256": "070a539255708b56c9ed8d9ad4ecc8626d88c1ee82f90d64c28de63a6fc728de"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-12",
+      "price_points": 38406,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-12.json.gz",
+      "sha256": "b297f51d79902ac4081cf6d3605ea149293764ba0fe3154e6dc4c028c613f477"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-13",
+      "price_points": 39108,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 7,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-13.json.gz",
+      "sha256": "4ec480c52d63077b19e3e05fbeedeb3fe9b142ad1fa9847924a78ff5f24ffe23"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-14",
+      "price_points": 38396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 8,
+        "price_above_cap": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-14.json.gz",
+      "sha256": "cc67b6655a3de9b775e99c60317167db2290fa9eb9a31734522018aea135d393"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-15",
+      "price_points": 39110,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-15.json.gz",
+      "sha256": "0c3d026bba822d47eb8e9346de6eceabb74203a3c5440dc76945b16f2c0a1401"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-16",
+      "price_points": 39096,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 11,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-16.json.gz",
+      "sha256": "ab68fd271f82737e965ebfa8929a8832ad1d1f8fd3a0fe818e83dd62ffeac8f4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-17",
+      "price_points": 39065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 10,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-17.json.gz",
+      "sha256": "23cac3fd16fab532562ba3c0e7b60bd6027cbeae7325c365076da2d55da15b26"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-18",
+      "price_points": 39069,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 7,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-18.json.gz",
+      "sha256": "38f400cde017b737f6dcd8c854b4dcc4af49b37725843413dda2e59278fdd580"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-19",
+      "price_points": 39102,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 8,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-19.json.gz",
+      "sha256": "0991776b7d3384a586e4b2041c059f520943ec9df563caee2f2e288b3d936207"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-20",
+      "price_points": 39066,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-20.json.gz",
+      "sha256": "464bb1d757e4bbcaed80c3236ef71284b4928e2540528782eb78ab1b7634aec2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-21",
+      "price_points": 38731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "eligible": 46,
+        "price_above_cap": 44,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-21.json.gz",
+      "sha256": "9e7b83e694026e468320d3b542b753ac60ef4f3fd6593e69523e8828da0e1399"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-22",
+      "price_points": 38681,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 11,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-22.json.gz",
+      "sha256": "549e434ae67b6b80de5d46d6b47b7670a80533ed4f5f11c1e0b389c6461c79d3"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-23",
+      "price_points": 38737,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "upper_open_bucket": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-23.json.gz",
+      "sha256": "2114b8041b9913cb9a6783594d70a24255fe0e37f530ac80e457e1d573247389"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-24",
+      "price_points": 39050,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "upper_open_bucket": 4,
+        "eligible": 4,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-24.json.gz",
+      "sha256": "26d8d7ae4a28f157ab8d5ed4fad236e20b01f1edad6c8b87199731626fa4331b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-25",
+      "price_points": 39065,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "upper_open_bucket": 2,
+        "eligible": 15,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-25.json.gz",
+      "sha256": "9bcdcd6401087817dcec888d7bc748f6e5a448f18738766fff302fb33af2f0e5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-26",
+      "price_points": 39040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 12,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-26.json.gz",
+      "sha256": "7bd73962b1a516d041efead00d5db1e7ef3a938aece38149c0d40a95d0b130a1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-27",
+      "price_points": 39082,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 12,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-27.json.gz",
+      "sha256": "dc02a85c2006c5a96d1704d0983a4a8963bcc05ce7d74b1a24b80e4f9d6ac776"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-28",
+      "price_points": 36691,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 12,
+        "price_above_cap": 50,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-28.json.gz",
+      "sha256": "7608d2dfb3e383d05511b1627a444e184fb0bd035099d8116ce3c3a712e30979"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-29",
+      "price_points": 39720,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 10,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-29.json.gz",
+      "sha256": "c8dfeb0edcd2b2bc6cb4e9917958ce62f0fe7b682df8bb1ff11d74f996206bd7"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-30",
+      "price_points": 38214,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 10,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-30.json.gz",
+      "sha256": "f7904336010525872dba27be19cad93198677fb51a881dc4b6c4afebcba1c9d7"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-07-31",
+      "price_points": 39054,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 7,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-07-31.json.gz",
+      "sha256": "074feaed5c1de871fe0a232c3b728d8aecc48e011610c99c17b3f68f2d48804d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-01",
+      "price_points": 39273,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 14,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-01.json.gz",
+      "sha256": "b620517fc7f558242be3b6a05be33388b11117295afd71d33b88468a1b248e4d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-02",
+      "price_points": 39082,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 3,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-02.json.gz",
+      "sha256": "3a052f3b7f8bf456c2b14dd7a63497d19a34f5485350ab36d3a986f282ed92be"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-03",
+      "price_points": 39125,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 1,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-03.json.gz",
+      "sha256": "37e13b5cee344e252677036339557e147c0901fb9049fd41c2262e973b964189"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-04",
+      "price_points": 39418,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 12,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-04.json.gz",
+      "sha256": "9a7a8d6ea424cdb9db22a29955fdaa5d9ba5d09c7d37e4b31d000c6a962f1e85"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-05",
+      "price_points": 39027,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 15,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-05.json.gz",
+      "sha256": "f02dbc192873015219a5557cf041c57759e482afd5d89e2ff3eec41efc71345f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-06",
+      "price_points": 39114,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 9,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-06.json.gz",
+      "sha256": "7fb30bb7096ce68bc78fec4a48b49c3c42e85e80050d844aa8bed4d596b5e278"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-07",
+      "price_points": 39059,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 10,
+        "price_above_cap": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-07.json.gz",
+      "sha256": "019f1ef554e149564edcb3e72f50a918ecd426082c192c656983c1cf6d01d605"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-08",
+      "price_points": 39083,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 8,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-08.json.gz",
+      "sha256": "cb31e9617a784b7a50deb10726a12f9baee941108f3a1a8e9e48bdfe1a2b7111"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-09",
+      "price_points": 39053,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-09.json.gz",
+      "sha256": "8f6468ff3842d28ce2287093f0143a4b423c9ed713024ae921349fd9b53784b1"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-10",
+      "price_points": 39441,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 1,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-10.json.gz",
+      "sha256": "e813ad7221bb16df92ec7b68a217deb7d2adefbecdc9e32af6ffa823d9f39df4"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-11",
+      "price_points": 39051,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 7,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-11.json.gz",
+      "sha256": "4d0ba3e09fb39370565ffb2bfa56ef212e56005d0b00f2f3833541b3b271e477"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-12",
+      "price_points": 39037,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 1,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-12.json.gz",
+      "sha256": "67789f750a86ae25f4cac4689f7e28802826764566afcb19f7d4cf3d7ed8f267"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-13",
+      "price_points": 39068,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 7,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-13.json.gz",
+      "sha256": "27030e31daba9bb6aee5fd7b6f4378eb8c1390cbc52409c2738aecea0cc793e8"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-14",
+      "price_points": 39479,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 13,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-14.json.gz",
+      "sha256": "c019d7d3d6ddb6b2696bbf9f20265e7922c1124a12683b48e0ba32203adb0d7b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-15",
+      "price_points": 38701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 9,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-15.json.gz",
+      "sha256": "7cbce8087b6468d9dbd772016c8ce3108a363bda9bc18b0e356441fc68c15b57"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-16",
+      "price_points": 38919,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-16.json.gz",
+      "sha256": "9f50ef01bc5ee019309bf78084ba314ba2d9f0de8afd28a3d30909cc6a824b43"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-17",
+      "price_points": 28478,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 19,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-17.json.gz",
+      "sha256": "98441d344ec5549bab2b6bb41d5e7e4347f01adbe13c08ae259d9711a92207ff"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-18",
+      "price_points": 38529,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-18.json.gz",
+      "sha256": "d13b6441215ef95975c8d8c2f02d13894816f2d5a6971292dd23f8a11dfdbc13"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-19",
+      "price_points": 38417,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 7,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-19.json.gz",
+      "sha256": "097e32b8df7034f688387482ab977ca56c084ea6046d0718929b62736e38063c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-20",
+      "price_points": 38462,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "eligible": 12,
+        "price_above_cap": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-20.json.gz",
+      "sha256": "60cafe48c3ef817a3a185097a04cc0aac387be9e6ace8c90d26990eb803ee537"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-21",
+      "price_points": 38324,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 25,
+        "price_above_cap": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-21.json.gz",
+      "sha256": "e29a2a15e6a277f06e82b95557d0c43dff30349d55669f6563ece2aad84dec72"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-22",
+      "price_points": 38467,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "eligible": 19,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-22.json.gz",
+      "sha256": "3f719dd9908ce780c5e63fbab5a5a767a7e334961f0c1e15e051835648fe2f93"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-23",
+      "price_points": 38487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 13,
+        "price_above_cap": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-23.json.gz",
+      "sha256": "dd6d48b2f4962bf1b6f04ba939e2e36b10649d35b3533a3c195dec61cbb1511b"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-24",
+      "price_points": 38514,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 13,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-24.json.gz",
+      "sha256": "1f5e82aeb4aa3240cb699699e34288087c222888b9be93108d790932a8bfc1d2"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-25",
+      "price_points": 38458,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "price_above_cap": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-25.json.gz",
+      "sha256": "8409c441c657da29afd382aeed89d41165b6ee94069387349a1c16b2d9b97c74"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-26",
+      "price_points": 38459,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 52,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-26.json.gz",
+      "sha256": "a25aef506335cfd264c51f34ce136da52f1a4877b4d2f5511e9206756e996f9d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-27",
+      "price_points": 38704,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 5,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-27.json.gz",
+      "sha256": "d597e86588516affdf0f101f0a3c30d18faaea3c800b53a24cd4b01b67e13432"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-28",
+      "price_points": 38353,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 2,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-28.json.gz",
+      "sha256": "2804e66ba63cc10a58f8921fe3120b6f8993c319fa1e9c5b3bb7d1400a322b4c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-29",
+      "price_points": 38462,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 10,
+        "price_above_cap": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-29.json.gz",
+      "sha256": "391911e301d4f38ff2d701eb77a900ef14d8deb786bc858eb8923a7cf63b2a2d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-30",
+      "price_points": 38772,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 25,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-30.json.gz",
+      "sha256": "673fbbf24e7755ad35c5645c2169b006320a333f6dc1aba975ea1d9059e617eb"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-08-31",
+      "price_points": 38463,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 49,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-08-31.json.gz",
+      "sha256": "63f7a2a20deca1988002312e063d6fd51ff27a48964b0886c7c7fc69b258e185"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-01",
+      "price_points": 38531,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 7,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-01.json.gz",
+      "sha256": "f05a51877aaa081542652f9afbaad064bc22fd628584d35ea230081ce09c4319"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-02",
+      "price_points": 38006,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 9,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-02.json.gz",
+      "sha256": "6a2b7ef7fa52bdc971fb1835f4e7b8cd70ea76abf92c3765817f644b58b3c805"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-03",
+      "price_points": 38093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 19,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-03.json.gz",
+      "sha256": "22eb3cd17ebf636642f47beef9355ce6ba44c162774636072e7ac714d7503d70"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-04",
+      "price_points": 38446,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 23,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-04.json.gz",
+      "sha256": "b93ac813706f2ffc2db0971c741eb6790a303b1baf5538dfb4b13f63d6f1bab5"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-05",
+      "price_points": 39035,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 12,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-05.json.gz",
+      "sha256": "5b54db9b6ceca6bc7fe307166adb4757b8192885b28f3c911926858fdcfa0e98"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-06",
+      "price_points": 38678,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 15,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-06.json.gz",
+      "sha256": "6e4326cfaf1a4c0bd3686012f6f00fd8ead91ecb9a34ba951f7270530bd7090c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-07",
+      "price_points": 38445,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-07.json.gz",
+      "sha256": "0e66538bd8e552be61f5ad6a1d186059e342eb74b91ffc37d0f4d106bf086b62"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-08",
+      "price_points": 38457,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 8,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-08.json.gz",
+      "sha256": "3f757a44a84ebe173fc7b0528e2c1854477ce9924b6ec03e66e47eb19646090c"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-09",
+      "price_points": 38450,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 15,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-09.json.gz",
+      "sha256": "605d83629ea3ad6dd5e9392a5e08b5c4aad038ac9b7f960a0aed98fbdff87685"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-10",
+      "price_points": 38453,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 10,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-10.json.gz",
+      "sha256": "f20d54ac14642d751b5085acbbfad401b56bb747325c197e8ff4c0a467291a61"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-11",
+      "price_points": 38432,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 2,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-11.json.gz",
+      "sha256": "436edc0b38913dd03318a059217bd6e5671a8e5f7ac34cb47fb181f0489c297d"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-12",
+      "price_points": 38173,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 9,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-12.json.gz",
+      "sha256": "5b867468875db544d1a6d80531bc0c6174b1577ceb5061d51ef975f88b67b69f"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-13",
+      "price_points": 38183,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 17,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-13.json.gz",
+      "sha256": "0b86aabaa00d14269e0efaadabfa5a91004f9f8e3ef9a017dc349948d8c0e324"
+    },
+    {
+      "city_id": 2,
+      "market_date": "2026-09-14",
+      "price_points": 38434,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 10,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/seoul/days/2026-09-14.json.gz",
+      "sha256": "cf5567a4b01e5d0e46237190331bc59e2dfe6bdd9285005c3a6ae9e1402299c6"
+    }
+  ]
+}

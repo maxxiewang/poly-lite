@@ -1,0 +1,3643 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "959fb4e22a05c9406cb66d8a681d534bfd9e9a74ac5564df46b5b8ba64f04180"
+  },
+  "checkpoint_sha256": "dc35601b6d88d8e5ed8d142749ed47c9613d802652a0a4b41a7ed8a48dca28d2",
+  "audits": [
+    {
+      "city_id": 15,
+      "market_date": "2026-01-22",
+      "price_points": 25922,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-22.json.gz",
+      "sha256": "2fd402986b8ebb36f40c646bed596858c90ecb75b3f9a902bf3508dd76e0a583"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-23",
+      "price_points": 22996,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 6,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-23.json.gz",
+      "sha256": "f3523eded78b59452279786e6f7383e95d09061dc4e48fecfbe38f53ada4ac83"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-24",
+      "price_points": 22234,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-24.json.gz",
+      "sha256": "7338a1b4f27fdd22a74cdc7e2d9d9384479713fa1b81465a73d8aa5675489c08"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-25",
+      "price_points": 19926,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 79,
+        "closed": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-25.json.gz",
+      "sha256": "9b42f5604378c98d4a6ea26c965ddfe6b96c51b207b34e4a6d2f3659f242c130"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-26",
+      "price_points": 18376,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-26.json.gz",
+      "sha256": "2cb73f1d86716944085f856585e200a3fbc848ba25c01e87dc4237358a0a6477"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-27",
+      "price_points": 17841,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 67,
+        "closed": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-27.json.gz",
+      "sha256": "1a52671bf08691d565be2109f723134aa43aa988103156019479b2b912d28962"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-28",
+      "price_points": 22112,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-28.json.gz",
+      "sha256": "23c0eb5e847e8ac346c361788b1413e2f43a47bfd7598eefce4e96ebb16403c3"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-29",
+      "price_points": 24811,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 13,
+        "price_above_cap": 2,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-29.json.gz",
+      "sha256": "edd5b915e78601b463b88d6bce7b6b50c10f5df92110e6127c345e3a55faca6e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-30",
+      "price_points": 20732,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-30.json.gz",
+      "sha256": "57cbb950f919e6b6084fd7f866bf80bdcac7869967b69f0ee5168bafb8418137"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-01-31",
+      "price_points": 22371,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-01-31.json.gz",
+      "sha256": "7eb56437696bb39d6bb26dec372116b6184f9aaab667770924c549e18e901410"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-01",
+      "price_points": 23581,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 3,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-01.json.gz",
+      "sha256": "2fced08b0fc5ba032881e47ba304d16844a24da861f73209db642f11f3e6233d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-02",
+      "price_points": 16324,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-02.json.gz",
+      "sha256": "2d834d06a943b6c58cb93faaf3d4212bcccf445d2de6ad784296901c6e5ec24e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-03",
+      "price_points": 19533,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-03.json.gz",
+      "sha256": "734ac71a7f48711f26a1a0b8e924d638f070a2acd9ada844826d45b87cad3722"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-04",
+      "price_points": 22478,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "upper_open_bucket": 1,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-04.json.gz",
+      "sha256": "0d9ee43835ce01476d53e63e8f2120749c8d4b2b47031a952e0d6ff6ad762652"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-05",
+      "price_points": 25117,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 2,
+        "price_above_cap": 11,
+        "stale_panel": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-05.json.gz",
+      "sha256": "b09958eec9e7408e7bca04225b159edd513655e82ae32009304ab242ec0f3bb7"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-06",
+      "price_points": 23492,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-06.json.gz",
+      "sha256": "2e7089b48fc78ae335adc8a0d8161d6e094549bdecb0a5d06abe879920d59557"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-07",
+      "price_points": 24351,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-07.json.gz",
+      "sha256": "e240e4c0f5ce1cc18a858742f7575766041b2031efde672858ddfa341ee632e1"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-08",
+      "price_points": 18919,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 73,
+        "closed": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-08.json.gz",
+      "sha256": "cb0360062a055f9af87fb7c7cc9dba7621bfc097524fdc9a1eba1fc31d9538c4"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-09",
+      "price_points": 22975,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-09.json.gz",
+      "sha256": "40448201e38ae6c46ce1193eb4b13b404367fac6df9fa5739a10cf529fbfb159"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-10",
+      "price_points": 20080,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-10.json.gz",
+      "sha256": "d7c900504a5755cb8c31920dfc265246bc7aceb91fe374daa7e0ec95ba176d14"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-11",
+      "price_points": 22564,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-11.json.gz",
+      "sha256": "fce9da934d225e29d0b7ad86465897f7785e31a76ea524c52fd68cc28e60a54d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-12",
+      "price_points": 24450,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 22,
+        "price_above_cap": 9,
+        "stale_panel": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-12.json.gz",
+      "sha256": "0a1978e173e9248d84b00a8de01e5c0269ca6c45bd379ac88a7a26fd680542b8"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-13",
+      "price_points": 23447,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 5,
+        "stale_panel": 62
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-13.json.gz",
+      "sha256": "2d547a1cb4b80e184fe1e378e0ab4f3dc509ff3cc6ce1ae6ecf4c4c91e6dfa0b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-14",
+      "price_points": 26814,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-14.json.gz",
+      "sha256": "51a1e7eb64a7b11fbf56bdfe50c87c219b15585b82b37a257796ea6dea86c7fc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-15",
+      "price_points": 31429,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 5,
+        "price_above_cap": 5,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-15.json.gz",
+      "sha256": "81dde757d44bdb6a416b9eac6b35ea0faedbcc0da6c1bc070fa7716d192ff7cf"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-16",
+      "price_points": 29513,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-16.json.gz",
+      "sha256": "5dd7ba3d4dd5ce35b5a722ae55671f719d29559792a72ee336f52749cf65c36c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-17",
+      "price_points": 27315,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-17.json.gz",
+      "sha256": "2e1fbc1dec8e293d7683dfbf1be5c35760b09bc4228dfefa5e6146ddd7ab430f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-18",
+      "price_points": 24436,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-18.json.gz",
+      "sha256": "cf0dc4f69019c10763aed6b4effcf4cd9b2204e07a892d04f28a773c7e325b20"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-19",
+      "price_points": 31276,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 18,
+        "stale_panel": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-19.json.gz",
+      "sha256": "2228f6b05f1e2ce4a8f0fcda86d9160bfa01ecfd783e4a82b183e121ee09783d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-20",
+      "price_points": 30310,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 5,
+        "price_above_cap": 6,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-20.json.gz",
+      "sha256": "5fa09e4ec7ce5ccf12f9d14639573664a41a0570dc27ba55a1686be3c93990be"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-21",
+      "price_points": 28568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-21.json.gz",
+      "sha256": "fc0cc8e7ca8e7c5cf7a6faab8e606f2a81ace80b255c81261f1413ba7154e00b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-22",
+      "price_points": 27323,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-22.json.gz",
+      "sha256": "2ca5ef2f709c19e2070cd37d52d71eddb156ab45554a3df92ad2f989409c77de"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-23",
+      "price_points": 28808,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-23.json.gz",
+      "sha256": "950514d54945166ea865bc2901901a902c3403f77076b9efd23199c04bd67aab"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-24",
+      "price_points": 30323,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 2,
+        "stale_panel": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-24.json.gz",
+      "sha256": "784ab12a835f097ea419113f8baa31287d05204c88d6a4b25c5ecd9ac2a61f79"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-25",
+      "price_points": 14146,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-25.json.gz",
+      "sha256": "33cab8c3d2313e4442edde7141df11270d369c228f1587bd0d917b9cc09a990f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-26",
+      "price_points": 27975,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-26.json.gz",
+      "sha256": "64dca8ebbbc5683d218fc38d47514fba92018c1be1dfbe23dbf8fd652b86b560"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-27",
+      "price_points": 27298,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-27.json.gz",
+      "sha256": "deeff3c3100846dbf64ebc59691019b390cc0d58c00c19618ca4f7b378cdb30e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-02-28",
+      "price_points": 25519,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 82,
+        "closed": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-02-28.json.gz",
+      "sha256": "c4a34017caf87fdf6eb2b5b94b86bd4dfd76c3c52324c61c685eb348b2dd9846"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-01",
+      "price_points": 27918,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-01.json.gz",
+      "sha256": "b1ee10cf7f7977598af0604a347a0e56a3ced1b498dd75548019f6c597ebb5a9"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-02",
+      "price_points": 27717,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-02.json.gz",
+      "sha256": "3617ec810634be9df18a0294b7b2414644d382981cec4eb9011f204caa06bc4a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-03",
+      "price_points": 29384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-03.json.gz",
+      "sha256": "d6ea070c9ca4d6054a2be996da89cf8a895eeeba181aed17b5fa5e88e308303d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-04",
+      "price_points": 24287,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 86,
+        "closed": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-04.json.gz",
+      "sha256": "3abdcbf06aaf1d8cd41dfe111fbf937fb8e3de8c4d7af983142961fd63dd8c0a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-05",
+      "price_points": 28635,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-05.json.gz",
+      "sha256": "1901e02557d90a666295bb0418a3a2fef45766d367e34f06771deaff6c71195f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-06",
+      "price_points": 28748,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-06.json.gz",
+      "sha256": "374f550fb56f8f7934c46825499730e97cec5d0aba1ab30b5002587d31bb3dcd"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-07",
+      "price_points": 28558,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-07.json.gz",
+      "sha256": "1c0b7f8a8ff973a4d4cc13ad283d221f8412dcec03074d672ae8111b0a0774d2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-08",
+      "price_points": 29604,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-08.json.gz",
+      "sha256": "80acd4a887dad9d4f4ca7519c8f25b41b4c7ba9703c90c06bef9acbf99d399c0"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-09",
+      "price_points": 30271,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-09.json.gz",
+      "sha256": "34667c6a0c584a5a866f060f6e65f6dd57ce809a60dcd759d38c4fc099a4fbf7"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-10",
+      "price_points": 11188,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-10.json.gz",
+      "sha256": "06a3193f602837e3cc2a9231bc68b5cfbd73fd7839e3bc54457f1c34a91d69f5"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-11",
+      "price_points": 26921,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 43,
+        "stale_panel": 37,
+        "closed": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-11.json.gz",
+      "sha256": "29f2858758d55c39a5e63fb7a8db3539219d69cdd938f4498467766f90482436"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-12",
+      "price_points": 28241,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 25,
+        "price_below_floor": 19,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-12.json.gz",
+      "sha256": "4183260b3d7b61890e31ea30304b24474da5b875b5e5be37ae9c8f1f55afd61b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-13",
+      "price_points": 28426,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-13.json.gz",
+      "sha256": "044822844f63465498d0237296a3ecf8414f37c43b02ffd2e7184cbc854225bb"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-14",
+      "price_points": 29635,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "stale_panel": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-14.json.gz",
+      "sha256": "0b97c4d3013f94d51e0b69fb1762a9144768121e275d60853357931772bd7a75"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-15",
+      "price_points": 28625,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-15.json.gz",
+      "sha256": "9c0fa69e07e5f065d35dbba7a595cc3162227181555a2f23223c23d659b74568"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-16",
+      "price_points": 43553,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-16.json.gz",
+      "sha256": "e474c049e11b757e43032399c40fec38ac3238038a67f2fc3fbc004438f89b61"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-17",
+      "price_points": 60223,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-17.json.gz",
+      "sha256": "c23e99086a10bfc6e1d13772b9524b7e1e79daac6555063468023d64bf3a2bf4"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-18",
+      "price_points": 68368,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-18.json.gz",
+      "sha256": "e4b64059223fa84bbda9198c3bcef80586312c2dd10d0966008c06e09b511b56"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-19",
+      "price_points": 59476,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-19.json.gz",
+      "sha256": "c39a8270870e3310c652dbb82b460479b5b3642d0c617f996054adddce8f5427"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-20",
+      "price_points": 65196,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-20.json.gz",
+      "sha256": "00a95a43d80475e5a7931c406a11f4b8f3e176685c6bb6042e08c0256b1782f9"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-21",
+      "price_points": 64795,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-21.json.gz",
+      "sha256": "dac4561a0d17caddb81e5c22384017a41f3a1278d78b35a9b1d952d864716724"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-22",
+      "price_points": 66787,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-22.json.gz",
+      "sha256": "cadeb43c9c7b534c42e3a444bad6466620867e2e06b0958429db04ed0bd016a8"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-23",
+      "price_points": 63106,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-23.json.gz",
+      "sha256": "869f46091e6f0fe474439925467e322ef642b54830af8876bdf9c2bcf3e24120"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-24",
+      "price_points": 69705,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-24.json.gz",
+      "sha256": "03e5d0a90201bef73ee25080c8171301b5ae57c09c285f9938e354f70d35046e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-25",
+      "price_points": 68378,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-25.json.gz",
+      "sha256": "966a9bece8b6bafb634e64b1b131a28468e77ff5ae87f217505f35d5c3c8aa46"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-26",
+      "price_points": 71236,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 6,
+        "price_above_cap": 5,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-26.json.gz",
+      "sha256": "ccc9faf2f42dc562930e80d602759a4b57366a18cea66a0bee92899979983a48"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-27",
+      "price_points": 70049,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-27.json.gz",
+      "sha256": "f645fe957d1b2d3a24a5430ea302c6a6dd32f51081cbcc979a308b08981f9069"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-28",
+      "price_points": 65475,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-28.json.gz",
+      "sha256": "a7c251b9d316eab0e6a9a1f591a705960195a2995f6f69c518e6d7f3a70eff58"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-29",
+      "price_points": 64209,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-29.json.gz",
+      "sha256": "a960ef39a61486d9f2b76d6bca27f583b41515d8ce7877cb01f83753d042f7c3"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-03-30",
+      "price_points": 10270,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-03-30.json.gz",
+      "sha256": "3d6813fc5eac7c4f2f61cdcb2e8b44bba99d91a4d67e6440dc38ccbedce40344"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-01",
+      "price_points": 64449,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-01.json.gz",
+      "sha256": "7354e52e0f038a18d03e1d3ae05836c159f20aa4bd9987eb02d63124de46c3e2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-02",
+      "price_points": 59061,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-02.json.gz",
+      "sha256": "dc6144836163e6e94e62e0498ccbbcab1b31457fec338d52176362e527c45c87"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-03",
+      "price_points": 73484,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-03.json.gz",
+      "sha256": "c9189ac84952bd10e78aa1d810de11fc05e88f597690b501eff2987abee81de9"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-04",
+      "price_points": 84324,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 84,
+        "closed": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-04.json.gz",
+      "sha256": "67637d95924319601874b247be29aa8569e195ba361380f329b872131ca4faba"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-05",
+      "price_points": 65971,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-05.json.gz",
+      "sha256": "5df59094c6b1e0f0569c76558bf5c5d85699c900c76919f4bab1f4a2b22e349f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-06",
+      "price_points": 67136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-06.json.gz",
+      "sha256": "e8412d59ff4a4cd632bc7507a69765a7313e5ca2c34b6e673c6e61164e799db0"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-07",
+      "price_points": 68004,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-07.json.gz",
+      "sha256": "ffb97a3eec03a1e3b8675d08dd7d93a351de548a9a98fdcaee37c62bd1733f37"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-08",
+      "price_points": 74489,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-08.json.gz",
+      "sha256": "4841081f2deee20c7292acb12214c852d7a6a2b708b00ca3b11a6fb46f5447cd"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-09",
+      "price_points": 73775,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-09.json.gz",
+      "sha256": "016fc6888771ed484bc1b163ec6d98635fb3fd7473ddd1b42acf2a00817edb8c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-10",
+      "price_points": 68427,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-10.json.gz",
+      "sha256": "5c38b280498d82f89b22141be11045fcd539be7b680b71bf837b55031b06a61e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-11",
+      "price_points": 65203,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-11.json.gz",
+      "sha256": "ab526f5cfd67f8c4571ae72b33eb76d8d03e15104a067456bb1adb58981f292e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-12",
+      "price_points": 72654,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-12.json.gz",
+      "sha256": "9257c07bc07159bff7c54fcc90f40dff9408d01d33c2e547694a1d7161cc02ca"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-13",
+      "price_points": 74300,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "price_above_cap": 2,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-13.json.gz",
+      "sha256": "849b7e6c3852547607a5bac95109cffb2ff637c4eca9326418eaba8e4b5aa887"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-14",
+      "price_points": 43777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "stale_panel": 58
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-14.json.gz",
+      "sha256": "3865926fcfc7f728d61a024893c2b6a4c4bcfb3ae60837cbebf6c699df5e1d02"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-15",
+      "price_points": 39963,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-15.json.gz",
+      "sha256": "5bc4b47ee3edc06ca767e0d2b7875b76ebc0eba6ce7d137bdcd693b723d1f509"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-16",
+      "price_points": 27628,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-16.json.gz",
+      "sha256": "77ab60d4f4a8938294ee8e066130ac1146f6cd2ad5671512da0e91ce0ea66a46"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-17",
+      "price_points": 39484,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-17.json.gz",
+      "sha256": "7ce4beee495c46745432a7a37f632383d9ebef9dbaa5ca798e99a981c4196bff"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-18",
+      "price_points": 45854,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-18.json.gz",
+      "sha256": "d608245e43f0943ae8f4cba470404a8496ac8396e03c878f1861b3baa71bec0e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-19",
+      "price_points": 37620,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-19.json.gz",
+      "sha256": "9ca07c274819c470bd4bd02ce22babbe8438bcbbd31af80c1f15c23c7391cbaf"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-20",
+      "price_points": 39821,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-20.json.gz",
+      "sha256": "a2f8bc22d9dfb876af50ba1d20c8319edbca6f5bdd7fd0b58a81442130df5b24"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-21",
+      "price_points": 39831,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-21.json.gz",
+      "sha256": "a2af83ef648a6b964ed286f2060fa0b98505a9ca2466bc8fe4708d859722ab18"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-22",
+      "price_points": 38697,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-22.json.gz",
+      "sha256": "d4b395173ad51627e47b0d5a1e1cd5a753aa94867ea96b63eb55168220c955d1"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-23",
+      "price_points": 39744,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-23.json.gz",
+      "sha256": "d8afbcdc23816c852865cb5ff790436c2f32fd602740a99f181a4bb2d40f5441"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-24",
+      "price_points": 38992,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-24.json.gz",
+      "sha256": "5ac68b1142001406fb5d0774884bc317bac4426325a17696232bad23433832d4"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-25",
+      "price_points": 38632,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-25.json.gz",
+      "sha256": "92796c10ec9f4ebf79151ceead564b794481ed198847bf1e7ba65291a8427597"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-26",
+      "price_points": 38553,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-26.json.gz",
+      "sha256": "9b807cd6b3be041058c750c6ea09c930d70d56c5f0819dc5f8159638ecb3477b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-27",
+      "price_points": 38976,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "stale_panel": 87
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-27.json.gz",
+      "sha256": "99d00c83113056e6b24dc77033326025a591328a16378a2629d185618c907553"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-28",
+      "price_points": 39581,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-28.json.gz",
+      "sha256": "f7b91a04a67fe6dcd24c5245caa58e4b77995cf680a16d962d522795b53beabc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-29",
+      "price_points": 40166,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "stale_panel": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-29.json.gz",
+      "sha256": "4daa30b09d946bb8f81b71d0fb36da7718a1174e9f09eb880df61555ddcebf7a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-04-30",
+      "price_points": 31216,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-04-30.json.gz",
+      "sha256": "8952ba49ca6510e2294ab76a5a30227e019e3f6e55c23ea219c740254e7de330"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-01",
+      "price_points": 41384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-01.json.gz",
+      "sha256": "2510bf8c0e18963889eb2816cade70946500a9655ee22a1a4779e9da1d785e36"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-02",
+      "price_points": 39062,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-02.json.gz",
+      "sha256": "b5c621abc1df4f8e838ebb5d75687bab63e8bf97e9b5aa5659b6440f040e9905"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-03",
+      "price_points": 32176,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 91,
+        "closed": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-03.json.gz",
+      "sha256": "33a8901614fe3ec83e4930b95ea3ab4b4c0d204a682dbce3bf52f9a9afbf426d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-04",
+      "price_points": 36376,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-04.json.gz",
+      "sha256": "aa4ccb6c7f3cc478645a176158079aee75f0d194253b7b1d8d724b940c6d2218"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-05",
+      "price_points": 35573,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 4,
+        "stale_panel": 100,
+        "closed": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-05.json.gz",
+      "sha256": "b8ba8cfbbcdee713d27f0b0281a42012871ba9f565e8c60ae0ca5b8a38b39e77"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-06",
+      "price_points": 28643,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-06.json.gz",
+      "sha256": "794c4f7fe908f5f8cc2e99c6ee2e3dc2696559ba79e470217428e9850c5bf7a5"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-07",
+      "price_points": 38292,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-07.json.gz",
+      "sha256": "c79c55951316ab08a025f49ea97ff2d8528aa875447999fe2ed1ea9f8e733911"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-08",
+      "price_points": 38667,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 20,
+        "stale_panel": 89
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-08.json.gz",
+      "sha256": "aa4cc06840e85d0ef804c32daadeeb3a044fedd8986da29ea9667e86a24476c7"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-09",
+      "price_points": 39310,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-09.json.gz",
+      "sha256": "87e4091994d7c6fe7f0d19abf5e62b6002c64248219f46a6cc3221d02bcf3a2c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-10",
+      "price_points": 41059,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "stale_panel": 74
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-10.json.gz",
+      "sha256": "05dee5989245d5e1de724b7d859ac8cf90070cab157d8193b882e942a12c7238"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-11",
+      "price_points": 37187,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-11.json.gz",
+      "sha256": "bd4ad141302cce418f5214c417e8c5a2e0ec65c00d15fb028f7ff2ada35281ac"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-12",
+      "price_points": 39685,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-12.json.gz",
+      "sha256": "7eb966475d2d8d0cc1cde8c759dad31e1c7eacc2c835116cd66d101d795c840f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-13",
+      "price_points": 38743,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 8,
+        "stale_panel": 101
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-13.json.gz",
+      "sha256": "9a7018dcbef1dbfc5f831e8c9886753f098987615ed30e4b37d6e2ed20e5be05"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-14",
+      "price_points": 38515,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-14.json.gz",
+      "sha256": "1f05618d41051ac5ad3638719c12c138738bf927bbb1d57f6a0018b6789d08b0"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-15",
+      "price_points": 39404,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-15.json.gz",
+      "sha256": "06e3d6849fc41f9759560579d3d1a69fa1557f0da7152182b26c390d0a345955"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-16",
+      "price_points": 40790,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-16.json.gz",
+      "sha256": "b5059c8c4c028f2617b3a13ba9420222bd9f00b6c54f058e1b74c94ed4c11bcd"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-17",
+      "price_points": 44706,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 6,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-17.json.gz",
+      "sha256": "172ec1584cd6ebd81d75666ee2c9ba93deccd926cf8916a9f5a245184142f19d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-18",
+      "price_points": 30210,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-18.json.gz",
+      "sha256": "8d2b373c58d634cc94629e08dfb994539f495ca0fb9c05580dbd69a74008972c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-19",
+      "price_points": 1099,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-19.json.gz",
+      "sha256": "3ae725fcc76c3352b626fe26d07aee1531317c8a7ed93e7293c7647b5e9e62cb"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-20",
+      "price_points": 16197,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-20.json.gz",
+      "sha256": "4d1ed08519a40e323f349c649a9933f1be99cbbb0faae9e880a3f1b00be116a7"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-21",
+      "price_points": 30930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 16,
+        "stale_panel": 93
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-21.json.gz",
+      "sha256": "1801d920f492502e81da013798f776995022a96501646770120e3a246d008a6a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-22",
+      "price_points": 41344,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-22.json.gz",
+      "sha256": "8d5278001944cac679a67aa2d2d5ed0cfee0e16f20aeca077530238b61aad0dc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-23",
+      "price_points": 37329,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-23.json.gz",
+      "sha256": "f004d289b0a74ba208a39a9a2f6fbaab429abc0be0fe43ea6e1f3f20266755e2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-24",
+      "price_points": 40291,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-24.json.gz",
+      "sha256": "9f38c8a783e9b7696c30d6c517e8acc509b6489f246092a83c20902ab5125a71"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-25",
+      "price_points": 38769,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-25.json.gz",
+      "sha256": "73e08f4f09aa4d49a08b537c69c793150b661feee7505215bd73ab11c08c3524"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-26",
+      "price_points": 39985,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-26.json.gz",
+      "sha256": "314f55fdc57df109b24e9e2c8205a1ac0f2cd4e586bc773d5d557eab1201b412"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-27",
+      "price_points": 47892,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 28,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-27.json.gz",
+      "sha256": "eed4cde9b24f2b0805858ed243fbb766cdd99e4eee2c5322a09deae9b259805a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-28",
+      "price_points": 47551,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 5,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-28.json.gz",
+      "sha256": "5070e03ffc0f5a9df50175787e3fe715ed53d7f54204caf8a4406bc7325b2ddb"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-29",
+      "price_points": 48598,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 1,
+        "stale_panel": 6,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-29.json.gz",
+      "sha256": "4cb7833b16c00d96d90a965f602de47e5ae385e63eb5512813115955c6edcae2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-30",
+      "price_points": 51168,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 32,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-30.json.gz",
+      "sha256": "cbf5607b5b9a05de4cb1984974e36e27a70a84b1a3ecc048af208bd26dc66baf"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-05-31",
+      "price_points": 49017,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 21,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-05-31.json.gz",
+      "sha256": "3541dde8ae53a22560c6faa4618bff07beb87778b00c59bd727d18e18c045057"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-01",
+      "price_points": 44659,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 10,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-01.json.gz",
+      "sha256": "a707e063c9f3977d25a2fe9f912dae0085e4c5a8fb50e4ab72c9f1e3227b1876"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-02",
+      "price_points": 43615,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 17,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-02.json.gz",
+      "sha256": "fa0a0082cd76d644768fa8fc2c1622486a3d5c5fa1a9b8ed00318e693a966d2b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-03",
+      "price_points": 42471,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 38,
+        "eligible": 4,
+        "stale_panel": 8
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-03.json.gz",
+      "sha256": "cdcad8d5c9961c1cc48312eb34833862f8f2349c689f3802ebbcf6dd1cfbc4fa"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-04",
+      "price_points": 42350,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 2,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-04.json.gz",
+      "sha256": "66e67fb8926a2045241ea52a56dfb4864ea30654c34fad60c3397be1235b9efc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-05",
+      "price_points": 42460,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 5,
+        "price_above_cap": 45,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-05.json.gz",
+      "sha256": "eefd34cc77d234a3445a145d6e744436306250e4079c528efa360458c2c67793"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-06",
+      "price_points": 27214,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 6,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-06.json.gz",
+      "sha256": "5f7da44c3091592aca70ca6d3d2a93b31f99a4324b90581f3a2cab88a4d329cc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-07",
+      "price_points": 27523,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 36,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-07.json.gz",
+      "sha256": "f0e1b36afb6c87e0082a6236c11990af4c1710b502fc8dedd478417bbcce631f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-08",
+      "price_points": 33397,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 4,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-08.json.gz",
+      "sha256": "8010fd9e5f3bc47de91d4a120a28e3230211b047a669c590ed5aa1fd6e931256"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-09",
+      "price_points": 43296,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 7,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-09.json.gz",
+      "sha256": "2734548bfab26b23624efb8a36df27eb7599032d8db9f3004f5dddd9bddcc6f2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-10",
+      "price_points": 43072,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 6,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-10.json.gz",
+      "sha256": "da729e2cf865b006499838e3b502fdf60b5340b491a103bdf9a85a59b4bd9e6b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-11",
+      "price_points": 42326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 47,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-11.json.gz",
+      "sha256": "a3575a36a182e2c69d53a1a4fc8f15554e7e8a9419e0f45245caca077ffc553d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-12",
+      "price_points": 42390,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 5,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-12.json.gz",
+      "sha256": "fa247c01f2fa7fc0d3ed4bd8920c96c0a0d5ffa7afc53c7aaa3cbfd0ec4c2185"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-13",
+      "price_points": 42961,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 4,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-13.json.gz",
+      "sha256": "f9a1a3a07f78fd5d348dc7b010f4169868822c76218c7d8b7849009fbb48de38"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-14",
+      "price_points": 43068,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 5,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-14.json.gz",
+      "sha256": "840a5dbfde911abaa01c35fe7002d560034814f01ef2ce54c4c1b699d65f46fe"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-15",
+      "price_points": 42908,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 2,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-15.json.gz",
+      "sha256": "f7e300d95fddcfcfcf6685dc5d26acf975623cad373c4b46c0c31d6a952c0fcf"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-16",
+      "price_points": 43095,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 8,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-16.json.gz",
+      "sha256": "a67091a5a17aab466c25cb87eaa948cece92c2c75fce81db41d414c015822082"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-17",
+      "price_points": 43078,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 20,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-17.json.gz",
+      "sha256": "9d9fcc0cc45e12bc274af9e32faf1997a5be3a05aed5fd94f71fff3978c8b1e0"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-18",
+      "price_points": 42106,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 10,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-18.json.gz",
+      "sha256": "d87bf87419d76e1192efc601e2e5e684d3f36df15fe067b4e2e5aebceaa05aa2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-19",
+      "price_points": 40612,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 8,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-19.json.gz",
+      "sha256": "5903e7d48ccc2faf5b834842f5d81ee9ebc24029f943d567fd83a0238c76a733"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-20",
+      "price_points": 42759,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 7,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-20.json.gz",
+      "sha256": "52fa9d6645e6fa3045a316000a199d305c9e7d5da4c23a014bf396a2d7063341"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-21",
+      "price_points": 42884,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 7,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-21.json.gz",
+      "sha256": "847bb2a2a62f377f07d64ad4c25f0a8ad86b37128c7544ca412d5963780a6df1"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-22",
+      "price_points": 43149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 15,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-22.json.gz",
+      "sha256": "0a675dd6d41c6e24584d472b46a3f1d1dcacacb9e45a7e821dc102db6b4182ba"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-23",
+      "price_points": 43243,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 3,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-23.json.gz",
+      "sha256": "090dabb04c9b20ca3dcac3877db24b2ba42bdffaa5c3cd5bcf7309e7c375872a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-24",
+      "price_points": 42733,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-24.json.gz",
+      "sha256": "72eb70d94f652f3fd663beb189a0890e6a249082324919374252c96fb18d950d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-25",
+      "price_points": 41968,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-25.json.gz",
+      "sha256": "2e6d5390bc6db89fe8e4931b183831e16bed49d0dcdd3476ce597bedddbea93f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-26",
+      "price_points": 42568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 7,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-26.json.gz",
+      "sha256": "0d7e62e11abd272a9ea1fc0391a50e6bc6371a5b68462fe0f039f807247b2f92"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-27",
+      "price_points": 42671,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 13,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-27.json.gz",
+      "sha256": "b50a6efd619512090cd5517dc5ef5b57dcd3f36dbe6002b735e2ff41b2eb211e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-28",
+      "price_points": 43349,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 3,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-28.json.gz",
+      "sha256": "8fe69893c9b0866da2c2ab11009ad8cd8c5aca6ca73a4657e2560cb09603b64a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-29",
+      "price_points": 43311,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 11,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-29.json.gz",
+      "sha256": "b2796c455ef70d5b5d1ab29ad21be002bb4fef0f732d9142724e77844925e2e0"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-06-30",
+      "price_points": 42653,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 2,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-06-30.json.gz",
+      "sha256": "a3661d5080eac63cc725bac46e5b809264eaa5f790754e56a64bfa7fb6dbc44e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-01",
+      "price_points": 42965,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 25,
+        "price_above_cap": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-01.json.gz",
+      "sha256": "2ce9a1c987a0a266041d99a83816abd5b9dde3e558691e70fc03e95204e10b5d"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-02",
+      "price_points": 42242,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 12,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-02.json.gz",
+      "sha256": "96aeaa5457bba2449ed9942756f561e45b714c193f2a8dad564aaa8727f7b8f2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-03",
+      "price_points": 42947,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 15,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-03.json.gz",
+      "sha256": "08bfd74bfef22b93891ec4c00b5328b4b163ba201814de8adbd786d9e6381c3c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-04",
+      "price_points": 42642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 1,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-04.json.gz",
+      "sha256": "e369d77c1d3d9cce49c875683c5b84036355f502b103644b1493dff489e20137"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-05",
+      "price_points": 43386,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 26,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-05.json.gz",
+      "sha256": "accb38d03d2e1ae9eceab2a321dfd5b5474395809381b19d7d7ff525017ad98e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-06",
+      "price_points": 42623,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 38,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-06.json.gz",
+      "sha256": "0606fb1db09d3981a5457e78abcfc67a7407f727891217836da161f42765f3e4"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-07",
+      "price_points": 43322,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-07.json.gz",
+      "sha256": "45a19bf1e41f47d0e10fd8010611bd720ad208775d12cc538de39d87df80cd96"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-08",
+      "price_points": 43321,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 12,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-08.json.gz",
+      "sha256": "e0a6b39134b7bd59651a5cd0405a0d8918ffbb02402c311fc86294991df6faae"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-09",
+      "price_points": 43355,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 19,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-09.json.gz",
+      "sha256": "7babefa5dd62e5a5294b6d4d6d2755e9e9396a23d2b276fd916ec34942167c1b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-10",
+      "price_points": 42600,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 31,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-10.json.gz",
+      "sha256": "cdb947a0711ef98a2d5b41f844c36c29dadfc62563d207329ff927493a8bd7bb"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-11",
+      "price_points": 42720,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 89,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-11.json.gz",
+      "sha256": "5b1630e235ecf0c6988a787c9e95ea08def62bf300fc00aa872ce937c171ac2e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-12",
+      "price_points": 42637,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 5,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-12.json.gz",
+      "sha256": "af96762c49d316962c771879d1805ecde00ab4c8c06d5c6f0e8f86e159297c97"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-13",
+      "price_points": 43379,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 15,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-13.json.gz",
+      "sha256": "d1d758090ba32701901e93dd98df3461526c2b4e384ae684e25467e4d1f3a6da"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-14",
+      "price_points": 42636,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 8,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-14.json.gz",
+      "sha256": "772adeb88ba0c10625aae45eaf4a379c4f7e2d723d8d8eb4387d3c80d450ff4c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-15",
+      "price_points": 43305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 8,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-15.json.gz",
+      "sha256": "3683ba3fbce1f00e466a375be2368856a388bd78a9493da9f29feb21532acd11"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-16",
+      "price_points": 43301,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 22,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-16.json.gz",
+      "sha256": "453688211fcaab0ced8a8a00acb691ef6223aa44271d863c797d94d1bf6cd1f7"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-17",
+      "price_points": 43235,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-17.json.gz",
+      "sha256": "1bd6754e674a3abc12c8ee34844525de001cf20026b47af67bb0b0b8af961ddd"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-18",
+      "price_points": 42667,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-18.json.gz",
+      "sha256": "94c1ff7c393913a8ea19990522680cd04176b0fecf5ba38a50499e4d5fcd8ece"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-19",
+      "price_points": 42689,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 1,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-19.json.gz",
+      "sha256": "d54cf43a404725a7bce4c675a13ac52ba9a70186b1b7ac19951920fe1bfa96b2"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-20",
+      "price_points": 43309,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 62,
+        "price_below_floor": 33,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-20.json.gz",
+      "sha256": "bc159d9494823e0c59fb062a872af9c22e0ccf100805b949c2c7f1e8bd7cc160"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-21",
+      "price_points": 42975,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 14,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-21.json.gz",
+      "sha256": "a44d89e94217cf59936db0587df707a76c6e8ab521ccf24645273165ede10a28"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-22",
+      "price_points": 42977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 18,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-22.json.gz",
+      "sha256": "28e96ba6f3c481243d9763e6f112b3e86f4d5161e9d793090a061ba1e9cafb76"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-23",
+      "price_points": 42978,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 5,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-23.json.gz",
+      "sha256": "94203398f8692189355017b99a80672dde90e1f0fca8272cb3cbbd9c7636b75b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-24",
+      "price_points": 43257,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 7,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-24.json.gz",
+      "sha256": "be669539437a7e5554af9873420f1b59f537c7564dc1729848f86c2cc62fcb80"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-25",
+      "price_points": 43301,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 84,
+        "eligible": 7,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-25.json.gz",
+      "sha256": "412027a0b962a134c2a9c3cafa8f3fcb7efcbb4913affe9b68d639bac321dd27"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-26",
+      "price_points": 43949,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 46,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-26.json.gz",
+      "sha256": "940fc521615a7277f2f621158834e2176f0b7f95e10a7ba90530c6d209a4d188"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-27",
+      "price_points": 43326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-27.json.gz",
+      "sha256": "cc80f3c9d137173e7993b7390ee0749731ec5ef7665ced1cb0e8477f0504fb05"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-28",
+      "price_points": 40743,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 7,
+        "eligible": 20,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-28.json.gz",
+      "sha256": "b9b34f05585524f58d0bf4ebf4140437438c679feb7d8a4d83ae5a95a8cba800"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-29",
+      "price_points": 40170,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 7,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-29.json.gz",
+      "sha256": "ea08f5fd366ff3bce0f52b8a426729cf990c5987f0c64c76a24747577eec2b3a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-30",
+      "price_points": 41734,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 28,
+        "eligible": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-30.json.gz",
+      "sha256": "adeeb54614b3eda29fedefe9a37c39674108004e5c8adb801402b3a5bc657542"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-07-31",
+      "price_points": 42452,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 82,
+        "eligible": 11,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-07-31.json.gz",
+      "sha256": "954f7477f479b64f459294fd27fd1ed13d9d6947f5955ab081711fabc8c92e27"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-01",
+      "price_points": 43321,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 8,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-01.json.gz",
+      "sha256": "525d263dbfe458c88e02c15bed4ca22b1a1a585e2cdad28ba290cfbb1c177c6e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-02",
+      "price_points": 42654,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 4,
+        "price_above_cap": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-02.json.gz",
+      "sha256": "5508136f2402e2dfc1ffd95dcc4620b90e456c227c05517e192d4b96c9df1d1a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-03",
+      "price_points": 43288,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "eligible": 52,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-03.json.gz",
+      "sha256": "b8f3870751696cbe7b24d3458cd08ebb2f6576ae8d9023f1203688712a5580df"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-04",
+      "price_points": 43314,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-04.json.gz",
+      "sha256": "d3d2d109cff49a82e3508c877813b67f3b8289470a0558733476f30c93aeedf8"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-05",
+      "price_points": 43201,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "price_above_cap": 28,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-05.json.gz",
+      "sha256": "d92d8672592f9b8c911d6867f8187878444c58578ebcbaa0035f854953519e48"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-06",
+      "price_points": 42674,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 30,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-06.json.gz",
+      "sha256": "932b82a566896982a2b047b47531c08a921373581e329f488c23f5d35155a391"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-07",
+      "price_points": 43263,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 7,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-07.json.gz",
+      "sha256": "cfde1c159a5d73bfd6cd038c0ecd79da1bdfc7e7ce71f9f72a92214a8b94eb66"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-08",
+      "price_points": 42649,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 18,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-08.json.gz",
+      "sha256": "50a1abeb526016b4c67e3a2da5cba25bad62dca229dd43d196d21ebf5c557426"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-09",
+      "price_points": 44885,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 12,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-09.json.gz",
+      "sha256": "1baa7026d843005f9f505025bfc51471b9ef322367bd2b9b3e321776d13a7319"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-10",
+      "price_points": 42655,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 10,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-10.json.gz",
+      "sha256": "3030e2e4e1fa8825aa60694bd2eb00867a7c09fb05a141ae65ef2a089acc7976"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-11",
+      "price_points": 43276,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 9,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-11.json.gz",
+      "sha256": "0f58a2ea0b42a50dbb5cc5b54f812ff30b91e80d8160ea9a4f6b2a283bb9d4d9"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-12",
+      "price_points": 43354,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "eligible": 40,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-12.json.gz",
+      "sha256": "680b05f65086f07920bfb197b312db08062404e00c51c4e45e5f0b0dfd2ffc6a"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-13",
+      "price_points": 42754,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 19,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-13.json.gz",
+      "sha256": "1db44ae730189e1ddbba4e88c7d57555888d4c83bca2f9485c0395208ab07981"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-14",
+      "price_points": 42597,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 10,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-14.json.gz",
+      "sha256": "a8d2f0e376f1fbc3e086ff26f5948532d0a6e640f47a42ed8c6af5f64aefcbfa"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-15",
+      "price_points": 42696,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 28,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-15.json.gz",
+      "sha256": "a1363ab98048f87b76938fdef76f4cf226f4594fd082265ac83952cd012f5260"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-16",
+      "price_points": 42721,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 29,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-16.json.gz",
+      "sha256": "b5f1289c2d86c50aec6ad27c86e72edd5f9f01e5dbf0c0517ca697b271382ad1"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-17",
+      "price_points": 32767,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "price_above_cap": 57,
+        "eligible": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-17.json.gz",
+      "sha256": "9ecb256ca04aafe8e0458e47609de02ec66449ff6beba04a53b075fd7f8c7e94"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-18",
+      "price_points": 42700,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-18.json.gz",
+      "sha256": "ad9e3c331df4b6b2f5f8b58a4886a0b42d47e3767df3637881c7d4ad62cc5b75"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-19",
+      "price_points": 42689,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-19.json.gz",
+      "sha256": "789bfa21b34908dc6d3180942b09e172d0df6731ed0a77534dba23166e9994e1"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-20",
+      "price_points": 42661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 12,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-20.json.gz",
+      "sha256": "74bd08a510324f32de7506974bbd1dff30f4cb93532719715826b7991c6bc011"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-21",
+      "price_points": 42572,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 3,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-21.json.gz",
+      "sha256": "e7a79fb847692f7053906efc78e071deb909b198e614fe0a216907801deebb9f"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-22",
+      "price_points": 42764,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 19,
+        "eligible": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-22.json.gz",
+      "sha256": "04c74f68f8fcc8f62de9384e4cf7fd58fe876d79695000cd56d5955fe619b8c5"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-23",
+      "price_points": 42714,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 8,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-23.json.gz",
+      "sha256": "989e0e11d8793b98ea131cf3efbadb1287e585df869db8560864b87451b48779"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-24",
+      "price_points": 42647,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 19,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-24.json.gz",
+      "sha256": "35b28ee722b8346294f512b1b7c3e89f33f2ff9d1a28c9a9d46f51ebda0c7384"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-25",
+      "price_points": 42705,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 52,
+        "price_below_floor": 36,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-25.json.gz",
+      "sha256": "d1594ea9c139543a3378dc2cd188e01e36cce69aef244690d32c204163e35132"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-26",
+      "price_points": 42701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 10,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-26.json.gz",
+      "sha256": "e95f1f7c55f3f18f0bfa9d1aa9c2a6b49aacf08c4f0452e3dde52fd5bd659e45"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-27",
+      "price_points": 42725,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 4,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-27.json.gz",
+      "sha256": "75203dce80290e6444bf951396d8b10516f0ab3198b42ed70b698243866da33e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-28",
+      "price_points": 42541,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 10,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-28.json.gz",
+      "sha256": "2254015bfb8f0f886aa9827fbc1246b68835e6c0e62cc9ec2056b51fe4a5216c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-29",
+      "price_points": 42986,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 7,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-29.json.gz",
+      "sha256": "a3774b6fc159ef99173958ad6625ec5ce42085f30e3ee9bbf495230cb095619b"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-30",
+      "price_points": 42782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 3,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-30.json.gz",
+      "sha256": "c645fa69e9ce6d19603f72d69e5eec56c37aaaf7d782f93cfd1b5b44b238e628"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-08-31",
+      "price_points": 43032,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 3,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-08-31.json.gz",
+      "sha256": "00e9c79682ed448e2919b04646bf4c0b46a4ceb0b4e4a16b679733f67a6aa607"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-01",
+      "price_points": 42926,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 16,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-01.json.gz",
+      "sha256": "7831e37653721f7499c0b61532ce850141e7405f3db02f828921db0400862b80"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-02",
+      "price_points": 42380,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 4,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-02.json.gz",
+      "sha256": "ea325405e90f91f259b0f9f8a6a26ea015718243074a63144f8527793cd2f85e"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-03",
+      "price_points": 42130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 8,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-03.json.gz",
+      "sha256": "e6f2214bb8395296661af12d04b32d3aa0170fb4793c2b0b373f5ae255c2a3e3"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-04",
+      "price_points": 42707,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "price_above_cap": 39,
+        "eligible": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-04.json.gz",
+      "sha256": "046207bc6a4241fd68a23c779ef28e6df656c79d40684896b57fccbe406e7d50"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-05",
+      "price_points": 42691,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 46,
+        "eligible": 29,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-05.json.gz",
+      "sha256": "bd063aa246aca432951c010ce268d6fba073c8c8c305df71d20cb90d76d9f572"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-06",
+      "price_points": 42701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 11,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-06.json.gz",
+      "sha256": "7011fd8cffc9281a12c19b9dbf43c79ff76b1f543169270e46ad346e0af0fd62"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-07",
+      "price_points": 42661,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 9,
+        "price_below_floor": 76,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-07.json.gz",
+      "sha256": "c806f18b4385624f3af442d99952286bea4dd876ada3b143141d0544666ab8bc"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-08",
+      "price_points": 42621,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "eligible": 45,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-08.json.gz",
+      "sha256": "40519668501c57be2e3a77dbb750113dc32e48cba43c26419c955c1387f7f1a6"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-09",
+      "price_points": 42663,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 7,
+        "price_below_floor": 65,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-09.json.gz",
+      "sha256": "d729f78fcafa80f7b50a4d4bb6c9987ae7596eb3ff2e91a3fa758cbeef693af4"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-10",
+      "price_points": 42642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 14,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-10.json.gz",
+      "sha256": "4fa75d7868787cd7a7535cfcb26ded5df91b6f7182ab5125ffab6067d7ae9a49"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-11",
+      "price_points": 42402,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 32,
+        "price_above_cap": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-11.json.gz",
+      "sha256": "c04c43861ab11f814ed334e8965293399ad3ca9122b78c5a4a6a4fe512bfd8eb"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-12",
+      "price_points": 42610,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 7,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-12.json.gz",
+      "sha256": "5b12bae412ce820903286d3e043a2540925bfbbb7cc11335ea23d267d2caaa4c"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-13",
+      "price_points": 42436,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 8,
+        "eligible": 51,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-13.json.gz",
+      "sha256": "02686e10552e4fd3d88ce4ebb66af16630b891c1405f96347f3acdfb7face3c8"
+    },
+    {
+      "city_id": 15,
+      "market_date": "2026-09-14",
+      "price_points": 42661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 5,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/ankara/days/2026-09-14.json.gz",
+      "sha256": "900af721acfa157db492b39c14e2f39c98855d501a61db189445e073a3d9143b"
+    }
+  ]
+}

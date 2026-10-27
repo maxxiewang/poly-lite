@@ -1,0 +1,2835 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "0ec35e2ef55bcbea6738cf1753f50f7a1164f1bb8efec0f7590798ee4d7295b3"
+  },
+  "checkpoint_sha256": "cd0aa8025fd734ab85f211780db599e2504f3cb8abe50bc03ed535ccb3c818de",
+  "audits": [
+    {
+      "city_id": 18,
+      "market_date": "2026-03-16",
+      "price_points": 10341,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 102,
+        "missing_panel": 3,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-16.json.gz",
+      "sha256": "52d31fb9ea5077764d83a88f38fa02b639c18f211dc12e195d5083fbc5e7ef89"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-17",
+      "price_points": 16476,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 8,
+        "stale_panel": 101
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-17.json.gz",
+      "sha256": "7c9183d6c5f68e6d6ccb32f811f8c57354b282758d59f90874bdfd3e68692b97"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-18",
+      "price_points": 29701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-18.json.gz",
+      "sha256": "0e30529a147ecca90323c553f02d0468ca30f25b157ef9cb66e11adb343f4962"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-19",
+      "price_points": 40635,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 59,
+        "closed": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-19.json.gz",
+      "sha256": "f6e3028b70eba74c097c84861ccd69a7bf4c98b987b9ad7a6ed5df8b08c313a6"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-20",
+      "price_points": 22436,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-20.json.gz",
+      "sha256": "7ec6688c50582a5941d3bbe9739ae49f369ea7afedf34be8e48e69d88250472a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-21",
+      "price_points": 67369,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 11,
+        "stale_panel": 98
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-21.json.gz",
+      "sha256": "028ca34ba0224f70cb69568971f77f199e8e43f89941614744a3a255044b687c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-22",
+      "price_points": 64323,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 83,
+        "closed": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-22.json.gz",
+      "sha256": "372076b778cb6bf723b999c30e6aa7ea7fb6449ee993136b5e231a33620a364d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-23",
+      "price_points": 66546,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-23.json.gz",
+      "sha256": "ce8ae3d872a765298e6a5bd003a0d38ecc13a998def0f81484896451affc2b9f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-24",
+      "price_points": 62780,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 26,
+        "closed": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-24.json.gz",
+      "sha256": "ea3d774c405d826b3078986063398ff684604074a305cc1867b4b36b1bfd242c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-25",
+      "price_points": 62886,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 43,
+        "closed": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-25.json.gz",
+      "sha256": "2b3e9a4ae054a80356e5e746a26b7c9cede8e83efad4f34201a8b47e7cc1ca71"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-26",
+      "price_points": 64649,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-26.json.gz",
+      "sha256": "034b3c8c9a682eb5f8433ade7890d608f5657a56b2905f8b279e1cfe6bc2ba9b"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-27",
+      "price_points": 69225,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-27.json.gz",
+      "sha256": "af71f05b59867f44a786cf36dd2b80b0e71c742aaa24855fe3f2cbfd3ec942f3"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-28",
+      "price_points": 66599,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-28.json.gz",
+      "sha256": "bda312c392f36b93c5a0690ebd408cfe69e7194ad0426abdd0aa24ef6a1dd1db"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-29",
+      "price_points": 62321,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-29.json.gz",
+      "sha256": "51333b870fd0b624f9af6492e64acc6c8adab766c0ef5eeefc7ed00cda5a802c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-03-30",
+      "price_points": 17491,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-03-30.json.gz",
+      "sha256": "3aaac883b743e23c7835cdf52b16f1a083b2b5f1df519d2a5211229bd1c26acf"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-01",
+      "price_points": 40253,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 80,
+        "closed": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-01.json.gz",
+      "sha256": "d9f45a66bb0722bbbec9d5f2fbcc1ebb69aaf7536e4dfd6d14b33bffbda4e145"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-02",
+      "price_points": 59869,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-02.json.gz",
+      "sha256": "7a170c81c884d5d11095ea58cba14c35fb2634028fe6ca7672c027ea7bdcc9da"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-03",
+      "price_points": 75954,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-03.json.gz",
+      "sha256": "6791f700f85d708df0f3f874bf6d2a95283177d0a399e347730676500962478e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-04",
+      "price_points": 95932,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 10,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-04.json.gz",
+      "sha256": "508eec99632e7889ad68eb41b863d869e05d7d8908dfe07512f0ddddd0a333ed"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-05",
+      "price_points": 67324,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-05.json.gz",
+      "sha256": "03436db938c5cd3e2e31b0fd146d36f074938872692c17e9b102963503f24210"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-06",
+      "price_points": 68573,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-06.json.gz",
+      "sha256": "e9821823c16f34100a1d42b2daf91a4e59e9b34f5a7ca7a5306244d90d7b85c1"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-07",
+      "price_points": 68194,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-07.json.gz",
+      "sha256": "21a2e4eb8aeaac39675dbc24bf863deae5444be9c76d06d2be26b93f6f296176"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-08",
+      "price_points": 67973,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-08.json.gz",
+      "sha256": "e6eb3b679b83fd43eaa44c9b5139727755b3c72c0545c88932aba4f7a34890bb"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-09",
+      "price_points": 73041,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-09.json.gz",
+      "sha256": "2b1f60e1960c021cf818b00fc94ab87d90871f97a770395005d029fa7bfae760"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-10",
+      "price_points": 72956,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-10.json.gz",
+      "sha256": "9e24dd98f75ac562266077bf5e911325c224baae0143a08747551c05063f04ad"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-11",
+      "price_points": 72560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-11.json.gz",
+      "sha256": "6a01eaca31c97fa8186ecc156c8a507e0acff73bfa42fdda39650df870049322"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-12",
+      "price_points": 67846,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "stale_panel": 91,
+        "closed": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-12.json.gz",
+      "sha256": "dddef655eff4b3d23d5dc7e4e377dce14370bec0c646ec0dcd057afa9a2a51e7"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-13",
+      "price_points": 72555,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-13.json.gz",
+      "sha256": "2a5ca93000eda016537331c2f96d832315f8c98be9a46f4d35861a0a7a6e15e4"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-14",
+      "price_points": 41103,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-14.json.gz",
+      "sha256": "00d032b32bbff3b88e7b34f69547ca5e67432751d8ac02f750552107f2cf1899"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-15",
+      "price_points": 32487,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 55,
+        "closed": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-15.json.gz",
+      "sha256": "fb07cb4ec7101d5cec7da22e7a8a256837c447bc8a330a6211ddd9fa10410e34"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-16",
+      "price_points": 29128,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 23,
+        "stale_panel": 86
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-16.json.gz",
+      "sha256": "089573b8b334a8a545c2bd09d43aa548eabbd92a11e500b60c18f3485bf0aae8"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-17",
+      "price_points": 36605,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-17.json.gz",
+      "sha256": "ac672f5038f9cf7595a046b2bd9280c1aca1548ae8ff52870c4dec1f8671f465"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-18",
+      "price_points": 38072,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-18.json.gz",
+      "sha256": "119186be795b3ec367c60d128dfea277c54d6c41d3af1a1ab68d308dc078f207"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-19",
+      "price_points": 37977,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-19.json.gz",
+      "sha256": "effbd1afa45a4b795bd306139589b02daf66d75fd034a9a65cae22144c7357a5"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-20",
+      "price_points": 33712,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-20.json.gz",
+      "sha256": "997d680cab563310b54b8bfc397c73cb1ce754a9abf1d0712b301e5b6e5fdaa8"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-21",
+      "price_points": 38926,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-21.json.gz",
+      "sha256": "be746f5abde5d9395280b9484446d215cf390a5cc7dff51cf9d06df3e3da7a67"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-22",
+      "price_points": 38305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-22.json.gz",
+      "sha256": "957300c15407f21e706761489b6b053e52e8f12db243eaa7aa8a5d069ff14218"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-23",
+      "price_points": 35354,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-23.json.gz",
+      "sha256": "5db32e86b67015f8406fe28dc9dc649c3019246221fc8f6e85cb74d94418f10a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-24",
+      "price_points": 38893,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 13,
+        "stale_panel": 96
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-24.json.gz",
+      "sha256": "f4953ca31f38ed7e73327219f43538743aa48e3273d76249af256a03364c46fd"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-25",
+      "price_points": 38947,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-25.json.gz",
+      "sha256": "3dfb1c3567546da44a2a6420fc0d79c09fc8bbf75dd6e7276cf61a5a26e7ca8d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-26",
+      "price_points": 36701,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-26.json.gz",
+      "sha256": "883f271ad3fb99e91529e3140f9d7bbc75385e506783094fa0e6001741156780"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-27",
+      "price_points": 40351,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-27.json.gz",
+      "sha256": "353108ea33ff8bec015327e0f2105988007b2bc9289f04abbc6e9e7c5c133e5c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-28",
+      "price_points": 41923,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "stale_panel": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-28.json.gz",
+      "sha256": "5a7ae8d64d3d609fd44889ccd60db4b08da5bf5727f9a85446af513733f3c58f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-29",
+      "price_points": 41830,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-29.json.gz",
+      "sha256": "202fa9a1515edf6ebfdd18c3fcf8e14424f3005d334cea3112e122cc97017d9e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-04-30",
+      "price_points": 31856,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-04-30.json.gz",
+      "sha256": "d4605ed1af1ca39f2f8a1169161b38cc90e857731f80d418e4b465bf8981a493"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-01",
+      "price_points": 40793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-01.json.gz",
+      "sha256": "e787a221217740db198a7f1a9231cdb64df613475bc2d15f87239dc97ec19c94"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-02",
+      "price_points": 39389,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "stale_panel": 84
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-02.json.gz",
+      "sha256": "150ab1035aca27aac18fbc449692d54b77e08f17a53506cfe5119c46e6964ba7"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-03",
+      "price_points": 38282,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 1,
+        "eligible": 16,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-03.json.gz",
+      "sha256": "a3e5ab7481db195d8a8682f3b8d772aa566aacf6d39405714ecfc96167ca8455"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-04",
+      "price_points": 38576,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 24,
+        "stale_panel": 85
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-04.json.gz",
+      "sha256": "e7632851fdf0166ffd5da000345904da64c413d1de0cb8853792e4e0fd9d769d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-05",
+      "price_points": 39049,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-05.json.gz",
+      "sha256": "e6ea850e53be3196ca21efd6dd4816ce29051bcf4c82399b1d06d47fa353dc06"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-06",
+      "price_points": 27974,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-06.json.gz",
+      "sha256": "c80c5fdb895403058ef8d5f7171ce67d91489582d7ab41c9f24c21599737258e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-07",
+      "price_points": 28214,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-07.json.gz",
+      "sha256": "23da95a028ec41a13ded0d27965a74ac1a370cac2c4d6e4c09c1e1293133b82b"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-08",
+      "price_points": 38637,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-08.json.gz",
+      "sha256": "f177d714db0191f6c00c2f420bcb03a6b7356aa6f314747f8d88e6450bdbd94d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-09",
+      "price_points": 40742,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-09.json.gz",
+      "sha256": "b505c05fdf8029c7bb2cdabb526d56cfe60a02b560dd122c99bb81008f5aff57"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-10",
+      "price_points": 39511,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-10.json.gz",
+      "sha256": "c2938fe26ba826d55e686bd32badad2e7a09682936211546378e8b89cfb25db2"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-11",
+      "price_points": 38396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 19,
+        "stale_panel": 90
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-11.json.gz",
+      "sha256": "2bd402b276d212cac8020b4f061d965d751882f3776bcfd85a16519dcdd16052"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-12",
+      "price_points": 31674,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-12.json.gz",
+      "sha256": "9f99a77e67454eefa66e2627d6d45a3a82d2973a6b63fd43f3acb4814cda6686"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-13",
+      "price_points": 40008,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-13.json.gz",
+      "sha256": "711957f8501e8cb605ed73a54e6077da111035d33894839b2da98693015041cb"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-14",
+      "price_points": 40212,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 4,
+        "stale_panel": 105
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-14.json.gz",
+      "sha256": "e7c4e529bb29c80980520c6baab2d6e71ab8687f9acdf589705c05aa7812eb26"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-15",
+      "price_points": 40356,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 21,
+        "stale_panel": 88
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-15.json.gz",
+      "sha256": "6eec3ea3c62f8f37824043424db45b534623f34512a582c1497f763efde1e2d7"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-16",
+      "price_points": 43691,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 3,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-16.json.gz",
+      "sha256": "5f649cadb8d07e72b8932812444d121894c972fb07006ff6fbe15753cf7299e3"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-17",
+      "price_points": 44194,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 9,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-17.json.gz",
+      "sha256": "43a7af4d0bddf9369c77bfe015d080a0d5fea3442f8fe4008ec996064f9e227f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-18",
+      "price_points": 30038,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-18.json.gz",
+      "sha256": "297100dac947ff8af8039d0b40acd089b9a75854fb86ec74cc56a2358f6d5166"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-19",
+      "price_points": 3231,
+      "exclusion": null,
+      "status_counts": {
+        "not_open": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-19.json.gz",
+      "sha256": "f050fee560e14bfbd54015fc4dd4cd17f1cd9dd71f00f4fa8502e5f143b3d0ca"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-20",
+      "price_points": 18359,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 12,
+        "stale_panel": 97
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-20.json.gz",
+      "sha256": "44fbdd2f3c78e9c204d77e7dc2e972286e2c1883cb996ba5dff3fcb12b450f6c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-21",
+      "price_points": 31080,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-21.json.gz",
+      "sha256": "2b51b0b4a6245b1cd68968af53b1bf7f3f2c5d6c17ca4bc18deb6be39453075a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-22",
+      "price_points": 39202,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 9,
+        "stale_panel": 100
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-22.json.gz",
+      "sha256": "2c1d97716b1c4e08ba235c53bed16cc2fcc9dbd85f4da8c1d79e0e9935d53a97"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-23",
+      "price_points": 35787,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 2,
+        "stale_panel": 107
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-23.json.gz",
+      "sha256": "a2de17fd382e971d4c6332e4ce1d4cbd24deb4145c131b28ce54310db0a86eda"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-24",
+      "price_points": 38617,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 6,
+        "stale_panel": 103
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-24.json.gz",
+      "sha256": "c47e27cc901fb1a956c84f1565125b90c0957ff98bb023bdedc2b2205068004d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-25",
+      "price_points": 39725,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 18,
+        "stale_panel": 91
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-25.json.gz",
+      "sha256": "1951340e79b4b3db9e4969a01988ce7c442cfbfa5f54c8fc10699f763d40536e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-26",
+      "price_points": 38954,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "stale_panel": 82
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-26.json.gz",
+      "sha256": "501ef993b28c29a444bfbb3a4feda231548c41220077c24ea3d3a172ae9a2289"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-27",
+      "price_points": 45473,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-27.json.gz",
+      "sha256": "7c532ea6f84719afae2c125abe278b47ba832b484790327c8acdc5e8db75d546"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-28",
+      "price_points": 48012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 7,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-28.json.gz",
+      "sha256": "e7c678959a0fe7187c0b0b5605a681412d41367a5574da0eb4f4d4f1ed0d7f16"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-29",
+      "price_points": 49080,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "stale_panel": 6,
+        "price_above_cap": 29,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-29.json.gz",
+      "sha256": "1b3b2ec3aab03a9f9286b725da3f351e8649bf1de085ee942c29d4da79d7b12a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-30",
+      "price_points": 48538,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 12,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-30.json.gz",
+      "sha256": "2fcbed99562d11741a5048023ae4ba4b1acb817161e91bb178a5f43a9455260b"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-05-31",
+      "price_points": 48870,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 11,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-05-31.json.gz",
+      "sha256": "848bc25658e9596e50c8728be9aa2f6f2f3fa9edef6f14e7ffee0b296c4e3b31"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-01",
+      "price_points": 45234,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 8,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-01.json.gz",
+      "sha256": "2cc906114f3e49e69ebccbb42a6884d00189109a7930a262096f7072e770e485"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-02",
+      "price_points": 44257,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 17,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-02.json.gz",
+      "sha256": "ede751c80988c71c6abc00a7ddf358f6e695a1517d7b9cc48b6c4490fe70d27f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-03",
+      "price_points": 43112,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "stale_panel": 8,
+        "eligible": 14,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-03.json.gz",
+      "sha256": "777a46f99ce4c5e6d22a9462ac14a5093bfcc721af91ca7885f51840f77a4ff1"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-04",
+      "price_points": 42639,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "eligible": 10
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-04.json.gz",
+      "sha256": "3531ae2a96cbdeb0caaf51cd037f3d377aad384d5c1cc47fdb80e06f970f90d6"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-05",
+      "price_points": 42645,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 15,
+        "price_above_cap": 53,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-05.json.gz",
+      "sha256": "2d34c4e6e34ec4794cd2abd88017c584ad0c8db98f21f4d7b8a2b0f120392d53"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-06",
+      "price_points": 27198,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 13,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-06.json.gz",
+      "sha256": "5037e54b672375d5a9fa995cf5e7114c7d648b967788e3f7a657b6dde599c189"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-07",
+      "price_points": 27808,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 22,
+        "eligible": 31,
+        "price_above_cap": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-07.json.gz",
+      "sha256": "63b250ce949ff868faeb4dda62235a1347dbb18bf7d46013e5bd3a35712cfbac"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-08",
+      "price_points": 33684,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "price_above_cap": 28,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-08.json.gz",
+      "sha256": "bb57352592feb2b053f214fa1d43596cb044e6e6f9010785c9d3cd4f57951017"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-09",
+      "price_points": 43592,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 5,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-09.json.gz",
+      "sha256": "7f4a1d255b7a75c29cd393a7bea164b92981f27709a637a8461b76619b44d14e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-10",
+      "price_points": 43376,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 7,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-10.json.gz",
+      "sha256": "bcace3469a8d57ee844e404abe234f93d55c7aadbce6245667b48a03cc326010"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-11",
+      "price_points": 42832,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 5,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-11.json.gz",
+      "sha256": "ef0472d9c4b6024ec39d40b50d400905f20b09f30f0ce339c5e0bb264e44d904"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-12",
+      "price_points": 42796,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 18,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-12.json.gz",
+      "sha256": "ef00e27721e65d46bfebe43676d5792b88d3bbbc902a392ad8067125d8fd6fd1"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-13",
+      "price_points": 43479,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "upper_open_bucket": 4,
+        "eligible": 6,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-13.json.gz",
+      "sha256": "3e3aec6daad583af3e6030c7c74ccc3d01a89055beea42fbcb8a9ba65fd72526"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-14",
+      "price_points": 43560,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 8,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-14.json.gz",
+      "sha256": "c4d2d114fbe25a23febee91d3d2eb9b4fde735fea6036af3334880d4b60b853a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-15",
+      "price_points": 43446,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 12,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-15.json.gz",
+      "sha256": "36e4dc177eadd6aa0cf579a3228c2c9f8ddc6cb05cce615cdc41619633e4d37f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-16",
+      "price_points": 43346,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "eligible": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-16.json.gz",
+      "sha256": "be96f188d8eb6d02231e4a10bc03560fa659fab3873eedbf908a1bc2a7e12d53"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-17",
+      "price_points": 43486,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 3,
+        "price_above_cap": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-17.json.gz",
+      "sha256": "a1718f6e2a85c3d9687c6e28a63e636a37e600991d2a5131b64b7140818433ce"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-18",
+      "price_points": 42540,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 77,
+        "eligible": 9,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-18.json.gz",
+      "sha256": "ede1bd20dad0dab9185c16de1549f80a9f21d52eec05ae6df1d122cf740ad20d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-19",
+      "price_points": 40679,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 18,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-19.json.gz",
+      "sha256": "524979946f39f2771ecc6fd4693f8090212b98f8c9264c385d238d985a6d4e57"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-20",
+      "price_points": 43052,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 9,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-20.json.gz",
+      "sha256": "98a7889019900faa849f1f15ea8f62f2d496df7ed3ef5c3e4d4dfb16d0db5149"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-21",
+      "price_points": 43358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 11,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-21.json.gz",
+      "sha256": "f6c7225940a2b41a3afa396d1d8898ecf3f94f0441e68d273dc28db92e4884ef"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-22",
+      "price_points": 43266,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 5,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-22.json.gz",
+      "sha256": "928d4c40c488547d9dc9bd856c1c5e6c867ad60d6245bc8f45d4acf905d2f086"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-23",
+      "price_points": 43603,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 13,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-23.json.gz",
+      "sha256": "200dc45ee59d432f4ba7f8ec0603756c68d9223ef9c561d5a6cafe31164808f2"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-24",
+      "price_points": 43183,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 3,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-24.json.gz",
+      "sha256": "7723ed5d117d37b0f288786ff27c7df44389aa866cedd11a57a36d94e8e6395d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-25",
+      "price_points": 42403,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 7,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-25.json.gz",
+      "sha256": "1dced0f51364a5f383d75b789c285c673755342473474314d1c7b16823e17662"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-26",
+      "price_points": 42858,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 7,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-26.json.gz",
+      "sha256": "80eb87d646dc52ad96af048a76da06f6cc622e0d4359a6b6f262e8a6d1ec586f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-27",
+      "price_points": 43081,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 8,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-27.json.gz",
+      "sha256": "e0cd00d6dcd830ea7761906bced1b790301e6a8732d1cac8a4d77b47b7b99942"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-28",
+      "price_points": 43731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 18,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-28.json.gz",
+      "sha256": "2bd6974d0f90e2f279a0df0137219ca20a8d6c011707c81676c6c1608ea1bb1b"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-29",
+      "price_points": 43717,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 42,
+        "eligible": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-29.json.gz",
+      "sha256": "82cf1c667a54185ab03a8100821f4b92538300fbbcc429288114328ae68f9980"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-06-30",
+      "price_points": 43058,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 11,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-06-30.json.gz",
+      "sha256": "3038ee59b6e48f44258076c09c810bec435595eadab1fa32f66b54bc272adb71"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-01",
+      "price_points": 43364,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 10,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-01.json.gz",
+      "sha256": "486520b0c3657d97b68ff8057326f820271e9c74ea76d9216d3e11a699423a67"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-02",
+      "price_points": 42650,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-02.json.gz",
+      "sha256": "7dab8fbe6698fbaa2b320ae44b4a0882c72c38231624c3c5e2291045922c5a6c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-03",
+      "price_points": 43336,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 10,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-03.json.gz",
+      "sha256": "92e3d6dd16a66e3582592426c4ddb4fb20ab1b109f5188bfa1ca89e65514ab42"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-04",
+      "price_points": 43044,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 18,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-04.json.gz",
+      "sha256": "61ec4b75889075dbff2234acf3e6f07abd401bc2d0ebca964f5ddde874ecf1a4"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-05",
+      "price_points": 43696,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 21,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-05.json.gz",
+      "sha256": "35f951badd4057336b825b53dec06e236c381638fdfe488f36ba3e0ffdbbdb22"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-06",
+      "price_points": 43064,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 20,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-06.json.gz",
+      "sha256": "ff97793a297629d768c91a3f9f5b6905ecf2af57892349883c682ddb472bdf94"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-07",
+      "price_points": 43717,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-07.json.gz",
+      "sha256": "c9df0d38ae7427d2860f6ea21ce042b1794f981c7330b4b2bbe3a560440149ce"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-08",
+      "price_points": 43725,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 1,
+        "price_above_cap": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-08.json.gz",
+      "sha256": "90072003bb0cce614bcc6754d3cc1231da5b478bea2eb4ca2caa6cdf872fd181"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-09",
+      "price_points": 43720,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 5,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-09.json.gz",
+      "sha256": "9783babfce907e2fe292b30a8c2fddbd6c6baf97546bc8392442d03624ce3347"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-10",
+      "price_points": 43405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 23,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-10.json.gz",
+      "sha256": "ecd21ea526266328ad5bda84aa43ab8e42d65011be90ffb919151589242b6004"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-11",
+      "price_points": 43129,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 16,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-11.json.gz",
+      "sha256": "726ef5b07a7cd5dc8c6781b155a35fe62fdfab5af7c0f9da9baad68a895ad08c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-12",
+      "price_points": 43057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 102,
+        "eligible": 5,
+        "price_above_cap": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-12.json.gz",
+      "sha256": "712e4e84736e8859d6b6236ced3053c27978ff5ef37f1d103e7621d6766d2828"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-13",
+      "price_points": 43677,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 10,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-13.json.gz",
+      "sha256": "bf78d382477fe057fe0d58f03eb99bf1d9b788b165804715e64808ab939c9d75"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-14",
+      "price_points": 43106,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 4,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-14.json.gz",
+      "sha256": "5f3d75b58d66823ddd10f2ff3798c2127827674d29fc7a2ab0ebfc66b007a4d1"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-15",
+      "price_points": 43676,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 13,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-15.json.gz",
+      "sha256": "98989b1dbec51067d1a42a58db1adbb84b543e6b29ce83021713e04eadfc62fd"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-16",
+      "price_points": 43686,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-16.json.gz",
+      "sha256": "64991ae889e06ad807899f8d319712bfea4d90dd7d688cac1c79fc18b18435b3"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-17",
+      "price_points": 43664,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 11,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-17.json.gz",
+      "sha256": "1eadab850d5c1d1d3e850c31a234cc04a1e938be41c2392ecac98d53a2177ece"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-18",
+      "price_points": 43012,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "eligible": 29,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-18.json.gz",
+      "sha256": "e7bcd5c0ceae20e0f56cf0db5d894facff078d73aa9928bda4a9f1e19c348690"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-19",
+      "price_points": 43056,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 8,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-19.json.gz",
+      "sha256": "bfcfb850d113cadde4fde4ef56d2312e157cb1aa8485e39c3768e0e466bc5748"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-20",
+      "price_points": 43632,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 12,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-20.json.gz",
+      "sha256": "0ff6da8dcc181398966829f6f253eaf76a8868cb73b381198cf9ab1d7b042b5f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-21",
+      "price_points": 43303,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 23,
+        "price_above_cap": 24
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-21.json.gz",
+      "sha256": "697f9388404185798a50c5a884d52076eef208ef9c04a598fe9a3a1c3f910209"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-22",
+      "price_points": 43345,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 15,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-22.json.gz",
+      "sha256": "432775d6a17bbab2dfa6724680548524a6819add78497f77323d4491d1969413"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-23",
+      "price_points": 43360,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 25,
+        "eligible": 8,
+        "price_above_cap": 76
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-23.json.gz",
+      "sha256": "9123b7fd5555979b5f480d15aa102147d28525f61461836c8e77a257d0f561a9"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-24",
+      "price_points": 43782,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 6,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-24.json.gz",
+      "sha256": "04bdfcd825bc90843d4a65dea4b852d4c96c30b6501aa8b633fcd34da69bd6c4"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-25",
+      "price_points": 43699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 7,
+        "price_above_cap": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-25.json.gz",
+      "sha256": "a465cb5efcb547556a130de65fefe38a92f723afa4bf6f16b5882491331938d2"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-26",
+      "price_points": 43985,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 13,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-26.json.gz",
+      "sha256": "40a795e95ea2cb7665757f8faee9dca23e9307d92d398c7a4cc27742043f3230"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-27",
+      "price_points": 43693,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 95,
+        "eligible": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-27.json.gz",
+      "sha256": "4870967951be989e23c9381c9dee194d862ef0e8bfc065a6ca0e4f8bf91fa5a5"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-28",
+      "price_points": 41047,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "stale_panel": 7,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-28.json.gz",
+      "sha256": "e74bd56f85ab4f84392df5cbe875aaae95275e40350106beb2b872376dd4ba02"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-29",
+      "price_points": 40424,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 99,
+        "eligible": 5,
+        "price_above_cap": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-29.json.gz",
+      "sha256": "011658f647955aa7e6865da62aade1071fda5099fb320698fca737515f4f4ec6"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-30",
+      "price_points": 42173,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 90,
+        "eligible": 7,
+        "price_above_cap": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-30.json.gz",
+      "sha256": "22b8615efeb9d6146d6007b711417bc0b2313235fb168b3f29d956a177dcf436"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-07-31",
+      "price_points": 42833,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 5,
+        "price_above_cap": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-07-31.json.gz",
+      "sha256": "60c10fc79946c67c7c38b6b001f98eb936c8635f022bc94d30e67e83ccc31dd9"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-01",
+      "price_points": 43728,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "eligible": 9,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-01.json.gz",
+      "sha256": "82ee5ba228902a5ed12a7b58be747af3680d98f80f60d9d10076d799c4d45b6e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-02",
+      "price_points": 43543,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 5,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-02.json.gz",
+      "sha256": "cde5c2657d1e943b8269961cfe62a5bd65fc990c89826bccc119f6ba8f17b70d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-03",
+      "price_points": 43679,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 91,
+        "price_above_cap": 16,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-03.json.gz",
+      "sha256": "170095f0b2bd554ad3a1a352635f173c3e822770394ad26836594fbaed9fec0c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-04",
+      "price_points": 43702,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 80,
+        "eligible": 13,
+        "price_above_cap": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-04.json.gz",
+      "sha256": "b6f8dcac76568b231849c4bec3c77e30e951ce7e2cbd99c91f8bcddaab962c0a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-05",
+      "price_points": 43642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 17,
+        "price_above_cap": 19
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-05.json.gz",
+      "sha256": "3c64049ed3d5cee60f2ddfd85d5e4a81bfebe6566f3b4514d1562b45d8bb5541"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-06",
+      "price_points": 42992,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 8,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-06.json.gz",
+      "sha256": "b5b9d849a358aa2e9759cd952a62191943f4f4b6f1a46bc524d3e4e712e3b699"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-07",
+      "price_points": 43642,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 13,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-07.json.gz",
+      "sha256": "88dc441746ff4a56f3c4b2d15894173e12018d1a5d34e04d2831a27a62bac00e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-08",
+      "price_points": 43568,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-08.json.gz",
+      "sha256": "2b3bd73416d1bd47392b861e1aa09b6cb5522458eb39a3083a54ca4de8eec20e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-09",
+      "price_points": 44471,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 18,
+        "price_above_cap": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-09.json.gz",
+      "sha256": "0121b9cb2dbe12519c3ebede0a3f3989647a0277213770815bad731647e0ce0f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-10",
+      "price_points": 43039,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-10.json.gz",
+      "sha256": "05a6a3e081d35a3c04b7877e492e7c5e9d2f83f138d52116419f70610687c362"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-11",
+      "price_points": 43670,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-11.json.gz",
+      "sha256": "5abe71f688a572df47b63738c6e6d64490fe0f47472a141668b5e56537fb5bf2"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-12",
+      "price_points": 43672,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 8,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-12.json.gz",
+      "sha256": "4fd0e6b1a26c6d7ed4ebb29ce3d859099cab425768503248a61e520b9ee2abba"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-13",
+      "price_points": 43022,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 8,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-13.json.gz",
+      "sha256": "268eca9a4c85226fe1a1b768e80b4cee9c03fd440880b098880446174b928571"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-14",
+      "price_points": 42990,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 35,
+        "eligible": 32,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-14.json.gz",
+      "sha256": "dad224cc7c65e4980e11a264e49973e3f3c474337bbe9d43b933269dc41449a8"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-15",
+      "price_points": 43327,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "eligible": 41,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-15.json.gz",
+      "sha256": "ea68eaf4b3557742982884a5f60d3ae4b1ca9cf844cb7d11990b7c977aa2f08d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-16",
+      "price_points": 43147,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 2,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-16.json.gz",
+      "sha256": "1eb3374261e52b68f6416c7d20fa4d26ea1316cb6b9e3b61b913642d427f53f6"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-17",
+      "price_points": 33551,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-17.json.gz",
+      "sha256": "70bbd30b68e8e242e531b800b416c6f60f46181eecc86fa5017d1dc28354448b"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-18",
+      "price_points": 43093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 6,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-18.json.gz",
+      "sha256": "57f4e58e91110c9ac1100e05b609632eee4416855c3cdc99add9de21c645e2c4"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-19",
+      "price_points": 43039,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 4,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-19.json.gz",
+      "sha256": "bd33def5527bda5d150f2ad4e3bfb487ebc5fa0cd4f875fe5885e6436c7e712c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-20",
+      "price_points": 43078,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 102,
+        "price_below_floor": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-20.json.gz",
+      "sha256": "2d7156826c103824f9e6262a57d4588ab27ecbdab5e9478d5ccb92fe9b063f9e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-21",
+      "price_points": 42966,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "upper_open_bucket": 4,
+        "eligible": 8,
+        "price_above_cap": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-21.json.gz",
+      "sha256": "b4bce1ca3050165dfbc290bbb43c2091333f4353392df03db3d2bafacc89bffc"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-22",
+      "price_points": 43135,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-22.json.gz",
+      "sha256": "7842c0607a8b3be561ea37cfaa3c2bb77d7677cde75c0bcf21817c180a4843cb"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-23",
+      "price_points": 43091,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 2,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-23.json.gz",
+      "sha256": "f7984fffb86ec1b6c5d239a88993bbdd6b27d9de16a20f7efa319f58f5df406a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-24",
+      "price_points": 43071,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 42,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-24.json.gz",
+      "sha256": "d3fef09891ae975a6d5d74067a9166fab54206a4a13bdbf695035f957b1186e5"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-25",
+      "price_points": 43113,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-25.json.gz",
+      "sha256": "cfee3597c050cfe472145f1390b7416c61f3f1e7f405d2d39dccc91bfd409868"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-26",
+      "price_points": 43430,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-26.json.gz",
+      "sha256": "f4efcf6957a239f27ee5acb868fa756623a7965c0fcc887faad6864bd2cbf127"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-27",
+      "price_points": 43141,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 10,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-27.json.gz",
+      "sha256": "d17e28b0b671c88bba99bb9796b46ec0d263e1298651c58cd2f3b9571dfc2281"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-28",
+      "price_points": 42959,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-28.json.gz",
+      "sha256": "ed0b9c36dcf88c5ec62993726edb4e731493f81c2f808f99f5c7d64bf726f550"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-29",
+      "price_points": 43384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "price_above_cap": 29,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-29.json.gz",
+      "sha256": "f3ce03a1a1bedb4672ca59e882a9d8b2641569136b9743f31cd047d11c26e306"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-30",
+      "price_points": 43187,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-30.json.gz",
+      "sha256": "847e5980a055f440583a440ae8c2c5d3fdcefea63127e0ed30e67e1b6063a666"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-08-31",
+      "price_points": 43248,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 106,
+        "price_below_floor": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-08-31.json.gz",
+      "sha256": "6835c0bb225f278fbde8d3413ea6dd1355a3eadf1843cd119b094dccd691c56f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-01",
+      "price_points": 43210,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 24,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-01.json.gz",
+      "sha256": "32240b53dd192efd7902917f00ec6a19d5ac1fd5e48c10196846831691da690f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-02",
+      "price_points": 43287,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 19,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-02.json.gz",
+      "sha256": "537ed512a6aa01c57dbe93a2bcbd7e128254bdcc50416625c7fc758b728d0c3a"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-03",
+      "price_points": 42549,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-03.json.gz",
+      "sha256": "16fb46b9b9ddcd168a75c9977e54e1c31ae5fcd366efa55bfc1152913256d489"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-04",
+      "price_points": 43137,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 88,
+        "eligible": 17,
+        "price_above_cap": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-04.json.gz",
+      "sha256": "0e3b5edcf269d3e87caad25e3b4b9413ca5f991c97445ba709a8a0c812cdab0c"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-05",
+      "price_points": 43130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-05.json.gz",
+      "sha256": "2e3518c7a5b5191216b0b69cc8d788032cdb9a91ba2a4ed1f3f82984b353740e"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-06",
+      "price_points": 43124,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 36,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-06.json.gz",
+      "sha256": "9891254440811196ba747b1e569e35ed19d41bede4674b3befafc4d3923fd41d"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-07",
+      "price_points": 43078,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 11,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-07.json.gz",
+      "sha256": "57f3ca52e6dabcc4acfa3ea19c0d7a741fbd2e06ffb468b9963054de6601b83f"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-08",
+      "price_points": 43086,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 10,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-08.json.gz",
+      "sha256": "b66ca5f6427df8a7fd5754bcdee9a02f60d130221afc57748d89139cbc5a6c68"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-09",
+      "price_points": 43060,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-09.json.gz",
+      "sha256": "4f07f337bb1b9a73828cc4bef925fdb331bfb700e085355b59bcb9bcc1f4b405"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-10",
+      "price_points": 43071,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-10.json.gz",
+      "sha256": "421a5d2f70ed98fe475e0275d7705fdd46adbdd163f028268cbe024b282b2ae0"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-11",
+      "price_points": 42889,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "eligible": 6,
+        "price_above_cap": 65,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-11.json.gz",
+      "sha256": "0c3026a7565fca84f1393c6c8929acab8ba83cf066a2fdbedfa9d323626cd399"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-12",
+      "price_points": 42898,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 7,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-12.json.gz",
+      "sha256": "7036a0f176f7ae8072ddf894c9eee3dd98acb1354106a66a59903093af26fe32"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-13",
+      "price_points": 42844,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "eligible": 11,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-13.json.gz",
+      "sha256": "f70754ccbc7cd90ce3cea87a8c08a193ff77a683ded6c2ff8db20f1d7dc9fda9"
+    },
+    {
+      "city_id": 18,
+      "market_date": "2026-09-14",
+      "price_points": 43093,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 8,
+        "price_above_cap": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/legacy_28_price_archive/warsaw/days/2026-09-14.json.gz",
+      "sha256": "de37cfca4e67899bc05483f3738de67e89e5ccbd16d23bcfbdfeb41d1433dfb8"
+    }
+  ]
+}

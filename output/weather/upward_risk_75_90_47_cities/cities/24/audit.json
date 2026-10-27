@@ -1,0 +1,4885 @@
+{
+  "replay_key": {
+    "parameters": {
+      "algorithm_version": 2,
+      "price_cap": 0.9,
+      "price_floor": 0.75,
+      "max_staleness_seconds": 300,
+      "requested_fidelity_minutes": 1,
+      "checkpoint_start": "10:00",
+      "checkpoint_end": "19:00",
+      "checkpoint_step_minutes": 5,
+      "standard_end": "17:00",
+      "window_minutes": 120,
+      "window_endpoint_inclusive": true,
+      "stop_basis": "actual closedTime exclusive",
+      "entry_rule": "instantaneous favourite; no waiting; exclude upper-open entry",
+      "replay_code_sha256": "43824d23874eeefbd5adf1b3898ef1d8ea6037d396b42eb20d72fb2a04db23d7"
+    },
+    "source_fingerprint": "db5fa19777f33dffa25ae8cb45ceadcbce1c1fcbf5681b0a829553c64d295596"
+  },
+  "checkpoint_sha256": "b3da914260bd4ad71072ebea6a315e001f82e1729ca97ad6e7ccd656f7040176",
+  "audits": [
+    {
+      "city_id": 24,
+      "market_date": "2025-12-06",
+      "price_points": 12187,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-06.json.gz",
+      "sha256": "6dcd06456488418660490734b5412d809c4e5c5499ef311a6c8b73dc5d2c8391"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-09",
+      "price_points": 37875,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "stale_panel": 104
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-09.json.gz",
+      "sha256": "3d2e5c419a69a376dc989c1c1d5d1c6409e528d93b2afacd285142227acaec4d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-10",
+      "price_points": 13440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-10.json.gz",
+      "sha256": "28595622d4f09e3d541711a2097185ac1b526371278877018a36a4662455115d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-11",
+      "price_points": 24580,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 7,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-11.json.gz",
+      "sha256": "86651066da2264242556e013fe732a326c148561eb74097761a73966b1c328cf"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-12",
+      "price_points": 23846,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-12.json.gz",
+      "sha256": "262837d59d64aa7a1ecd55075169c5668b339fb5f1bb0637a7fddfc8e257b9fe"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-13",
+      "price_points": 23858,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-13.json.gz",
+      "sha256": "e9a03f05e73a91cd2a09ccbb64c3b5943796b587d17677191ab84d25aa9a5e94"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-14",
+      "price_points": 10500,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 104,
+        "closed": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-14.json.gz",
+      "sha256": "853bdd0d0f38d77eb284606a9af99d2ce05800c1efa0d11fdba01e5fc8dd6377"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-15",
+      "price_points": 15267,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 1,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-15.json.gz",
+      "sha256": "907f9dd17de936c7ff741ac2b0f382e6f278adda7c23cbb49e6fb2c79e72b0d6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-16",
+      "price_points": 14835,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "stale_panel": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-16.json.gz",
+      "sha256": "ae4507599fa977f241182fc6e003116182c3a3aa6154881c8472be47fa4a90d3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-17",
+      "price_points": 24302,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 47,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-17.json.gz",
+      "sha256": "c0cea39cdf6fb932dd18af2e541c5eac59cc8c773315101f9c7a98c7d72bef3e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-18",
+      "price_points": 27952,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-18.json.gz",
+      "sha256": "04acb9dbcfec2dd3c0eb274a028a0ff18042df338fcedc5dee6f67b864d3c23f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-19",
+      "price_points": 28112,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_above_cap": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-19.json.gz",
+      "sha256": "06ebb84458e6787d83538578616c74a025f7f339a1c6c099a90ee5d0cce8c1ea"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-20",
+      "price_points": 27362,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 31,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-20.json.gz",
+      "sha256": "f7c344d8c6ffbd2be30be8664e78ad44ed266d03ab1c583ae87ca884e9896db8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-21",
+      "price_points": 23757,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "upper_open_bucket": 2,
+        "stale_panel": 56
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-21.json.gz",
+      "sha256": "0f1575b87dbe904c7fadda2fdca33d771d93b3242a93894709928b24299b9e29"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-22",
+      "price_points": 27518,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 13,
+        "price_above_cap": 15,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-22.json.gz",
+      "sha256": "cea90c68df51736937e91fafca35caed3b1be8a732b9bd7f5e71cf7fe0336fe0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-23",
+      "price_points": 22888,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 43,
+        "stale_panel": 38,
+        "closed": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-23.json.gz",
+      "sha256": "1a409074bfec2d816f1cf46e23fbcdcba2beae64846cbc840ee839c701497e52"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-24",
+      "price_points": 27530,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 10,
+        "price_above_cap": 9,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-24.json.gz",
+      "sha256": "08ad2e3bbd52ee5039cdb575776489f77aa7d713961a6738653b6588dd600722"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-25",
+      "price_points": 25731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-25.json.gz",
+      "sha256": "457b810e7a81088d884c87676da243139195050dd462999549821050d873ebe2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-26",
+      "price_points": 27587,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 1,
+        "price_above_cap": 25,
+        "stale_panel": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-26.json.gz",
+      "sha256": "2a57a390e20eba3064b60d36b2774070dc2ed0cc80f405e17be28571141c17dd"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-27",
+      "price_points": 28079,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 76,
+        "eligible": 5,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-27.json.gz",
+      "sha256": "0dcfe7913e6664d106fe28be274dac0ad039da54528a3159a895edcc075aee13"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-28",
+      "price_points": 28080,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 41,
+        "eligible": 39,
+        "price_below_floor": 29
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-28.json.gz",
+      "sha256": "0b7044a105bd10759ddf8ee41fec3cd8f8071d490b163302889a665b67eab23e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-29",
+      "price_points": 28095,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 60,
+        "price_below_floor": 31,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-29.json.gz",
+      "sha256": "a1504725c1abf857a65d05255696dc5c0e949c5955cf045c3a83c1c0417ad54d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-30",
+      "price_points": 28299,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 98,
+        "price_above_cap": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-30.json.gz",
+      "sha256": "d53029bff2fe6ab4bc150d7407f53b5ff15d3c72b4c3c02cdbf89029e1cc7597"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2025-12-31",
+      "price_points": 28097,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 83,
+        "eligible": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2025-12-31.json.gz",
+      "sha256": "4cdc006e8f6789fa802e37ddc144e4b113b107787eb737d751546477ef7b85b0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-01",
+      "price_points": 26720,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "stale_panel": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-01.json.gz",
+      "sha256": "d9a0b635baec209a3b6d6e501a0e733294833ab068e4be496c2ec528da963a4e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-02",
+      "price_points": 27601,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 86,
+        "eligible": 4,
+        "price_above_cap": 17,
+        "stale_panel": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-02.json.gz",
+      "sha256": "69a7b9c62a8b36568c644c01cd0932b0a768384b0eb67c4143e556e8476bae8d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-03",
+      "price_points": 28185,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 65,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-03.json.gz",
+      "sha256": "ec92cfdbd4ef2e37d836ad6c364733c36ff7190588121adb963aa78548fe1a8f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-04",
+      "price_points": 28321,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 95,
+        "eligible": 14
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-04.json.gz",
+      "sha256": "f13b517604e386a25c36610a51c6710d9d6b5c5c64065f944702e321e4fc2da9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-05",
+      "price_points": 28190,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 54,
+        "price_above_cap": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-05.json.gz",
+      "sha256": "0b29c3e9e3710135c7ce3405297c577ef45367622fb0951436d02af38048a654"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-06",
+      "price_points": 27663,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 44,
+        "price_below_floor": 43,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-06.json.gz",
+      "sha256": "56ac13ac4676e8c226cd15b94eccc7908b32a1f9ae0d53a16a2d9252901100e2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-07",
+      "price_points": 28285,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-07.json.gz",
+      "sha256": "ffa506764e727e6f1ab1e3faf00cbbc27e7f73edc3e7194bd097ab15caf7b335"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-08",
+      "price_points": 28129,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-08.json.gz",
+      "sha256": "6006f5136d0c78727a18275b6da8a539be5dda0ca4afe7b0a0943fe975567f2b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-09",
+      "price_points": 25939,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "stale_panel": 54
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-09.json.gz",
+      "sha256": "b98b32457c12cc4e046c892f93653362e7651e10f5d98b18d1326c9b6ed693f7"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-10",
+      "price_points": 28354,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-10.json.gz",
+      "sha256": "782d6c664de507cd585302ea6935ee34ed6285805b7d427a0510d46b52de4b48"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-11",
+      "price_points": 27072,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 17,
+        "stale_panel": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-11.json.gz",
+      "sha256": "a574568e2072d16d39c72edd3b543276f5c0af4707b3589fa98bfc36913ce335"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-12",
+      "price_points": 25728,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 16,
+        "price_above_cap": 1,
+        "stale_panel": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-12.json.gz",
+      "sha256": "666471ee694a68561698508953d5c752e73de82dbdffb7305a884e8206ddd046"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-13",
+      "price_points": 27382,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 17,
+        "price_above_cap": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-13.json.gz",
+      "sha256": "c8370d57397733f9d9cb61fb37578561b491f2ab07b29ee77384218db58a4556"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-14",
+      "price_points": 28460,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 36,
+        "price_below_floor": 37,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-14.json.gz",
+      "sha256": "f134ab16c9f66c9f0e75204ae34d42f106158dffc1289dbe09b9c75c4c0b7ffa"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-15",
+      "price_points": 25873,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 6,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-15.json.gz",
+      "sha256": "3f6d55a62fa0c66be7e4b877d88080e24c63e191ad0d8bc8422a4b3193d87f2b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-16",
+      "price_points": 27661,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 9,
+        "price_above_cap": 13,
+        "stale_panel": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-16.json.gz",
+      "sha256": "ffa19b3f4dfb413f01cb66f46e71b7a3e4c68a5542c7cac2086dc49dfcf33c90"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-17",
+      "price_points": 28487,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "price_above_cap": 18,
+        "eligible": 12
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-17.json.gz",
+      "sha256": "639cecbc65e6980cef41e3db8bae45d5d3f54d59207d61907eb003d926eb0414"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-18",
+      "price_points": 28336,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-18.json.gz",
+      "sha256": "59cac057cb47585c6368545d56b155e8933685abb7ec1024f7cd54ba59c87912"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-19",
+      "price_points": 26669,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "stale_panel": 41
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-19.json.gz",
+      "sha256": "2b1db15bab9da789eff1b293da91cd016735efb58926538077a4fd6a4565c4e0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-20",
+      "price_points": 25255,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-20.json.gz",
+      "sha256": "78383ad8975f1e3f31fc325550e64953fa35f5f19c874d6f82bdf32629822a64"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-21",
+      "price_points": 28162,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 5,
+        "eligible": 34,
+        "price_above_cap": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-21.json.gz",
+      "sha256": "499760d109fe7095bc9a1521116b64446cd7e5e0031db6dfb9bc7a4dfaaa9180"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-22",
+      "price_points": 28102,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 96,
+        "eligible": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-22.json.gz",
+      "sha256": "b00bef586c5bacb822516eb0197907324d188e5d0f83fcb7564eaa52bec88ebb"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-23",
+      "price_points": 28204,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 31,
+        "price_above_cap": 75,
+        "price_below_floor": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-23.json.gz",
+      "sha256": "b9c4ad32ef663da79dcaf8b5b6e8af266b1eeceaa42db390e9ab7cf665b11909"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-24",
+      "price_points": 28682,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 29,
+        "price_above_cap": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-24.json.gz",
+      "sha256": "d0738c84205d6d0961b72dd2c3dd375960388a04e8560fd75c39423bd968fe64"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-25",
+      "price_points": 28152,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 26,
+        "price_above_cap": 76,
+        "price_below_floor": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-25.json.gz",
+      "sha256": "7d7a38c931f432060b575cefd8aba2562ea6f26a0ada8091a858d12e4f62e995"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-26",
+      "price_points": 28092,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-26.json.gz",
+      "sha256": "f507500141f697578541b8db0c0fd785d8549856da23c6a7ab35e91f9570d5e6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-27",
+      "price_points": 28428,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 103,
+        "price_below_floor": 3,
+        "eligible": 3
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-27.json.gz",
+      "sha256": "a80d0e6e728b03262d4c21b7a067ac9bd1771a3eab9fa64058629c9acd6b46da"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-28",
+      "price_points": 28113,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-28.json.gz",
+      "sha256": "07fc0b85471171b5af4e573293a2aa71c1143170826d4399739fcc8264d41336"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-29",
+      "price_points": 27533,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 101,
+        "price_below_floor": 1,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-29.json.gz",
+      "sha256": "c045d1fcc2d028638215165e3e739ed462ac0701fa5d742aaecadc0d6498d8dc"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-30",
+      "price_points": 27682,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 2,
+        "price_above_cap": 5,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-30.json.gz",
+      "sha256": "b100830747404ddbdffd5c0172f017bb8f8505d9a0370a6e5136debae92c2d77"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-01-31",
+      "price_points": 25858,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 1,
+        "price_above_cap": 14,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-01-31.json.gz",
+      "sha256": "1b3dc851f3448f234632dd9feee1839c23884b6cfed72fc4f011f74275826702"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-01",
+      "price_points": 28398,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-01.json.gz",
+      "sha256": "f117a48cd5c128a8288c6432e5c6ab5650db79e1f1b405234378d6760703ae06"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-02",
+      "price_points": 28177,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-02.json.gz",
+      "sha256": "ad7d127958e0162d1d2546019e14ee264533cafbd0a1f361d3623c20ba510ea5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-03",
+      "price_points": 28130,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "eligible": 19,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-03.json.gz",
+      "sha256": "1baba0bd3e43888d67bd4fa1c95754b8550cff7eb20406c70d9a38e28389b1c1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-04",
+      "price_points": 28205,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 108,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-04.json.gz",
+      "sha256": "9d8e1a2a227c63af378a11935bf71b80019547fcd0e1d05cea7a9690a1ce27ac"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-05",
+      "price_points": 27455,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "eligible": 44,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-05.json.gz",
+      "sha256": "6277fbb5709e59b9d3a74c32fea6684c090977c6040d0154519f0d93ebbea1a4"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-06",
+      "price_points": 26567,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 13,
+        "eligible": 4,
+        "stale_panel": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-06.json.gz",
+      "sha256": "256a2bcd4d67e56448986cb9e228f01335c74930f3a30cbaac273a7c18cb7142"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-07",
+      "price_points": 27872,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 7,
+        "price_above_cap": 24,
+        "stale_panel": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-07.json.gz",
+      "sha256": "bd328f03399d42a8a370393c3321d28a7685f1f189c0e9f03acc25c4e2fca586"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-08",
+      "price_points": 28405,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "eligible": 32,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-08.json.gz",
+      "sha256": "84a907eaec7f2c0b914c8487de1007b503ca5b0558f115bb8a2a7e5f9fea277a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-09",
+      "price_points": 25864,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "eligible": 11,
+        "price_above_cap": 6,
+        "stale_panel": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-09.json.gz",
+      "sha256": "b2f8f291c529903f9e976742cf6404c133c80becb7a77681d7cd10225543b9f5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-10",
+      "price_points": 27717,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 35,
+        "price_above_cap": 26,
+        "stale_panel": 7
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-10.json.gz",
+      "sha256": "b81d5c23b8c17f454c272ef2fe9a7d35be5b5ef9dfdf8af1339631507bd1d97b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-11",
+      "price_points": 28408,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 57,
+        "price_below_floor": 9,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-11.json.gz",
+      "sha256": "1e2c4952c6aa7d36aca51da27c0860975ab704876f573210820141c14180a55c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-12",
+      "price_points": 27179,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 9,
+        "price_above_cap": 17,
+        "stale_panel": 5
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-12.json.gz",
+      "sha256": "85644c8c77c34fd55223b54cebc87c6c772481f367668fce7a20b10e0561ec6c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-13",
+      "price_points": 26880,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 16,
+        "price_above_cap": 3,
+        "stale_panel": 32
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-13.json.gz",
+      "sha256": "c1d8e19b89340ea9360bc0435246cb0f8db4d71a3e7ab4fb7c1abc6190bad2b9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-14",
+      "price_points": 34958,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 1,
+        "price_above_cap": 32,
+        "stale_panel": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-14.json.gz",
+      "sha256": "68d5e74af06dec9801f5695a05a4d0a15d12179e276a5a9f31967a060f19d46d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-15",
+      "price_points": 34432,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 37,
+        "eligible": 11,
+        "price_below_floor": 40,
+        "stale_panel": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-15.json.gz",
+      "sha256": "6899036a4ba1eb38235397ff61444ea8361d5ed9a481c3ba66e9adfd6a274cf6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-16",
+      "price_points": 32903,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "stale_panel": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-16.json.gz",
+      "sha256": "7d2de92f3266a72f7422b35755cb67e1f0368f15aa20156e00ede8a7870ce27f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-17",
+      "price_points": 35604,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 10,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-17.json.gz",
+      "sha256": "d72c0d2389db3a70e7d73ab0473af92861cd321aa3cb82305691227f63d95c56"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-18",
+      "price_points": 36087,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-18.json.gz",
+      "sha256": "ee909ee4d28c9a6487f8d7daca5631135f9ee6c0efac4bb0f9320784e754ec13"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-19",
+      "price_points": 34084,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 7,
+        "price_above_cap": 11,
+        "stale_panel": 17
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-19.json.gz",
+      "sha256": "d58115434a987bb0da0c1472043a64fb50fd50a3e27b518259b6cca90a4e623a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-20",
+      "price_points": 32963,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "price_above_cap": 2,
+        "stale_panel": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-20.json.gz",
+      "sha256": "677605664d70bf3012ac6bbc3cc929faf4d99a1b38d6790603409458f67b2831"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-21",
+      "price_points": 32999,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-21.json.gz",
+      "sha256": "c951e635acd8009d6694cc6acbf04036b94093d1136278ffb241c6fd34be35fa"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-22",
+      "price_points": 33188,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "stale_panel": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-22.json.gz",
+      "sha256": "83d6114fcfa404ce0723311aed08165b1f5b1b21f9fe9e0b6c90118cf9b165ce"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-23",
+      "price_points": 33140,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "price_above_cap": 9,
+        "eligible": 5,
+        "stale_panel": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-23.json.gz",
+      "sha256": "7ddefabe1c7e80b2d87e2e3f84e244f478ae5f937c4c0217ebd3dc3e19b2dd9c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-24",
+      "price_points": 37299,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 105,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-24.json.gz",
+      "sha256": "27e1ceec4555563915b7ed8414cdf8be046ea563e5361e215eb08886f590ab96"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-25",
+      "price_points": 19828,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 29,
+        "stale_panel": 6
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-25.json.gz",
+      "sha256": "853bef607b0222982bc48bb29c67e73e183ff18ef511307e21661e7897704ec7"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-26",
+      "price_points": 33358,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 56,
+        "stale_panel": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-26.json.gz",
+      "sha256": "6040c1e1ccacc8b0b37903239e2c86fb43314f65330f05d8f1b3d241cbe9f233"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-27",
+      "price_points": 35169,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 12,
+        "price_above_cap": 7,
+        "stale_panel": 16
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-27.json.gz",
+      "sha256": "c6ec961d730172a63c07b1e5d7b7f0045d42ced59696b5b62676ae738480fc20"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-02-28",
+      "price_points": 34435,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "stale_panel": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-02-28.json.gz",
+      "sha256": "60d23d7d9c8ff92f7bb47c3d26c4099b3ec3f9d9a2be8f898d8ab3ba7f089a3c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-01",
+      "price_points": 34875,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "stale_panel": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-01.json.gz",
+      "sha256": "d0aeb6a194bc40dc142b97d5d437a94a5e3ca19f08b3e6f61d1a949c6441dbae"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-02",
+      "price_points": 35257,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 2,
+        "price_above_cap": 13,
+        "stale_panel": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-02.json.gz",
+      "sha256": "ed5a10d3578d81c7b335c4ef2e230dee1744fd9a8eabe28d2da5597591058194"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-03",
+      "price_points": 33986,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 85,
+        "eligible": 1,
+        "price_above_cap": 12,
+        "stale_panel": 11
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-03.json.gz",
+      "sha256": "f0cee81b823a0487387687076d1e8f1e86d45906af145f1fbf58adf47490a0bd"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-04",
+      "price_points": 35291,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 56,
+        "price_above_cap": 26,
+        "price_below_floor": 9,
+        "stale_panel": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-04.json.gz",
+      "sha256": "d377b8c178d05592da5e2fb5fecb24d5cae1d7208f99f0661c1697518e8ba273"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-05",
+      "price_points": 28042,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 54,
+        "closed": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-05.json.gz",
+      "sha256": "5ff9a2f43d230d0f2258af27b6e30e86a563f64c522d8299968f17151d8c2c69"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-06",
+      "price_points": 26716,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 57,
+        "closed": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-06.json.gz",
+      "sha256": "f9a811943e49f03c90b3ef7f35ba2630c1a61f00b8d423eec15805a140bdbefd"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-07",
+      "price_points": 33092,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-07.json.gz",
+      "sha256": "43c2c535f401aed72a2b78d1f9ee709804791b11c05bb78d02104de22e7598bc"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-08",
+      "price_points": 34196,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 8,
+        "price_above_cap": 6,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-08.json.gz",
+      "sha256": "d0f067dbb47db90ee6f0cfb33f4f80ff79dd420f212c44a30e7c94c2a4a43d61"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-09",
+      "price_points": 32493,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-09.json.gz",
+      "sha256": "a81daae4dd56a284340b2d2cae44392f7d2b8e771a2fb28c20f3b169a540c7f1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-10",
+      "price_points": 17309,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "stale_panel": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-10.json.gz",
+      "sha256": "0190582e8f211d67336aa08ed4f45560f6b1defec6ade8bade7fdcf79ba40db8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-11",
+      "price_points": 33523,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-11.json.gz",
+      "sha256": "1bf416a311bd0f24bc2ba1c05350c09d94b79a2ebf290641a83fd0ea162d73dc"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-12",
+      "price_points": 34167,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-12.json.gz",
+      "sha256": "cc462d86abaf576b63b35494926c20e339e1f080570aef556f11bcd6bd15815b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-13",
+      "price_points": 35040,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "stale_panel": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-13.json.gz",
+      "sha256": "5c3f919cc56c78e8b5ace60db386fd88ca5ac8eb8d440534336e791bff6ba4f9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-14",
+      "price_points": 35798,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-14.json.gz",
+      "sha256": "95905b26ed1b91053baca508596b2b4b6714c70b0c30673588b8895f0b173ce2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-15",
+      "price_points": 29557,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 29,
+        "stale_panel": 60,
+        "closed": 20
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-15.json.gz",
+      "sha256": "bba105e36bdfdc37f7b85c5911d36aa0179f5920b9d70498c16ee8544832804b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-16",
+      "price_points": 42021,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 41,
+        "closed": 68
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-16.json.gz",
+      "sha256": "af266a4e5f1513bc544c1aef9ddd207f8417e4fef2f00fb7f3f4d0da9c231802"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-17",
+      "price_points": 69643,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 107,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-17.json.gz",
+      "sha256": "6dbd6cbb16796d6c8be30da160bee8cac113755e0ee1633a59abd20a1ceee6ec"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-18",
+      "price_points": 68730,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 50,
+        "closed": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-18.json.gz",
+      "sha256": "1d22cdce6147818a0d839034d7280d64afa594cfa95244673e5938b1f1ddee4a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-19",
+      "price_points": 73403,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-19.json.gz",
+      "sha256": "f1e2131d5f10f3121c21cb2b3c5ad4206b3393c06f479f1f1b364ac8991ef0a6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-20",
+      "price_points": 73459,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 6,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-20.json.gz",
+      "sha256": "e2acbe8e6c972cc97c8cdd2d10fd0166c6dc5c7d6138c0411945f769e486165e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-21",
+      "price_points": 77113,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-21.json.gz",
+      "sha256": "d23f0841b65b5817b23dbfec87884e315654ebad78bf1a201137da1ded4c7eb7"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-22",
+      "price_points": 71746,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "stale_panel": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-22.json.gz",
+      "sha256": "3b45ab4a7cd7381d57d92abd79d3c24f660652624d6edb9361d5e313388652ab"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-23",
+      "price_points": 71284,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 3,
+        "stale_panel": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-23.json.gz",
+      "sha256": "eadf52634b63574fc8b27d77aa986ce6b53eb09735c31b492cb0fd8cd0abad0b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-24",
+      "price_points": 74522,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 7,
+        "price_above_cap": 2,
+        "stale_panel": 33
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-24.json.gz",
+      "sha256": "aeacec0ae4a5cc3efb9340c9647bc9ba0943f464d0fa219a6a4de241a9d2ff95"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-25",
+      "price_points": 71294,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 1,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-25.json.gz",
+      "sha256": "e46bf678c211aa345beeb5e73db47691a11e55a230627b258266860e4258e1c1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-26",
+      "price_points": 71324,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-26.json.gz",
+      "sha256": "4672a6e9707b7f1918b5a4aa6dbe8a68c83b170ec4767d61aa18a409f7201c4e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-27",
+      "price_points": 74067,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-27.json.gz",
+      "sha256": "d4b5c4344dbc07855a16b3da4d00a9916b67892076913b35861601a02be9210a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-28",
+      "price_points": 65447,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-28.json.gz",
+      "sha256": "8e8db92b0a1b573bb024e544958bf4b641f8698de343ec243de5dca7a33f2ba6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-29",
+      "price_points": 73044,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-29.json.gz",
+      "sha256": "91019104203f719af52c91392dbfff2fd519b94906e613f4c5752dd080c45253"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-03-30",
+      "price_points": 21513,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "stale_panel": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-03-30.json.gz",
+      "sha256": "45368649bca1f1976c6e25818f7674bb339dd18b21939a98d9494179ddffd1f4"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-01",
+      "price_points": 50067,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-01.json.gz",
+      "sha256": "75a1d92a36d41811de54f6130eba54994c4e288eea443d834cab1d9251d932a5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-02",
+      "price_points": 72773,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "stale_panel": 55
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-02.json.gz",
+      "sha256": "b8f304caf2dee3f9e9c40169b6dcd0bcc0b7927869b7d4a7d31aafe5e7f1ae09"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-03",
+      "price_points": 76673,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-03.json.gz",
+      "sha256": "43335fc6d2faa1c7db9be6fe254bbf71a3b0c16fbf71d3465678b3b8ea797c54"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-04",
+      "price_points": 100038,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 15,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-04.json.gz",
+      "sha256": "97db6145174f83ba087cc30f2bd25bd7108882980238e1535b3cb44595bd4c21"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-05",
+      "price_points": 72384,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 52,
+        "stale_panel": 57
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-05.json.gz",
+      "sha256": "452eb8f66d1337a2290470f310be0df727ff687717083a8cf56f94677f01b9d9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-06",
+      "price_points": 72771,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 14,
+        "stale_panel": 95
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-06.json.gz",
+      "sha256": "be99f560b1dd7a66fb7ab07e921b86f8d0f98b8a4d545a16a4b0741945475169"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-07",
+      "price_points": 70511,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-07.json.gz",
+      "sha256": "cee38628291c5b509a42e541f5643aa22dc676863c8a2e23eb15b6466d39223e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-08",
+      "price_points": 71017,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-08.json.gz",
+      "sha256": "f54ac07bbe56b41da34b8c959a65331414c260614b739ca3a58d94188c6c28ce"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-09",
+      "price_points": 75353,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-09.json.gz",
+      "sha256": "d5a7268cd7a558cb0f22b15ff245f9b5ae53303cd2993985004d67ae638ea3ee"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-10",
+      "price_points": 73161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-10.json.gz",
+      "sha256": "0eab3b60e3600eb241246a7a8db1496741178869e697e7cb4eafd6f73fb45b87"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-11",
+      "price_points": 74513,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 31,
+        "stale_panel": 78
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-11.json.gz",
+      "sha256": "417064555f24898fb820b6c83b3558fb62b47e41836cdfcb089fa4c0f43c10a8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-12",
+      "price_points": 74930,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 29,
+        "stale_panel": 80
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-12.json.gz",
+      "sha256": "53cedaa808dcd710eaa97bae5515cbe0f53594217807468575d4f1f32d815e92"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-13",
+      "price_points": 74731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-13.json.gz",
+      "sha256": "63534f994d2f40692af4b36700cb507807310b76bb2014694a2da79e0c2ab648"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-14",
+      "price_points": 42784,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-14.json.gz",
+      "sha256": "cfc476267b553f17bcc099fd680d4336d971f81f2ab7b1fa0628de0465851702"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-15",
+      "price_points": 43156,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-15.json.gz",
+      "sha256": "6f6bd4ca8516e70268b12ae62a16f2ac30696536079383deaeefe776c3b58cdf"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-16",
+      "price_points": 25575,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-16.json.gz",
+      "sha256": "65a294acdc4cbdba3e3f160b3391e58b7536a540f0880d9453ddc87bef9b2278"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-17",
+      "price_points": 42816,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 30,
+        "stale_panel": 79
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-17.json.gz",
+      "sha256": "6b92bdbbd2e3f5f1d14b68aec118c8b8bd3048061cd2d55b3888ef6c2a0fafb7"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-18",
+      "price_points": 41995,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "stale_panel": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-18.json.gz",
+      "sha256": "9141d722c0a25e03e1804d80f7553df1ceca7af733befd270d4d9eb17e29d0e8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-19",
+      "price_points": 40537,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-19.json.gz",
+      "sha256": "d189e04c099e4105ca2e8b3929c3a3a92962063ad97796c9333585dfb531ee36"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-20",
+      "price_points": 41863,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-20.json.gz",
+      "sha256": "d59b4909d00330b46e55becef1603bf310958cf8abb5ec9cd8b49ad8f42fbf20"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-21",
+      "price_points": 36114,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 100,
+        "closed": 9
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-21.json.gz",
+      "sha256": "d3ac9142ecb0e8c466858ff7f2b2b17457e1a899fa0c1d218bc10538ce171edf"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-22",
+      "price_points": 43077,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-22.json.gz",
+      "sha256": "010251dcd8fb6b2f3faf8b537e9c0b5cc2578cbc070df1ad4b0a71e3c16a089c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-23",
+      "price_points": 41600,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "stale_panel": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-23.json.gz",
+      "sha256": "f9d30759881a599918118035b392f13af096b91ddb29f984bcbfdc72cf2a8102"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-24",
+      "price_points": 42440,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-24.json.gz",
+      "sha256": "6b4297c25d5934dfb9a159850e7253d1508b87937a3820b40f2bd683351d8443"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-25",
+      "price_points": 42793,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-25.json.gz",
+      "sha256": "209baf5fb58d9d305319ad86c5edab9affaa343feac54e93ae234292924b3676"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-26",
+      "price_points": 41769,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-26.json.gz",
+      "sha256": "6f67f923fd1ebab65ed883ff85cba365263d66802f20c3a0383f91d62dd6f33e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-27",
+      "price_points": 40501,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-27.json.gz",
+      "sha256": "4b9fcf565690888ea1dcdaace1a0ac60da4f66c27cd3e6bd5839aecdce68ad96"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-28",
+      "price_points": 41375,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 15,
+        "upper_open_bucket": 13,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-28.json.gz",
+      "sha256": "ab0278156175c78396351ae77d69599cc02aa6b0994fd1faa39a61b38782b7a3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-29",
+      "price_points": 42842,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 39,
+        "stale_panel": 70
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-29.json.gz",
+      "sha256": "1d45d0d06afd8bfe01bca7cf6898775d4dca373a7cc1bc899ff400506cb36688"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-04-30",
+      "price_points": 34859,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-04-30.json.gz",
+      "sha256": "e8ca42a902c832916596be1ace9aa092229e341d077947a988d763c3197f383c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-01",
+      "price_points": 41541,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-01.json.gz",
+      "sha256": "a8291e388c6756c2d11af51851d4fa3691b7d634a71114b3703db1da6eefd176"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-02",
+      "price_points": 40143,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-02.json.gz",
+      "sha256": "50d3cc2dbaa1f6ce8ce4f807a983b30bbbfe3e3a6cfa7166f7cfb37b290905db"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-03",
+      "price_points": 44548,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "stale_panel": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-03.json.gz",
+      "sha256": "24008f888efccc1698187e58ee9b653860229cf5c6c8d874628a3065c48376f5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-04",
+      "price_points": 43159,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-04.json.gz",
+      "sha256": "98944432628f3a8452cdb2006d9c8bfe502d1b95edf7db8d29d471077ccb8e9b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-05",
+      "price_points": 44026,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-05.json.gz",
+      "sha256": "e3b748aa49100403c3a2aa2685516584b0f18ee1279624b7c5f3af59d7f98b95"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-06",
+      "price_points": 30481,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 88,
+        "closed": 21
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-06.json.gz",
+      "sha256": "0974e331472c4ea0fb85ac3686d1fe14f3e4bdb248d4e0c76858ec8d1c8170de"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-07",
+      "price_points": 35681,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-07.json.gz",
+      "sha256": "ab784abe57d80e2dcd863044b248f081697e7dadeb853969a74a97cf0d6fe2b3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-08",
+      "price_points": 38981,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-08.json.gz",
+      "sha256": "9764a55507ab205f9fd03b446ca6849a8c28ad4c0acda6f8454a5d236f7e91f1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-09",
+      "price_points": 42766,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-09.json.gz",
+      "sha256": "7ad4d1dc072502f544c9811981d01c8df1b8aea44f186631ff91175e3e04219c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-10",
+      "price_points": 43767,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "stale_panel": 66
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-10.json.gz",
+      "sha256": "d279ebbdcaa098e4674d27ed71059defae3b7aee6f1b572d0357715b241fb3ab"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-11",
+      "price_points": 38957,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 40,
+        "stale_panel": 69
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-11.json.gz",
+      "sha256": "59636e34cd32335561be15e4bcf5b13325f3aaf7b7aac01bfca20512ac0049ba"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-12",
+      "price_points": 41014,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 17,
+        "stale_panel": 92
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-12.json.gz",
+      "sha256": "4b88e4e9b4bf44ab32c2d67310fbdd9f5d53dab7f8ab7322893a584349873c8c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-13",
+      "price_points": 45587,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "stale_panel": 71
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-13.json.gz",
+      "sha256": "d5584e19593c4535cb2d5d86d6f27600efac71483f2933cb3585fd3cf7fb1ffb"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-14",
+      "price_points": 44808,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "stale_panel": 65
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-14.json.gz",
+      "sha256": "379fe0dd31b7e4a327e66e1e14f4555c39860d06cdecc9851ffaea7fff2404b6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-15",
+      "price_points": 43785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 32,
+        "stale_panel": 77
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-15.json.gz",
+      "sha256": "6335c318e45a3ea0222afe188cb2fa27a1f17ed5405b207f2f1595700f8bf9c2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-16",
+      "price_points": 43319,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-16.json.gz",
+      "sha256": "46984033b133068be6e6c4c64ec2e2532432e2363f2eb55d76df8ff6153c00a1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-17",
+      "price_points": 44785,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 43,
+        "eligible": 1,
+        "stale_panel": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-17.json.gz",
+      "sha256": "45dfea6c575014ef3161414984bb5e6cdac430eeeafc6c54e0b25e0c87a35c0d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-18",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-18.json.gz",
+      "sha256": "4e3c481ff2e65a7fa80d5e717c56ee946eb9b49726cc08ffebc5959aab205f91"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-19",
+      "price_points": 0,
+      "exclusion": "invalid_actual_closed_time",
+      "status_counts": {
+        "excluded_day": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-19.json.gz",
+      "sha256": "a064ade7d9046e06e3ea58e79b9246fc6ddc239c54f78a9256dc31702c556974"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-20",
+      "price_points": 19117,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 26,
+        "stale_panel": 83
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-20.json.gz",
+      "sha256": "f92eded1a20ea54f8020e582d6b1e1abcb0f989f318d1d225d8daf0178ecfa98"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-21",
+      "price_points": 28,
+      "exclusion": null,
+      "status_counts": {
+        "closed": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-21.json.gz",
+      "sha256": "c64f562b56d29865406c7ecaa63b8e738247932363edcef4cf7bab79a4351024"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-22",
+      "price_points": 43156,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 28,
+        "stale_panel": 81
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-22.json.gz",
+      "sha256": "e4c94677e6512a1c96bc49c316579491ef69d69f489534b0b051ad8340aa2f4a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-23",
+      "price_points": 39822,
+      "exclusion": null,
+      "status_counts": {
+        "stale_panel": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-23.json.gz",
+      "sha256": "af4719f0940f3ffd15698c0b3d1cc0a6591d8d6c566814a51ad258467249c79c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-24",
+      "price_points": 45112,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 36,
+        "stale_panel": 73
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-24.json.gz",
+      "sha256": "b0ee6aaeac60d00692f64c07b5c077ac707c4d474b0fb6ec7e99269161e94fea"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-25",
+      "price_points": 50265,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 34,
+        "stale_panel": 75
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-25.json.gz",
+      "sha256": "b5e735a557b31571fc8fa91ffd208d7adc305f7adabf554e840c928d108da679"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-26",
+      "price_points": 51531,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 10,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-26.json.gz",
+      "sha256": "7a956a545e30e74c839faf02f843901a69aee8b7bd0b6fe5d4836e51b6486c8b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-27",
+      "price_points": 52017,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-27.json.gz",
+      "sha256": "af8c8a8eecd9070bb9259da5c752f56fb1fa1692f9bfebc375bfa083c23ca83c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-28",
+      "price_points": 50868,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 44,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-28.json.gz",
+      "sha256": "4ee385425f8911fda757c8a75649eb44c1b7e0d02fd16ec0e814de8315187d8f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-29",
+      "price_points": 49550,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "stale_panel": 2,
+        "eligible": 20,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-29.json.gz",
+      "sha256": "37a2c7cc521f2ededa7d058dda490c9e74073a97a1bc0445b3d67e13dabb3d2b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-30",
+      "price_points": 54356,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 10,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-30.json.gz",
+      "sha256": "2d00f6592571657fb7355dcf3bba0785ae92b0da51953f40cf5efb372f3bcdba"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-05-31",
+      "price_points": 51790,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 4,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-05-31.json.gz",
+      "sha256": "acfa21a3d1ce598e5187ff50ca151a46bceb9e608b2811264dc2af959b9b8d1b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-01",
+      "price_points": 47087,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 8,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-01.json.gz",
+      "sha256": "e4833bd953f343ff5fc8573c45ed6dfd31ef7ac9614611bf5807d21859edfb42"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-02",
+      "price_points": 47701,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 8,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-02.json.gz",
+      "sha256": "95a193998f9204617d4ea35a669507539d9e675aaf0cd925e61bcdd489958159"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-03",
+      "price_points": 46490,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 8,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-03.json.gz",
+      "sha256": "4e47daee3bd9016e03696f7fa751f496f39bf155bf981db9c99af1dd3b970368"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-04",
+      "price_points": 46485,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-04.json.gz",
+      "sha256": "a3d245c058ce723f1eff558031a4f72ba3fc53df011b3f7ec36e81c5d8e996ab"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-05",
+      "price_points": 46387,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 12,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-05.json.gz",
+      "sha256": "950c2c54a619dbe615c353ef996a29e2ad6ab06eed89904dd5be4208feca6468"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-06",
+      "price_points": 30889,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 7,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-06.json.gz",
+      "sha256": "7f609e5eed417b2a6692a12d3bd5a96bc1a7afd132255194bb125ab35306120c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-07",
+      "price_points": 30915,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 8,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-07.json.gz",
+      "sha256": "65f2f04ba7ced776e84a4d2d76df07c43b2ac07b0c6cced89af053c1ac8f686d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-08",
+      "price_points": 33270,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 45,
+        "eligible": 27,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-08.json.gz",
+      "sha256": "429968a7ae87c3818a49acb8adbc623d53dd23e6c58c8c47fc56353fff361aad"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-09",
+      "price_points": 33305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 8,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-09.json.gz",
+      "sha256": "9f3d2b9301f9b0900fed5b609ba4ae0c4b2461764c0df6f051bc5322f5509d1b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-10",
+      "price_points": 32371,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 44,
+        "eligible": 14,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-10.json.gz",
+      "sha256": "f7c7f5852cf5f4a17e8bac634f1d94cbabb804d68d612f72d33e9e043f6bdecf"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-11",
+      "price_points": 32744,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-11.json.gz",
+      "sha256": "ca2b47c291766713df89de6074ad3d5e2b5393e33c2dfb4d0b2ceac10d9caa38"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-12",
+      "price_points": 33156,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 7,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-12.json.gz",
+      "sha256": "d34a6b472150319cd3bd2044140d0edc391d196b4492f85b685a04b3ab0ce5ec"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-13",
+      "price_points": 33123,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "price_above_cap": 72
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-13.json.gz",
+      "sha256": "ef8bf03d4488b8f88967d8380ee36329ef249e8241dad510cc3bb83936271445"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-14",
+      "price_points": 33136,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 71,
+        "eligible": 3,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-14.json.gz",
+      "sha256": "5f636c47acc324b8689bb1fece5134648be9bb58825d5fceef38272895d4a278"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-15",
+      "price_points": 33099,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 12,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-15.json.gz",
+      "sha256": "2b2863d677596d20e973b7b3dcb0d6ff4d89975d9be177fe3fb706ab7dacdbe1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-16",
+      "price_points": 33057,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-16.json.gz",
+      "sha256": "bfe88442a14ede9cc461d259b822c6b28cb37e95ecb8148ad11a4bbab8952afa"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-17",
+      "price_points": 33709,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 8,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-17.json.gz",
+      "sha256": "ca404847ddceafc5ac384793d1d3dbae59c89d3b90f69d2da8f983a0be222bb2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-19",
+      "price_points": 32731,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 2,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-19.json.gz",
+      "sha256": "1f5f42560e066cfc25bc68030d019d71ede57c546d2be72b3233a00ea9980ad3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-20",
+      "price_points": 32757,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 45,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-20.json.gz",
+      "sha256": "ed8882177422caedfecd1250b881856fa5a1a4159e9cc6731cac57b8d354b527"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-21",
+      "price_points": 33137,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-21.json.gz",
+      "sha256": "3a75f0028c0b26125d0f3e6c683d39c5eee39fcce515ca6466995402257c395d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-23",
+      "price_points": 33116,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 9,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-23.json.gz",
+      "sha256": "6990dfbff078b4bf4a86c63cd63dcf6ee7bfa55c3ee9355ce769b2bdb59c77b5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-24",
+      "price_points": 32015,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 4,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-24.json.gz",
+      "sha256": "4f937bf74ee49ecdf75021a24352868d6d94689fdb1158abb30e39435faed0e8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-25",
+      "price_points": 32694,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 13,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-25.json.gz",
+      "sha256": "579eb9417cf5ce5d515ec4c68adbadc20880a76b68c1ebfb98d85c2d6dc5233d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-26",
+      "price_points": 33228,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 3,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-26.json.gz",
+      "sha256": "69d727d632cade84cf7689ed71a021fc7e729a868a831ea380e394d812341558"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-27",
+      "price_points": 33192,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 7,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-27.json.gz",
+      "sha256": "2214dea0e14c032f6bb91787d313abe21a50a4541cf9b5860ea403f1206ab28b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-28",
+      "price_points": 33197,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 8,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-28.json.gz",
+      "sha256": "73fb612dfa7b7c0df29d9855be5f360a54b104d29be7849c7b2d3635bb608e4b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-29",
+      "price_points": 33207,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-29.json.gz",
+      "sha256": "5ac3b8184d2dcaaf11a149c2fd41f1fc669e89b984b307af6d6895120b6a4eea"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-06-30",
+      "price_points": 31964,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 9,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-06-30.json.gz",
+      "sha256": "a9b58a19448a281f834c6bdd104e046869b1db418e67563617312a3f000c6426"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-01",
+      "price_points": 32813,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 8,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-01.json.gz",
+      "sha256": "ebf7522f6300c498125865c77949db4987852da8944127e514fc5c78c95fe32d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-02",
+      "price_points": 32818,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 2,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-02.json.gz",
+      "sha256": "895c7f0ec02ed19a7edc1b8b0ad648936fcbd67f600c2fcc67aa2faca72650a5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-03",
+      "price_points": 32534,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 2,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-03.json.gz",
+      "sha256": "fbaf923f26ed62054a7ed0623e8e2c5ad4ad342c337b796c01565ac5ecc7b1fe"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-04",
+      "price_points": 33305,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 13,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-04.json.gz",
+      "sha256": "4e628612b3464fc7a75d366226d6841313a549a06637592315def32ba06ec4fe"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-05",
+      "price_points": 33236,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 37,
+        "eligible": 25,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-05.json.gz",
+      "sha256": "d69f934b2c161f45d217b4d884a65df721102b6f908507b3091aebf43699ae19"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-06",
+      "price_points": 33201,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 10,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-06.json.gz",
+      "sha256": "b2735bd78b68531766f6b2eca2b6513958803153fa812007804f0c5ac624512a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-07",
+      "price_points": 33198,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 8,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-07.json.gz",
+      "sha256": "f5482dca207facc7150209e7464fc55669453461915b2c1a0b298cb31770808c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-08",
+      "price_points": 32509,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 1,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-08.json.gz",
+      "sha256": "1c99c076ab48491c3f3f939d66c694b84e846bd82856a501d9ba4d0327006d65"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-10",
+      "price_points": 32559,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-10.json.gz",
+      "sha256": "7ad272d25e1169ffa604a0a237bd79c27647b6bebad8038160e0c12fb344f2b8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-11",
+      "price_points": 32609,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 8,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-11.json.gz",
+      "sha256": "b85328005bf1b267d5cc5df36ae3b305245a0ff4d647f2c8547e8ef2f88b165c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-12",
+      "price_points": 33161,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-12.json.gz",
+      "sha256": "e93b9628899aaca17f122927d1bd9276f47072fec4a098385832da44fe8822aa"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-13",
+      "price_points": 33148,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 7,
+        "price_above_cap": 27
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-13.json.gz",
+      "sha256": "f5f7f0ad668acd0cab053ffbf3b596b906e5c654350259323efb1ff51758c362"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-14",
+      "price_points": 33235,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 5,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-14.json.gz",
+      "sha256": "b3a675f319d0ab2990b141ca5d5a3324af089027fb60f26bf3a9c3815b7fa34f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-15",
+      "price_points": 32569,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 9,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-15.json.gz",
+      "sha256": "6dcf537fc74ba95f095a44fd2ba105d6eb9c611a04f1b35126f333fb29accbf1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-16",
+      "price_points": 33174,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-16.json.gz",
+      "sha256": "af71a63529d0ec57e6db41d7887d7f098842f85fab4e3ff93e62d8b30e104f89"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-17",
+      "price_points": 33106,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 57,
+        "eligible": 17,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-17.json.gz",
+      "sha256": "b52e50ba4191785168b2342043f7437d5422d6868341ed2f3c79b1e27d59f586"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-18",
+      "price_points": 33158,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-18.json.gz",
+      "sha256": "13af648ff942c366dcba00938b741935f00fbf7f08469f4591a58a35ca99e9d0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-19",
+      "price_points": 33193,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 30,
+        "price_above_cap": 18
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-19.json.gz",
+      "sha256": "6a94327aea79c6b5206622c9e857e405ee2ec0863807367c8758e609ed93c035"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-20",
+      "price_points": 33210,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 9,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-20.json.gz",
+      "sha256": "13d29b3ff264eb70f7e0bde9b21bb0ab1c08f83d5b55fb1d8bc07d891c430ed5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-21",
+      "price_points": 32753,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-21.json.gz",
+      "sha256": "107867ed698d8e15a43c2b443bf6d658f28964b1eba04eb285803cee946e9f9f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-22",
+      "price_points": 32852,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 70,
+        "eligible": 3,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-22.json.gz",
+      "sha256": "5b100658136e19038b0e838ee94c94d059358fd5a75220710cf048c78e705c56"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-23",
+      "price_points": 33396,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 8,
+        "price_above_cap": 39
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-23.json.gz",
+      "sha256": "1c2875d81e1853420c2291fbee1e9d6c43d6f84f170b2bfe4c7d6375c97609b8"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-24",
+      "price_points": 33187,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 10,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-24.json.gz",
+      "sha256": "356f891b2c68bde60039664f4b38bb5d6d06e0d9e865ff262b625beb95be3bb9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-25",
+      "price_points": 33145,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 18,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-25.json.gz",
+      "sha256": "eb132569ed1ebeb6a396cd676d869eb5d7506f46352c833e35f760f44df54ced"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-26",
+      "price_points": 33190,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 8,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-26.json.gz",
+      "sha256": "ba7f626f7f4e2b0680064bb4326404875257ae2277acffae2d4b067000b3022e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-27",
+      "price_points": 29290,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 6,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-27.json.gz",
+      "sha256": "0add00451dc5de568bf6b5c5ee602cb953e30831a270e1cb7baf5ddd78202a7b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-28",
+      "price_points": 32498,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 43,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-28.json.gz",
+      "sha256": "52c6f381a41f135e7e89a7b4231bc86d2fd367e43f45f87eeacc22eba106b15f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-29",
+      "price_points": 32326,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 4,
+        "price_above_cap": 43,
+        "stale_panel": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-29.json.gz",
+      "sha256": "39d7f0ba3a35b3d5e9837dbd6bd26214ede6d82c0d86b02488b92082459e37a1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-30",
+      "price_points": 33241,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-30.json.gz",
+      "sha256": "bd3862c84b7efc287c24a87076a67a47c87a5313f962827093d4a9c386e31819"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-07-31",
+      "price_points": 32584,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 78,
+        "eligible": 18,
+        "price_above_cap": 13
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-07-31.json.gz",
+      "sha256": "89fbe92134e99a0447fde2ff2241917d08930c50414b3fe9f705aff52e6f028d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-01",
+      "price_points": 33265,
+      "exclusion": null,
+      "status_counts": {
+        "eligible": 68,
+        "price_below_floor": 6,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-01.json.gz",
+      "sha256": "fa56f66ca1f0721c8e431cb5e96cd2c5f663f418b9ec366ec344f2fc81ad97d6"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-02",
+      "price_points": 33149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-02.json.gz",
+      "sha256": "4c427e289459d3d6a7bcccf1fabf849b6828a24eaea539d572db1e9b01448f53"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-03",
+      "price_points": 33445,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 41,
+        "eligible": 4,
+        "price_above_cap": 64
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-03.json.gz",
+      "sha256": "27bdfa8a291aa777d26fb907a54420527b18fde0cb3875b99a0d030bc27227c3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-04",
+      "price_points": 33395,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 2,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-04.json.gz",
+      "sha256": "4b3640cbbf8ef4189aa69d9273dfa43f5f85c4fbc42738fb63cc5fe1837a03ef"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-05",
+      "price_points": 33097,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 4,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-05.json.gz",
+      "sha256": "0fe0936f4918093d09f589622318c3c279219f76d275eba170f08d6ba60275be"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-06",
+      "price_points": 33122,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 33,
+        "eligible": 9,
+        "price_above_cap": 67
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-06.json.gz",
+      "sha256": "abaf312ec50dab7d707e10e7a63319600ee875fec7de66106e3da2e1c5954de5"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-07",
+      "price_points": 33338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "eligible": 8,
+        "price_above_cap": 53
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-07.json.gz",
+      "sha256": "f2b39ef428b646780f44dd38ff63ca83b53b848c5b9d336bf45d927581236bf0"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-08",
+      "price_points": 33185,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-08.json.gz",
+      "sha256": "8c9b986a856ff8ba913e6cba4829e89cce87a0a6986487caf5ddea14d561311c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-09",
+      "price_points": 33385,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-09.json.gz",
+      "sha256": "b3943f239806f251562b37840479fb2b692c8e9c91b1fce70cda7f375073ac15"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-10",
+      "price_points": 33159,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 11,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-10.json.gz",
+      "sha256": "7342d26f78e73d176e9e9756f6b9fb04c038a6de6347cb78d665251d4e4b0570"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-11",
+      "price_points": 33149,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 27,
+        "eligible": 47,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-11.json.gz",
+      "sha256": "61b1bc00ace1823903225b96c32a6b6bc59ec1b60b48e36aeb2da0e9f181933c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-12",
+      "price_points": 33122,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 1,
+        "price_above_cap": 46
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-12.json.gz",
+      "sha256": "b97ef0f8edface6bd4ece4b565eeb8dea2ac0d3299056b4af0e73410c31ca996"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-13",
+      "price_points": 33119,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 20,
+        "price_above_cap": 26
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-13.json.gz",
+      "sha256": "123c77c0b99abb7398b6c88c003be617aabe31631e091a4e35fffde7b954ccdb"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-14",
+      "price_points": 33213,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 83,
+        "eligible": 3,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-14.json.gz",
+      "sha256": "9d8a469bb7801bff0150843d1ca120b6b998a26d01e4639a1c65030474d4bdbc"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-15",
+      "price_points": 33217,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "eligible": 12,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-15.json.gz",
+      "sha256": "fd9c7692b34d453417b2545745eaea13c6aaea08ca1d2fdd2206f1e7507e142c"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-16",
+      "price_points": 20626,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 2,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-16.json.gz",
+      "sha256": "2b3846959d642e5c3b11c48fb504e1bfbec6b2e1edf807cdbcd3b4c986182960"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-17",
+      "price_points": 32573,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-17.json.gz",
+      "sha256": "9cbf6cae8e5ce628a3bf5b66cd44feb76a46fefe87ac56d4489633b13da4c165"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-18",
+      "price_points": 32838,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 81,
+        "eligible": 6,
+        "price_above_cap": 22
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-18.json.gz",
+      "sha256": "a487d336577a29ae64608cdf32cfdf3825e82927a3eff96d9e58bd51d8ccc531"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-19",
+      "price_points": 32816,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 59,
+        "eligible": 6,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-19.json.gz",
+      "sha256": "a3106cd2accaa3ea16a2c01b91ce23eaf0c94127108251ae816bbc7a228c3f67"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-20",
+      "price_points": 32510,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 34,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-20.json.gz",
+      "sha256": "7a0a63588fe29e1b373a5b0e6ef58662fb9cfbb3a58359d3298300f74c25e863"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-21",
+      "price_points": 32564,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 12,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-21.json.gz",
+      "sha256": "52dd4699cf59b2d056f3c62be8774694cd31cf1f65d7ddec354b4a630ad965b2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-22",
+      "price_points": 33261,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 13,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-22.json.gz",
+      "sha256": "ce75ff72920d4a22fbe409596c7ca6b04f1680da3d6b7d15a8780721beae64f4"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-23",
+      "price_points": 31709,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 33,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-23.json.gz",
+      "sha256": "b0770ccd6d1470e443523dd27aae98211add87aaeb4e2eed304df18b391f291d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-24",
+      "price_points": 33462,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 19,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-24.json.gz",
+      "sha256": "dbbb5d9720a69b090a4b6b5f79c5bc057d0c209145f50454359b17829051e170"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-25",
+      "price_points": 33446,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-25.json.gz",
+      "sha256": "c66b3b59870c3fd1dbe6acb4716504cb4366d6d13ad67556afad024476786262"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-26",
+      "price_points": 33239,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 1,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-26.json.gz",
+      "sha256": "4ee6fa6da04cb13262646d6a1d4b9a7dfc855087fde925a02631c72c9f5d9d30"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-27",
+      "price_points": 33288,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 3,
+        "price_above_cap": 34
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-27.json.gz",
+      "sha256": "2b105cb4e41d50d77642e8383b38c8398d85e24184ef4ed60175e1226bec78be"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-28",
+      "price_points": 33177,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 67,
+        "eligible": 6,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-28.json.gz",
+      "sha256": "db3309c32122947cb23850e348fd9e26063efa4fd2c71d36bcf4cdfd1d347371"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-29",
+      "price_points": 33539,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 64,
+        "eligible": 3,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-29.json.gz",
+      "sha256": "f9e0d218e1f6db950e50b9b8857b1854b08320aadd86137efc51e962961e0586"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-30",
+      "price_points": 37472,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "price_above_cap": 42,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-30.json.gz",
+      "sha256": "ab9aa33c6db7b3eafd9132b1bd2f49a88eaa1ff6e9b29053bee7d4c0896f13cd"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-08-31",
+      "price_points": 41946,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 68,
+        "eligible": 10,
+        "price_above_cap": 31
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-08-31.json.gz",
+      "sha256": "fe028adf9e0544f2b9be8471e6ddae0e055e177bdf02a36033d9543d8e673bc2"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-01",
+      "price_points": 41020,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "eligible": 2,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-01.json.gz",
+      "sha256": "a344062e34fa998e694b28f3ba7b1ab2195de9a6e9dabf1949b29683fdd172fb"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-02",
+      "price_points": 40881,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 5,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-02.json.gz",
+      "sha256": "1207912670db29623e154ca7e093294fb938549ad2b0f8872a6e78bb40d24442"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-03",
+      "price_points": 40581,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 92,
+        "price_above_cap": 13,
+        "eligible": 4
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-03.json.gz",
+      "sha256": "922040a486baf38749da5bde4e8e85aceee92576a0797c28e7797167e69ae4ee"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-04",
+      "price_points": 41158,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 65,
+        "eligible": 9,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-04.json.gz",
+      "sha256": "92bb263bfc46c2879ae3aa26a1aff6e31d1ee77219ccedcdd16432cee17f926b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-05",
+      "price_points": 41378,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 17,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-05.json.gz",
+      "sha256": "c6e52823a990af7cbd63f8f34bb5f0a9ec5e60ee20c40e405a74a2473bb30621"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-06",
+      "price_points": 41533,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 60,
+        "eligible": 4,
+        "price_above_cap": 45
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-06.json.gz",
+      "sha256": "2d4c59b1ac70fe0c9c28849f8baf9b8d8f7ec89663aae4b35df876becd192a12"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-07",
+      "price_points": 41166,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 11,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-07.json.gz",
+      "sha256": "53e472d9405a16fad9caf1e9bcbe91befc9f2b13a8c1100050dc5c93ebb892dd"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-08",
+      "price_points": 41058,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 9,
+        "price_above_cap": 38
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-08.json.gz",
+      "sha256": "07a69d9441c7a5a4d0b6389639e50f2fa22bb77816aa12eb9f57eb3de25c5952"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-09",
+      "price_points": 41075,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 53,
+        "eligible": 9,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-09.json.gz",
+      "sha256": "131d571b10546913911ee89f6373046ae6bd38dac35a9f09d510a8486fc9bcee"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-10",
+      "price_points": 41103,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 5,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-10.json.gz",
+      "sha256": "1eb023c1321975a02d2d2d7de5227d9f954145b954d43cc7bf6ed04920c83c60"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-11",
+      "price_points": 40904,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 48,
+        "stale_panel": 4,
+        "eligible": 10,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-11.json.gz",
+      "sha256": "acb984f980160fd5f66bb34efac2996d3f379d50265097c3c300624b100f7969"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-12",
+      "price_points": 41002,
+      "exclusion": null,
+      "status_counts": {
+        "price_above_cap": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-12.json.gz",
+      "sha256": "77b6c764a427541772ce8ee65b1da4e38961628d9c290c0d58a5a0f637f8fdde"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-13",
+      "price_points": 40865,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 10,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-13.json.gz",
+      "sha256": "0ceac7d9fc5dbaeab25b024d1815623c05d2ddbe63c9a4ac75f1e40c8c5bdf8a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-14",
+      "price_points": 41086,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 26,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-14.json.gz",
+      "sha256": "d792ecba33748da959b61a4a5637cc19c3a31a08f2dba7a02ccf5d15a287b517"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-15",
+      "price_points": 38458,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 49,
+        "price_above_cap": 60
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-15.json.gz",
+      "sha256": "246e1bfbaf7a81000d919b23116855e9474d2c96d64600834a99e182cec6b795"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-16",
+      "price_points": 41253,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 74,
+        "eligible": 5,
+        "price_above_cap": 30
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-16.json.gz",
+      "sha256": "88566405229dd7c74f764305d0b7d830bbeb2bd400714cc6513ff89b5e365b48"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-17",
+      "price_points": 41110,
+      "exclusion": null,
+      "status_counts": {
+        "upper_open_bucket": 109
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-17.json.gz",
+      "sha256": "65701897bb8dc6e2266c2685569f3236ddc54cba58c14b2266cb15628a378709"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-18",
+      "price_points": 41290,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 42,
+        "upper_open_bucket": 10,
+        "eligible": 9,
+        "price_above_cap": 48
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-18.json.gz",
+      "sha256": "84f5635e5a5f5734dd49fe03e863e0ba21309dd3d2d4200c827288f3d4f9d28d"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-19",
+      "price_points": 42519,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 72,
+        "price_above_cap": 37
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-19.json.gz",
+      "sha256": "f3667dbd8227164af4a6d68606b63f9a0ccd278d1e8e468d16871038f867957a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-20",
+      "price_points": 41118,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 58,
+        "eligible": 4,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-20.json.gz",
+      "sha256": "9506975dc95bba405569aec8e016114131c9e584b2df7019cc4dd4c31f5dfc02"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-21",
+      "price_points": 41106,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 12,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-21.json.gz",
+      "sha256": "0ecece8adc2f727e5fc376ae8a1caf90f9cd056a449291e9fb42649f608d8967"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-22",
+      "price_points": 41123,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 2,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-22.json.gz",
+      "sha256": "7186bfb33029f39e5733099cfc10fdc03fb8cc935ab19dc08ba2d2a3a10767c1"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-23",
+      "price_points": 41143,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 47,
+        "eligible": 12,
+        "price_above_cap": 50
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-23.json.gz",
+      "sha256": "e3851e04950d33bcda13e3d79b97e5e7bc9ff581890a4c0c0798b55a099383b3"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-24",
+      "price_points": 41119,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-24.json.gz",
+      "sha256": "e671a6ab9e76745202ec3ba5a073d0671ffc579d8c3d35e0198dfd13af89618e"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-25",
+      "price_points": 42341,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 14,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-25.json.gz",
+      "sha256": "beb111ef5263a3d678baad967e665fa8dff1e889d706461a8f10a9bc52471d6f"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-26",
+      "price_points": 41159,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 8,
+        "price_above_cap": 51
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-26.json.gz",
+      "sha256": "b14ff01394f60c29641269a171c4cf12c5c032e53d1bc783e679750509d68263"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-27",
+      "price_points": 41081,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 54,
+        "eligible": 6,
+        "price_above_cap": 49
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-27.json.gz",
+      "sha256": "13706f46f92e064074cffbe183eaebf5e6546accdde4419c3c75ac0cb8958635"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-28",
+      "price_points": 41113,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-28.json.gz",
+      "sha256": "29ddf7f2b83c7c0c7682045e8d8401582913ed8373762b1f7dddb58f03edb9f9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-29",
+      "price_points": 41110,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "price_above_cap": 45,
+        "eligible": 1
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-29.json.gz",
+      "sha256": "e88e1186b19a630e0e72e7742765df9316c979eaff1e02884744cdf4ed9b9b55"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-09-30",
+      "price_points": 41166,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 79,
+        "eligible": 2,
+        "price_above_cap": 28
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-09-30.json.gz",
+      "sha256": "2b64873b91cd49d65f2a4d277412ead31cf6d923140eb1afe67de43ad10ae539"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-01",
+      "price_points": 41273,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 66,
+        "eligible": 18,
+        "price_above_cap": 25
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-01.json.gz",
+      "sha256": "545a9546d9bb46a36fa8978952b439eb88f6d154a772996d87b21fd361be1e67"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-02",
+      "price_points": 41155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "price_above_cap": 43,
+        "eligible": 15
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-02.json.gz",
+      "sha256": "e97d342f351cffdf01d56415b76739a291ac1c434254c0d8ede2153d8d1ac9ef"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-03",
+      "price_points": 41261,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-03.json.gz",
+      "sha256": "54a3fcf453c50c6622902f916dc46bc32114c8a961f08842fbe61c0a0907d38a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-04",
+      "price_points": 41198,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 16,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-04.json.gz",
+      "sha256": "8c4978314cdf4b6c68236b07304d3c0d2595794b0656b4280df3a39028654169"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-05",
+      "price_points": 41158,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "price_above_cap": 46,
+        "eligible": 2
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-05.json.gz",
+      "sha256": "a41c3434f96d669865a78a68da1f5c07039df4990498ed55cf4d517984d57b1a"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-06",
+      "price_points": 41138,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "eligible": 7,
+        "price_above_cap": 52
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-06.json.gz",
+      "sha256": "c3642495ed4928d9e5076c4298ef5a5efc159359f1aeb243ab599f91f552971b"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-07",
+      "price_points": 41887,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 75,
+        "eligible": 11,
+        "price_above_cap": 23
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-07.json.gz",
+      "sha256": "dfe3d78515a684ad70f3c452b0e55f26e39f636d0babbfebe5b9d97b5f21acdc"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-08",
+      "price_points": 41155,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 38,
+        "eligible": 10,
+        "price_above_cap": 61
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-08.json.gz",
+      "sha256": "0c6e1f5c98245241cfee0ec6b8007ebeb54b8fe45013f1b88bbf92b06d2b6e87"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-09",
+      "price_points": 41104,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 51,
+        "eligible": 11,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-09.json.gz",
+      "sha256": "914c240b4275f7a3687a05541b4557dab118eda1eebaab3ae2f6873fcabbab04"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-10",
+      "price_points": 41338,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 7,
+        "price_above_cap": 40
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-10.json.gz",
+      "sha256": "e404928d28d0598e629eaf1c018a37b2585ccd5fdd4b85b7dfaf4e908efb2ac9"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-11",
+      "price_points": 41301,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 69,
+        "eligible": 5,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-11.json.gz",
+      "sha256": "6459c3de3d6511994d1f0fa9304591886dfb2b86964e5aa62e5030521be0f289"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-12",
+      "price_points": 41123,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 19,
+        "price_above_cap": 47
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-12.json.gz",
+      "sha256": "c254a33cc4a869fc484e6105a7e2543404a844e24bffcfb80ddadfd580e7b789"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-13",
+      "price_points": 41080,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 55,
+        "eligible": 10,
+        "price_above_cap": 44
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-13.json.gz",
+      "sha256": "5b4e938a1909261dab9023badfd654be3862f077ca42972fcd31e42cb09c2888"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-14",
+      "price_points": 40777,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 61,
+        "eligible": 6,
+        "price_above_cap": 42
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-14.json.gz",
+      "sha256": "730b2384135e9580acba4f9a436e3f7b3cc4a46cea5951fe57de22e30f450342"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-15",
+      "price_points": 40676,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 43,
+        "eligible": 3,
+        "price_above_cap": 63
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-15.json.gz",
+      "sha256": "77245b599600acf4be3bd2dde986c992469f8ab453585af051e96e8875494a92"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-16",
+      "price_points": 40739,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 62,
+        "eligible": 11,
+        "price_above_cap": 36
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-16.json.gz",
+      "sha256": "ab8ee120a006328f75ae7ce52428de41e5a1e703780c0c2cad929462f652a431"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-17",
+      "price_points": 40468,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 73,
+        "eligible": 1,
+        "price_above_cap": 35
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-17.json.gz",
+      "sha256": "6c15dd4c84c198d3b42a1def203498a6cd97f1f39036ed1b07ef454ae99c2cba"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-18",
+      "price_points": 40260,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 63,
+        "eligible": 3,
+        "price_above_cap": 43
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-18.json.gz",
+      "sha256": "ee46efad58f243cfd50b29a63a9517abee8151a5f698ddb0af35059e66c9aa61"
+    },
+    {
+      "city_id": 24,
+      "market_date": "2026-10-19",
+      "price_points": 52699,
+      "exclusion": null,
+      "status_counts": {
+        "price_below_floor": 50,
+        "price_above_cap": 59
+      },
+      "unit_inferred_from_same_event": [],
+      "identical_duplicate_points": 0,
+      "unsorted_histories_sorted": 0,
+      "source": "output/weather/consensus_95_10_19/america/buenos_aires/days/2026-10-19.json.gz",
+      "sha256": "29c1137570557d6cf3a3e928480093fa41355c893ccfe15d59c573c692267b89"
+    }
+  ]
+}

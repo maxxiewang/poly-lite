@@ -64,6 +64,23 @@ class WindowRiskTests(unittest.TestCase):
         for band in s['checkpoint_grid'][0]['price_bands']:
             self.assertEqual(band['eligible_entries'], 2 if band['scope'] == 'high_85_to_cap' else 1)
 
+    def test_below_floor_is_known_fresh_no_entry_and_bounds_are_inclusive(self):
+        rows, audits = fixture(3)
+        for i, price in enumerate((.7499, .75, .90)):
+            for r in rows[i * 109:(i + 1) * 109]:
+                r['entry_price'] = price
+                if i == 0:
+                    r.update(status='price_below_floor', outcome=None, final_winner_is_higher=None)
+        s = summarize_city(CITY, rows, audits, price_floor=.75, price_cap=.90)
+        w = window(s)
+        self.assertEqual((w['eligible_days'], w['known_no_entry_days'], w['incomplete_window_days']), (2, 1, 0))
+        self.assertEqual(w['min_checkpoint_coverage'], 1)
+        self.assertEqual(s['checkpoint_grid'][0]['eligible_entries'], 2)
+        self.assertEqual(s['checkpoint_grid'][0]['status_counts']['price_below_floor'], 1)
+        rows[0].update(status='eligible', outcome='same', final_winner_is_higher=False)
+        with self.assertRaises(ValueError):
+            summarize_city(CITY, rows, audits, price_floor=.75, price_cap=.90)
+
     def test_fixed_gates_and_monthly_partition(self):
         rows, audits = fixture(60)
         rows[0].update(outcome='up', final_winner_is_higher=True)

@@ -54,7 +54,8 @@ def at(rows, checkpoint):
     return next(row for row in rows if row["checkpoint_local"] == checkpoint)
 
 
-def naive_replay_oracle(payload, city, day, price_cap=.92, max_staleness_seconds=300):
+def naive_replay_oracle(payload, city, day, price_cap=.92, max_staleness_seconds=300,
+                        price_floor=0.0):
     """Independently evaluate *valid* archive days using naive as-of scans.
 
     Invalid or contradictory source days raise ValueError: use the production
@@ -140,6 +141,8 @@ def naive_replay_oracle(payload, city, day, price_cap=.92, max_staleness_seconds
                         row["status"] = "price_above_cap"
                     elif price <= 0:
                         row["status"] = "nonpositive_price"
+                    elif price < price_floor:
+                        row["status"] = "price_below_floor"
                     else:
                         direction = lower[winner["yes_token"]] - lower[selected]
                         row.update(status="eligible", final_winner_is_higher=direction > 0,
@@ -148,13 +151,16 @@ def naive_replay_oracle(payload, city, day, price_cap=.92, max_staleness_seconds
     return rows
 
 
-def compare_with_naive_oracle(payload, city, day, price_cap=.92, max_staleness_seconds=300):
+def compare_with_naive_oracle(payload, city, day, price_cap=.92, max_staleness_seconds=300,
+                              price_floor=0.0):
     """Raise AssertionError on a mismatch; return audited checkpoint count."""
     actual, audit = replay_day(payload, city, day, price_cap=price_cap,
-                               max_staleness_seconds=max_staleness_seconds)
+                               max_staleness_seconds=max_staleness_seconds,
+                               price_floor=price_floor)
     if audit.get("exclusion"):
         raise AssertionError(f"Unexpected day exclusion: {audit['exclusion']}")
-    expected = naive_replay_oracle(payload, city, day, price_cap, max_staleness_seconds)
+    expected = naive_replay_oracle(payload, city, day, price_cap, max_staleness_seconds,
+                                   price_floor)
     assert len(actual) == len(expected), (len(actual), len(expected))
     actual_by_time = {row["checkpoint_local"]: row for row in actual}
     assert len(actual_by_time) == len(actual), "Duplicate checkpoint rows"
@@ -189,6 +195,47 @@ class UpwardRiskReplayTests(unittest.TestCase):
         self.assertEqual(at(rows, "10:00")["status"], "eligible")
         self.assertEqual(at(rows, "10:00")["entry_price"], .12)
         self.assertEqual(at(rows, "10:05")["status"], "nonpositive_price")
+
+    def test_explicit_price_floor_and_cap_include_both_boundaries(self):
+        p = fixture([("10:00", {"a": .7499, "b": .2}),
+                     ("10:05", {"a": .75, "b": .2}),
+                     ("10:10", {"a": .90, "b": .09}),
+                     ("10:15", {"a": .9001, "b": .09})])
+        rows, audit = replay_day(p, CITY, DAY, price_floor=.75, price_cap=.90)
+        self.assertEqual([at(rows, t)["status"] for t in ("10:00", "10:05", "10:10", "10:15")],
+                         ["price_below_floor", "eligible", "eligible", "price_above_cap"])
+        below = at(rows, "10:00")
+        self.assertEqual(below["entry_price"], .7499)
+        self.assertEqual(below["oldest_price_age_seconds"], 0)
+        self.assertIsNone(below["outcome"])
+        self.assertIsNone(below["final_winner_is_higher"])
+        self.assertIsNone(audit["exclusion"])
+        self.assertEqual(compare_with_naive_oracle(p, CITY, DAY, .90, 300, .75), 109)
+
+    def test_floor_does_not_wait_and_cap_does_not_select_second_favourite(self):
+        p = fixture([("10:00", {"a": .74, "b": .2}),
+                     ("10:01", {"a": .80, "b": .19}),
+                     ("10:05", {"a": .80, "b": .19}),
+                     ("10:10", {"a": .91, "b": .80})])
+        rows, _ = replay_day(p, CITY, DAY, price_floor=.75, price_cap=.90)
+        self.assertEqual(at(rows, "10:00")["status"], "price_below_floor")
+        self.assertEqual(at(rows, "10:05")["status"], "eligible")
+        self.assertEqual(at(rows, "10:10")["status"], "price_above_cap")
+        self.assertEqual(at(rows, "10:10")["entry_bucket"], "20°C")
+
+    def test_floor_validation_and_default_preserve_existing_behavior(self):
+        p = fixture([("10:00", {"a": .69, "b": .30}),
+                     ("10:05", {"a": 0, "b": 0})])
+        self.assertEqual(replay_day(p, CITY, DAY), replay_day(p, CITY, DAY, price_floor=0))
+        self.assertEqual(at(replay_day(p, CITY, DAY)[0], "10:00")["status"], "eligible")
+        self.assertEqual(at(replay_day(p, CITY, DAY, price_floor=.75)[0], "10:05")["status"],
+                         "nonpositive_price")
+        for value in (-.01, .9001, float("nan"), float("inf"), True, "0.75", None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                replay_day(p, CITY, DAY, price_cap=.90, price_floor=value)
+        same = fixture([("10:00", {"a": .90, "b": .09})])
+        self.assertEqual(at(replay_day(same, CITY, DAY, price_cap=.90, price_floor=.90)[0],
+                            "10:00")["status"], "eligible")
 
     def test_upper_open_favourite_is_excluded_without_substituting_second_place(self):
         p = fixture([("10:00", {"a": .10, "b": .85})], titles=("20°C", "21°C or higher"))
