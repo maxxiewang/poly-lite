@@ -12,7 +12,7 @@ export type WeatherCity = {
   /** Airport point used for model forecasts, rather than a city-centre geocode. */
   latitude: number
   longitude: number
-  /** User-provided qualitative rating; this is not a backtest result or a trading signal. */
+  /** User-assigned tier based on descriptive historical rankings; not a trading signal. */
   experience: CityExperience
   /** Expected METAR issue minutes in each UTC hour; this is a schedule, not an observation timestamp. */
   metarReportMinutes: readonly number[]
@@ -109,62 +109,65 @@ const CITY_IDS_BY_DISPLAY_ORDER: Readonly<Record<WeatherCity['region'], readonly
 }
 
 /**
- * User-provided experience notes from 2026-09-18. They are qualitative
- * hypotheses only: do not read them as validated trading rules or backtest
- * results. A null score deliberately means that the user has not rated it.
+ * Scores assigned by the user on 2026-10-28 from the 47-city upward-rate rank-sum report:
+ * output/weather/first_observed_price_bands_47_cities/47城向上率总积分排行榜.md
+ * Ranks 1–8 => 5, 9–17 => 4, 18–21 (through Cape Town) => 3; all other
+ * configured cities => 2, including cities outside the report. These are
+ * descriptive research priorities, not validated trading rules. Notes retain
+ * the user's original 2026-09-18 wording, independently of the updated scores.
  */
 const CITY_EXPERIENCE_BY_ID: Readonly<Record<number, CityExperience>> = {
-  1: { score: 1, note: '1点20到2点半之前有一点小机会？但是后面太差了' },
-  2: { score: 1, note: '1点到2点半之间有小机会' },
-  3: { score: 5, note: null },
-  4: { score: 3, note: '三点半之后可能会好点，但利润率估计非常低' },
+  1: { score: 2, note: '1点20到2点半之前有一点小机会？但是后面太差了' },
+  2: { score: 3, note: '1点到2点半之间有小机会' },
+  3: { score: 2, note: null },
+  4: { score: 2, note: '三点半之后可能会好点，但利润率估计非常低' },
   5: { score: 2, note: '早盘75+高水有机会，估计是阴雨天那种吧' },
-  6: { score: 2, note: '早盘高水，或是四点之后' },
-  7: { score: 0, note: '稀稀拉拉，算了' },
-  8: { score: 3, note: '四点之后比想像中稳定' },
-  9: { score: 3, note: '这个还是要观察，因为有换过规则，不确定' },
-  10: { score: 0, note: null },
-  11: { score: 1, note: '三点之后的70，但利润率低' },
-  12: { score: 0, note: null },
-  13: { score: 1, note: '3点半之后么，可能吧' },
-  14: { score: 1, note: '三点半之后，但利润率低' },
-  15: { score: 0, note: null },
+  6: { score: 5, note: '早盘高水，或是四点之后' },
+  7: { score: 2, note: '稀稀拉拉，算了' },
+  8: { score: 4, note: '四点之后比想像中稳定' },
+  9: { score: 2, note: '这个还是要观察，因为有换过规则，不确定' },
+  10: { score: 2, note: null },
+  11: { score: 2, note: '三点之后的70，但利润率低' },
+  12: { score: 2, note: null },
+  13: { score: 2, note: '3点半之后么，可能吧' },
+  14: { score: 2, note: '三点半之后，但利润率低' },
+  15: { score: 2, note: null },
   16: { score: 4, note: '一点半后挺稳' },
-  17: { score: 5, note: '11.20之后都好' },
-  18: { score: 2, note: '四点半之后，但挺稳' },
-  19: { score: null, note: null },
-  20: { score: 1, note: '看不懂' },
-  21: { score: 1, note: '狭窄' },
-  22: { score: 4, note: '75下么，需要再研究吧，3.30或4点肯定没问题' },
+  17: { score: 2, note: '11.20之后都好' },
+  18: { score: 5, note: '四点半之后，但挺稳' },
+  19: { score: 2, note: null },
+  20: { score: 4, note: '看不懂' },
+  21: { score: 2, note: '狭窄' },
+  22: { score: 2, note: '75下么，需要再研究吧，3.30或4点肯定没问题' },
   23: { score: 2, note: '三点后，还要观察' },
-  24: { score: 5, note: '四点很不错，三点可观察' },
-  25: { score: 4, note: '一点可研究' },
+  24: { score: 2, note: '四点很不错，三点可观察' },
+  25: { score: 2, note: '一点可研究' },
   26: { score: 4, note: '两点之后表现很好' },
-  27: { score: null, note: null },
-  28: { score: 0, note: null },
-  29: { score: 3, note: '四点之后好' },
-  30: { score: 5, note: '回测表现特别好，全绿' },
-  31: { score: 2, note: '四点后很好' },
-  32: { score: 2, note: '十二点半后不错' },
-  33: { score: 4, note: '70以上概率奇好，三之后奇好' },
-  34: { score: 2, note: '三点半后稳定' },
-  35: { score: 0, note: null },
+  27: { score: 2, note: null },
+  28: { score: 2, note: null },
+  29: { score: 4, note: '四点之后好' },
+  30: { score: 4, note: '回测表现特别好，全绿' },
+  31: { score: 5, note: '四点后很好' },
+  32: { score: 5, note: '十二点半后不错' },
+  33: { score: 5, note: '70以上概率奇好，三之后奇好' },
+  34: { score: 5, note: '三点半后稳定' },
+  35: { score: 4, note: null },
   36: { score: 3, note: '难道和上海一样，争夺都在早上？' },
-  37: { score: 3, note: '十二点半后奇好' },
-  38: { score: 0, note: null },
-  39: { score: 0, note: '操作空间小' },
-  40: { score: 0, note: null },
-  42: { score: 0, note: null },
-  43: { score: 1, note: '四点之后看吧' },
-  44: { score: 1, note: '三点之后' },
-  45: { score: 1, note: '五点后' },
-  47: { score: 4, note: '十二点后那么好？' },
-  48: { score: 0, note: null },
+  37: { score: 4, note: '十二点半后奇好' },
+  38: { score: 2, note: null },
+  39: { score: 2, note: '操作空间小' },
+  40: { score: 2, note: null },
+  42: { score: 2, note: null },
+  43: { score: 2, note: '四点之后看吧' },
+  44: { score: 3, note: '三点之后' },
+  45: { score: 2, note: '五点后' },
+  47: { score: 5, note: '十二点后那么好？' },
+  48: { score: 2, note: null },
   49: { score: 5, note: null },
-  50: { score: 4, note: '11点之后都还可，但要观察' },
+  50: { score: 3, note: '11点之后都还可，但要观察' },
   51: { score: 4, note: '2点那一报很关键' },
-  52: { score: null, note: null },
-  53: { score: null, note: null },
+  52: { score: 2, note: null },
+  53: { score: 2, note: null },
 }
 
 const REGION_DISPLAY_ORDER: readonly WeatherCity['region'][] = ['asia', 'europe', 'america']

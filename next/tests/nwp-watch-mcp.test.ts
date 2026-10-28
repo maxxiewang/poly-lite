@@ -54,7 +54,7 @@ function backend() {
 test('read-only backend keeps a brief 12:00 peak even after returning to 13:00', async () => {
   const source = backend()
   const listed = await source.overview()
-  assert.equal(listed.cities.length, 19)
+  assert.equal(listed.cities.length, 21)
   const qingdao = listed.cities.find((city) => city.cityId === 49)!
   assert.equal(qingdao.sources?.qweather.briefPeakTimeShiftCount, 1)
   const detail = await source.cityHistory(49)

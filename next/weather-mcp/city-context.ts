@@ -7,7 +7,7 @@ export function experienceFor(cityId: number) {
     status: isRated ? 'user_hypothesis' : 'not_provided',
     score: experience.score,
     note: experience.note,
-    source: isRated ? 'User-provided city ranking, 2026-09-18' : null,
+    source: isRated ? 'User-assigned tiers from 47-city upward-rate rank sums, 2026-10-28; original notes, 2026-09-18' : null,
     timeInterpretation: '原文保留；经验中的时区及下午时间含义尚未确认，不自动转成交易规则。',
     isValidatedTradingRule: false,
   }

@@ -19,8 +19,8 @@ def payload(points, closed=20):
 
 class AuditTests(unittest.TestCase):
     def test_catalogue_and_grid(self):
-        self.assertEqual(len(cities()),7)
-        self.assertEqual(len(cities("all")),19)
+        self.assertEqual({c['id'] for c in cities()},{2,6,8,49,50,51})
+        self.assertEqual({c['id'] for c in cities("all")},{2,6,8,16,18,20,26,29,30,31,32,33,34,35,36,37,44,47,49,50,51})
         self.assertEqual(len(CHECKPOINTS),109)
         self.assertEqual(CHECKPOINTS[-1],time(19))
     def test_1800_signal_and_final_1900_exact_point(self):

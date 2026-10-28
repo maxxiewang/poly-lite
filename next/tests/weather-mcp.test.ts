@@ -37,15 +37,16 @@ test('city clocks use each IANA timezone, cross-day dates and an exclusive 17:00
   assert.equal(cityClock('Asia/Kolkata', now).localTime, '13:37:00')
 })
 
-test('city discovery is offline, ranks user scores within regions and leaves unrated unknown', async () => {
+test('city discovery is offline and uses the updated rank-sum tiers within regions', async () => {
   const source = new WeatherBackend(undefined, async () => { throw new Error('must not fetch') }, () => now)
   const { cities } = await source.candidates({ region: 'asia' })
-  assert.deepEqual(cities.slice(0, 2).map((c) => c.id), [3, 49])
+  assert.deepEqual(cities.slice(0, 2).map((c) => c.id), [49, 6])
   assert.deepEqual(cities.slice(-2).map((city) => city.id), [52, 53])
-  assert.equal(cities.at(-1)?.experience.score, null)
+  assert.equal(cities.at(-1)?.experience.score, 2)
   const filtered = await source.candidates({ region: 'asia', minScore: 4 })
-  assert.deepEqual(filtered.cities.map((c) => c.id), [3, 49, 50, 51])
+  assert.deepEqual(filtered.cities.map((c) => c.id), [49, 6, 51, 8])
   assert.equal((await source.context(6)).experience.note, '早盘高水，或是四点之后')
+  assert.match((await source.context(6)).experience.source!, /2026-10-28/)
 })
 
 test('snapshot returns ALL bins and unmodified contract labels; never promises executable prices', async () => {

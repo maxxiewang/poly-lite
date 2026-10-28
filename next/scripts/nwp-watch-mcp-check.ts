@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { fileURLToPath } from 'node:url'
+import { weatherCities } from '../app/weather/cities'
 
 async function main() {
   const client = new Client({ name: 'nwp-watch-check', version: '0.1.0' })
@@ -27,7 +28,7 @@ async function main() {
       const payload = text ? JSON.parse(text) : null
       if (response.isError || !payload) throw new Error(`${name}: ${JSON.stringify(payload)}`)
       if (name === 'get_nwp_watch_overview') {
-        if (payload.cities?.length !== 19) throw new Error(`概览城市数异常: ${payload.cities?.length}`)
+        if (payload.cities?.length !== weatherCities.filter((city) => (city.experience.score ?? -1) >= 3).length) throw new Error(`概览城市数异常: ${payload.cities?.length}`)
         console.log(`概览 OK: ${payload.cities.length} 城；检查时间 ${payload.checkedAtUtc}`)
       } else {
         if (payload.cityId !== 49 || !payload.sources?.qweather || !payload.sources?.tomorrow) {
