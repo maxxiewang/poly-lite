@@ -417,8 +417,8 @@ export default function WeatherDashboard() {
     }
   }, [])
 
-  // The API usually preserves this order, but the dashboard owns its stable visual order.
-  const cards = useMemo(() => (data?.cards ?? []).map((card) => ({ ...card, taf: tafFallbacks[card.city.id] ?? card.taf })).sort((left, right) => left.city.displayOrder - right.city.displayOrder), [data, tafFallbacks])
+  // Rank cards by score within each region; keep the configured order for ties.
+  const cards = useMemo(() => (data?.cards ?? []).map((card) => ({ ...card, taf: tafFallbacks[card.city.id] ?? card.taf })).sort((left, right) => (right.city.experience.score ?? -1) - (left.city.experience.score ?? -1) || left.city.displayOrder - right.city.displayOrder), [data, tafFallbacks])
   const visibleCards = useMemo(() => cards.filter((card) => matchesScoreFilter(card.city.experience.score, scoreFilter)), [cards, scoreFilter])
   const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
