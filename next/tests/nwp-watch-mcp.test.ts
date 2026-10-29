@@ -39,6 +39,10 @@ const overview = { checkedAtUtc, cities: monitored.map((city) => ({
 })) }
 const history = { cityId: 49, cityName: '青岛', date, timezone: 'Asia/Shanghai', checkedAtUtc,
   sources: { qweather: sourceHistory, tomorrow: sourceHistory } }
+const modelPeaks = { success: true, cityId: 49, date, sources: {
+  ecmwf_ifs: { status: 'available', capturedAtUtc: '2026-10-12T02:50:00.000Z', capturedAtLocal: `${date}T10:50`, peak: peak('13:00') },
+  dwd_icon: { status: 'available', capturedAtUtc: '2026-10-12T02:59:00.000Z', capturedAtLocal: `${date}T10:59`, peak: peak('14:00') },
+} }
 
 function backend() {
   return new NwpWatchBackend('http://127.0.0.1:3000', async (url, init) => {
@@ -47,8 +51,9 @@ function backend() {
     const path = new URL(String(url)).pathname + new URL(String(url)).search
     if (path === '/api/weather-dashboard/nwp/opinions?overview=1') return Response.json(overview)
     if (path === '/api/weather-dashboard/nwp/opinions?cityId=49') return Response.json(history)
+    if (path === '/api/weather-dashboard/nwp/model-peaks?cityId=49') return Response.json(modelPeaks)
     return Response.json({ error: 'unexpected path' }, { status: 404 })
-  })
+  }, () => new Date(checkedAtUtc))
 }
 
 test('read-only backend keeps a brief 12:00 peak even after returning to 13:00', async () => {
@@ -63,7 +68,7 @@ test('read-only backend keeps a brief 12:00 peak even after returning to 13:00',
   await assert.rejects(source.cityHistory(999), { code: 'CITY_NOT_MONITORED' })
 })
 
-test('new MCP exposes only two read-only tools and reports upstream failures explicitly', async () => {
+test('MCP exposes three read-only tools including current ECMWF/DWD peaks', async () => {
   const server = createNwpWatchServer(backend())
   const client = new Client({ name: 'nwp-watch-test', version: '1.0.0' })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -71,19 +76,72 @@ test('new MCP exposes only two read-only tools and reports upstream failures exp
   await client.connect(clientTransport)
   try {
     const tools = (await client.listTools()).tools
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['get_nwp_city_history', 'get_nwp_watch_overview'])
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['get_nwp_city_history', 'get_nwp_model_peaks', 'get_nwp_watch_overview'])
     assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint === true))
+    assert.equal(tools.find((tool) => tool.name === 'get_nwp_model_peaks')?.annotations?.openWorldHint, true)
     const result = await client.callTool({ name: 'get_nwp_city_history', arguments: { cityId: 49 } })
     assert.notEqual(result.isError, true)
     assert.match(JSON.stringify(result.content), /12:00/)
+    const models = await client.callTool({ name: 'get_nwp_model_peaks', arguments: { cityId: 49 } })
+    assert.notEqual(models.isError, true)
+    assert.match(JSON.stringify(models.content), /ECMWF/)
+    assert.match(JSON.stringify(models.content), /DWD/)
     const invalid = await client.callTool({ name: 'get_nwp_city_history', arguments: { cityId: 999 } })
     assert.equal(invalid.isError, true)
     const trade = await client.callTool({ name: 'place_order', arguments: {} })
     assert.equal(trade.isError, true)
+    const invalidModel = await client.callTool({ name: 'get_nwp_model_peaks', arguments: { cityId: 999 } })
+    assert.equal(invalidModel.isError, true)
   } finally {
     await client.close()
     await server.close()
   }
+})
+
+test('model summary preserves local capture times, separate provider peaks and cache age', async () => {
+  const result = await backend().modelPeaks(49)
+  assert.equal(result.cityName, '青岛')
+  assert.equal(result.historyAvailable, false)
+  assert.equal(result.mayFetchOnCacheMiss, true)
+  assert.equal(result.sourceIssueTime, null)
+  assert.equal(result.sources.ecmwf_ifs.capturedAtLocal, `${date}T10:50`)
+  assert.equal(result.sources.ecmwf_ifs.fetchAgeSeconds, 600)
+  assert.equal(result.sources.ecmwf_ifs.freshness, 'stale')
+  assert.equal(result.sources.dwd_icon.freshness, 'recent_fetch')
+  assert.equal(result.sources.ecmwf_ifs.peak?.firstLocal, '13:00')
+  assert.equal(result.sources.dwd_icon.peak?.firstLocal, '14:00')
+})
+
+test('model summary explicitly retains provider failure without dropping the other provider', async () => {
+  const source = new NwpWatchBackend(undefined, async () => Response.json({ ...modelPeaks, sources: {
+    ...modelPeaks.sources, dwd_icon: { status: 'failed', capturedAtUtc: null, capturedAtLocal: null, peak: null },
+  } }), () => new Date(checkedAtUtc))
+  const result = await source.modelPeaks(49)
+  assert.equal(result.sources.ecmwf_ifs.status, 'available')
+  assert.equal(result.sources.dwd_icon.status, 'failed')
+  assert.equal(result.sources.dwd_icon.fetchAgeSeconds, null)
+})
+
+test('model summary rejects malformed, wrong-city, wrong-day, inconsistent and future data', async () => {
+  const run = (data: unknown) => new NwpWatchBackend(undefined, async () => Response.json(data), () => new Date(checkedAtUtc)).modelPeaks(49)
+  await assert.rejects(run({}), { code: 'INVALID_MODEL_PEAKS' })
+  await assert.rejects(run({ ...modelPeaks, cityId: 6 }), { code: 'INVALID_MODEL_PEAKS' })
+  await assert.rejects(run({ ...modelPeaks, date: '2026-10-11' }), { code: 'INVALID_MODEL_PEAKS' })
+  for (const change of [
+    { status: 'available', peak: null },
+    { capturedAtLocal: `${date}T02:50` },
+    { capturedAtUtc: '2026-10-12T03:02:00.000Z', capturedAtLocal: `${date}T11:02` },
+    { peak: peak('09:00') },
+    { peak: { ...peak('13:00'), firstLocal: '12:00' } },
+  ]) {
+    await assert.rejects(run({ ...modelPeaks, sources: { ...modelPeaks.sources,
+      ecmwf_ifs: { ...modelPeaks.sources.ecmwf_ifs, ...change },
+    } }), { code: 'INVALID_MODEL_PEAKS' })
+  }
+  let requests = 0
+  const source = new NwpWatchBackend(undefined, async () => { requests++; return Response.json(modelPeaks) })
+  await assert.rejects(source.modelPeaks(3), { code: 'CITY_NOT_MONITORED' })
+  assert.equal(requests, 0)
 })
 
 test('backend rejects remote origins and incomplete overview responses', async () => {
@@ -105,7 +163,7 @@ test('stdio launcher starts from another directory without loading production en
   try {
     await client.connect(transport)
     assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name).sort(),
-      ['get_nwp_city_history', 'get_nwp_watch_overview'])
+      ['get_nwp_city_history', 'get_nwp_model_peaks', 'get_nwp_watch_overview'])
   } finally {
     await client.close()
     await transport.close()

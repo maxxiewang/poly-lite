@@ -13,3 +13,4 @@ mcp_servers:
       include:
         - get_nwp_watch_overview
         - get_nwp_city_history
+        - get_nwp_model_peaks

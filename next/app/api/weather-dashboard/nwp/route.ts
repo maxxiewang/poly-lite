@@ -5,19 +5,9 @@ import { readQWeatherSnapshots } from './qweather-archive'
 import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
 import { fetchTomorrowHourly, fetchTomorrowQuarterHourly, tomorrowAvailability } from './tomorrow'
 import { readTomorrowSnapshots } from './tomorrow-archive'
+import { OPEN_METEO_MODELS, openMeteoForecasts } from './open-meteo'
 
 export const dynamic = 'force-dynamic'
-
-const MODELS = [
-  { key: 'ecmwf_ifs', label: 'ECMWF IFS', endpoint: 'https://api.open-meteo.com/v1/ecmwf' },
-  { key: 'dwd_icon', label: 'DWD ICON', endpoint: 'https://api.open-meteo.com/v1/dwd-icon' },
-  { key: 'gfs_global', label: 'NOAA GFS', endpoint: 'https://api.open-meteo.com/v1/gfs', model: 'gfs_global' },
-  { key: 'hrrr_conus', label: 'NOAA HRRR', endpoint: 'https://api.open-meteo.com/v1/gfs', model: 'ncep_hrrr_conus', usOnly: true },
-] as const
-
-type ForecastResponse = {
-  hourly?: { time?: string[]; temperature_2m?: Array<number | null> }
-}
 
 function cityLocalDate(timezone: string) {
   return new Intl.DateTimeFormat('en-CA', {
@@ -34,41 +24,8 @@ export async function GET(request: NextRequest) {
   const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
   const qweatherConfigured = qweatherAvailability() === 'ready'
   const tomorrowConfigured = tomorrowAvailability() === 'ready'
-  const availableModels = MODELS.filter((model) => !('usOnly' in model) || city.country === '美国')
-  const [results, qweatherResult, tomorrowResult, tomorrow15mResult] = await Promise.all([Promise.allSettled(availableModels.map(async (model) => {
-    const params = new URLSearchParams({
-      latitude: String(city.latitude),
-      longitude: String(city.longitude),
-      timezone: city.timezone,
-      hourly: 'temperature_2m',
-      start_date: date,
-      end_date: date,
-    })
-    if ('model' in model) params.set('models', model.model)
-    const response = await fetch(`${model.endpoint}?${params}`, {
-      ...(forceRefresh ? { cache: 'no-store' as const } : { next: { revalidate: 600 } }),
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (!response.ok) throw new Error(`${model.label}: HTTP ${response.status}`)
-    const body = await response.json() as ForecastResponse
-    const times = body.hourly?.time
-    const temperatures = body.hourly?.temperature_2m
-    if (!Array.isArray(times) || !Array.isArray(temperatures) || times.length !== temperatures.length) {
-      throw new Error(`${model.label}: 无有效逐小时温度`)
-    }
-    const points = times.flatMap((time, index) => {
-      const temperature = temperatures[index]
-      return typeof temperature === 'number' && Number.isFinite(temperature) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(time)
-        ? [{ time, temperature }]
-        : []
-    })
-    if (!points.length) throw new Error(`${model.label}: 当天没有有效温度点`)
-    return {
-      key: model.key,
-      label: model.label,
-      points,
-    }
-  })), qweatherConfigured ? fetchQWeatherHourly(city, date, forceRefresh)
+  const availableModels = OPEN_METEO_MODELS.filter((model) => !('usOnly' in model) || city.country === '美国')
+  const [results, qweatherResult, tomorrowResult, tomorrow15mResult] = await Promise.all([Promise.allSettled(availableModels.map((model) => openMeteoForecasts.read(city, date, model.key, forceRefresh))), qweatherConfigured ? fetchQWeatherHourly(city, date, forceRefresh)
     .then((model) => ({ status: 'fulfilled' as const, model }))
     .catch((error: unknown) => ({ status: 'rejected' as const, error }))
     : Promise.resolve({ status: 'unconfigured' as const }), tomorrowConfigured ? fetchTomorrowHourly(city, date, forceRefresh)

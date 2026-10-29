@@ -42,6 +42,19 @@ export type NwpCityOverview = {
   sources?: { qweather: NwpSourceOverview; tomorrow: NwpSourceOverview }
 }
 
+export type NwpModelPeakSource = {
+  status: 'available' | 'no_today' | 'failed'
+  capturedAtUtc: string | null
+  capturedAtLocal: string | null
+  peak: NwpPeak | null
+}
+
+export type NwpModelPeaks = {
+  cityId: number
+  date: string
+  sources: { ecmwf_ifs: NwpModelPeakSource; dwd_icon: NwpModelPeakSource }
+}
+
 export type NwpSourceHistory = {
   captureCount: number
   latestCapture: NwpOpinion | null

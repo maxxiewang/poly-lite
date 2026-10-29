@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { weatherCities } from '../app/weather/cities'
+import { localForecastTime } from '../app/api/weather-dashboard/nwp/forecast-time'
 
 const monitoredCities = weatherCities.filter((city) => (city.experience.score ?? -1) >= 3)
 const isoTime = z.string().datetime({ offset: true })
@@ -41,6 +42,21 @@ const history = z.object({
   cityId: z.number().int(), cityName: z.string(), date: z.string(), timezone: z.string(),
   checkedAtUtc: isoTime, sources: z.object({ qweather: historySource, tomorrow: historySource }),
 })
+const localMinute = z.string().regex(/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/)
+const modelPeakSource = z.object({
+  status: z.enum(['available', 'no_today', 'failed']),
+  capturedAtUtc: isoTime.nullable(), capturedAtLocal: localMinute.nullable(), peak: peak.nullable(),
+}).superRefine((source, context) => {
+  const hasCapture = source.capturedAtUtc !== null && source.capturedAtLocal !== null
+  const valid = source.status === 'failed'
+    ? source.capturedAtUtc === null && source.capturedAtLocal === null && source.peak === null
+    : hasCapture && (source.status === 'available' ? source.peak !== null : source.peak === null)
+  if (!valid) context.addIssue({ code: 'custom', message: '模型状态、峰值和抓取时间不一致' })
+})
+const modelPeaks = z.object({
+  success: z.literal(true), cityId: z.number().int(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sources: z.object({ ecmwf_ifs: modelPeakSource, dwd_icon: modelPeakSource }),
+})
 
 export class NwpWatchError extends Error {
   constructor(public code: string, message: string) { super(message) }
@@ -56,7 +72,7 @@ export class NwpWatchBackend {
   private baseUrl: URL
 
   constructor(baseUrl = process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000',
-    private fetcher: typeof fetch = fetch) {
+    private fetcher: typeof fetch = fetch, private clock = () => new Date()) {
     this.baseUrl = new URL(baseUrl)
     if (this.baseUrl.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
       || this.baseUrl.username || this.baseUrl.password || this.baseUrl.pathname !== '/'
@@ -76,6 +92,53 @@ export class NwpWatchBackend {
     } catch (error) {
       if (error instanceof NwpWatchError) throw error
       throw new NwpWatchError('UPSTREAM_UNAVAILABLE', '本机预报接口不可达、超时或返回无效 JSON；不能把失败当作没有变化。')
+    }
+  }
+
+  async modelPeaks(cityId: number) {
+    const city = cityFor(cityId)
+    const parsed = modelPeaks.safeParse(await this.read(`/api/weather-dashboard/nwp/model-peaks?cityId=${cityId}`))
+    const now = this.clock()
+    const today = localForecastTime(now.toISOString(), city.timezone)!.slice(0, 10)
+    if (!parsed.success || parsed.data.cityId !== cityId || parsed.data.date !== today) {
+      throw new NwpWatchError('INVALID_MODEL_PEAKS', '模型摘要字段、城市或当地日期无效；不能推断峰值。')
+    }
+    for (const source of Object.values(parsed.data.sources)) {
+      if (source.capturedAtUtc !== null && (Date.parse(source.capturedAtUtc) > now.getTime() + 60_000
+        || localForecastTime(source.capturedAtUtc, city.timezone) !== source.capturedAtLocal
+        || !source.capturedAtLocal!.startsWith(`${today}T`))) {
+        throw new NwpWatchError('INVALID_MODEL_PEAKS', '模型抓取时间与城市时区或当前日期不一致。')
+      }
+      if (source.peak) {
+        const times = source.peak.tiedHoursLocal
+        if (!times.length || times.some((time) => !/^(?:0[6-9]|1\d|20|21):00$/.test(time)
+          || `${today}T${time}` < source.capturedAtLocal!)
+          || times.some((time, index) => index > 0 && time <= times[index - 1])
+          || source.peak.firstLocal !== times[0] || source.peak.lastLocal !== times.at(-1)) {
+          throw new NwpWatchError('INVALID_MODEL_PEAKS', '模型峰值时段无效或早于当次抓取时间。')
+        }
+      }
+    }
+    return {
+      checkedAtUtc: now.toISOString(), cityId, cityName: city.nameCn, airportCode: city.airportCode,
+      timezone: city.timezone, score: city.experience.score, date: parsed.data.date,
+      mode: 'current_forecast_snapshot', historyAvailable: false, mayFetchOnCacheMiss: true,
+      cacheMaxAgeMinutes: 10, sourceIssueTime: null,
+      peakMeaning: '当次抓取覆盖的城市当地剩余06:00–21:00有效小时点中的最高温；不是实测或创新高概率。',
+      notes: [
+        '与CARD共用Open-Meteo模型摘要接口和10分钟缓存；抓取时间不是模型发布时间，也不是MCP读取时间。',
+        'ECMWF和DWD暂无持久化逐次历史归档；本工具只返回当前摘要，不能用于回看过去日期或推断小时内变化。',
+        '缓存缺失或过期时Next.js可能请求新预报；失败或没有剩余点不表示模型一致或没有升温风险。',
+      ],
+      sources: Object.fromEntries((['ecmwf_ifs', 'dwd_icon'] as const).map((key) => {
+        const source = parsed.data.sources[key]
+        const fetchAgeSeconds = source.capturedAtUtc === null ? null : Math.floor((now.getTime() - Date.parse(source.capturedAtUtc)) / 1000)
+        return [key, {
+          provider: key === 'ecmwf_ifs' ? 'ECMWF' : 'DWD', dataSource: 'Open-Meteo', ...source,
+          fetchAgeSeconds,
+          freshness: fetchAgeSeconds === null ? 'unknown' : fetchAgeSeconds < 0 || fetchAgeSeconds >= 600 ? 'stale' : 'recent_fetch',
+        }]
+      })),
     }
   }
 

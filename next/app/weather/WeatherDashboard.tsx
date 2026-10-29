@@ -8,7 +8,8 @@ import { tafMaximumLocalLabel, type TafSummary } from './taf'
 import { WeatherBacktestDialog } from './WeatherBacktestDialog'
 import { WeatherNwpDialog } from './WeatherNwpDialog'
 import { NwpOpinionDialog, NwpOpinionStatus } from './NwpOpinionWatch'
-import type { NwpCityOverview } from './nwp-opinion-types'
+import { NwpModelPeakStatus } from './NwpModelPeakStatus'
+import type { NwpCityOverview, NwpModelPeaks } from './nwp-opinion-types'
 import { hasWeatherBacktest, type WeatherBacktestHighlight } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
@@ -199,7 +200,7 @@ function BacktestSummary({ backtest, beijingLabel, timezone, now, title, onOpen 
   )
 }
 
-function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpUnread: boolean; nwpLoadFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
+function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, modelPeaks, modelPeaksFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpUnread: boolean; nwpLoadFailed: boolean; modelPeaks: NwpModelPeaks | null; modelPeaksFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const highTemperature = formatTemperature(metar.high?.tempC ?? null)
@@ -250,6 +251,8 @@ function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpin
 
       {(city.experience.score ?? -1) >= 3 ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} unread={nwpUnread} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} /> : null}
 
+      <NwpModelPeakStatus cityName={city.nameCn} date={card.date} summary={modelPeaks} loadFailed={modelPeaksFailed} onOpen={onOpenNwp} />
+
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
 
       <section>
@@ -290,6 +293,9 @@ export default function WeatherDashboard() {
   const [opinionDialog, setOpinionDialog] = useState<{ card: WeatherCard } | null>(null)
   const [nwpOverviews, setNwpOverviews] = useState<Record<number, NwpCityOverview>>({})
   const [nwpOverviewError, setNwpOverviewError] = useState(false)
+  const [modelPeaks, setModelPeaks] = useState<Record<number, NwpModelPeaks>>({})
+  const [modelPeaksFailed, setModelPeaksFailed] = useState<Record<number, boolean>>({})
+  const modelCityIds = weatherCities.filter((city) => matchesScoreFilter(city.experience.score, scoreFilter) && !hiddenRegions.includes(city.region)).map((city) => city.id).join(',')
   const [nwpSeen, setNwpSeen] = useState<Record<string, string>>({})
   const [tafFallbacks, setTafFallbacks] = useState<Record<string, TafSummary>>({})
   const refreshInFlightRef = useRef(false)
@@ -365,6 +371,39 @@ export default function WeatherDashboard() {
     const interval = window.setInterval(() => { if (!document.hidden) void load() }, 60_000)
     return () => { controller.abort(); window.clearInterval(interval) }
   }, [])
+
+  useEffect(() => {
+    const ids = modelCityIds.split(',').filter(Boolean).map(Number)
+    if (!ids.length) return
+    const controller = new AbortController()
+    let inFlight = false
+    const load = async () => {
+      if (inFlight) return
+      inFlight = true
+      let next = 0
+      const worker = async () => {
+        while (next < ids.length && !controller.signal.aborted) {
+          const cityId = ids[next++]
+          try {
+            const response = await fetch(`/api/weather-dashboard/nwp/model-peaks?cityId=${cityId}`, { cache: 'no-store', signal: controller.signal })
+            const payload = await response.json() as NwpModelPeaks & { success?: boolean }
+            if (!response.ok || !payload.success || payload.cityId !== cityId || !payload.sources?.ecmwf_ifs || !payload.sources?.dwd_icon) throw new Error('模型摘要读取失败')
+            if (!controller.signal.aborted) {
+              setModelPeaks((current) => ({ ...current, [cityId]: payload }))
+              setModelPeaksFailed((current) => ({ ...current, [cityId]: false }))
+            }
+          } catch {
+            if (!controller.signal.aborted) setModelPeaksFailed((current) => ({ ...current, [cityId]: true }))
+          }
+        }
+      }
+      try { await Promise.all(Array.from({ length: Math.min(3, ids.length) }, worker)) }
+      finally { inFlight = false }
+    }
+    void load()
+    const interval = window.setInterval(() => { if (!document.hidden) void load() }, 60_000)
+    return () => { controller.abort(); window.clearInterval(interval) }
+  }, [modelCityIds])
 
   const refresh = useCallback(async (force = false) => {
     if (refreshInFlightRef.current) return
@@ -483,7 +522,7 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpUnread={nwpUnread(card)} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpUnread={nwpUnread(card)} nwpLoadFailed={nwpOverviewError} modelPeaks={modelPeaks[card.city.id] ?? null} modelPeaksFailed={modelPeaksFailed[card.city.id] ?? false} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
