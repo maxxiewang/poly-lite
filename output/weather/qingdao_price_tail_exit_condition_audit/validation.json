@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "source_files_sha256_checked": 176,
+  "candidate_rows": 1750,
+  "first_entries_and_stop_paths_independently_checked": 1740,
+  "tests": "raw first-crossing minima, fresh entry panels, stop observations and elapsed gap seconds"
+}

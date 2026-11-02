@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "source_files_sha256_checked": 176,
+  "entry_feature_rows": 1359,
+  "common_days": 142,
+  "rules": 324,
+  "rule_day_decisions": 57024,
+  "method": "independent raw-update sweep, first crossing and fresh panel, past features, filter decisions, fixed-stake payouts and ranking"
+}

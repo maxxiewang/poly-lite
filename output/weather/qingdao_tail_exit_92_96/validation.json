@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "files_sha256_checked": 176,
+  "candidate_rule_days": 3520,
+  "independent_trade_rows_checked": 2658,
+  "rules": 20,
+  "common_days": 126,
+  "selected_rule": "92_hold",
+  "method": "independent raw first crossing, first exit, timestamp gaps, fixed USD payout and CSV aggregation"
+}

@@ -1,0 +1,261 @@
+{
+  "city": {
+    "id": 49,
+    "name": "Qingdao",
+    "name_cn": "青岛",
+    "timezone": "Asia/Shanghai",
+    "score": 5
+  },
+  "market_date_range": {
+    "start": "2026-04-27",
+    "end": "2026-10-19"
+  },
+  "parameters": {
+    "entry_threshold_cents": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99
+    ],
+    "stop_cents": [
+      50,
+      60
+    ],
+    "fidelity_minutes": 1,
+    "max_staleness_seconds": 300,
+    "stake_usd": 1,
+    "observation_window": "event startDate/creationDate to actual closedTime exclusive",
+    "one_entry_per_rule_per_city_day": true,
+    "reentry": false,
+    "weather_inputs": false
+  },
+  "archived_days": 176,
+  "price_points": 6664145,
+  "metadata_valid_days": 175,
+  "exclusions": {
+    "invalid_actual_closed_time": 1
+  },
+  "starts_after_target_day": [
+    "2026-04-27"
+  ],
+  "fully_covered_panel_days": 0,
+  "grid": [
+    {
+      "threshold_cents": 90,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 1,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 131,
+      "stop_50_observed": 20,
+      "stop_50_complete_paths": 143,
+      "stop_60_observed": 33,
+      "stop_60_complete_paths": 147,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 11
+    },
+    {
+      "threshold_cents": 91,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 133,
+      "stop_50_observed": 16,
+      "stop_50_complete_paths": 143,
+      "stop_60_observed": 27,
+      "stop_60_complete_paths": 147,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 11
+    },
+    {
+      "threshold_cents": 92,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 133,
+      "stop_50_observed": 15,
+      "stop_50_complete_paths": 142,
+      "stop_60_observed": 24,
+      "stop_60_complete_paths": 145,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 11
+    },
+    {
+      "threshold_cents": 93,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 133,
+      "stop_50_observed": 13,
+      "stop_50_complete_paths": 141,
+      "stop_60_observed": 20,
+      "stop_60_complete_paths": 143,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 10
+    },
+    {
+      "threshold_cents": 94,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 134,
+      "stop_50_observed": 10,
+      "stop_50_complete_paths": 140,
+      "stop_60_observed": 17,
+      "stop_60_complete_paths": 142,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 10
+    },
+    {
+      "threshold_cents": 95,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 134,
+      "stop_50_observed": 7,
+      "stop_50_complete_paths": 140,
+      "stop_60_observed": 12,
+      "stop_60_complete_paths": 141,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 10
+    },
+    {
+      "threshold_cents": 96,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 134,
+      "stop_50_observed": 7,
+      "stop_50_complete_paths": 140,
+      "stop_60_observed": 12,
+      "stop_60_complete_paths": 141,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 10
+    },
+    {
+      "threshold_cents": 97,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 135,
+      "stop_50_observed": 4,
+      "stop_50_complete_paths": 138,
+      "stop_60_observed": 9,
+      "stop_60_complete_paths": 139,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 9
+    },
+    {
+      "threshold_cents": 98,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 152,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 135,
+      "stop_50_observed": 4,
+      "stop_50_complete_paths": 138,
+      "stop_60_observed": 7,
+      "stop_60_complete_paths": 138,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 9
+    },
+    {
+      "threshold_cents": 99,
+      "statuses": {
+        "entry_candidate": 174,
+        "no_observed_threshold": 1
+      },
+      "candidates": 174,
+      "before_target_day": 0,
+      "fresh_first_entry": 150,
+      "strict_first_entry": 0,
+      "opening_grace_first_entry": 13,
+      "pre_entry_gaps": 174,
+      "hold_path_complete": 136,
+      "stop_50_observed": 2,
+      "stop_50_complete_paths": 137,
+      "stop_60_observed": 5,
+      "stop_60_complete_paths": 137,
+      "strict_common_eligible": 0,
+      "opening_grace_common_eligible": 9
+    }
+  ],
+  "opening_grace_fixed_common_dates": [
+    "2026-06-07",
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-13",
+    "2026-06-14",
+    "2026-06-15",
+    "2026-06-16",
+    "2026-06-17",
+    "2026-06-18"
+  ]
+}
