@@ -141,6 +141,8 @@ def write_report(s):
     if (OUT / 'COMPARE_2H45_VS_1H55.md').exists():
         lines += ['## 后续指定比较', '',
                   '[前2小时一直前三且≥45¢ vs 前1小时严格>55¢](COMPARE_2H45_VS_1H55.md)：沿用相同142日，另列≥55¢边界敏感性。', '']
+    if (OUT / 'COMPARE_1H45_VS_1H55.md').exists():
+        lines += ['[前1小时一直≥45¢ vs 前1小时一直≥55¢](COMPARE_1H45_VS_1H55.md)：沿用相同142日，另列严格>55¢边界对照。', '']
     (OUT / 'REPORT.md').write_text('\n'.join(lines))
 
 
