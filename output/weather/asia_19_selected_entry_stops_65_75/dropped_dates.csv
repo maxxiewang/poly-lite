@@ -1,0 +1,205 @@
+city_id,city,market_date,reasons,final_winner
+8,深圳,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-09-05,"{""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-09-24,"{""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-10-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-05-29,"{""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-06-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-06-22,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-06-25,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-07-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-07-17,"{""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-09-13,"{""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-09-24,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-09-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+49,青岛,2026-10-07,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-09-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-09-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-09-10,"{""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+51,卡拉奇,2026-10-14,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-03-24,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-03-25,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-03-27,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-05-29,"{""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-07-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-09-04,"{""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-09-09,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-09-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+9,台北,2026-10-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-07-11,"{""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-07-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-08-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-09-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-09-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-03-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-06-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-07-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-09-02,"{""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-09-09,"{""stop65"": ""held_token_monitoring_gap""}",True
+6,重庆,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-07-12,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-09-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-05-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-09-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-07-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-07-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-07-12,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-08-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-09-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+1,惠灵顿,2026-09-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-07-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-08-20,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-09-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-09-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-09-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+12,新加坡,2026-09-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-08,"{""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-18,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-25,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-05-15,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-05-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-05-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-07-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-08-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-09-18,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+4,北京,2026-09-24,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-04-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-04-20,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-04-25,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-09,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-12,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-15,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-27,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-05-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-09-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-09-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+13,勒克瑙,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-05-26,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-05-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-05-29,"{""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-06-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-07-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-07-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-09-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-09-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-09-09,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+10,武汉,2026-09-11,"{""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-06-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-07-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-09-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+48,广州,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-07-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-02,"{""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-06,"{""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-06-07,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-07-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-07,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-13,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+40,吉隆坡,2026-09-14,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-03-19,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-03-22,"{""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-04-02,"{""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-04-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-04-15,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-04-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-05-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-05-09,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-05-15,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-05-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-09-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+11,香港,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

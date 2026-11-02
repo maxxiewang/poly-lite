@@ -1,0 +1,7 @@
+city_id,city,market_date,reasons,final_winner
+2,首尔,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-07-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-02,"{""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+2,首尔,2026-09-06,"{""stop65"": ""held_token_monitoring_gap""}",True

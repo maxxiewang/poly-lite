@@ -1,0 +1,8 @@
+city_id,city,market_date,reasons,final_winner
+39,釜山,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-07-12,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+39,釜山,2026-09-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

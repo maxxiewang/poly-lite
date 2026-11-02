@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+8,深圳,2026-06-11,95,65,31°C,32°C,2026-06-11T15:17:04+08:00,0.95,True,84.5,-1.0,https://www.betmoar.fun/market/highest-temperature-in-shenzhen-on-june-11-2026-31c

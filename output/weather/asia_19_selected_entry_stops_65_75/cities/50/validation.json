@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "city_id": 50,
+  "source_files_sha256_checked": 188,
+  "entry_paths": 89,
+  "trade_policy_rows_checked": 267,
+  "decision_rows": 564,
+  "paired_trades": 75
+}

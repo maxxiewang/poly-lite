@@ -1,0 +1,4 @@
+city_id,city,policy,common_city_days,trades,skipped,original_losers,stop_count,stopped_final_losers,positive_recovery_losers,stopped_final_winners,saved_losing_proxy_usd,sacrificed_winning_proxy_usd,delta_vs_hold_usd,total_stake_proxy_pnl_usd,mean_trade_proxy_usd,zero_price_stop_count,stop_price_at_most_10c_count,jumped_below_stop_count,exact_stop_observations,profitable_exits,losing_exits
+50,马尼拉,hold,129,75,54,4,0,0,0,0,0.0,-0.0,0.0,0.9353744286526786,0.012471659048702382,0,0,0,0,71,4
+50,马尼拉,stop75,129,75,54,4,13,4,4,9,2.043419822346891,3.0240797894706395,-0.9806599671237487,-0.045285538471070086,-0.0006038071796142678,0,1,13,0,62,13
+50,马尼拉,stop65,129,75,54,4,9,4,4,5,1.2390719962599346,2.041441030792363,-0.8023690345324285,0.13300539412025014,0.0017734052549366686,0,2,8,1,66,9

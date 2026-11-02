@@ -1,0 +1,4 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+9,台北,2026-06-14,93,65,27°C,28°C,2026-06-14T12:07:04+08:00,0.935,True,65.0,-1.0,https://www.betmoar.fun/market/highest-temperature-in-taipei-on-june-14-2026-27c
+9,台北,2026-07-19,93,65,35°C,36°C,2026-07-19T13:34:04+08:00,0.94,True,66.5,-1.0,https://www.betmoar.fun/market/highest-temperature-in-taipei-on-july-19-2026-35c
+9,台北,2026-07-22,93,65,34°C,36°C,2026-07-22T14:38:06+08:00,0.935,True,66.0,-1.0,https://www.betmoar.fun/market/highest-temperature-in-taipei-on-july-22-2026-34c

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "derived_candidates_reconciled": 81,
+  "date_cohorts_unchanged": true,
+  "selected_daily_rows": 1888,
+  "loss_source_files_checked": 14,
+  "no_new_exclusion_to_achieve_zero": true,
+  "production_configuration_changed": false
+}

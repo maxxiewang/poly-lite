@@ -1,0 +1,13 @@
+city_id,city,market_date,reasons,final_winner
+7,上海,2026-05-30,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-01,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-02,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-28,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-07-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-09-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+7,上海,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

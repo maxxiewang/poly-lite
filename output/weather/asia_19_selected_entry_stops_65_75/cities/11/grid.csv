@@ -1,0 +1,4 @@
+city_id,city,policy,common_city_days,trades,skipped,original_losers,stop_count,stopped_final_losers,positive_recovery_losers,stopped_final_winners,saved_losing_proxy_usd,sacrificed_winning_proxy_usd,delta_vs_hold_usd,total_stake_proxy_pnl_usd,mean_trade_proxy_usd,zero_price_stop_count,stop_price_at_most_10c_count,jumped_below_stop_count,exact_stop_observations,profitable_exits,losing_exits
+11,香港,hold,160,67,93,7,0,0,0,0,0.0,-0.0,0.0,-1.1685594321786767,-0.017441185554905623,0,0,0,0,60,7
+11,香港,stop75,160,67,93,7,21,7,7,14,5.430644036696651,4.687062161297011,0.7435818753996392,-0.4249775567790376,-0.006342948608642352,0,0,17,4,46,21
+11,香港,stop65,160,67,93,7,15,7,7,8,3.934234330131355,3.503072523732806,0.43116180639854906,-0.7373976257801277,-0.011005934713136234,0,1,14,1,52,15

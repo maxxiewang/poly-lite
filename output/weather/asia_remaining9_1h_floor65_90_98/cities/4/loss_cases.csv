@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+4,北京,2026-06-04,90,65,25°C or below,28°C,2026-06-04T08:34:03+08:00,0.9,True,76.5,-1.0,https://www.betmoar.fun/market/highest-temperature-in-beijing-on-june-4-2026-25corbelow

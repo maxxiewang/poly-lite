@@ -68,11 +68,12 @@ def missing_seconds(covered, start, end):
     return sum(hi - lo for lo, hi in gaps(covered, start, end))
 
 
-def local(t):
-    return datetime.fromtimestamp(t, timezone.utc).astimezone(ZONE).isoformat()
+def local(t, zone=ZONE):
+    return datetime.fromtimestamp(t, timezone.utc).astimezone(zone).isoformat()
 
 
-def audit_day(payload, day, stops=(50, 60)):
+def audit_day(payload, day, stops=(50, 60), zone=ZONE):
+    as_local = lambda t: local(t, zone)
     event = payload['event']
     start = parse_time(event.get('startDate') or event.get('creationDate'))
     close = parse_time(event.get('closedTime'))
@@ -94,8 +95,8 @@ def audit_day(payload, day, stops=(50, 60)):
     if set(meta) != set(payload['histories']):
         audit['exclusion'] = 'incomplete_token_set'
         return audit, []
-    audit.update(start_local=local(start), closed_local=local(close),
-                 start_after_target_day=local(start)[:10] > day)
+    audit.update(start_local=as_local(start), closed_local=as_local(close),
+                 start_after_target_day=as_local(start)[:10] > day)
     series, changes = {}, {}
     for token, raw in payload['histories'].items():
         values = {}
@@ -136,15 +137,15 @@ def audit_day(payload, day, stops=(50, 60)):
             if not candidates:
                 continue
             if len(candidates) != 1:
-                first[threshold] = dict(status='ambiguous_first_threshold', first_observed_local=local(t))
+                first[threshold] = dict(status='ambiguous_first_threshold', first_observed_local=as_local(t))
                 continue
             token, price = candidates[0]
             fresh = len(latest) == len(meta) and all(t - v[0] <= AGE for v in latest.values())
-            row = dict(status='entry_candidate', entry_ts=t, entry_local=local(t), entry_price=price,
+            row = dict(status='entry_candidate', entry_ts=t, entry_local=as_local(t), entry_price=price,
                        bucket=meta[token]['bucket_title'], token=token,
                        final_winner=meta[token]['is_winner'] == 'true',
                        first_touch_panel_fresh=fresh, pre_entry_panel_gap_seconds=missing_seconds(panel, start, t),
-                       entry_before_target_day=local(t)[:10] < day,
+                       entry_before_target_day=as_local(t)[:10] < day,
                        post_entry_token_gap_seconds=missing_seconds(coverage[token], t, close))
             if price == 1:
                 row['status'] = 'first_observed_at_100_no_entry'
@@ -160,7 +161,7 @@ def audit_day(payload, day, stops=(50, 60)):
                 hit = next(((when, p) for when, p in series[token] if when > t and p <= stop / 100), None)
                 until = hit[0] if hit else close
                 row[f'stop_{stop}_observed'] = hit is not None
-                row[f'stop_{stop}_local'] = local(hit[0]) if hit else None
+                row[f'stop_{stop}_local'] = as_local(hit[0]) if hit else None
                 row[f'stop_{stop}_observed_price'] = hit[1] if hit else None
                 row[f'stop_{stop}_monitor_gap_seconds'] = missing_seconds(coverage[token], t, until)
                 row[f'stop_{stop}_path_eligible'] = row[f'stop_{stop}_monitor_gap_seconds'] == 0

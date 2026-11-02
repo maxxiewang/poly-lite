@@ -1,0 +1,8 @@
+city_id,city,market_date,reasons,final_winner
+5,成都,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-06-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-07-11,"{""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-07-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-08-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-09-08,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+5,成都,2026-09-10,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "cities": 19,
+  "source_files_sha256_checked": 3696,
+  "decision_rows": 33264,
+  "common_city_days": 2473,
+  "price_points": 145810019,
+  "rules": 171,
+  "method": "all raw days, global update and query-time sweeps; local dates, first crossings, 60 past panels, decisions and fixed-stake payouts",
+  "city_results": [
+    {
+      "passed": true,
+      "city_id": 1,
+      "source_files_sha256_checked": 235,
+      "decision_rows": 2115,
+      "common_days": 116,
+      "price_points": 7778977
+    },
+    {
+      "passed": true,
+      "city_id": 2,
+      "source_files_sha256_checked": 280,
+      "decision_rows": 2520,
+      "common_days": 118,
+      "price_points": 9176863
+    },
+    {
+      "passed": true,
+      "city_id": 3,
+      "source_files_sha256_checked": 223,
+      "decision_rows": 2007,
+      "common_days": 141,
+      "price_points": 8700887
+    },
+    {
+      "passed": true,
+      "city_id": 4,
+      "source_files_sha256_checked": 213,
+      "decision_rows": 1917,
+      "common_days": 159,
+      "price_points": 8675229
+    },
+    {
+      "passed": true,
+      "city_id": 5,
+      "source_files_sha256_checked": 177,
+      "decision_rows": 1593,
+      "common_days": 109,
+      "price_points": 7088528
+    },
+    {
+      "passed": true,
+      "city_id": 6,
+      "source_files_sha256_checked": 178,
+      "decision_rows": 1602,
+      "common_days": 112,
+      "price_points": 7158291
+    },
+    {
+      "passed": true,
+      "city_id": 7,
+      "source_files_sha256_checked": 185,
+      "decision_rows": 1665,
+      "common_days": 108,
+      "price_points": 7525584
+    },
+    {
+      "passed": true,
+      "city_id": 8,
+      "source_files_sha256_checked": 213,
+      "decision_rows": 1917,
+      "common_days": 145,
+      "price_points": 8425445
+    },
+    {
+      "passed": true,
+      "city_id": 9,
+      "source_files_sha256_checked": 218,
+      "decision_rows": 1962,
+      "common_days": 151,
+      "price_points": 8739351
+    },
+    {
+      "passed": true,
+      "city_id": 10,
+      "source_files_sha256_checked": 178,
+      "decision_rows": 1602,
+      "common_days": 110,
+      "price_points": 7147371
+    },
+    {
+      "passed": true,
+      "city_id": 11,
+      "source_files_sha256_checked": 183,
+      "decision_rows": 1647,
+      "common_days": 175,
+      "price_points": 10460848
+    },
+    {
+      "passed": true,
+      "city_id": 12,
+      "source_files_sha256_checked": 185,
+      "decision_rows": 1665,
+      "common_days": 108,
+      "price_points": 7357288
+    },
+    {
+      "passed": true,
+      "city_id": 13,
+      "source_files_sha256_checked": 193,
+      "decision_rows": 1737,
+      "common_days": 156,
+      "price_points": 8440272
+    },
+    {
+      "passed": true,
+      "city_id": 39,
+      "source_files_sha256_checked": 165,
+      "decision_rows": 1485,
+      "common_days": 107,
+      "price_points": 6208885
+    },
+    {
+      "passed": true,
+      "city_id": 40,
+      "source_files_sha256_checked": 165,
+      "decision_rows": 1485,
+      "common_days": 109,
+      "price_points": 6325371
+    },
+    {
+      "passed": true,
+      "city_id": 48,
+      "source_files_sha256_checked": 153,
+      "decision_rows": 1377,
+      "common_days": 116,
+      "price_points": 5648999
+    },
+    {
+      "passed": true,
+      "city_id": 49,
+      "source_files_sha256_checked": 176,
+      "decision_rows": 1584,
+      "common_days": 148,
+      "price_points": 6664145
+    },
+    {
+      "passed": true,
+      "city_id": 50,
+      "source_files_sha256_checked": 188,
+      "decision_rows": 1692,
+      "common_days": 142,
+      "price_points": 7048439
+    },
+    {
+      "passed": true,
+      "city_id": 51,
+      "source_files_sha256_checked": 188,
+      "decision_rows": 1692,
+      "common_days": 143,
+      "price_points": 7239246
+    }
+  ]
+}

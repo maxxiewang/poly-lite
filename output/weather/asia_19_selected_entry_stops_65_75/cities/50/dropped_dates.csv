@@ -1,0 +1,14 @@
+city_id,city,market_date,reasons,final_winner
+50,马尼拉,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-04,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-06-05,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-06,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-08,"{""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-18,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+50,马尼拉,2026-09-25,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

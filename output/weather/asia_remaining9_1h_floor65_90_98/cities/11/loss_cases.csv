@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+11,香港,2026-04-23,96,65,28°C,29°C,2026-04-23T11:52:04+08:00,0.96,True,69.45,-1.0,https://www.betmoar.fun/market/highest-temperature-in-hong-kong-on-april-23-2026-28c

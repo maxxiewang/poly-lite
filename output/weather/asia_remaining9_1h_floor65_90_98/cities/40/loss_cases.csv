@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+40,吉隆坡,2026-06-21,97,65,32°C,33°C,2026-06-21T13:17:03+08:00,0.97,True,65.0,-1.0,https://www.betmoar.fun/market/highest-temperature-in-kuala-lumpur-on-june-21-2026-32c

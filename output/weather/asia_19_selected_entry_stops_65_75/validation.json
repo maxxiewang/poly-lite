@@ -1,0 +1,186 @@
+{
+  "passed": true,
+  "cities": 19,
+  "source_files_sha256_checked": 3696,
+  "decision_rows": 11088,
+  "entry_paths": 1491,
+  "trade_policy_rows_checked": 4473,
+  "paired_trades": 1226,
+  "common_city_days": 2269,
+  "original_losses_audited": 52,
+  "selected_policy": "hold",
+  "method": "frozen independently validated entries; raw first low before actual close, adjacent timestamp gaps, paired PnL and false-stop reconciliation",
+  "city_results": [
+    {
+      "passed": true,
+      "city_id": 1,
+      "source_files_sha256_checked": 235,
+      "entry_paths": 72,
+      "trade_policy_rows_checked": 216,
+      "decision_rows": 705,
+      "paired_trades": 61
+    },
+    {
+      "passed": true,
+      "city_id": 2,
+      "source_files_sha256_checked": 280,
+      "entry_paths": 76,
+      "trade_policy_rows_checked": 228,
+      "decision_rows": 840,
+      "paired_trades": 59
+    },
+    {
+      "passed": true,
+      "city_id": 3,
+      "source_files_sha256_checked": 223,
+      "entry_paths": 79,
+      "trade_policy_rows_checked": 237,
+      "decision_rows": 669,
+      "paired_trades": 69
+    },
+    {
+      "passed": true,
+      "city_id": 4,
+      "source_files_sha256_checked": 213,
+      "entry_paths": 83,
+      "trade_policy_rows_checked": 249,
+      "decision_rows": 639,
+      "paired_trades": 66
+    },
+    {
+      "passed": true,
+      "city_id": 5,
+      "source_files_sha256_checked": 177,
+      "entry_paths": 52,
+      "trade_policy_rows_checked": 156,
+      "decision_rows": 531,
+      "paired_trades": 42
+    },
+    {
+      "passed": true,
+      "city_id": 6,
+      "source_files_sha256_checked": 178,
+      "entry_paths": 63,
+      "trade_policy_rows_checked": 189,
+      "decision_rows": 534,
+      "paired_trades": 51
+    },
+    {
+      "passed": true,
+      "city_id": 7,
+      "source_files_sha256_checked": 185,
+      "entry_paths": 76,
+      "trade_policy_rows_checked": 228,
+      "decision_rows": 555,
+      "paired_trades": 62
+    },
+    {
+      "passed": true,
+      "city_id": 8,
+      "source_files_sha256_checked": 213,
+      "entry_paths": 70,
+      "trade_policy_rows_checked": 210,
+      "decision_rows": 639,
+      "paired_trades": 64
+    },
+    {
+      "passed": true,
+      "city_id": 9,
+      "source_files_sha256_checked": 218,
+      "entry_paths": 91,
+      "trade_policy_rows_checked": 273,
+      "decision_rows": 654,
+      "paired_trades": 76
+    },
+    {
+      "passed": true,
+      "city_id": 10,
+      "source_files_sha256_checked": 178,
+      "entry_paths": 85,
+      "trade_policy_rows_checked": 255,
+      "decision_rows": 534,
+      "paired_trades": 69
+    },
+    {
+      "passed": true,
+      "city_id": 11,
+      "source_files_sha256_checked": 183,
+      "entry_paths": 85,
+      "trade_policy_rows_checked": 255,
+      "decision_rows": 549,
+      "paired_trades": 67
+    },
+    {
+      "passed": true,
+      "city_id": 12,
+      "source_files_sha256_checked": 185,
+      "entry_paths": 75,
+      "trade_policy_rows_checked": 225,
+      "decision_rows": 555,
+      "paired_trades": 63
+    },
+    {
+      "passed": true,
+      "city_id": 13,
+      "source_files_sha256_checked": 193,
+      "entry_paths": 135,
+      "trade_policy_rows_checked": 405,
+      "decision_rows": 579,
+      "paired_trades": 100
+    },
+    {
+      "passed": true,
+      "city_id": 39,
+      "source_files_sha256_checked": 165,
+      "entry_paths": 64,
+      "trade_policy_rows_checked": 192,
+      "decision_rows": 495,
+      "paired_trades": 51
+    },
+    {
+      "passed": true,
+      "city_id": 40,
+      "source_files_sha256_checked": 165,
+      "entry_paths": 91,
+      "trade_policy_rows_checked": 273,
+      "decision_rows": 495,
+      "paired_trades": 76
+    },
+    {
+      "passed": true,
+      "city_id": 48,
+      "source_files_sha256_checked": 153,
+      "entry_paths": 40,
+      "trade_policy_rows_checked": 120,
+      "decision_rows": 459,
+      "paired_trades": 33
+    },
+    {
+      "passed": true,
+      "city_id": 49,
+      "source_files_sha256_checked": 176,
+      "entry_paths": 77,
+      "trade_policy_rows_checked": 231,
+      "decision_rows": 528,
+      "paired_trades": 63
+    },
+    {
+      "passed": true,
+      "city_id": 50,
+      "source_files_sha256_checked": 188,
+      "entry_paths": 89,
+      "trade_policy_rows_checked": 267,
+      "decision_rows": 564,
+      "paired_trades": 75
+    },
+    {
+      "passed": true,
+      "city_id": 51,
+      "source_files_sha256_checked": 188,
+      "entry_paths": 88,
+      "trade_policy_rows_checked": 264,
+      "decision_rows": 564,
+      "paired_trades": 79
+    }
+  ]
+}

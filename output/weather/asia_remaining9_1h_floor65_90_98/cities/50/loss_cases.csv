@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+50,马尼拉,2026-08-29,96,65,26°C,27°C,2026-08-29T19:28:13+08:00,0.96,True,91.5,-1.0,https://www.betmoar.fun/market/highest-temperature-in-manila-on-august-29-2026-26c

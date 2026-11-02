@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,history_floor_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,url
+1,惠灵顿,2026-03-14,95,65,18°C or higher,17°C,2026-03-13T21:38:26+13:00,0.95,True,91.5,-1.0,https://www.betmoar.fun/market/highest-temperature-in-wellington-on-march-14-2026-18corhigher

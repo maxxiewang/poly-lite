@@ -1,0 +1,7 @@
+city_id,city,market_date,reasons,final_winner
+3,东京,2026-05-29,"{""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-06-03,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-01,"{""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-16,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+3,东京,2026-09-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "city_count": 10,
+  "entry_thresholds_frozen": true,
+  "cohorts_unchanged": true,
+  "accepted_dates_are_subsets": true,
+  "selected_daily_rows": 1808,
+  "historical_losses": 0
+}

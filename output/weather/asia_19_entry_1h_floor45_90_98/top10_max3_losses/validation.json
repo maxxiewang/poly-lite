@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "city_cohorts_unchanged": true,
+  "candidate_rules_reconciled": 90,
+  "selected_daily_rows": 1958,
+  "selected_common_and_full_observable_losses_within_cap": true,
+  "original_raw_replay_validation": "../validation.json"
+}

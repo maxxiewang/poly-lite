@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "original_45c_rules_reconciled": 171,
+  "derived_candidate_rules": 513,
+  "original_date_cohorts_unchanged": true,
+  "selected_common_and_full_observable_losses": 0,
+  "selected_daily_rows": 1808,
+  "production_configuration_changed": false
+}

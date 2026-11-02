@@ -1,0 +1,7 @@
+city_id,city,market_date,reasons,final_winner
+8,深圳,2026-05-29,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-05-31,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-07-11,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-09-05,"{""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-09-24,"{""stop65"": ""held_token_monitoring_gap""}",True
+8,深圳,2026-10-17,"{""stop75"": ""held_token_monitoring_gap"", ""stop65"": ""held_token_monitoring_gap""}",True

@@ -1,0 +1,4 @@
+city_id,city,policy,common_city_days,trades,skipped,original_losers,stop_count,stopped_final_losers,positive_recovery_losers,stopped_final_winners,saved_losing_proxy_usd,sacrificed_winning_proxy_usd,delta_vs_hold_usd,total_stake_proxy_pnl_usd,mean_trade_proxy_usd,zero_price_stop_count,stop_price_at_most_10c_count,jumped_below_stop_count,exact_stop_observations,profitable_exits,losing_exits
+8,深圳,hold,139,64,75,3,0,0,0,0,0.0,-0.0,0.0,2.9431430150711386,0.04598660961048654,0,0,0,0,61,3
+8,深圳,stop75,139,64,75,3,23,3,3,20,2.249698870140859,7.780161275577069,-5.53046240543621,-2.5873193903650717,-0.040426865474454246,0,0,22,1,41,23
+8,深圳,stop65,139,64,75,3,18,3,3,15,1.9105920561445422,6.7850271667400115,-4.87443511059547,-1.9312920955243311,-0.030176438992567674,0,0,18,0,46,18

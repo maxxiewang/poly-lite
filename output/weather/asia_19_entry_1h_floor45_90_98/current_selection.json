@@ -1,0 +1,155 @@
+{
+  "scope": "original_asia_19",
+  "city_ids": [
+    49,
+    3,
+    8,
+    51,
+    5,
+    9,
+    6,
+    7,
+    39,
+    1,
+    13,
+    12,
+    50,
+    10,
+    4,
+    2,
+    48,
+    11,
+    40
+  ],
+  "loss_cap_per_city": null,
+  "selection_basis": "full-sample cumulative fixed-$1 historical display-price proxy USD",
+  "parameters": {
+    "entry_threshold_cents": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98
+    ],
+    "lookback_minutes": 60,
+    "price_floor_cents": 45,
+    "sample_seconds": 60,
+    "max_staleness_seconds": 300,
+    "fidelity_minutes": 1,
+    "stake_usd": 1,
+    "start": "event startDate/creationDate; include prices before target date",
+    "stop": "actual closedTime exclusive",
+    "window": "[entry-60m, entry), entry excluded",
+    "signal": "first archived crossing, not proven first real touch",
+    "rank_filter": null,
+    "exit": "hold_to_settlement",
+    "reentry": false,
+    "weather_inputs": false,
+    "historical_display_price_only": true
+  },
+  "cities": [
+    {
+      "city_id": 49,
+      "city": "青岛",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 3,
+      "city": "东京",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 8,
+      "city": "深圳",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 51,
+      "city": "卡拉奇",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 5,
+      "city": "成都",
+      "threshold_cents": 94
+    },
+    {
+      "city_id": 9,
+      "city": "台北",
+      "threshold_cents": 92
+    },
+    {
+      "city_id": 6,
+      "city": "重庆",
+      "threshold_cents": 92
+    },
+    {
+      "city_id": 7,
+      "city": "上海",
+      "threshold_cents": 95
+    },
+    {
+      "city_id": 39,
+      "city": "釜山",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 1,
+      "city": "惠灵顿",
+      "threshold_cents": 95
+    },
+    {
+      "city_id": 13,
+      "city": "勒克瑙",
+      "threshold_cents": 96
+    },
+    {
+      "city_id": 12,
+      "city": "新加坡",
+      "threshold_cents": 97
+    },
+    {
+      "city_id": 50,
+      "city": "马尼拉",
+      "threshold_cents": 92
+    },
+    {
+      "city_id": 10,
+      "city": "武汉",
+      "threshold_cents": 98
+    },
+    {
+      "city_id": 4,
+      "city": "北京",
+      "threshold_cents": 93
+    },
+    {
+      "city_id": 2,
+      "city": "首尔",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 48,
+      "city": "广州",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 11,
+      "city": "香港",
+      "threshold_cents": 90
+    },
+    {
+      "city_id": 40,
+      "city": "吉隆坡",
+      "threshold_cents": 97
+    }
+  ],
+  "primary_losses": 49,
+  "additional_observable_losses": 3,
+  "source_summary_sha256": "0dba121c0466c2b9dadff53be4080abef4688d4922de6c6a78bcc16f9b40e002",
+  "note": "Research selection only; no production or frontend configuration changed."
+}
