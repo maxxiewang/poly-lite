@@ -1,5 +1,5 @@
 import { accessSync, constants, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname } from 'node:path'
 import { getDatabasePath } from '../database/db'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 
@@ -11,11 +11,6 @@ if (invalid.length) {
 }
 
 try {
-  const legacy = process.env.WEATHER_ENTRY_STATE_PATH
-  if (legacy && resolve(legacy) !== filename && statSync(legacy, { throwIfNoEntry: false })?.size) {
-    console.error('❌ 检测到旧扫尾盘账本，请先迁移已有记录，避免重复下单或重置累计预算。')
-    process.exit(1)
-  }
   if (!statSync(filename).isFile()) throw new Error('project database missing')
   const directory = dirname(filename)
   if (!statSync(directory).isDirectory()) throw new Error('invalid directory')

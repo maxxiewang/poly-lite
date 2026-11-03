@@ -2,7 +2,7 @@
 
 前端入口为 **天气扫尾盘**，桌面路径 `/weather-entry`，手机路径 `/m/weather-entry`。页面只读，每5秒更新。运行日志保留最近20,000条，订单账本持续保留。Web 和 worker 共用项目 SQLite 的 `DB_PATH`，默认使用仓库根目录的 `poly_data.db`。通过项目现有的内部访问边界开放页面和状态 API。
 
-在 `next/` 下用 Node 24 执行 `node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。若配置已导出到运行环境，也可用 `npm run weather:entry`。此入口直接执行实盘，条件满足即提交 FAK。生产 `bash deploy.sh` 会预检参数与账本权限，再由 PM2 启动单实例 `weather-entry`。部署时将同一个项目数据库路径注入 Web 和 worker。若先前的独立账本已有文件，部署会要求先核对迁移，以保留去重与预算记录。启动后查看 `discovery_complete`、`market_stream_connected`、`subscriptions_changed` 和随后每分钟的 `heartbeat`。
+在 `next/` 下用 Node 24 执行 `node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。若配置已导出到运行环境，也可用 `npm run weather:entry`。此入口直接执行实盘，条件满足即提交 FAK。生产 `bash deploy.sh` 会预检参数与账本权限，再由 PM2 启动单实例 `weather-entry`。部署时将同一个项目数据库路径注入 Web 和 worker。启动后查看 `discovery_complete`、`market_stream_connected`、`subscriptions_changed` 和随后每分钟的 `heartbeat`。
 
 进程每分钟按城市本地日期刷新前一天至未来七天的市场，并持续监听全部温度档 YES 卖一。收到完整快照后，只有在连接保持连续且 Gamma 确认整组尚未开放时，才标记已观察开盘。已开放的市场、断线后的市场仍记录触达及判定原因，缺少开盘证据时跳过下单。观察结果用行情到达本机的时刻做采样，依赖服务器校时与持续连接。首次触达100¢、同一帧多个档位触达、历史缺价或不足60个有效分钟样本，都会消耗该城市日的信号。65¢过滤和门槛都采用卖一，历史显示价回测的笔数与收益需要用实时观察重新核对。
 
