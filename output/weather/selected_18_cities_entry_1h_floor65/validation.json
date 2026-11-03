@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "cities": 18,
+  "source_raw_files_sha256_checked": 3709,
+  "source_feature_replays_reused": true,
+  "entry_thresholds_frozen": true,
+  "cohorts_unchanged": true,
+  "asia_65_rules_reconciled_to_existing_grid": 7,
+  "europe_america_unchanged_rules_reconciled": 11,
+  "selected_daily_rows": 3709,
+  "known_losses": 7,
+  "frontend_registration_complete": false,
+  "production_configuration_changed": false
+}

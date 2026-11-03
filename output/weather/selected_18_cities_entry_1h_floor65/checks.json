@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "source_raw_sha256_files": 3709,
+  "independent_export_reconciliation": true,
+  "per_city_floor_cents": 65,
+  "entry_thresholds_frozen": true,
+  "unittest_command": "python3 -m unittest discover -s scripts -p 'test_*entry_1h_floor*.py'",
+  "unittest_passed": 17,
+  "python_compile_passed": true,
+  "git_diff_check_passed": true,
+  "new_file_whitespace_checks_passed": true,
+  "raw_feature_replay_repeated": false,
+  "raw_feature_replay_reason": "Reused independently validated 60-minute features; changed only the price floor, with frozen date cohorts and entry thresholds.",
+  "application_build_run": false,
+  "full_repository_tests_run": false,
+  "not_run_reason": "No application code changed.",
+  "frontend_registration_complete": false,
+  "production_configuration_changed": false
+}
