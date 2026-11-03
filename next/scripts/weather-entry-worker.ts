@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { isAbsolute } from 'node:path'
+import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
 import { cities, MarketWatch } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
@@ -15,18 +15,9 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const requestedMode = process.env.WEATHER_ENTRY_MODE
-  const budget = Number(process.env.WEATHER_ENTRY_PILOT_BUDGET_USD)
-  const maxPrice = Number(process.env.WEATHER_ENTRY_MAX_PRICE_CENTS) / 100
-  const filename = process.env.WEATHER_ENTRY_STATE_PATH
-  const invalid = [
-    ...(!filename || !isAbsolute(filename) ? ['WEATHER_ENTRY_STATE_PATH'] : []),
-    ...(!Number.isFinite(budget) || budget < 4 ? ['WEATHER_ENTRY_PILOT_BUDGET_USD'] : []),
-    ...(!(maxPrice > 0 && maxPrice < 1) ? ['WEATHER_ENTRY_MAX_PRICE_CENTS'] : []),
-    ...(requestedMode && requestedMode !== 'live' ? ['WEATHER_ENTRY_MODE'] : []),
-  ]
+  const { filename, budget, maxPrice, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
-    if (filename && isAbsolute(filename)) {
+    if (filename && !invalid.includes('WEATHER_ENTRY_STATE_PATH')) {
       journal = new OrderJournal(filename)
       journal.writeBlockedStatus({ runId, phase: 'blocked', reason: '请检查 ' + invalid.join('、'),
         connected: false, lastMessageAt: null, lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0,

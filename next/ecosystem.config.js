@@ -1,3 +1,7 @@
+const weatherEntryState = process.env.WEATHER_ENTRY_STATE_PATH
+  ? { WEATHER_ENTRY_STATE_PATH: process.env.WEATHER_ENTRY_STATE_PATH }
+  : {}
+
 module.exports = {
   apps: [
     {
@@ -12,6 +16,23 @@ module.exports = {
       time: true,
       env: {
         NODE_ENV: 'production',
+        ...weatherEntryState,
+      },
+    },
+    {
+      name: 'weather-entry',
+      script: 'node',
+      args: '--env-file=.env.production --import tsx scripts/weather-entry-worker.ts',
+      cwd: __dirname,
+      out_file: '/var/log/poly-lite/weather-entry.log',
+      error_file: '/var/log/poly-lite/weather-entry-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      instances: 1,
+      kill_timeout: 3500,
+      env: {
+        NODE_ENV: 'production',
+        ...weatherEntryState,
       },
     },
     {

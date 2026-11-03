@@ -36,6 +36,7 @@ ACTIVE_PM2_APPS=(
   "sports-middle-live"
   "qweather-archive"
   "tomorrow-hourly-archive"
+  "weather-entry"
 )
 
 # Retired services are removed on every deployment so an old PM2 dump cannot
@@ -110,11 +111,11 @@ let body = "";
 process.stdin.on("data", chunk => { body += chunk; });
 process.stdin.on("end", () => {
   const apps = JSON.parse(body);
-  const required = ["next-app", "sports-middle-live", "qweather-archive", "tomorrow-hourly-archive"];
+  const required = process.argv.slice(1);
   const offline = required.filter(name => apps.find(app => app.name === name)?.pm2_env?.status !== "online");
   process.stdout.write(offline.join(","));
 });
-')"
+' "${ACTIVE_PM2_APPS[@]}")"
 
   if [ -n "$status" ]; then
     echo "❌ 以下当前服务未处于 online 状态: $status"
@@ -172,6 +173,13 @@ else
   echo "⏭️ 无依赖变更，跳过安装"
 fi
 
+# Validate live settings before building or stopping PM2 services. Export the
+# validated ledger path so the Next.js env-file precedence cannot send Web to
+# a different journal from the worker.
+echo "🔎 预检天气扫尾盘实盘配置..."
+WEATHER_ENTRY_STATE_PATH="$(node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts)"
+export WEATHER_ENTRY_STATE_PATH
+
 # 构建项目 (构建时会读取 .env.production)
 echo "🏗️ 开始构建..."
 # Next.js 在生产构建末尾会做 lint/type check，默认 Node 堆内存可能只有 512MB，
@@ -201,7 +209,7 @@ stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
 # only the services declared above may be started by this script.
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE_PM2_APPS[*]}")" --update-env
 verify_pm2_apps
-echo "✅ Next.js、体育 Middle Worker 与天气预报归档 Worker 已启动；退役 Worker 不会被本脚本重新启动"
+echo "✅ Next.js、体育 Middle、天气归档和天气扫尾盘实盘 Worker 已启动"
 
 pm2 save
 
