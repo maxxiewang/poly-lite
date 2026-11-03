@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "independent_validation_passed": true,
+  "unittest_total": 53,
+  "unittest_suites": [
+    {
+      "command": "python3 -m unittest discover -s scripts -p 'test_*entry_1h_floor*.py'",
+      "tests": 17,
+      "passed": true
+    },
+    {
+      "command": "python3 -m unittest discover -s scripts -p 'test_weather_entry_stability*.py'",
+      "tests": 13,
+      "passed": true
+    },
+    {
+      "command": "python3 -m unittest discover -s scripts -p 'test_weather_tail_exit.py'",
+      "tests": 14,
+      "passed": true
+    },
+    {
+      "command": "python3 -m unittest discover -s scripts -p 'test_audit_weather_price_tail_exit.py'",
+      "tests": 9,
+      "passed": true
+    }
+  ],
+  "python_compile_passed": true,
+  "git_diff_check_passed": true,
+  "untracked_output_format_check_passed": true,
+  "data_gap_export_reconciled": true,
+  "europe_output_files_sha256_unchanged": 127,
+  "production_enabled": false,
+  "frontend_registration_complete": false,
+  "application_build_run": false,
+  "full_repository_tests_run": false,
+  "not_run_reason": "Offline research scripts and artifacts only; no application code or standard-grid summary registration changed."
+}

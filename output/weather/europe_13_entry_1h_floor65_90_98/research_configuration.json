@@ -1,0 +1,73 @@
+{
+  "production_enabled": false,
+  "price_floor_cents": 65,
+  "lookback_minutes": 60,
+  "exit": "hold_to_settlement",
+  "cities": [
+    {
+      "city_id": 16,
+      "city": "伊斯坦布尔",
+      "entry_threshold_cents": 92
+    },
+    {
+      "city_id": 17,
+      "city": "特拉维夫",
+      "entry_threshold_cents": 91
+    },
+    {
+      "city_id": 15,
+      "city": "安卡拉",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 23,
+      "city": "伦敦",
+      "entry_threshold_cents": 91
+    },
+    {
+      "city_id": 18,
+      "city": "华沙",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 20,
+      "city": "米兰",
+      "entry_threshold_cents": 94
+    },
+    {
+      "city_id": 42,
+      "city": "吉达",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 43,
+      "city": "赫尔辛基",
+      "entry_threshold_cents": 97
+    },
+    {
+      "city_id": 14,
+      "city": "莫斯科",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 45,
+      "city": "阿姆斯特丹",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 44,
+      "city": "开普敦",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 22,
+      "city": "马德里",
+      "entry_threshold_cents": 97
+    },
+    {
+      "city_id": 21,
+      "city": "慕尼黑",
+      "entry_threshold_cents": 94
+    }
+  ]
+}

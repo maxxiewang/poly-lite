@@ -38,8 +38,16 @@ def catalog():
 def verify_target_date(payload,day):
     parsed=market_date_from_slug(payload['event'])
     if parsed is not None:
-        assert parsed.isoformat()==day
-        return 'event_slug'
+        if parsed.isoformat()==day:return 'event_slug'
+        # Some restored London events retain an erroneous 2024 slug suffix.
+        # Use the preserved original endDate only to disambiguate the target
+        # date; monitoring and settlement still use actual closedTime.
+        ends={m.get('event_end_utc') for m in payload['metadata']}
+        assert payload.get('market_date')==day and {m['market_date'] for m in payload['metadata']}=={day}
+        assert len(ends)==1 and None not in ends and '' not in ends
+        corrected=market_date_from_slug(dict(payload['event'],endDate=next(iter(ends))))
+        assert corrected is not None and corrected.isoformat()==day
+        return 'legacy_slug_year_disambiguated_by_preserved_end_date'
     # Legacy restored events can have a yearless slug and no endDate. Their
     # explicit archive date is already checked against the discovery manifest.
     assert payload.get('market_date')==day
@@ -74,7 +82,7 @@ def lookback_hour(series, token, entry, start):
                 history_max_price_cents=max(prices)*100 if complete else None)
 
 
-def classify(row, features):
+def classify(row, features, floor=45):
     row = dict(row,base_status=row['status'],candidate_proxy_pnl_usd=row['stake_proxy_pnl_usd'])
     row['history_complete'] = None
     row['history_observed_minutes'] = None
@@ -85,8 +93,8 @@ def classify(row, features):
         if not features['history_complete']:
             row.update(status='excluded',reason='incomplete_or_stale_1h_history',stake_proxy_pnl_usd=None,
                        exit_local=None,exit_price=None,exit_kind=None)
-        elif features['history_min_price_cents']+1e-9 < 45:
-            row.update(status='skip_filter',reason='history_price_below_45c',stake_proxy_pnl_usd=0.0,
+        elif features['history_min_price_cents']+1e-9 < floor:
+            row.update(status='skip_filter',reason=f'history_price_below_{floor}c',stake_proxy_pnl_usd=0.0,
                        exit_local=None,exit_price=None,exit_kind=None)
         else:
             row.update(status='buy_hold',reason=None)
@@ -113,9 +121,9 @@ def aggregate(rows,q):
         mean_entry_price_cents=100*math.fsum(r['entry_price'] for r in bought)/len(bought) if bought else None)
 
 
-def run_city(source):
+def run_city(source, floor=45, output=OUT):
     city = source['city']; ident = city['id']; zone = ZoneInfo(city['timezone'])
-    out = OUT / 'cities' / str(ident); out.mkdir(parents=True,exist_ok=True)
+    out = output / 'cities' / str(ident); out.mkdir(parents=True,exist_ok=True)
     items = source['audit']; days = {a['market_date'] for a in items}
     assert len(days) == len(items)
     base = (ROOT / items[0]['source']).parent.parent
@@ -146,7 +154,7 @@ def run_city(source):
                 if key not in cache:
                     cache[key] = lookback_hour(prepared,*key,start)
                 features = cache[key]
-            rows.append(classify(base_row,features))
+            rows.append(classify(base_row,features,floor))
         if index % 60 == 0:
             print(f"REPLAY {city['name_cn']} {index}/{len(items)}",flush=True)
     common = fixed_common(rows)
@@ -168,7 +176,7 @@ def run_city(source):
     excluded = [dict(market_date=r['market_date'],threshold_cents=r['threshold_cents'],
                     reason=r['reason'] if r['status'] == 'excluded' else 'another_threshold_unobservable') for r in rows if not r['in_common_cohort']]
     summary = dict(city=city,market_date_range=source['market_date_range'],archived_days=len(items),
-        price_points=sum(a['source_price_points'] for a in audits),parameters=PARAMETERS,
+        price_points=sum(a['source_price_points'] for a in audits),parameters=dict(PARAMETERS,price_floor_cents=floor),
         common_days=len(common),common_dates=sorted(common),excluded_from_common=len(items)-len(common),
         source_inventory=str((SOURCE/'cities'/f'{ident}.json').relative_to(ROOT)),
         source_inventory_sha256=hashlib.sha256((SOURCE/'cities'/f'{ident}.json').read_bytes()).hexdigest(),
@@ -177,7 +185,7 @@ def run_city(source):
         selected_own_observable_days=len(observable),selected_own_trades=sum(r['status']=='buy_hold' for r in selected),
         selected_own_total_proxy_usd=math.fsum(r['stake_proxy_pnl_usd'] for r in observable),
         opening_left_censored_days=sum((a.get('initial_panel_delay_seconds') or 0)>0 for a in audits))
-    if ident == 49:
+    if ident == 49 and floor == 45:
         old = json.loads((ROOT/'output/weather/qingdao_entry_stability_90_98/summary.json').read_text())
         old_dates = set(old['common_dates']); assert old_dates <= common
         for q in ENTRIES:

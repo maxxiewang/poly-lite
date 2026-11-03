@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+29,亚特兰大,2026-01-25,90,42°F or higher,38-39°F,2026-01-24T04:21:15-05:00,0.9,False,84.5,-1.0,102146472395371897125368215814939227059023987562090762352473835760560760661807

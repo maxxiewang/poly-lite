@@ -1,0 +1,135 @@
+{
+  "passed": true,
+  "cities": 15,
+  "rules": 135,
+  "source_files_sha256_checked": 3589,
+  "decision_rows": 32301,
+  "common_city_days": 2210,
+  "price_points": 142634896,
+  "selected_known_losses": 23,
+  "zero_loss_cities": 8,
+  "completed_raw_checks_reused_for_export_reconciliation": true,
+  "method": "all source days independently swept; first trigger, prior-hour floor65, local target dates, actual close, payouts, own/paired counts and 135-rule global ranking",
+  "city_results": [
+    {
+      "passed": true,
+      "city_id": 24,
+      "source_files_sha256_checked": 312,
+      "decision_rows": 2808,
+      "common_days": 204,
+      "price_points": 11657724
+    },
+    {
+      "passed": true,
+      "city_id": 25,
+      "source_files_sha256_checked": 244,
+      "decision_rows": 2196,
+      "common_days": 154,
+      "price_points": 9878484
+    },
+    {
+      "passed": true,
+      "city_id": 26,
+      "source_files_sha256_checked": 315,
+      "decision_rows": 2835,
+      "common_days": 176,
+      "price_points": 11715120
+    },
+    {
+      "passed": true,
+      "city_id": 28,
+      "source_files_sha256_checked": 236,
+      "decision_rows": 2124,
+      "common_days": 122,
+      "price_points": 9356282
+    },
+    {
+      "passed": true,
+      "city_id": 29,
+      "source_files_sha256_checked": 315,
+      "decision_rows": 2835,
+      "common_days": 185,
+      "price_points": 11973237
+    },
+    {
+      "passed": true,
+      "city_id": 30,
+      "source_files_sha256_checked": 271,
+      "decision_rows": 2439,
+      "common_days": 167,
+      "price_points": 10924772
+    },
+    {
+      "passed": true,
+      "city_id": 31,
+      "source_files_sha256_checked": 172,
+      "decision_rows": 1548,
+      "common_days": 111,
+      "price_points": 7152266
+    },
+    {
+      "passed": true,
+      "city_id": 32,
+      "source_files_sha256_checked": 281,
+      "decision_rows": 2529,
+      "common_days": 155,
+      "price_points": 10538840
+    },
+    {
+      "passed": true,
+      "city_id": 33,
+      "source_files_sha256_checked": 208,
+      "decision_rows": 1872,
+      "common_days": 146,
+      "price_points": 8780831
+    },
+    {
+      "passed": true,
+      "city_id": 34,
+      "source_files_sha256_checked": 167,
+      "decision_rows": 1503,
+      "common_days": 113,
+      "price_points": 6741474
+    },
+    {
+      "passed": true,
+      "city_id": 35,
+      "source_files_sha256_checked": 174,
+      "decision_rows": 1566,
+      "common_days": 113,
+      "price_points": 7329613
+    },
+    {
+      "passed": true,
+      "city_id": 36,
+      "source_files_sha256_checked": 210,
+      "decision_rows": 1890,
+      "common_days": 147,
+      "price_points": 8988148
+    },
+    {
+      "passed": true,
+      "city_id": 37,
+      "source_files_sha256_checked": 208,
+      "decision_rows": 1872,
+      "common_days": 144,
+      "price_points": 8947285
+    },
+    {
+      "passed": true,
+      "city_id": 38,
+      "source_files_sha256_checked": 279,
+      "decision_rows": 2511,
+      "common_days": 127,
+      "price_points": 11024756
+    },
+    {
+      "passed": true,
+      "city_id": 47,
+      "source_files_sha256_checked": 197,
+      "decision_rows": 1773,
+      "common_days": 146,
+      "price_points": 7626064
+    }
+  ]
+}

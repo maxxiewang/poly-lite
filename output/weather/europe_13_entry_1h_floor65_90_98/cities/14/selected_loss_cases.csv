@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+14,莫斯科,2026-06-22,93,23°C,24°C,2026-06-22T17:22:04+03:00,0.94,True,65.5,-1.0,38890740445633961017873453523677663929268885813008741182401667430421390103774

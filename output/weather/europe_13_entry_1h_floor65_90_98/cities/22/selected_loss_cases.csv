@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+22,马德里,2026-09-11,97,31°C,32°C,2026-09-11T17:44:15+02:00,0.97,True,80.0,-1.0,41393287212896721226369096681034011277542921326657683449066413917086159907021

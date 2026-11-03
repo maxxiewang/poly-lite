@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+45,阿姆斯特丹,2026-07-23,93,20°C,21°C,2026-07-23T16:02:08+02:00,0.95,True,77.0,-1.0,7189824174930337797138001169069334164437632830258259710541534605088632122189

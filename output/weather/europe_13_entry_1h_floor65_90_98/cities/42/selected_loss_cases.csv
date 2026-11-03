@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+42,吉达,2026-07-11,90,36°C,37°C,2026-07-11T15:16:03+03:00,0.955,True,79.5,-1.0,22946745013880995445907732701901150735185281685373963744947344291501088150265

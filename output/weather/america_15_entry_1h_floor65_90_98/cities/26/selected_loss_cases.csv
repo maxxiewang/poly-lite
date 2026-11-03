@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+26,多伦多,2026-10-15,90,11°C,12°C,2026-10-15T17:00:56-04:00,0.94,True,72.5,-1.0,23809143416086882720869187079442719442151328257246629439630224357171755820209

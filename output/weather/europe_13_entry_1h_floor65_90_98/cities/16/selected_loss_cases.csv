@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+16,伊斯坦布尔,2026-10-17,92,13°C,14°C,2026-10-17T15:19:24+03:00,0.925,True,72.0,-1.0,29257777521214921419661675549637963258229121137244415842870122543788678168049

@@ -1,0 +1,83 @@
+{
+  "production_enabled": false,
+  "price_floor_cents": 65,
+  "lookback_minutes": 60,
+  "exit": "hold_to_settlement",
+  "cities": [
+    {
+      "city_id": 33,
+      "city": "休斯顿",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 29,
+      "city": "亚特兰大",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 26,
+      "city": "多伦多",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 36,
+      "city": "洛杉矶",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 47,
+      "city": "巴拿马城",
+      "entry_threshold_cents": 91
+    },
+    {
+      "city_id": 30,
+      "city": "芝加哥",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 37,
+      "city": "旧金山",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 32,
+      "city": "达拉斯",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 31,
+      "city": "奥斯汀",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 35,
+      "city": "丹佛",
+      "entry_threshold_cents": 91
+    },
+    {
+      "city_id": 38,
+      "city": "西雅图",
+      "entry_threshold_cents": 92
+    },
+    {
+      "city_id": 34,
+      "city": "墨西哥城",
+      "entry_threshold_cents": 90
+    },
+    {
+      "city_id": 24,
+      "city": "布宜诺斯艾利斯",
+      "entry_threshold_cents": 93
+    },
+    {
+      "city_id": 25,
+      "city": "圣保罗",
+      "entry_threshold_cents": 98
+    },
+    {
+      "city_id": 28,
+      "city": "迈阿密",
+      "entry_threshold_cents": 97
+    }
+  ]
+}

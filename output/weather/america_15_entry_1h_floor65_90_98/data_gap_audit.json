@@ -1,0 +1,19 @@
+{
+  "excluded_decisions": {
+    "incomplete_or_stale_first_entry_panel": 9546,
+    "incomplete_or_stale_1h_history": 1162,
+    "no_observed_threshold": 87,
+    "invalid_actual_closed_time": 171,
+    "no_complete_fresh_panel": 36
+  },
+  "city_days_affected_by_each_reason_nonexclusive": {
+    "incomplete_or_stale_first_entry_panel": 1185,
+    "incomplete_or_stale_1h_history": 185,
+    "no_observed_threshold": 11,
+    "invalid_actual_closed_time": 19,
+    "no_complete_fresh_panel": 4
+  },
+  "archived_city_days": 3589,
+  "common_city_days": 2210,
+  "excluded_from_common_city_days": 1379
+}

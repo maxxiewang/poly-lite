@@ -1,0 +1,2 @@
+city_id,city,market_date,threshold_cents,bought_bucket,winner_bucket,entry_local,entry_price,in_common_cohort,pre_entry_min_cents,stake_proxy_pnl_usd,token
+15,安卡拉,2026-09-08,90,24°C,23°C,2026-09-08T15:14:13+03:00,0.915,True,71.0,-1.0,16487029357110156551517308612037763804387281926653450897713397069196053962652

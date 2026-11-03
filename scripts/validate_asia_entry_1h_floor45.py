@@ -30,7 +30,7 @@ def near(value,expected):
     assert math.isclose(float(value),expected,rel_tol=0,abs_tol=1e-9),(value,expected)
 
 
-def independent_day(p,day,zone):
+def independent_day(p,day,zone,floor=45):
     event=p['event'];start=parse_time(event.get('startDate') or event.get('creationDate'));close=parse_time(event.get('closedTime'))
     error=p.get('exclusion');meta_error=metadata_error(p['metadata'])
     if start is None or close is None or close<=start:error='invalid_actual_closed_time'
@@ -104,13 +104,13 @@ def independent_day(p,day,zone):
                  history_min_price_cents=min(prices)*100 if complete else None,
                  history_max_price_cents=max(prices)*100 if complete else None)
         if not complete:r.update(status='excluded',reason='incomplete_or_stale_1h_history',stake_proxy_pnl_usd=None)
-        elif min(prices)*100+1e-9<45:r.update(status='skip_filter',reason='history_price_below_45c',stake_proxy_pnl_usd=0.0)
+        elif min(prices)*100+1e-9<floor:r.update(status='skip_filter',reason=f'history_price_below_{floor}c',stake_proxy_pnl_usd=0.0)
         else:r.update(status='buy_hold',reason='',stake_proxy_pnl_usd=hold)
     return error,base
 
 
-def validate_city(ident):
-    out=OUT/'cities'/str(ident);s=json.loads((out/'summary.json').read_text());zone=ZoneInfo(s['city']['timezone'])
+def validate_city(ident,output=OUT):
+    out=output/'cities'/str(ident);s=json.loads((out/'summary.json').read_text());zone=ZoneInfo(s['city']['timezone'])
     source_path=ROOT/s['source_inventory'];assert hashlib.sha256(source_path.read_bytes()).hexdigest()==s['source_inventory_sha256']
     source=json.loads(source_path.read_text());source_audits={a['market_date']:a for a in source['audit']}
     manifest=ROOT/s['discovery_manifest'];assert hashlib.sha256(manifest.read_bytes()).hexdigest()==s['discovery_manifest_sha256']
@@ -125,12 +125,16 @@ def validate_city(ident):
         a=audits[day];assert a['source']==source_audits[day]['source'] and a['sha256']==source_audits[day]['sha256']
         raw=(ROOT/a['source']).read_bytes();assert hashlib.sha256(raw).hexdigest()==a['sha256']
         p=json.loads(gzip.decompress(raw));parsed=market_date_from_slug(p['event'])
-        if parsed is not None:assert parsed.isoformat()==day
+        if parsed is not None:
+            if parsed.isoformat()!=day:
+                assert p.get('market_date')==day and {m['market_date'] for m in p['metadata']}=={day}
+                ends={m.get('event_end_utc') for m in p['metadata']};assert len(ends)==1 and None not in ends and '' not in ends
+                assert market_date_from_slug(dict(p['event'],endDate=next(iter(ends)))).isoformat()==day
         else:
             assert p.get('market_date')==day
             assert not p['metadata'] or {m['market_date'] for m in p['metadata']}=={day}
         n=sum(len(v) for v in p['histories'].values());points+=n;assert int(a['source_price_points'])==n
-        error,expected=independent_day(p,day,zone);assert (a['exclusion'] or None)==error
+        error,expected=independent_day(p,day,zone,floor=s['parameters']['price_floor_cents']);assert (a['exclusion'] or None)==error
         for q,e in expected.items():
             r=keys[q,day];raw_expected[q,day]=e
             assert r['status']==e['status'] and (r['reason'] or '')==(e['reason'] or ''),(ident,day,q,r['status'],e)
@@ -189,7 +193,7 @@ def validate_city(ident):
         feature=keys[int(r['threshold_cents']),r['market_date']]
         assert r['market_date'] not in common
         assert r['reason']==(feature['reason'] if feature['status']=='excluded' else 'another_threshold_unobservable')
-    if ident==49:
+    if ident==49 and s['parameters']['price_floor_cents']==45:
         old=json.loads((ROOT/'output/weather/qingdao_entry_stability_90_98/summary.json').read_text());old_dates=set(old['common_dates'])
         for q in ENTRIES:
             chosen=[r for (entry,day),r in keys.items() if entry==q and day in old_dates and r['status']=='buy_hold']
