@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { candidates, parseMarket } from '../weather-entry/markets'
+import { cities, MarketWatch, type Market } from '../weather-entry/strategy'
+import { OrderJournal } from '../weather-entry/journal'
+
+const minute = 60_000
+const market: Market = {
+  key: '49:2026-10-19', day: '2026-10-19', slug: 'highest-temperature-in-qingdao-on-october-19-2026',
+  city: cities.find(city => city.id === 49)!,
+  buckets: [{ token: '1', conditionId: '1', label: '18°C' }, { token: '2', conditionId: '2', label: '19°C' }],
+  preopen: true, accepting: false,
+}
+
+function history(floor = .65, omitSecondAfter = Infinity) {
+  const watch = new MarketWatch(market)
+  for (let index = 0; index < 60; index++) {
+    const panel = new Map([['1', index === 10 ? floor : .70]])
+    if (index < omitSecondAfter) panel.set('2', .40)
+    assert.equal(watch.update(panel, index * minute), undefined)
+    if (index === 0) watch.observePreopen()
+  }
+  return watch
+}
+
+test('retains the selected 18 cities, thresholds and local dates', () => {
+  assert.equal(cities.length, 18)
+  assert.equal(cities.find(city => city.id === 5)?.threshold, .94)
+  assert.equal(cities.find(city => city.id === 16)?.threshold, .92)
+  assert.equal(cities.find(city => city.id === 30)?.threshold, .93)
+  const current = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0)
+  assert.equal(current.find(item => item.city.id === 49)?.day, '2026-10-19')
+  assert.equal(current.find(item => item.city.id === 36)?.day, '2026-10-18')
+})
+
+test('65¢ is inclusive and only the first touch is consumed', () => {
+  const watch = history()
+  const signal = watch.update(new Map([['1', .90]]), 60 * minute)
+  assert.equal(signal?.reason, 'qualified')
+  assert.equal(signal.samples, 60)
+  assert.equal(signal.minimum, .65)
+  assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
+})
+
+test('a failed first touch consumes the city day, even if a later touch qualifies', () => {
+  const watch = history(.649)
+  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'history_below_floor')
+  assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
+})
+
+test('missing panel, stream gap and multiple simultaneous hits block live execution', () => {
+  const missing = history(.65, 50)
+  assert.equal(missing.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'history_incomplete')
+  const gap = history()
+  gap.gap()
+  assert.equal(gap.openingVerified, false)
+  assert.equal(gap.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'history_incomplete')
+  assert.equal(history().update(new Map([['1', .91], ['2', .92]]), 60 * minute)?.reason, 'ambiguous_first_touch')
+})
+
+test('an already open market can produce an observation but cannot prove the first touch', () => {
+  const watch = new MarketWatch({ ...market, preopen: false, accepting: true })
+  for (let index = 0; index < 60; index++) watch.update(new Map([['1', .70], ['2', .40]]), index * minute)
+  watch.observePreopen()
+  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'opening_unverified')
+})
+
+test('Gamma resolves the YES token by outcome name and refuses incomplete bucket sets', () => {
+  const candidate = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0).find(item => item.city.id === 49)!
+  const event = { slug: candidate.slug, active: true, markets: ['a', 'b'].map((hex, index) => ({
+    outcomes: '["No","Yes"]', clobTokenIds: [String(10 + index), String(20 + index)],
+    active: true, acceptingOrders: true, conditionId: '0x' + hex.repeat(64),
+  })) }
+  const result = parseMarket(candidate, event)
+  assert.equal(result?.accepting, true)
+  assert.deepEqual(result?.buckets.map(bucket => bucket.token), ['20', '21'])
+  assert.throws(() => parseMarket(candidate, { ...event, markets: event.markets.slice(0, 1) }), /invalid_bucket_set/)
+})
+
+test('durable order claim survives restart and bounds the pilot budget', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const directory = mkdtempSync(join(tmpdir(), 'weather-entry-test-'))
+  const filename = join(directory, 'orders.sqlite')
+  try {
+    const first = new OrderJournal(filename)
+    assert.equal(first.claim(market.key, 'sig', '1', 4, 4), 'claimed')
+    first.update(market.key, 'unknown', null, {})
+    first.close()
+    const restarted = new OrderJournal(filename)
+    try {
+      assert.equal(restarted.pending()[0].status, 'unknown')
+      assert.equal(restarted.claim(market.key, 'sig', '1', 4, 4), 'duplicate_city_day')
+      assert.equal(restarted.claim('3:2026-10-19', 'other', '3', 4, 4), 'pilot_budget_exhausted')
+    } finally { restarted.close() }
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
+test('a first observation at 100¢ consumes the day without a buy signal', () => {
+  const watch = history()
+  assert.equal(watch.update(new Map([['1', 1]]), 60 * minute)?.reason, 'first_touch_at_100')
+  assert.equal(watch.update(new Map([['2', .92]]), 61 * minute), undefined)
+})
+
+test('status reader preserves order details and filters log history by local city day', async () => {
+  const { readDashboard } = await import('../weather-entry/status-reader')
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const directory = mkdtempSync(join(tmpdir(), 'weather-entry-status-'))
+  const filename = join(directory, 'orders.sqlite')
+  assert.equal(readDashboard(undefined).state, 'unconfigured')
+  assert.equal(readDashboard(filename).state, 'waiting')
+  const journal = new OrderJournal(filename)
+  try {
+    const runId = 'test-run'
+    journal.writeStatus({ runId, phase: 'running', connected: true, lastMessageAt: Date.now(), lastDiscoveryAt: Date.now(),
+      subscribedAssets: 36, inFlight: 0, maxPrice: .95, budget: 8, markets: [] })
+    journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
+      lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, budget: null, markets: [] })
+    const now = new Date().toISOString()
+    for (let index = 0; index < 102; index++) {
+      journal.recordEvent(now, runId, 'first_touch', { cityId: 49, day: '2026-10-19', historySamples: 60 })
+    }
+    journal.recordEvent(now, runId, 'order_result_unknown', { cityDay: '3:2026-10-19', errorCategory: 'execution_timeout' })
+    journal.claim('49:2026-10-19', 'sig', '1', 4, 8)
+    journal.update('49:2026-10-19', 'closed', 'test-order', { fill: 'partial', filledShares: 2, averageFillPrice: .90 })
+    const first = readDashboard(filename, { city: 49, day: '2026-10-19', event: 'first_touch' })
+    assert.equal(first.status?.runId, runId)
+    assert.equal(first.reservedUsd, 4)
+    assert.equal(first.orders[0].details?.filledShares, 2)
+    assert.equal(first.events.length, 100)
+    assert.equal(first.hasMoreEvents, true)
+    const second = readDashboard(filename, { city: 49, before: first.events.at(-1)?.id })
+    assert.equal(second.events.length, 2)
+    assert.equal(second.hasMoreEvents, false)
+    assert.equal(readDashboard(filename, { city: 3 }).events[0].event, 'order_result_unknown')
+  } finally { journal.close(); rmSync(directory, { recursive: true, force: true }) }
+})

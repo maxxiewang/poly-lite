@@ -20,7 +20,8 @@
     "sports-middle:settle": "tsx scripts/sports-middle-settle.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
-    "db:drop": "python init_sqlite_db.py --drop-all"
+    "db:drop": "python init_sqlite_db.py --drop-all",
+    "weather:entry": "tsx scripts/weather-entry-worker.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",

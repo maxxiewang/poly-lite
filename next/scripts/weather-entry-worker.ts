@@ -1,0 +1,343 @@
+import { randomUUID } from 'node:crypto'
+import { isAbsolute } from 'node:path'
+import { candidates, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
+import { cities, MarketWatch } from '../weather-entry/strategy'
+import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
+import { OrderJournal } from '../weather-entry/journal'
+import type { WorkerStatus } from '../weather-entry/status-types'
+
+const runId = randomUUID()
+let journal: OrderJournal | undefined
+const log = (event: string, fields: Record<string, unknown> = {}) => {
+  const at = new Date().toISOString()
+  console.log(JSON.stringify({ at, service: 'weather-entry', runId, mode: 'live', event, ...fields }))
+  journal?.recordEvent(at, runId, event, fields)
+}
+
+async function main() {
+  const requestedMode = process.env.WEATHER_ENTRY_MODE
+  const budget = Number(process.env.WEATHER_ENTRY_PILOT_BUDGET_USD)
+  const maxPrice = Number(process.env.WEATHER_ENTRY_MAX_PRICE_CENTS) / 100
+  const filename = process.env.WEATHER_ENTRY_STATE_PATH
+  const invalid = [
+    ...(!filename || !isAbsolute(filename) ? ['WEATHER_ENTRY_STATE_PATH'] : []),
+    ...(!Number.isFinite(budget) || budget < 4 ? ['WEATHER_ENTRY_PILOT_BUDGET_USD'] : []),
+    ...(!(maxPrice > 0 && maxPrice < 1) ? ['WEATHER_ENTRY_MAX_PRICE_CENTS'] : []),
+    ...(requestedMode && requestedMode !== 'live' ? ['WEATHER_ENTRY_MODE'] : []),
+  ]
+  if (invalid.length) {
+    if (filename && isAbsolute(filename)) {
+      journal = new OrderJournal(filename)
+      journal.writeBlockedStatus({ runId, phase: 'blocked', reason: '请检查 ' + invalid.join('、'),
+        connected: false, lastMessageAt: null, lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0,
+        maxPrice: null, budget: null, markets: [] })
+    }
+    log('invalid_config', { invalid })
+    journal?.close()
+    journal = undefined
+    process.exitCode = 1
+    return
+  }
+  const liveJournal = new OrderJournal(filename!)
+  journal = liveJournal
+  const settings = { journal: liveJournal, budget, maxPrice }
+  const watches = new Map<string, MarketWatch>()
+  const assetWatches = new Map<string, MarketWatch>()
+  const subscribed = new Set<string>()
+  const snapshots = new Set<string>()
+  const outcomes = new Map<string, string>()
+  const inFlight = new Set<string>()
+  let socket: WebSocket | undefined
+  let lastMessage = 0
+  let lastActualMessage: number | null = null
+  let generation = 0
+  let stopping = false
+  let refreshing = false
+  let reconciling = false
+  let reconnect: ReturnType<typeof setTimeout> | undefined
+  let lastRefresh: number | null = null
+  const reasonCounts: Record<string, number> = {}
+
+  function publish(phase: WorkerStatus['phase'] = 'running') {
+    const now = Date.now()
+    const markets = Array.from(watches.values()).map(watch => {
+      const quotes = watch.market.buckets.flatMap(bucket => {
+        const ask = watch.currentAsk(bucket.token, now)
+        return ask === null ? [] : [{ label: bucket.label, ask }]
+      }).sort((a, b) => b.ask - a.ask)
+      return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
+        slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
+        openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
+        bucketCount: watch.market.buckets.length, quotedCount: quotes.length,
+        leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
+    })
+    liveJournal.writeStatus({ runId, phase, connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
+      lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
+      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, budget, markets })
+  }
+
+  function syncSubscriptions() {
+    assetWatches.clear()
+    for (const watch of Array.from(watches.values())) for (const bucket of watch.market.buckets) assetWatches.set(bucket.token, watch)
+    if (socket?.readyState !== WebSocket.OPEN) return
+    const added = Array.from(assetWatches.keys()).filter(token => !subscribed.has(token))
+    const removed = Array.from(subscribed).filter(token => !assetWatches.has(token))
+    if (added.length) {
+      socket.send(JSON.stringify({ assets_ids: added, ...(subscribed.size ? { operation: 'subscribe' } : { type: 'market' }),
+        custom_feature_enabled: true }))
+      added.forEach(token => subscribed.add(token))
+    }
+    if (removed.length) {
+      socket.send(JSON.stringify({ assets_ids: removed, operation: 'unsubscribe' }))
+      removed.forEach(token => { subscribed.delete(token); snapshots.delete(token) })
+    }
+    if (added.length || removed.length) log('subscriptions_changed', { added: added.length, removed: removed.length, assets: subscribed.size })
+  }
+
+  async function refresh() {
+    if (refreshing || stopping) return
+    refreshing = true
+    const started = Date.now()
+    const scannedGeneration = generation
+    const preopenCandidates = new Set(Array.from(watches.values()).filter(watch =>
+      watch.market.buckets.every(bucket => snapshots.has(bucket.token))))
+    let errors = 0, discovered = 0
+    try {
+      const targets = candidates()
+      const valid = new Set(targets.map(target => target.key))
+      for (const [key, watch] of Array.from(watches)) {
+        if (valid.has(key)) continue
+        summarize(watch, 'discovery_window_ended')
+        watches.delete(key)
+        outcomes.delete(key)
+      }
+      for (let index = 0; index < targets.length; index += 24) {
+        if (stopping) break
+        const chunk = targets.slice(index, index + 24)
+        try {
+          const events = await getEvents(chunk.map(target => target.slug))
+          for (const target of chunk) {
+            const event = events.find(item => item.slug === target.slug)
+            if (!event) continue
+            try {
+              const market = parseMarket(target, event)
+              const previous = watches.get(target.key)
+              if (!market) {
+                if (previous) {
+                  summarize(previous, 'market_closed')
+                  previous.consumed = true
+                  previous.market.accepting = false
+                  previous.gap()
+                }
+                continue
+              }
+              discovered++
+              if (!previous) {
+                watches.set(target.key, new MarketWatch(market))
+                log('market_discovered', { cityId: target.city.id, day: target.day, slug: target.slug,
+                  buckets: market.buckets.length, preopen: market.preopen, accepting: market.accepting })
+              } else if (!sameBuckets(previous.market, market)) {
+                previous.consumed = true
+                previous.gap()
+                log('market_blocked', { cityDay: target.key, reason: 'bucket_identity_changed' })
+              } else {
+                if (previous.market.accepting && market.preopen) previous.consumed = true
+                previous.market = market
+                if (preopenCandidates.has(previous) && scannedGeneration === generation && socket?.readyState === WebSocket.OPEN) {
+                  const wasVerified = previous.openingVerified
+                  previous.observePreopen()
+                  if (!wasVerified && previous.openingVerified) log('opening_watch_armed', { cityDay: target.key })
+                }
+              }
+            } catch (error) {
+              errors++
+              const previous = watches.get(target.key)
+              if (previous) { previous.consumed = true; previous.gap() }
+              log('market_invalid', { cityDay: target.key, ...errorFields(error) })
+            }
+          }
+          syncSubscriptions()
+        } catch (error) {
+          errors++
+          log('discovery_failed', { batch: index / 24, cityDays: chunk.map(item => item.key), ...errorFields(error) })
+        }
+      }
+      if (errors === 0) lastRefresh = Date.now()
+      const foundCities = new Set(Array.from(watches.values()).map(watch => watch.market.city.id))
+      log('discovery_complete', { requested: targets.length, discovered, errors, elapsedMs: Date.now() - started,
+        missingCityIds: cities.filter(city => !foundCities.has(city.id)).map(city => city.id) })
+    } finally { refreshing = false }
+  }
+
+  function summarize(watch: MarketWatch, reason: string) {
+    const key = watch.market.key
+    if (outcomes.get(key) === 'summarized') return
+    log('city_day_summary', { cityDay: key, cityId: watch.market.city.id, day: watch.market.day,
+      slug: watch.market.slug, reason, signalOutcome: outcomes.get(key) ??
+        (watch.openingVerified ? 'no_first_touch' : 'opening_or_stream_coverage_unverified') })
+    outcomes.set(key, 'summarized')
+  }
+
+  function markGap(reason: string) {
+    generation++
+    snapshots.clear()
+    for (const watch of Array.from(watches.values())) watch.gap()
+    log('market_stream_gap', { reason, markets: watches.size })
+  }
+
+  function apply(raw: unknown) {
+    if (typeof raw !== 'string') throw new Error('invalid_stream_message')
+    if (raw === 'PONG') return
+    const value = JSON.parse(raw)
+    const messages = Array.isArray(value) ? value : [value]
+    const changes = new Map<MarketWatch, Map<string, number | null>>()
+    const now = Date.now()
+    function update(token: string, value: unknown, timestamp: unknown, snapshot: boolean) {
+      const watch = assetWatches.get(token)
+      if (!watch) return
+      const time = Number(timestamp)
+      if (!Number.isFinite(time) || now - time > 10_000 || time - now > 1_000) throw new Error('invalid_stream_timestamp')
+      if (snapshot) snapshots.add(token)
+      else if (!snapshots.has(token)) return
+      const ask = value == null ? 0 : Number(value)
+      if (!Number.isFinite(ask) || ask < 0 || ask > 1) throw new Error('invalid_stream_ask')
+      const panel = changes.get(watch) ?? new Map()
+      // Multiple price transitions for the same token in one frame cannot
+      // be collapsed without possibly losing its first crossing.
+      if (panel.has(token) && panel.get(token) !== (ask || null)) throw new Error('ambiguous_stream_batch')
+      panel.set(token, ask || null)
+      changes.set(watch, panel)
+    }
+    for (const message of messages) {
+      if (message.event_type === 'book' && assetWatches.has(message.asset_id)) {
+        if (!Array.isArray(message.asks)) throw new Error('invalid_stream_book')
+        const prices = message.asks.filter((level: { size: string }) => Number(level.size) > 0)
+          .map((level: { price: string }) => Number(level.price))
+        update(message.asset_id, prices.length ? Math.min(...prices) : null, message.timestamp, true)
+      } else if (message.event_type === 'price_change') {
+        for (const change of message.price_changes) {
+          if (assetWatches.has(change.asset_id) && change.best_ask === undefined) throw new Error('missing_stream_best_ask')
+          update(change.asset_id, change.best_ask, message.timestamp, false)
+        }
+      } else if (message.event_type === 'market_resolved') {
+        for (const token of message.assets_ids ?? []) {
+          const watch = assetWatches.get(token)
+          if (watch) {
+            summarize(watch, 'market_resolved')
+            watch.consumed = true
+            watch.market.accepting = false
+            watch.gap()
+          }
+        }
+      }
+    }
+    for (const [watch, panel] of Array.from(changes)) {
+      const signal = watch.update(panel, now)
+      if (!signal) continue
+      reasonCounts[signal.reason] = (reasonCounts[signal.reason] ?? 0) + 1
+      const key = watch.market.key
+      const signalGeneration = generation
+      outcomes.set(key, signal.reason)
+      inFlight.add(key)
+      void handleSignal(signal, settings, maxPrice => {
+        if (stopping || generation !== signalGeneration || socket?.readyState !== WebSocket.OPEN ||
+          watches.get(key) !== watch || !sameBuckets(watch.market, signal.market) || outcomes.get(key) === 'summarized') return false
+        const ask = signal.bucket && watch.currentAsk(signal.bucket.token, Date.now())
+        return ask != null && ask <= maxPrice
+      }, log).catch(error => {
+        log('execution_worker_failure', { cityDay: key, ...errorFields(error) })
+        stop('execution_worker_failure', 1)
+      }).finally(() => inFlight.delete(key))
+    }
+  }
+
+  function connect() {
+    if (stopping) return
+    const connection = new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')
+    socket = connection
+    lastMessage = Date.now()
+    connection.addEventListener('open', () => {
+      lastMessage = Date.now()
+      log('market_stream_connected')
+      syncSubscriptions()
+    })
+    connection.addEventListener('message', message => {
+      if (socket !== connection || stopping) return
+      const now = Date.now()
+      if (now - lastMessage > 25_000) {
+        markGap('stream_silent')
+        connection.close()
+        return
+      }
+      lastMessage = now
+      lastActualMessage = now
+      try { apply(message.data) } catch (error) {
+        log('stream_message_invalid', { reason: error instanceof Error && /^\w+$/.test(error.message) ? error.message : 'decode_failed' })
+        markGap('invalid_frame')
+        connection.close()
+      }
+    })
+    connection.addEventListener('error', () => log('market_stream_error'))
+    connection.addEventListener('close', event => {
+      if (socket !== connection) return
+      subscribed.clear()
+      markGap(`socket_closed_${event.code}`)
+      if (!stopping) reconnect = setTimeout(connect, 3_000)
+    })
+  }
+
+  const timers = [
+    setInterval(() => {
+      try { publish() } catch {
+        console.error(JSON.stringify({ runId, event: 'status_write_failed' }))
+        process.exit(1)
+      }
+    }, 5_000),
+    setInterval(() => void refresh().catch(error => log('discovery_worker_failed', errorFields(error))), 60_000),
+    setInterval(() => {
+      if (!socket) return
+      if (Date.now() - lastMessage > 25_000) {
+        markGap('heartbeat_timeout')
+        socket.close()
+      } else if (socket.readyState === WebSocket.OPEN && subscribed.size) socket.send('PING')
+      else if (socket.readyState === WebSocket.OPEN) lastMessage = Date.now()
+    }, 8_000),
+    setInterval(() => {
+      liveJournal.pruneEvents()
+      log('heartbeat', { markets: watches.size, assets: subscribed.size, inFlight: inFlight.size,
+        connected: socket?.readyState === WebSocket.OPEN, lastMessageAgeMs: Date.now() - lastMessage, lastRefresh,
+        observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts })
+    }, 60_000),
+    setInterval(() => {
+      if (reconciling || stopping) return
+      reconciling = true
+      void reconcile(liveJournal, log, inFlight).catch(error => log('reconcile_worker_failed', errorFields(error)))
+        .finally(() => { reconciling = false })
+    }, 30_000),
+  ]
+
+  function stop(reason: string, exitCode = 0) {
+    if (stopping) return
+    stopping = true
+    publish('stopped')
+    log('worker_stopping', { reason, inFlight: inFlight.size })
+    timers.forEach(clearInterval)
+    clearTimeout(reconnect)
+    socket?.close()
+    // Any claim already written survives a forced stop and is never resubmitted.
+    setTimeout(() => process.exit(exitCode), 2_000)
+  }
+
+  process.once('SIGINT', () => stop('SIGINT'))
+  process.once('SIGTERM', () => stop('SIGTERM'))
+  publish('starting')
+  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd: 4, maxPrice,
+    pilotBudgetUsd: budget, nodeVersion: process.version })
+  connect()
+  await refresh()
+}
+
+void main().catch(error => {
+  try { log('startup_failed', errorFields(error)) } catch { console.error(JSON.stringify({ runId, event: 'startup_log_failed' })) }
+  process.exit(1)
+})

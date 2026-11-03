@@ -1,0 +1,41 @@
+import { isAbsolute } from 'node:path'
+import { existsSync } from 'node:fs'
+import Database from 'better-sqlite3'
+import type { DashboardData, EntryEvent, EntryOrder, WorkerStatus } from './status-types'
+
+const empty = { asOf: null, status: null, reservedUsd: 0, orders: [], events: [], hasMoreEvents: false }
+type Query = { city?: number; event?: string; before?: number; day?: string }
+
+export function readDashboard(filename: string | undefined, filters: Query = {}): DashboardData {
+  if (!filename || !isAbsolute(filename)) return { ...empty, state: 'unconfigured' }
+  if (!existsSync(filename)) return { ...empty, state: 'waiting' }
+  const db = new Database(filename, { readonly: true, fileMustExist: true, timeout: 1000 })
+  try {
+    const status = db.prepare('SELECT updated_at, payload FROM weather_entry_worker_status WHERE singleton = 1').get() as
+      { updated_at: string; payload: string } | undefined
+    const conditions: string[] = []
+    const values: (number | string)[] = []
+    if (filters.city) { conditions.push('city_key LIKE ?'); values.push(`${filters.city}:%`) }
+    if (filters.day) { conditions.push('city_key LIKE ?'); values.push(`%:${filters.day}`) }
+    if (filters.event) { conditions.push('event = ?'); values.push(filters.event) }
+    if (filters.before) { conditions.push('id < ?'); values.push(filters.before) }
+    const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : ''
+    const rows = db.prepare(`SELECT id, at, run_id AS runId, event, city_key AS cityKey, fields
+      FROM weather_entry_events ${where} ORDER BY id DESC LIMIT 101`).all(...values) as
+      (Omit<EntryEvent, 'fields'> & { fields: string })[]
+    const orderConditions: string[] = []
+    const orderValues: string[] = []
+    if (filters.city) { orderConditions.push('key LIKE ?'); orderValues.push(`${filters.city}:%`) }
+    if (filters.day) { orderConditions.push('key LIKE ?'); orderValues.push(`%:${filters.day}`) }
+    const orderWhere = orderConditions.length ? 'WHERE ' + orderConditions.join(' AND ') : ''
+    const orders = db.prepare(`SELECT key, signal_id AS signalId, status, order_id AS orderId, reserved,
+      updated_at AS updatedAt, details FROM weather_entry_claims ${orderWhere} ORDER BY updated_at DESC LIMIT 200`).all(...orderValues) as
+      (Omit<EntryOrder, 'details'> & { details: string | null })[]
+    const totals = db.prepare('SELECT coalesce(sum(reserved), 0) AS reserved FROM weather_entry_claims').get() as { reserved: number }
+    return { state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
+      status: status ? JSON.parse(status.payload) as WorkerStatus : null, reservedUsd: totals.reserved,
+      orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
+      events: rows.slice(0, 100).map(row => ({ ...row, fields: JSON.parse(row.fields) })),
+      hasMoreEvents: rows.length > 100 }
+  } finally { db.close() }
+}
