@@ -1,3 +1,4 @@
+import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
@@ -28,6 +29,8 @@ async function main() {
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
   const snapshots = new Set<string>()
+  const sourceTimes = new Map<string, number>()
+  const timestampRejects: Record<string, number> = {}
   const outcomes = new Map<string, string>()
   const inFlight = new Set<string>()
   let socket: WebSocket | undefined
@@ -72,7 +75,7 @@ async function main() {
     }
     if (removed.length) {
       socket.send(JSON.stringify({ assets_ids: removed, operation: 'unsubscribe' }))
-      removed.forEach(token => { subscribed.delete(token); snapshots.delete(token) })
+      removed.forEach(token => { subscribed.delete(token); snapshots.delete(token); sourceTimes.delete(token) })
     }
     if (added.length || removed.length) log('subscriptions_changed', { added: added.length, removed: removed.length, assets: subscribed.size })
   }
@@ -164,6 +167,7 @@ async function main() {
   function markGap(reason: string) {
     generation++
     snapshots.clear()
+    sourceTimes.clear()
     for (const watch of Array.from(watches.values())) watch.gap()
     log('market_stream_gap', { reason, markets: watches.size })
   }
@@ -174,14 +178,33 @@ async function main() {
     const value = JSON.parse(raw)
     const messages = Array.isArray(value) ? value : [value]
     const changes = new Map<MarketWatch, Map<string, number | null>>()
+    const rejectedMarkets = new Set<MarketWatch>()
     const now = Date.now()
     function update(token: string, value: unknown, timestamp: unknown, snapshot: boolean) {
       const watch = assetWatches.get(token)
       if (!watch) return
-      const time = Number(timestamp)
-      if (!Number.isFinite(time) || now - time > 10_000 || time - now > 1_000) throw new Error('invalid_stream_timestamp')
+      const timing = assessStreamTimestamp(timestamp, now, snapshot, sourceTimes.get(token))
+      if (timing.action !== 'accept') {
+        const category = (snapshot ? 'book' : 'price_change') + ':' + timing.reason
+        timestampRejects[category] = (timestampRejects[category] ?? 0) + 1
+        if (timestampRejects[category] === 1) log('stream_timestamp_rejected', {
+          cityDay: watch.market.key, token, category, action: timing.action, ageMs: timing.ageMs,
+          timestamp: typeof timestamp === 'number' || (typeof timestamp === 'string' && /^\d{1,20}$/.test(timestamp)) ? timestamp : null,
+          receivedAt: now,
+        })
+        if (timing.action === 'market_gap') {
+          watch.gap()
+          rejectedMarkets.add(watch)
+        } else {
+          // A fresh price_change carries best_ask, so an old initial snapshot
+          // can acknowledge the subscription without seeding any price.
+          snapshots.add(token)
+        }
+        return
+      }
       if (snapshot) snapshots.add(token)
       else if (!snapshots.has(token)) return
+      sourceTimes.set(token, timing.time)
       const ask = value == null ? 0 : Number(value)
       if (!Number.isFinite(ask) || ask < 0 || ask > 1) throw new Error('invalid_stream_ask')
       const panel = changes.get(watch) ?? new Map()
@@ -215,15 +238,17 @@ async function main() {
       }
     }
     for (const [watch, panel] of Array.from(changes)) {
+      if (rejectedMarkets.has(watch)) continue
       const signal = watch.update(panel, now)
       if (!signal) continue
       reasonCounts[signal.reason] = (reasonCounts[signal.reason] ?? 0) + 1
       const key = watch.market.key
       const signalGeneration = generation
+      const marketRevision = watch.revision
       outcomes.set(key, signal.reason)
       inFlight.add(key)
       void handleSignal(signal, settings, maxPrice => {
-        if (stopping || generation !== signalGeneration || socket?.readyState !== WebSocket.OPEN ||
+        if (stopping || generation !== signalGeneration || watch.revision !== marketRevision || socket?.readyState !== WebSocket.OPEN ||
           watches.get(key) !== watch || !sameBuckets(watch.market, signal.market) || outcomes.get(key) === 'summarized') return false
         const ask = signal.bucket && watch.currentAsk(signal.bucket.token, Date.now())
         return ask != null && ask <= maxPrice
@@ -289,7 +314,7 @@ async function main() {
       liveJournal.pruneEvents()
       log('heartbeat', { markets: watches.size, assets: subscribed.size, inFlight: inFlight.size,
         connected: socket?.readyState === WebSocket.OPEN, lastMessageAgeMs: Date.now() - lastMessage, lastRefresh,
-        observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts })
+        observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts, timestampRejects })
     }, 60_000),
     setInterval(() => {
       if (reconciling || stopping) return

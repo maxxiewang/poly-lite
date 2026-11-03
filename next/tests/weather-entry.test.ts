@@ -144,3 +144,15 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(readDashboard(filename, { city: 3 }).events[0].event, 'order_result_unknown')
   } finally { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'existing_project_table'").get()); db.close(); rmSync(directory, { recursive: true, force: true }) }
 })
+
+test('old book snapshots are isolated while malformed and stale live updates invalidate coverage', async () => {
+  const { assessStreamTimestamp } = await import('../weather-entry/stream-time')
+  const now = 1793693139392
+  assert.equal(assessStreamTimestamp('1793693006609', now, true).action, 'ignore_snapshot')
+  assert.equal(assessStreamTimestamp('1793693006609', now, false).action, 'market_gap')
+  assert.equal(assessStreamTimestamp(now - 10_000, now, false).action, 'accept')
+  assert.equal(assessStreamTimestamp(now + 1001, now, true).action, 'market_gap')
+  assert.equal(assessStreamTimestamp(null, now, true).action, 'market_gap')
+  assert.equal(assessStreamTimestamp(now - 20, now, true, now - 10).action, 'ignore_snapshot')
+  assert.equal(assessStreamTimestamp(now - 20, now, false, now - 10).action, 'market_gap')
+})

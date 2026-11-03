@@ -54,11 +54,13 @@ function quoteAt(quotes: Quote[], time: number) {
 export class MarketWatch {
   readonly quotes = new Map<string, Quote[]>()
   openingVerified = false
+  revision = 0
   consumed = false
 
   constructor(public market: Market) {}
 
   gap() {
+    this.revision++
     this.openingVerified = false
     this.quotes.clear()
   }

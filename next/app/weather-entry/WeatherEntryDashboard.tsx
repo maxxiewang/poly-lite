@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   worker_started: '任务启动', worker_stopping: '任务停止', heartbeat: '心跳',
   discovery_complete: '市场扫描完成', discovery_failed: '市场扫描失败', market_discovered: '发现市场',
   market_stream_connected: '盘口已连接', market_stream_gap: '盘口断流', market_stream_error: '盘口连接失败',
+  stream_timestamp_rejected: '盘口时间戳异常',
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
   first_touch: '首次触达', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '锁定城市日', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
@@ -27,7 +28,7 @@ const labels: Record<string, string> = {
 }
 const eventTypes = ['invalid_config', 'startup_failed', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
-  'market_stream_gap', 'discovery_failed', 'city_day_summary', 'heartbeat']
+  'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
 const translate = (value: unknown) => typeof value === 'string' ? labels[value] ?? value : '—'
 const cents = (value: unknown) => typeof value === 'number' ? Number((value * 100).toFixed(2)) + '¢' : '—'
 const usd = (value: unknown) => typeof value === 'number' ? '$' + value.toFixed(2) : '—'
