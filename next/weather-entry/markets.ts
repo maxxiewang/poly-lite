@@ -73,13 +73,17 @@ export async function getEvents(slugs: string[]) {
 export async function getAsk(token: string) {
   const response = await fetch(`https://clob.polymarket.com/book?token_id=${token}`, { signal: AbortSignal.timeout(3_000) })
   if (!response.ok) throw Object.assign(new Error('book_http_error'), { status: response.status })
-  const book = await response.json() as { asset_id?: string; timestamp?: string; asks?: { price: string; size: string }[];
+  const book = await response.json() as { asset_id?: string; timestamp?: string; asks?: { price: string; size: string }[]; bids?: { price: string; size: string }[];
     min_order_size?: string; tick_size?: string }
   if (book.asset_id !== token || !Array.isArray(book.asks)) throw new Error('invalid_book_identity')
   const asks = book.asks.map(level => ({ price: Number(level.price), size: Number(level.size) }))
     .filter(level => level.price > 0 && level.price < 1 && Number.isFinite(level.size) && level.size > 0)
     .sort((a, b) => a.price - b.price)
-  return { best: asks[0], at: Number(book.timestamp), minSize: Number(book.min_order_size), tick: Number(book.tick_size) }
+  const bestBid = (Array.isArray(book.bids) ? book.bids : []).reduce<number | null>((best, level) => {
+    const price = Number(level.price), size = Number(level.size)
+    return price > 0 && price < 1 && Number.isFinite(size) && size > 0 ? Math.max(best ?? 0, price) : best
+  }, null)
+  return { bestBid, best: asks[0], at: Number(book.timestamp), minSize: Number(book.min_order_size), tick: Number(book.tick_size) }
 }
 
 export function sameBuckets(a: Market, b: Market) {

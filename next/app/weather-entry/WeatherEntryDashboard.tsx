@@ -20,6 +20,8 @@ const labels: Record<string, string> = {
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
   budget_below_minimum_size: '$4 低于市场最小订单份额', pilot_budget_exhausted: '试运行预算已用完',
   duplicate_city_day: '该城市日已锁定', ask_above_cap: '卖一超过买价上限',
+  bid_missing: '买一缺失', bid_at_or_below_60: '买一未超过60¢',
+  crossed_book: '买一高于卖一', spread_above_cap: '买卖价差超过上限',
   book_timestamp_stale: '盘口快照已过期', market_not_accepting: '市场当前不接受下单',
   network_timeout: '网络请求超时', ready: '下单检查通过', summarized: '已归档',
   claimed: '已锁定', acknowledged: '已收到回执', unknown: '结果待确认', closed: '已结束',

@@ -7,7 +7,7 @@ import { MAX_SPEND, SIGNAL_LIFETIME_MS, type Signal } from './strategy'
 import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
-type Settings = { maxPrice: number; budget: number; journal: OrderJournal }
+type Settings = { maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
 
 const knownErrors = new Set([
   'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
@@ -66,15 +66,21 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const bookAgeMs = Date.now() - book.at
     const aboveCap = book.best && book.best.price > maxPrice
     if (book.best) maxPrice = Math.min(maxPrice, book.best.price)
+    const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
     const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
       : !book.best ? 'ask_missing'
       : !Number.isFinite(bookAgeMs) || bookAgeMs < -1_000 || bookAgeMs > 3_000 ? 'book_timestamp_stale'
+      : book.bestBid === null ? 'bid_missing'
+      : book.bestBid <= .60 ? 'bid_at_or_below_60'
+      : spreadCents! < 0 ? 'crossed_book'
+      : spreadCents! > settings.maxSpreadCents + 1e-9 ? 'spread_above_cap'
       : aboveCap ? 'ask_above_cap'
       : !Number.isFinite(book.minSize) || book.minSize <= 0 || !Number.isFinite(book.tick) || book.tick <= 0 ? 'market_constraints_missing'
       : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
       : MAX_SPEND / maxPrice < book.minSize ? 'budget_below_minimum_size'
       : 'ready'
     event('pre_submit', { reason: decision, bestAsk: book.best?.price, bestAskShares: book.best?.size,
+      bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd: MAX_SPEND,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
       estimatedTopLevelNotionalUsd: book.best && Math.min(MAX_SPEND, book.best.size * book.best.price) })

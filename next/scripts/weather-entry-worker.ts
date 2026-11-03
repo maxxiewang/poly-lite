@@ -16,7 +16,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { budget, maxPrice, invalid } = readWeatherEntryConfig()
+  const { budget, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -24,7 +24,7 @@ async function main() {
   }
   const liveJournal = new OrderJournal()
   journal = liveJournal
-  const settings = { journal: liveJournal, budget, maxPrice }
+  const settings = { journal: liveJournal, budget, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
