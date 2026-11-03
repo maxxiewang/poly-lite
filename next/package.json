@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "tsx --test tests/*.test.ts",
+    "xx": "tsx --test tests/*.test.ts",
     "taf:archive": "tsx scripts/taf-archive.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:v2-preflight": "node --env-file=.env.production scripts/polymarket-v2-preflight.mjs",
