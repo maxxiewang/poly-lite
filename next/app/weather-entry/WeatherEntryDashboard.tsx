@@ -135,7 +135,14 @@ export default function WeatherEntryDashboard() {
       <div className="overflow-x-auto"><table className={table}>
         <thead><tr>{['城市 / 当地日', '入场门槛', '最高卖一档', '有效盘口', '开盘覆盖', '状态'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{marketRows.map(({ item, market, localDay }) => <tr key={item.id + ':' + localDay}>
-          <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span></td><td>{cents(item.threshold)}</td>
+          <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span>
+            {market?.slug && <a href={'https://polymarket.com/event/' + encodeURIComponent(market.slug)}
+              target="_blank" rel="noopener noreferrer"
+              aria-label={item.nameCn + ' ' + localDay + ' 在 Polymarket 查看市场'}
+              className="ml-2 inline-flex min-h-8 items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400">
+              Polymarket ↗
+            </a>}
+          </td><td>{cents(item.threshold)}</td>
           <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
           <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
           <td>{market ? market.openingVerified ? '已确认' : '未确认' : '—'}</td>
