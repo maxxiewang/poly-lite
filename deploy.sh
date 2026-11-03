@@ -174,11 +174,15 @@ else
 fi
 
 # Validate live settings before building or stopping PM2 services. Export the
-# validated ledger path so the Next.js env-file precedence cannot send Web to
-# a different journal from the worker.
+# existing Next.js database path so Web and the worker use the same SQLite.
 echo "🔎 预检天气扫尾盘实盘配置..."
-WEATHER_ENTRY_STATE_PATH="$(node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts)"
-export WEATHER_ENTRY_STATE_PATH
+DB_PATH="$(NODE_ENV=production node -e '
+  require("@next/env").loadEnvConfig(process.cwd(), false, { info() {}, error() {} });
+  process.stdout.write(process.env.DB_PATH || "");
+')"
+export DB_PATH
+DB_PATH="$(node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts)"
+export DB_PATH
 
 # 构建项目 (构建时会读取 .env.production)
 echo "🏗️ 开始构建..."

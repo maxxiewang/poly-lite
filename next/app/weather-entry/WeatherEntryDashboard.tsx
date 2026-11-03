@@ -113,8 +113,8 @@ export default function WeatherEntryDashboard() {
     </div>)}</div>
     {(error || data?.state === 'unconfigured' || data?.state === 'waiting' || stale) && <p role="status" className={panel}>
       {error ? '读取失败。检查 Web 进程是否能读取 worker 的 SQLite 账本和 WAL 文件。'
-        : data?.state === 'unconfigured' ? 'Web 进程尚未设置 WEATHER_ENTRY_STATE_PATH。'
-        : data?.state === 'waiting' ? '等待 worker 在相同路径写入状态。'
+        : data?.state === 'unconfigured' ? '项目 SQLite 路径未解析。'
+        : data?.state === 'waiting' ? '等待 worker 在项目 SQLite 写入状态。'
         : '最后一条任务状态已超过20秒，以下数据为上次快照。'}
     </p>}
     {status?.reason && <p className="text-sm text-muted-foreground">{status.reason}</p>}

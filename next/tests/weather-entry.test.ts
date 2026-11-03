@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { candidates, parseMarket } from '../weather-entry/markets'
@@ -84,16 +85,18 @@ test('durable order claim survives restart and bounds the pilot budget', async (
   const directory = mkdtempSync(join(tmpdir(), 'weather-entry-test-'))
   const filename = join(directory, 'orders.sqlite')
   try {
-    const first = new OrderJournal(filename)
+    const firstDb = new Database(filename)
+    const first = new OrderJournal(firstDb)
     assert.equal(first.claim(market.key, 'sig', '1', 4, 4), 'claimed')
     first.update(market.key, 'unknown', null, {})
-    first.close()
-    const restarted = new OrderJournal(filename)
+    firstDb.close()
+    const restartedDb = new Database(filename)
+    const restarted = new OrderJournal(restartedDb)
     try {
       assert.equal(restarted.pending()[0].status, 'unknown')
       assert.equal(restarted.claim(market.key, 'sig', '1', 4, 4), 'duplicate_city_day')
       assert.equal(restarted.claim('3:2026-10-19', 'other', '3', 4, 4), 'pilot_budget_exhausted')
-    } finally { restarted.close() }
+    } finally { restartedDb.close() }
   } finally { rmSync(directory, { recursive: true, force: true }) }
 })
 
@@ -112,7 +115,10 @@ test('status reader preserves order details and filters log history by local cit
   const filename = join(directory, 'orders.sqlite')
   assert.equal(readDashboard(undefined).state, 'unconfigured')
   assert.equal(readDashboard(filename).state, 'waiting')
-  const journal = new OrderJournal(filename)
+  const db = new Database(filename)
+  db.exec("CREATE TABLE existing_project_table (id INTEGER PRIMARY KEY)")
+  assert.equal(readDashboard(filename).state, 'waiting')
+  const journal = new OrderJournal(db)
   try {
     const runId = 'test-run'
     journal.writeStatus({ runId, phase: 'running', connected: true, lastMessageAt: Date.now(), lastDiscoveryAt: Date.now(),
@@ -136,5 +142,5 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(second.events.length, 2)
     assert.equal(second.hasMoreEvents, false)
     assert.equal(readDashboard(filename, { city: 3 }).events[0].event, 'order_result_unknown')
-  } finally { journal.close(); rmSync(directory, { recursive: true, force: true }) }
+  } finally { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'existing_project_table'").get()); db.close(); rmSync(directory, { recursive: true, force: true }) }
 })

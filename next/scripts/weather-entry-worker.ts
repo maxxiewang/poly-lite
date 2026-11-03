@@ -15,21 +15,13 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { filename, budget, maxPrice, invalid } = readWeatherEntryConfig()
+  const { budget, maxPrice, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
-    if (filename && !invalid.includes('WEATHER_ENTRY_STATE_PATH')) {
-      journal = new OrderJournal(filename)
-      journal.writeBlockedStatus({ runId, phase: 'blocked', reason: '请检查 ' + invalid.join('、'),
-        connected: false, lastMessageAt: null, lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0,
-        maxPrice: null, budget: null, markets: [] })
-    }
     log('invalid_config', { invalid })
-    journal?.close()
-    journal = undefined
     process.exitCode = 1
     return
   }
-  const liveJournal = new OrderJournal(filename!)
+  const liveJournal = new OrderJournal()
   journal = liveJournal
   const settings = { journal: liveJournal, budget, maxPrice }
   const watches = new Map<string, MarketWatch>()

@@ -1,7 +1,3 @@
-const weatherEntryState = process.env.WEATHER_ENTRY_STATE_PATH
-  ? { WEATHER_ENTRY_STATE_PATH: process.env.WEATHER_ENTRY_STATE_PATH }
-  : {}
-
 module.exports = {
   apps: [
     {
@@ -16,7 +12,7 @@ module.exports = {
       time: true,
       env: {
         NODE_ENV: 'production',
-        ...weatherEntryState,
+        ...(process.env.DB_PATH ? { DB_PATH: process.env.DB_PATH } : {}),
       },
     },
     {
@@ -32,7 +28,7 @@ module.exports = {
       kill_timeout: 3500,
       env: {
         NODE_ENV: 'production',
-        ...weatherEntryState,
+        ...(process.env.DB_PATH ? { DB_PATH: process.env.DB_PATH } : {}),
       },
     },
     {

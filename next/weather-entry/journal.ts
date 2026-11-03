@@ -1,4 +1,5 @@
-import Database from 'better-sqlite3'
+import type Database from 'better-sqlite3'
+import { getDatabase } from '../database/db'
 import type { WorkerStatus } from './status-types'
 
 export type Claim = {
@@ -10,11 +11,7 @@ export type Claim = {
 }
 
 export class OrderJournal {
-  private db: Database.Database
-
-  constructor(filename: string) {
-    this.db = new Database(filename)
-    this.db.pragma('journal_mode = WAL')
+  constructor(private readonly db: Database.Database = getDatabase(true)) {
     this.db.pragma('synchronous = FULL')
     this.db.exec(`CREATE TABLE IF NOT EXISTS weather_entry_claims (
       key TEXT PRIMARY KEY, signal_id TEXT NOT NULL, token TEXT NOT NULL,
@@ -80,5 +77,4 @@ export class OrderJournal {
       (SELECT max(id) - 20000 FROM weather_entry_events)`).run()
   }
 
-  close() { this.db.close() }
 }

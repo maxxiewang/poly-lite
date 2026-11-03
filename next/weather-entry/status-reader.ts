@@ -11,6 +11,8 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
   if (!existsSync(filename)) return { ...empty, state: 'waiting' }
   const db = new Database(filename, { readonly: true, fileMustExist: true, timeout: 1000 })
   try {
+    const tables = db.prepare("SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('weather_entry_claims', 'weather_entry_events', 'weather_entry_worker_status')").get() as { count: number }
+    if (tables.count !== 3) return { ...empty, state: 'waiting' }
     const status = db.prepare('SELECT updated_at, payload FROM weather_entry_worker_status WHERE singleton = 1').get() as
       { updated_at: string; payload: string } | undefined
     const conditions: string[] = []

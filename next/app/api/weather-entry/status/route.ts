@@ -1,3 +1,4 @@
+import { getDatabasePath } from '@/database/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { readDashboard } from '@/weather-entry/status-reader'
 import { cities } from '@/weather-entry/strategy'
@@ -13,7 +14,7 @@ export function GET(request: NextRequest) {
   const day = params.get('day') ?? ''
   const headers = { 'Cache-Control': 'private, no-store' }
   try {
-    return NextResponse.json(readDashboard(process.env.WEATHER_ENTRY_STATE_PATH, {
+    return NextResponse.json(readDashboard(getDatabasePath(), {
       city: cities.some(item => item.id === city) ? city : undefined,
       before: Number.isSafeInteger(before) && before > 0 ? before : undefined,
       event: /^[a-z_]{1,50}$/.test(event) ? event : undefined,
