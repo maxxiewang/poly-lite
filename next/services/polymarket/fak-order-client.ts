@@ -194,6 +194,10 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
  * Best-effort prewarm only. It never submits an order and is intentionally
  * separate from the durable signal claim path.
  */
+export function warmPolymarketBuyExecution(input: { conditionId: string }) {
+  return fakOrderClient.warmV2Execution(input)
+}
+
 export function warmPolymarketV2Execution(input: { conditionId: string }) {
   // BUY and reverse SELL use separate daemons so their submits can overlap.
   // Both must cache the market metadata before a strategy signal; otherwise

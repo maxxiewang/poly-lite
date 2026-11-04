@@ -29,8 +29,25 @@ export class OrderJournal {
   }
 
   canRecover(key: string) {
-    return !this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key) &&
-      !this.db.prepare("SELECT 1 FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' LIMIT 1").get(key)
+    if (this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key)) return false
+    const attempt = this.db.prepare(`SELECT id, run_id, json_extract(fields, '$.token') AS token
+      FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
+      .get(key) as { id: number; run_id: string; token: string | null } | undefined
+    if (!attempt) return true
+    // The previous implementation could expire its quote during warmup,
+    // before a claim was written. Permit that legacy attempt to be revisited.
+    return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
+      WHERE city_key = ? AND id > ? AND run_id = ? AND event = 'execution_skipped'
+      AND json_extract(fields, '$.token') = ?
+      AND json_extract(fields, '$.reason') = 'book_stale_after_warm' LIMIT 1`)
+      .get(key, attempt.id, attempt.run_id, attempt.token))
+  }
+
+  findStaleWarmSignal(key: string, token: string) {
+    return this.db.prepare(`SELECT at FROM weather_entry_events WHERE city_key = ?
+      AND event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm'
+      AND json_extract(fields, '$.token') = ? ORDER BY id DESC LIMIT 1`)
+      .get(key, token) as { at: string } | undefined
   }
 
   hasFinalSignal(key: string) {

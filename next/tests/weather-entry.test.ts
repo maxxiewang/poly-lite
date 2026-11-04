@@ -309,3 +309,22 @@ test('recovery distinguishes a confirmed amount rejection from claimed or previo
     assert.equal(journal.canRecover(key), false)
   } finally { db.close() }
 })
+
+test('a legacy warmup expiry can be recovered once without reopening an order claim', () => {
+  const db = new Database(':memory:')
+  try {
+    const journal = new OrderJournal(db)
+    const now = new Date().toISOString()
+    const fields = { cityDay: market.key, token: '1' }
+    journal.recordEvent(now, 'old', 'recovery_evaluated', fields)
+    assert.equal(journal.canRecover(market.key), false)
+    journal.recordEvent(now, 'old', 'execution_skipped', { ...fields, reason: 'book_stale_after_warm' })
+    assert.ok(journal.findStaleWarmSignal(market.key, '1'))
+    assert.equal(journal.findStaleWarmSignal(market.key, '2'), undefined)
+    assert.equal(journal.canRecover(market.key), true)
+    journal.recordEvent(now, 'new', 'recovery_evaluated', fields)
+    assert.equal(journal.canRecover(market.key), false)
+    journal.claim(market.key, 'sig', '1', 5, 5)
+    assert.equal(journal.canRecover(market.key), false)
+  } finally { db.close() }
+})

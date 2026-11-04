@@ -1,5 +1,5 @@
 import {
-  auditPolymarketOrder, auditPolymarketToken, placePolymarketFakOrder, reconcilePolymarketOrder, warmPolymarketV2Execution,
+  auditPolymarketOrder, auditPolymarketToken, placePolymarketFakOrder, reconcilePolymarketOrder, warmPolymarketBuyExecution,
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets } from './markets'
@@ -94,11 +94,20 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
         readRetries++
         event('pre_submit_read_retry', { source, ...errorFields(error) })
       })
-    const [events, book] = await Promise.all([
-      read('gamma', timeout => getEvents([market.slug], timeout)),
-      read('book', timeout => getAsk(bucket.token, timeout)),
+    stage = 'execution_warm'
+    const warmStart = Date.now()
+    warmStartedAt = warmStart
+    let gammaReadMs = 0
+    const [events] = await Promise.all([
+      read('gamma', timeout => getEvents([market.slug], timeout))
+        .then(result => { gammaReadMs = Date.now() - marketReadStart; return result }),
+      bounded(warmPolymarketBuyExecution({ conditionId: bucket.conditionId }), Math.max(1, deadlineMs - Date.now()))
+        .then(() => { executionWarmMs = Date.now() - warmStart }),
     ])
-    marketReadMs = Date.now() - marketReadStart
+    stage = 'final_book_read'
+    const bookReadStart = Date.now()
+    const book = await read('book', timeout => getAsk(bucket.token, timeout))
+    marketReadMs = gammaReadMs + Date.now() - bookReadStart
     checkedBookAt = book.at
     const latest = events.length === 1 && parseMarket(market, events[0])
     stage = 'pre_submit'
@@ -120,22 +129,13 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
       : maxSpendUsd / maxPrice < book.minSize ? 'budget_below_minimum_size'
       : 'ready'
-    event('pre_submit', { reason: decision, readRetries, marketReadMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
+    event('pre_submit', { reason: decision, readRetries, marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
       estimatedTopLevelNotionalUsd: book.best && Math.min(maxSpendUsd, book.best.size * book.best.price) })
     if (decision !== 'ready') return
     guard()
-    stage = 'execution_warm'
-    warmStartedAt = Date.now()
-    await bounded(warmPolymarketV2Execution({ conditionId: bucket.conditionId }), Math.max(1, deadlineMs - Date.now()))
-    executionWarmMs = Date.now() - warmStartedAt
-    guard()
-    if (Date.now() - book.at > 3_000) {
-      event('execution_skipped', { reason: 'book_stale_after_warm', marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at })
-      return
-    }
     stage = 'durable_claim'
     const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, settings.budget)
     event('order_claim', { reason: claim, pilotBudgetUsd: settings.budget })

@@ -12,7 +12,7 @@ const labels: Record<string, string> = {
   stream_timestamp_rejected: '盘口时间戳异常',
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
   pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
-  recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号因金额不足未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
+  recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号确认未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
   cross_detected: '收到卖一跨越', first_touch: '跨越筛选', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '锁定城市日', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
