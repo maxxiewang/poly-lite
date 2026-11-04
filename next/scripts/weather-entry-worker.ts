@@ -4,7 +4,7 @@ import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
-import { cities, FLOOR, MarketWatch, SIGNAL_LIFETIME_MS, type Signal } from '../weather-entry/strategy'
+import { cities, FLOOR, MarketWatch, type Signal } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
@@ -268,7 +268,7 @@ async function main() {
       }, settings, (cap, bookAt) => {
         if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return false
         const streamed = sourceTimes.get(bucket.token)
-        if (!streamed || bookAt === undefined || streamed.time <= bookAt) return true
+        if (!streamed || streamed.time <= bookAt) return true
         return streamed.ask !== null && streamed.ask >= market.city.threshold && streamed.ask <= cap
       }, logDecision)
     } finally { inFlight.delete(key) }
@@ -419,9 +419,9 @@ async function main() {
             }
             historyReadMs = Date.now() - startedAt
           }
-          if (!continuous() || Date.now() >= crossing.at + SIGNAL_LIFETIME_MS) {
+          if (!continuous()) {
             logDecision('execution_skipped', { cityDay: key, bucket: crossing.bucket?.label,
-              stage: 'price_history', historyReadMs, reason: continuous() ? 'signal_expired' : 'market_stream_changed' })
+              stage: 'price_history', historyReadMs, reason: 'market_stream_changed' })
             return
           }
           signal = watch.qualify(crossing, evidence, historyAt)

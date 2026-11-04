@@ -9,13 +9,11 @@ export function assessStreamTimestamp(timestamp: unknown, receivedAt: number, sn
   const reason = !Number.isSafeInteger(time) || time <= 0 ? 'malformed'
     : ageMs < -1_000 ? 'future'
     : previous !== undefined && time < previous ? 'out_of_order'
-    : ageMs > 10_000 ? 'stale'
     : null
   if (reason === null) return { action: 'accept' as const, time }
   // A dated update older than a quote already accepted for this asset
-  // cannot supersede that quote. A stale update newer than it is a gap.
-  const action = snapshot && (reason === 'stale' || reason === 'out_of_order') ? 'ignore_snapshot'
-    : reason === 'out_of_order' ? 'ignore_older_update'
+  // cannot supersede that quote. Invalid timestamps still break coverage.
+  const action = reason === 'out_of_order' ? (snapshot ? 'ignore_snapshot' : 'ignore_older_update')
     : 'market_gap'
   return { action, reason, ageMs: Number.isFinite(ageMs) ? ageMs : null }
 }

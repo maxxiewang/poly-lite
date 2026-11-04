@@ -3,18 +3,19 @@ import {
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets } from './markets'
-import { SIGNAL_LIFETIME_MS, type Signal } from './strategy'
+import type { Signal } from './strategy'
 import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
 
 const MAX_READ_MS = 1_750
-const MIN_RETRY_MS = 250
+const WARM_TIMEOUT_MS = 5_000
+const SUBMIT_WINDOW_MS = 5_000
 
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
-  'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'signal_expired', 'execution_timeout', 'market_stream_changed',
+  'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
 ])
 
 export function errorFields(error: unknown) {
@@ -23,7 +24,7 @@ export function errorFields(error: unknown) {
   const category = knownErrors.has(message) ? message
     : message.startsWith('manual_trading_control:') ? 'manual_trading_block'
     : message.includes('has not warmed') ? 'execution_not_warmed'
-    : message.includes('window ended') ? 'signal_expired'
+    : message.includes('window ended') ? 'submit_window_expired'
     : /\benv(?:ironment)?\b.*(?:required|missing)|\bmissing\b.*\bPOLYMARKET_/i.test(message) ? 'execution_config_missing'
     : value?.name === 'TimeoutError' ? 'network_timeout'
     : 'request_failed'
@@ -42,25 +43,23 @@ async function bounded<T>(promise: Promise<T>, milliseconds: number): Promise<T>
 }
 
 // Retry read-side transport failures only. The submit path never uses this helper.
-export async function readBeforeDeadline<T>(
-  request: (timeoutMs: number) => Promise<T>, deadline: number, onRetry: (error: unknown) => void,
+export async function readWithRetry<T>(
+  request: (timeoutMs: number) => Promise<T>, onRetry: (error: unknown) => void,
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
-    const remaining = deadline - Date.now()
-    if (remaining <= 0) throw new Error('signal_expired')
     try {
-      return await request(Math.min(MAX_READ_MS, remaining))
+      return await request(MAX_READ_MS)
     } catch (error) {
       const { httpStatus, errorName } = errorFields(error)
       const transient = httpStatus === 408 || httpStatus === 429 || (httpStatus !== undefined && httpStatus >= 500) ||
         errorName === 'TimeoutError' || (error instanceof TypeError && error.message === 'fetch failed')
-      if (!transient || attempt >= 2 || deadline - Date.now() < MIN_RETRY_MS) throw error
+      if (!transient || attempt >= 2) throw error
       onRetry(error)
     }
   }
 }
 
-export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number, bookAt?: number) => boolean, log: Logger) {
+export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number, bookAt: number) => boolean, log: Logger) {
   const { market, bucket, ask } = signal
   const { maxSpendUsd } = settings
   const signalId = `weather-floor65:${market.key}`
@@ -73,13 +72,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
-  const deadlineMs = signal.at + SIGNAL_LIFETIME_MS
   let maxPrice = Math.min(ask ?? settings.maxPrice, settings.maxPrice)
-  let checkedBookAt: number | undefined
-  const guard = () => {
-    if (Date.now() >= deadlineMs) throw new Error('signal_expired')
-    if (!stillCurrent(maxPrice, checkedBookAt)) throw new Error('market_stream_changed')
-  }
   let stage = 'market_refresh'
   let claimed = false
   let guardPasses = 0
@@ -93,7 +86,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   try {
     let readRetries = 0
     const read = <T>(source: string, request: (timeoutMs: number) => Promise<T>) =>
-      readBeforeDeadline(request, deadlineMs, error => {
+      readWithRetry(request, error => {
         readRetries++
         event('pre_submit_read_retry', { source, ...errorFields(error) })
       })
@@ -104,18 +97,17 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const [events] = await Promise.all([
       read('gamma', timeout => getEvents([market.slug], timeout))
         .then(result => { gammaReadMs = Date.now() - marketReadStart; return result }),
-      bounded(warmPolymarketBuyExecution({ conditionId: bucket.conditionId }), Math.max(1, deadlineMs - Date.now()))
+      bounded(warmPolymarketBuyExecution({ conditionId: bucket.conditionId }), WARM_TIMEOUT_MS)
         .then(() => { executionWarmMs = Date.now() - warmStart }),
     ])
     stage = 'final_book_read'
     const bookReadStart = Date.now()
     const book = await read('book', timeout => getAsk(bucket.token, timeout))
     marketReadMs = gammaReadMs + Date.now() - bookReadStart
-    checkedBookAt = book.at
     const latest = events.length === 1 && parseMarket(market, events[0])
     stage = 'pre_submit'
-    if (Date.now() >= deadlineMs) throw new Error('signal_expired')
-    const bookAgeMs = Date.now() - book.at
+    const checkedAt = Date.now()
+    const bookAgeMs = checkedAt - book.at
     const aboveCap = book.best && book.best.price > maxPrice
     if (book.best) maxPrice = Math.min(maxPrice, book.best.price)
     const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
@@ -138,6 +130,11 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
       estimatedTopLevelNotionalUsd: book.best && Math.min(maxSpendUsd, book.best.size * book.best.price) })
     if (decision !== 'ready') return
+    const deadlineMs = checkedAt + SUBMIT_WINDOW_MS
+    const guard = () => {
+      if (Date.now() >= deadlineMs) throw new Error('submit_window_expired')
+      if (!stillCurrent(maxPrice, book.at)) throw new Error('market_stream_changed')
+    }
     guard()
     stage = 'durable_claim'
     const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, settings.budget)

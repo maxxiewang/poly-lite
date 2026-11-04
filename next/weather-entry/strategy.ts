@@ -16,7 +16,6 @@ if (cities.length !== entries.size) throw new Error('Weather entry city configur
 
 export const FLOOR = 0.65
 export const MAX_SAMPLE_AGE_MS = 300_000
-export const SIGNAL_LIFETIME_MS = 5_000
 
 export type Quote = { at: number; ask: number | null }
 export type Bucket = { token: string; conditionId: string; label: string; indicativePrice?: number }

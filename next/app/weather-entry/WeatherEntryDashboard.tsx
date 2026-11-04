@@ -22,7 +22,7 @@ const labels: Record<string, string> = {
   above_threshold: '已在门槛上方，等回落后再跨越', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
   price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
   below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
-  signal_expired: '信号已过期', market_stream_changed: '下单前盘口或连续性变化',
+  signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
   book_stale_after_warm: '执行预热后报价过期', request_failed: '请求失败',
   invalid_price_tick: '价格不符合市场精度', market_constraints_missing: '缺少最小份额或价格精度',
   manual_trading_block: '该档位已由手动交易接管', execution_not_warmed: '下单进程预热未完成',

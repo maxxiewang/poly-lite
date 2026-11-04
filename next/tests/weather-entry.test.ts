@@ -164,14 +164,13 @@ test('status reader preserves order details and filters log history by local cit
   } finally { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'existing_project_table'").get()); db.close(); rmSync(directory, { recursive: true, force: true }) }
 })
 
-test('old book snapshots are isolated while malformed and stale live updates invalidate coverage', async () => {
+test('delayed stream messages keep coverage when ordered, while invalid timestamps still break coverage', async () => {
   const { assessStreamTimestamp } = await import('../weather-entry/stream-time')
   const now = 1793693139392
-  assert.equal(assessStreamTimestamp('1793693006609', now, true).action, 'ignore_snapshot')
-  assert.equal(assessStreamTimestamp('1793693006609', now, false).action, 'market_gap')
+  assert.equal(assessStreamTimestamp('1793693006609', now, true).action, 'accept')
+  assert.equal(assessStreamTimestamp('1793693006609', now, false).action, 'accept')
   assert.equal(assessStreamTimestamp(now - 15_000, now, false, now - 5_000).action, 'ignore_older_update')
-  assert.equal(assessStreamTimestamp(now - 15_000, now, false, now - 16_000).action, 'market_gap')
-  assert.equal(assessStreamTimestamp(now - 10_000, now, false).action, 'accept')
+  assert.equal(assessStreamTimestamp(now - 15_000, now, false, now - 16_000).action, 'accept')
   assert.equal(assessStreamTimestamp(now + 1001, now, true).action, 'market_gap')
   assert.equal(assessStreamTimestamp(null, now, true).action, 'market_gap')
   assert.equal(assessStreamTimestamp(now - 20, now, true, now - 10).action, 'ignore_snapshot')
@@ -190,19 +189,23 @@ test('target gaps do not consume a city day, and REST seed only starts forward c
   assert.equal(crossing(watch, [['1', .92]], 124 * minute)?.reason, 'qualified')
 })
 
-test('only transient reads get one retry within the signal deadline', async () => {
-  const { readBeforeDeadline } = await import('../weather-entry/execution')
+test('only transient reads get one retry, with a separate timeout per request', async () => {
+  const { readWithRetry } = await import('../weather-entry/execution')
   let attempts = 0, retries = 0
-  const read = async () => {
+  const read = async (timeout: number) => {
+    assert.equal(timeout, 1_750)
     if (++attempts === 1) throw new DOMException('timeout', 'TimeoutError')
     return 'recovered'
   }
-  assert.equal(await readBeforeDeadline(read, Date.now() + 5_000, () => retries++), 'recovered')
+  assert.equal(await readWithRetry(read, () => retries++), 'recovered')
   assert.equal(attempts, 2)
   assert.equal(retries, 1)
-  await assert.rejects(readBeforeDeadline(async () => { throw new Error('invalid_book_identity') },
-    Date.now() + 5_000, () => retries++), /invalid_book_identity/)
+  await assert.rejects(readWithRetry(async () => { throw new Error('invalid_book_identity') },
+    () => retries++), /invalid_book_identity/)
   assert.equal(retries, 1)
+  await assert.rejects(readWithRetry(async () => { throw new DOMException('timeout', 'TimeoutError') },
+    () => retries++), /timeout/)
+  assert.equal(retries, 2)
 })
 
 test('live progress and crossing use the supplied historical window, not the live ask history', () => {
