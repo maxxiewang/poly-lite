@@ -6,6 +6,8 @@ export type BucketProgress = {
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null
   lastQuoteAt: number | null
+  lastSeenAsk?: number
+  lastSeenAt?: number
   gapCount: number
   gapReason?: string
   reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'price_history_incomplete' | 'below_floor' | 'awaiting_cross'

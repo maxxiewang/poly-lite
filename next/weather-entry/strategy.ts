@@ -47,6 +47,7 @@ export type Signal = {
 }
 
 export class MarketWatch {
+  private readonly lastSeenAsks = new Map<string, { at: number; ask: number }>()
   private readonly quotes = new Map<string, Quote>()
   openingVerified = false
   revision = 0
@@ -80,8 +81,18 @@ export class MarketWatch {
   seedQuote(token: string, ask: number, at: number) {
     if (this.consumed || this.currentAsk(token, at) !== null) return false
     if ((this.quotes.get(token)?.at ?? -Infinity) >= at) return false
-    this.quotes.set(token, { at, ask })
+    this.setQuote(token, { at, ask })
     return true
+  }
+
+  private setQuote(token: string, quote: Quote) {
+    this.quotes.set(token, quote)
+    if (quote.ask !== null) this.lastSeenAsks.set(token, { at: quote.at, ask: quote.ask })
+  }
+
+  recentSeenAsk(token: string, now: number) {
+    const quote = this.lastSeenAsks.get(token)
+    return quote && now - quote.at <= 10 * 60_000 ? quote.ask : null
   }
 
   currentAsk(token: string, time: number) {
@@ -93,12 +104,14 @@ export class MarketWatch {
     const threshold = this.market.city.threshold
     return this.market.buckets.map(bucket => {
       const last = this.quotes.get(bucket.token)
+      const lastSeen = this.lastSeenAsks.get(bucket.token)
       const ask = this.currentAsk(bucket.token, at)
       const { samples, minimum, fetchedAt, newestAt } = history(bucket.token, at)
       const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
         : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
-      return { label: bucket.label, ask, samples, minimum, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt, lastQuoteAt: last?.at ?? null,
+      return { label: bucket.label, ask, samples, minimum, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
+        lastSeenAsk: lastSeen?.ask, lastSeenAt: lastSeen?.at, lastQuoteAt: last?.at ?? null,
         gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
     })
   }
@@ -117,7 +130,7 @@ export class MarketWatch {
       const previousAsk = this.currentAsk(bucket.token, at)
       if (allowSignal && !this.consumed && ask !== null && ask >= this.market.city.threshold &&
         previousAsk !== null && previousAsk < this.market.city.threshold) hits.push({ bucket, previousAsk, ask })
-      this.quotes.set(bucket.token, { at, ask })
+      this.setQuote(bucket.token, { at, ask })
     }
     if (!hits.length) return
     return { market: this.market, ...hits[0], at, samples: 0, minimum: null, openingVerified: this.openingVerified,

@@ -1,3 +1,4 @@
+import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
 import { PriceHistoryCache } from '../weather-entry/price-history'
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
@@ -71,14 +72,11 @@ async function main() {
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
       const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now))
-      const below = bucketProgress.filter(bucket => bucket.ask !== null && bucket.ask < watch.market.city.threshold)
-        .sort((a, b) => Number(b.reason === 'awaiting_cross') - Number(a.reason === 'awaiting_cross') ||
-          b.ask! - a.ask! || b.samples - a.samples)
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
         bucketCount: watch.market.buckets.length, quotedCount: quotes.length,
-        consumed: watch.consumed, closest: below[0] ?? null, decision: decisions.get(watch.market.key), bucketProgress,
+        consumed: watch.consumed, closest: displayCandidate(bucketProgress, watch.market.city.threshold, now), decision: decisions.get(watch.market.key), bucketProgress,
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
     liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
@@ -240,9 +238,9 @@ async function main() {
       const now = Date.now()
       const candidates = Array.from(assetWatches).flatMap(([token, watch]) => {
         if (watch.consumed || !watch.market.accepting || !history.shouldRefresh(token, now)) return []
-        const ask = watch.currentAsk(token, now)
+        const ask = watch.currentAsk(token, now) ?? watch.recentSeenAsk(token, now)
         const distance = ask === null ? Infinity : watch.market.city.threshold - ask
-        return distance >= 0 && distance <= .20 ? [{ token, distance }] : []
+        return ask !== null && isNearThreshold(ask, watch.market.city.threshold) ? [{ token, distance: Math.abs(distance) }] : []
       }).sort((a, b) => history.lastAttempt(a.token) - history.lastAttempt(b.token) || a.distance - b.distance)
       await Promise.all(candidates.slice(0, 4).map(async ({ token }) => {
         try { await history.refresh(token); historyPrefetch.loaded++ }

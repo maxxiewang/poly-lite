@@ -56,8 +56,25 @@ function Details({ value, title = '展开' }: { value: unknown; title?: string }
   </details>
 }
 
-function CityDiagnostics({ cityId, day, title, onClose }: {
-  cityId: number; day: string; title: string; onClose: () => void
+function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
+  if (market?.consumed) return <>本日判断已结束</>
+  if (!market?.accepting) return <>—</>
+  const candidate = market.closest
+  const price = candidate?.ask ?? candidate?.lastSeenAsk
+  if (!candidate || price == null) return <span className="text-muted-foreground">暂无接近门槛的有效或近期报价</span>
+  const historical = candidate.ask === null
+  return <>
+    <div>{candidate.label} · {historical ? '最近见 ' : ''}{cents(price)} · {price < market.threshold
+      ? '差 ' + cents(market.threshold - price) : '已达门槛'}</div>
+    <div className="text-xs text-muted-foreground">
+      {historical ? '待实时报价 · ' + time(candidate.lastSeenAt) : translate(candidate.reason)}
+      {' · 历史 ' + candidate.samples + '/60 · 最低 ' + cents(candidate.minimum)}
+    </div>
+  </>
+}
+
+function CityDiagnostics({ cityId, day, title, summary, onClose }: {
+  cityId: number; day: string; title: string; summary: WatchedCityDay | null; onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -74,24 +91,31 @@ function CityDiagnostics({ cityId, day, title, onClose }: {
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
-    const controller = new AbortController()
-    let pending = false
+    let disposed = false
+    let request: AbortController | null = null
     async function refresh() {
-      if (pending || document.hidden) return
-      pending = true
+      if (request || document.hidden) return
+      const controller = new AbortController()
+      request = controller
+      const deadline = setTimeout(() => controller.abort(), 6_000)
       try {
         const query = new URLSearchParams({ city: String(cityId), day, detail: '1' })
         const response = await fetch('/api/weather-entry/status?' + query, { signal: controller.signal, cache: 'no-store' })
         if (!response.ok) throw new Error('detail unavailable')
         const result = await response.json() as DashboardData
-        if (!controller.signal.aborted) { setData(result); setError(false) }
-      } catch { if (!controller.signal.aborted) setError(true) }
-      finally { pending = false }
+        if (!disposed) { setData(result); setError(false) }
+      } catch { if (!disposed) setError(true) }
+      finally { clearTimeout(deadline); request = null }
     }
     void refresh()
     const timer = setInterval(refresh, 15_000)
     document.addEventListener('visibilitychange', refresh)
-    return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
+    return () => {
+      disposed = true
+      request?.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [cityId, day])
 
   const market = data?.status?.markets[0]
@@ -117,23 +141,28 @@ function CityDiagnostics({ cityId, day, title, onClose }: {
       <button type="button" className={control} onClick={onClose}>关闭</button>
     </header>
     <div className="space-y-4 p-3 md:p-4">
-      {error && <p role="status">详情读取失败，等待刷新。</p>}
-      {!data && !error && <p role="status">正在读取逐档诊断…</p>}
-      <p className="text-sm">
+      <div className="rounded border border-border bg-surface p-2 text-sm">
+        <CandidateSummary market={data?.status?.markets[0] ?? summary} />
+      </div>
+      {error && <p role="status">逐档详情读取失败或超过6秒，稍后重试。上方仍可查看最近摘要。</p>}
+      {!data && !error && <p role="status">正在读取逐档诊断和执行记录…</p>}
+      {data && <p className="text-sm">
         {latest ? <>最近决策 {translate(latest.event)} · {translate(latest.fields.reason ?? latest.fields.errorCategory ?? latest.fields.fill ?? latest.fields.platformStatus)} · {time(latest.at)}</> : '尚无触发或执行记录。'}
         {order && <> · 账本 {translate(order.details?.fill ?? order.status)}</>}
-      </p>
+      </p>}
       {market?.bucketProgress ? <div className="overflow-x-auto"><table className={table}>
         <thead><tr>{['温度档', '当前卖一', '距门槛', historicalSource ? '历史价有效分钟' : '卖一有效分钟', historicalSource ? '历史最低价' : '窗口最低卖一', '历史数据更新', '报价收到时间', '盘口断档', '进度'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{market.bucketProgress.map((bucket, index) => <tr key={index}>
-          <td>{bucket.label}</td><td>{cents(bucket.ask)}</td>
+          <td>{bucket.label}</td><td>{cents(bucket.ask)}
+            {bucket.ask === null && bucket.lastSeenAsk !== undefined && <div className="text-xs text-muted-foreground">最近见 {cents(bucket.lastSeenAsk)} · {time(bucket.lastSeenAt)}</div>}
+          </td>
           <td>{bucket.ask === null ? '—' : bucket.ask < market.threshold ? cents(market.threshold - bucket.ask) : '已达门槛'}</td>
           <td>{bucket.samples}/60</td><td>{cents(bucket.minimum)}</td><td>{time(bucket.historyFetchedAt)}</td><td>{time(bucket.lastQuoteAt)}</td><td>{bucket.gapCount}{bucket.gapReason && <div className="text-xs text-muted-foreground">{translate(bucket.gapReason)}</div>}</td>
           <td>{market.consumed ? '本日判断已结束' : !market.accepting ? '市场未开放' : translate(bucket.reason)}</td>
         </tr>)}</tbody>
       </table></div> : data && <p className="text-sm text-muted-foreground">暂无逐档快照。可能是市场已归档，或 worker 尚未部署新版。</p>}
       <div>
-        <h4 className="mb-2 font-medium">触发与下单记录</h4>
+        <h4 className="mb-2 font-medium">近期触发与下单记录</h4>
         <ul className="space-y-2">{decisionLog.slice(0, 20).map(row => <li key={row.id} className="rounded border border-border p-2 text-sm">
           <div className="font-medium">{translate(row.event)} · {translate(row.fields.reason ?? row.fields.errorCategory ?? row.fields.fill ?? row.fields.platformStatus)}</div>
           <div className="text-xs text-muted-foreground">{time(row.at)} {typeof row.fields.bucket === 'string' && ' · ' + row.fields.bucket}
@@ -241,7 +270,7 @@ export default function WeatherEntryDashboard() {
         </div>
       </div>
       <div className="overflow-x-auto"><table className={table}>
-        <thead><tr>{['城市 / 当地日', '入场门槛', '最高卖一档', '有效盘口', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '有效盘口', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{marketRows.map(({ item, market, localDay }) => <tr key={item.id + ':' + localDay}>
           <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span>
             {market?.slug && <a href={'https://polymarket.com/event/' + encodeURIComponent(market.slug)}
@@ -257,17 +286,14 @@ export default function WeatherEntryDashboard() {
           </td><td>{cents(item.threshold)}</td>
           <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
           <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
-          <td>{market?.closest && !market.consumed && market.accepting ? <>
-            <div>{market.closest.label} · {cents(market.closest.ask)} · 差 {cents(market.threshold - market.closest.ask!)}</div>
-            <div className="text-xs text-muted-foreground">{market.closest.samples}/60 · 最低 {cents(market.closest.minimum)} · {translate(market.closest.reason)}</div>
-          </> : market?.consumed ? '本日判断已结束' : '—'}</td>
+          <td><CandidateSummary market={market} /></td>
           <td>{market?.decision ? <>
             <div>{translate(market.decision.event)} · {translate(market.decision.reason)}</div>
             <div className="text-xs text-muted-foreground">{market.decision.bucket ?? '—'} · {time(market.decision.at)}</div>
           </> : market?.outcome ? translate(market.outcome) : market?.accepting ? '盯盘中' : market ? '等待开放' : '未发现市场'}</td>
         </tr>)}</tbody>
       </table></div>
-      {detail && <CityDiagnostics key={detail.cityId + ':' + detail.day} {...detail} onClose={() => setDetail(null)} />}
+      {detail && <CityDiagnostics key={detail.cityId + ':' + detail.day} {...detail} summary={markets.find(m => m.cityId === detail.cityId && m.day === detail.day) ?? null} onClose={() => setDetail(null)} />}
     </section>
     <section className={panel}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
