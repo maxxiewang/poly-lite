@@ -1,3 +1,4 @@
+import { historicalWindow, parsePriceHistory } from '../weather-entry/price-history'
 import Database from 'better-sqlite3'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -24,6 +25,13 @@ function history(floor = .65, omitSecondAfter = Infinity) {
   return watch
 }
 
+const evidence = (minimum = .65, samples = 60) => ({ minimum, samples, fetchedAt: 1, newestAt: 1 })
+const diagnosticHistory = (token: string) => evidence(token === '1' ? .65 : .40)
+function crossing(watch: MarketWatch, updates: [string, number][], at: number, window = evidence()) {
+  const signal = watch.update(new Map(updates), at)
+  return signal?.reason === 'history_pending' ? watch.qualify(signal, window, at) : signal
+}
+
 test('retains the selected 18 cities, thresholds and local dates', () => {
   assert.equal(cities.length, 18)
   assert.equal(cities.find(city => city.id === 5)?.threshold, .94)
@@ -36,7 +44,7 @@ test('retains the selected 18 cities, thresholds and local dates', () => {
 
 test('65¢ is inclusive and only the first touch is consumed', () => {
   const watch = history()
-  const signal = watch.update(new Map([['1', .90]]), 60 * minute)
+  const signal = crossing(watch, [['1', .90]], 60 * minute)
   assert.equal(signal?.reason, 'qualified')
   assert.equal(signal.samples, 60)
   assert.equal(signal.minimum, .65)
@@ -45,13 +53,13 @@ test('65¢ is inclusive and only the first touch is consumed', () => {
 
 test('a failed first touch consumes the city day, even if a later touch qualifies', () => {
   const watch = history(.649)
-  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'history_below_floor')
+  assert.equal(crossing(watch, [['1', .91]], 60 * minute, evidence(.649))?.reason, 'history_below_floor')
   assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
 })
 
 test('cold bucket gaps do not block the candidate, while reconnect and ambiguous hits are guarded', () => {
   const missing = history(.65, 50)
-  assert.equal(missing.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'qualified')
+  assert.equal(crossing(missing, [['1', .91], ['2', .40]], 60 * minute)?.reason, 'qualified')
   const gap = history()
   gap.gap()
   assert.equal(gap.openingVerified, false)
@@ -64,7 +72,7 @@ test('an already open market can qualify after observing a full window and a rea
   const watch = new MarketWatch({ ...market, preopen: false, accepting: true })
   for (let index = 0; index < 60; index++) watch.update(new Map([['1', .70], ['2', .40]]), index * minute)
   watch.observePreopen()
-  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'qualified')
+  assert.equal(crossing(watch, [['1', .91]], 60 * minute)?.reason, 'qualified')
 })
 
 test('Gamma resolves the YES token by outcome name and refuses incomplete bucket sets', () => {
@@ -103,7 +111,7 @@ test('durable order claim survives restart and bounds the pilot budget', async (
 
 test('a full-window crossing to 100¢ consumes the day without a buy signal', () => {
   const watch = history()
-  assert.equal(watch.update(new Map([['1', 1]]), 60 * minute)?.reason, 'first_touch_at_100')
+  assert.equal(crossing(watch, [['1', 1]], 60 * minute)?.reason, 'first_touch_at_100')
   assert.equal(watch.update(new Map([['2', .92]]), 61 * minute), undefined)
 })
 
@@ -126,7 +134,7 @@ test('status reader preserves order details and filters log history by local cit
       subscribedAssets: 36, inFlight: 0, maxPrice: .95, budget: 8, markets: [49, 3].map(cityId => ({
         key: cityId + ':2026-10-19', cityId, day: '2026-10-19', slug: market.slug, threshold: .90,
         accepting: true, openingVerified: false, outcome: null, bucketCount: 2, quotedCount: 2,
-        leadingBucket: '18°C', leadingAsk: .70, bucketProgress: history().progress(60 * minute),
+        leadingBucket: '18°C', leadingAsk: .70, bucketProgress: history().progress(60 * minute, diagnosticHistory),
       })) })
     journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
       lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, budget: null, markets: [] })
@@ -172,10 +180,10 @@ test('target gaps do not consume a city day, and REST seed only starts forward c
   assert.equal(watch.seedQuote('1', .92, 60 * minute), true)
   assert.equal(watch.update(new Map([['1', .93]]), 61 * minute), undefined)
   watch.update(new Map([['1', .70]]), 62 * minute)
-  assert.equal(watch.update(new Map([['1', .92]]), 63 * minute)?.reason, 'history_incomplete')
+  assert.equal(crossing(watch, [['1', .92]], 63 * minute, evidence(.65, 1))?.reason, 'history_incomplete')
   assert.equal(watch.consumed, false)
   for (let i = 64; i < 124; i++) watch.update(new Map([['1', .70]]), i * minute)
-  assert.equal(watch.update(new Map([['1', .92]]), 124 * minute)?.reason, 'qualified')
+  assert.equal(crossing(watch, [['1', .92]], 124 * minute)?.reason, 'qualified')
 })
 
 test('only transient reads get one retry within the signal deadline', async () => {
@@ -193,15 +201,58 @@ test('only transient reads get one retry within the signal deadline', async () =
   assert.equal(retries, 1)
 })
 
-test('live progress uses the same sixty-minute window as the crossing rule', () => {
+test('live progress and crossing use the supplied historical window, not the live ask history', () => {
   const watch = history()
-  const [candidate, other] = watch.progress(60 * minute)
+  const [candidate, other] = watch.progress(60 * minute, diagnosticHistory)
   assert.deepEqual([candidate.samples, candidate.minimum, candidate.reason], [60, .65, 'awaiting_cross'])
   assert.equal(other.reason, 'below_floor')
   watch.invalidateToken('2', 'stale')
-  assert.equal(watch.progress(60 * minute)[1].gapReason, 'stale')
-  assert.equal(watch.progress(60 * minute)[0].samples, 60)
-  const signal = watch.update(new Map([['1', .90]]), 60 * minute)
+  assert.equal(watch.progress(60 * minute, diagnosticHistory)[1].gapReason, 'stale')
+  assert.equal(watch.progress(60 * minute, diagnosticHistory)[0].samples, 60)
+  const signal = crossing(watch, [['1', .90]], 60 * minute)
   assert.equal(signal?.samples, candidate.samples)
   assert.equal(signal?.minimum, candidate.minimum)
+})
+
+test('prices-history checks the original as-of sixty minutes and rejects unavailable or conflicting data', () => {
+  const end = 1793776658
+  const points = Array.from({ length: 60 }, (_, i) => ({ t: end - (60 - i) * 60, p: i === 20 ? .86 : .90 }))
+  const payload = { history: [...points, { t: end, p: .01 }, { t: end + 60, p: .01 }].reverse() }
+  const parsed = parsePriceHistory(payload)
+  const full = historicalWindow(parsed, end * 1000, end * 1000 + 500)
+  assert.equal(full.samples, 60)
+  assert.equal(full.minimum, .86)
+  const missing = historicalWindow(parsed.filter(point => point.t > end - 3600), end * 1000, end * 1000 + 500)
+  assert.equal(missing.samples, 59)
+  assert.equal(historicalWindow(parsed.filter(point => point.t < end - 7 * 60), end * 1000, end * 1000).samples, 58)
+  assert.throws(() => parsePriceHistory({ history: [points[0], { ...points[0], p: .5 }] }), /conflicting_price_history/)
+})
+
+test('one live low-to-high crossing can qualify with API history after startup', () => {
+  const watch = new MarketWatch({ ...market, accepting: true })
+  watch.update(new Map([['1', .89]]), 59 * minute)
+  assert.equal(crossing(watch, [['1', .92]], 60 * minute)?.reason, 'qualified')
+})
+
+test('history prefetch shares a single request per token and expires cached coverage', async context => {
+  const { PriceHistoryCache } = await import('../weather-entry/price-history')
+  const now = Date.now()
+  const end = Math.floor(now / 1000)
+  let requests = 0
+  context.mock.method(globalThis, 'fetch', async (url: string) => {
+    requests++
+    const endpoint = new URL(url)
+    assert.equal(endpoint.pathname, '/prices-history')
+    assert.equal(endpoint.searchParams.get('market'), '123')
+    assert.equal(endpoint.searchParams.get('fidelity'), '1')
+    assert.ok(Number(endpoint.searchParams.get('startTs')) <= end - 3900)
+    return Response.json({ history: Array.from({ length: 60 }, (_, i) => ({ t: end - (60 - i) * 60, p: .86 })) })
+  })
+  const cache = new PriceHistoryCache()
+  await Promise.all([cache.refresh('123'), cache.refresh('123')])
+  assert.equal(requests, 1)
+  assert.equal(cache.window('123', end * 1000).samples, 60)
+  assert.equal(cache.window('123', end * 1000, now + 125_000).samples, 0)
+  cache.prune(new Map())
+  assert.equal(cache.window('123', end * 1000).samples, 0)
 })

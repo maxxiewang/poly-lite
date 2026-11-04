@@ -1,3 +1,4 @@
+import type { HistoryWindow } from './price-history'
 import type { BucketProgress } from './status-types'
 import { weatherCities } from '../app/weather/cities'
 
@@ -35,38 +36,18 @@ export type Signal = {
   ask?: number
   previousAsk?: number | null
   at: number
+  crossedTokens?: string[]
+  historyAt?: number
+  historyFetchedAt?: number | null
+  newestHistoryAt?: number | null
   samples: number
   minimum: number | null
   openingVerified: boolean
   reason: string
 }
 
-function quoteAt(quotes: Quote[], time: number) {
-  let low = 0, high = quotes.length
-  while (low < high) {
-    const middle = (low + high) >>> 1
-    if (quotes[middle].at <= time) low = middle + 1
-    else high = middle
-  }
-  const quote = quotes[low - 1]
-  return quote && time - quote.at <= MAX_SAMPLE_AGE_MS ? quote.ask : null
-}
-
-function sampleWindow(quotes: Quote[], at: number) {
-  if (!quotes.length) return { samples: 0, minimum: null }
-  let samples = 0
-  let minimum = Infinity
-  for (let time = at - 3_600_000; time < at; time += 60_000) {
-    const ask = quoteAt(quotes, time)
-    if (ask === null) continue
-    samples++
-    minimum = Math.min(minimum, ask)
-  }
-  return { samples, minimum: samples ? minimum : null }
-}
-
 export class MarketWatch {
-  readonly quotes = new Map<string, Quote[]>()
+  private readonly quotes = new Map<string, Quote>()
   openingVerified = false
   revision = 0
   private gapReason: string | undefined
@@ -98,33 +79,26 @@ export class MarketWatch {
 
   seedQuote(token: string, ask: number, at: number) {
     if (this.consumed || this.currentAsk(token, at) !== null) return false
-    const quotes = this.quotes.get(token) ?? []
-    if ((quotes.at(-1)?.at ?? -Infinity) >= at) return false
-    this.appendQuote(token, quotes, ask, at)
+    if ((this.quotes.get(token)?.at ?? -Infinity) >= at) return false
+    this.quotes.set(token, { at, ask })
     return true
   }
 
-  private appendQuote(token: string, quotes: Quote[], ask: number | null, at: number) {
-    quotes.push({ at, ask })
-    while (quotes.length > 1 && quotes[1].at < at - 3_900_000) quotes.shift()
-    this.quotes.set(token, quotes)
-  }
-
   currentAsk(token: string, time: number) {
-    return quoteAt(this.quotes.get(token) ?? [], time)
+    const quote = this.quotes.get(token)
+    return quote && quote.at <= time && time - quote.at <= MAX_SAMPLE_AGE_MS ? quote.ask : null
   }
 
-  progress(at: number): BucketProgress[] {
+  progress(at: number, history: (token: string, at: number) => HistoryWindow): BucketProgress[] {
     const threshold = this.market.city.threshold
     return this.market.buckets.map(bucket => {
-      const quotes = this.quotes.get(bucket.token) ?? []
-      const last = quotes.at(-1)
-      const ask = quoteAt(quotes, at)
-      const { samples, minimum } = sampleWindow(quotes, at)
+      const last = this.quotes.get(bucket.token)
+      const ask = this.currentAsk(bucket.token, at)
+      const { samples, minimum, fetchedAt, newestAt } = history(bucket.token, at)
       const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
-        : samples !== 60 ? 'warming' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
-      return { label: bucket.label, ask, samples, minimum, lastQuoteAt: last?.at ?? null,
+        : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
+      return { label: bucket.label, ask, samples, minimum, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt, lastQuoteAt: last?.at ?? null,
         gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
     })
   }
@@ -135,30 +109,29 @@ export class MarketWatch {
     }
   }
 
-  update(updates: Map<string, number | null>, at: number): Signal | undefined {
-    const hits: { bucket: Bucket; previousAsk: number; samples: number; minimum: number | null }[] = []
+  update(updates: Map<string, number | null>, at: number, allowSignal = true): Signal | undefined {
+    const hits: { bucket: Bucket; previousAsk: number; ask: number }[] = []
     for (const bucket of this.market.buckets) {
       if (!updates.has(bucket.token)) continue
       const ask = updates.get(bucket.token) ?? null
-      const quotes = this.quotes.get(bucket.token) ?? []
-      const previousAsk = quoteAt(quotes, at)
-      if (!this.consumed && ask !== null && ask >= this.market.city.threshold &&
-        previousAsk !== null && previousAsk < this.market.city.threshold) {
-        hits.push({ bucket, previousAsk, ...sampleWindow(quotes, at) })
-      }
-      this.appendQuote(bucket.token, quotes, ask, at)
+      const previousAsk = this.currentAsk(bucket.token, at)
+      if (allowSignal && !this.consumed && ask !== null && ask >= this.market.city.threshold &&
+        previousAsk !== null && previousAsk < this.market.city.threshold) hits.push({ bucket, previousAsk, ask })
+      this.quotes.set(bucket.token, { at, ask })
     }
     if (!hits.length) return
-    const candidate = hits.find(hit => hit.samples === 60) ?? hits[0]
-    const { bucket, previousAsk, samples, minimum } = candidate
-    const ask = updates.get(bucket.token)!
-    const reason = samples !== 60 ? 'history_incomplete'
-      : hits.length > 1 ? 'ambiguous_first_touch'
-      : ask === 1 ? 'first_touch_at_100'
-      : minimum! < FLOOR ? 'history_below_floor'
+    return { market: this.market, ...hits[0], at, samples: 0, minimum: null, openingVerified: this.openingVerified,
+      crossedTokens: hits.length > 1 ? hits.map(hit => hit.bucket.token) : undefined,
+      reason: hits.length > 1 ? 'ambiguous_first_touch' : 'history_pending' }
+  }
+
+  qualify(signal: Signal, history: HistoryWindow, historyAt: number): Signal {
+    const reason = history.samples !== 60 || history.minimum === null ? 'history_incomplete'
+      : signal.ask === 1 ? 'first_touch_at_100'
+      : history.minimum < FLOOR ? 'history_below_floor'
       : 'qualified'
-    if (samples === 60) this.consumed = true
-    return { market: this.market, bucket, previousAsk, ask: ask!, at, samples, minimum,
-      openingVerified: this.openingVerified, reason }
+    if (history.samples === 60 && history.minimum !== null) this.consumed = true
+    return { ...signal, samples: history.samples, minimum: history.minimum, historyAt,
+      historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt, reason }
   }
 }

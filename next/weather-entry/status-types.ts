@@ -3,10 +3,12 @@ export type BucketProgress = {
   ask: number | null
   samples: number
   minimum: number | null
+  historyFetchedAt?: number | null
+  newestHistoryAt?: number | null
   lastQuoteAt: number | null
   gapCount: number
   gapReason?: string
-  reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'below_floor' | 'awaiting_cross'
+  reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'price_history_incomplete' | 'below_floor' | 'awaiting_cross'
 }
 
 export type DecisionProgress = {
@@ -37,6 +39,7 @@ export type WatchedCityDay = {
 
 export type WorkerStatus = {
   runId: string
+  historySource?: 'prices-history'
   phase: 'starting' | 'running' | 'stopped' | 'blocked'
   connected: boolean
   lastMessageAt: number | null

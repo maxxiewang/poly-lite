@@ -10,7 +10,7 @@ export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
 
 const knownErrors = new Set([
-  'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
+  'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'signal_expired', 'execution_timeout', 'market_stream_changed',
 ])
 
@@ -65,6 +65,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   const event = (name: string, fields?: Record<string, unknown>) => log(name, { ...context, ...fields })
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,
     previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.samples, historyMinimum: signal.minimum,
+    historySource: 'prices-history', historyAt: signal.historyAt,
+    historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || ask === undefined || signal.reason !== 'qualified') return
   const deadlineMs = signal.at + SIGNAL_LIFETIME_MS

@@ -1,0 +1,86 @@
+export type HistoryPoint = { t: number; p: number }
+export type HistoryWindow = { samples: number; minimum: number | null; fetchedAt: number | null; newestAt: number | null }
+
+const MINUTE = 60_000
+const MAX_AGE = 5 * MINUTE
+const EMPTY: HistoryWindow = { samples: 0, minimum: null, fetchedAt: null, newestAt: null }
+
+export function parsePriceHistory(payload: unknown): HistoryPoint[] {
+  const raw = (payload as { history?: unknown } | null)?.history
+  if (!Array.isArray(raw)) throw new Error('invalid_price_history')
+  const points = new Map<number, number>()
+  for (const point of raw) {
+    if (!point || !Number.isSafeInteger(point.t) || point.t <= 0 ||
+      typeof point.p !== 'number' || !Number.isFinite(point.p) || point.p < 0 || point.p > 1) {
+      throw new Error('invalid_price_history')
+    }
+    const previous = points.get(point.t)
+    if (previous !== undefined && previous !== point.p) throw new Error('conflicting_price_history')
+    points.set(point.t, point.p)
+  }
+  return Array.from(points, ([t, p]) => ({ t, p })).sort((a, b) => a.t - b.t)
+}
+
+export function historicalWindow(points: readonly HistoryPoint[], at: number, fetchedAt: number): HistoryWindow {
+  let index = -1
+  let samples = 0
+  let minimum = Infinity
+  let newestAt: number | null = null
+  for (let time = at - 60 * MINUTE; time < at; time += MINUTE) {
+    while (index + 1 < points.length && points[index + 1].t * 1000 <= time) index++
+    const point = points[index]
+    if (!point || time - point.t * 1000 > MAX_AGE) continue
+    samples++
+    minimum = Math.min(minimum, point.p)
+    newestAt = point.t * 1000
+  }
+  return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt }
+}
+
+type HistoryEntry = { points: HistoryPoint[]; fetchedAt: number }
+const REFRESH_AFTER = 30_000
+const CACHE_LIFETIME = 120_000
+
+export class PriceHistoryCache {
+  private readonly entries = new Map<string, HistoryEntry>()
+  private readonly pending = new Map<string, Promise<void>>()
+  private readonly attempts = new Map<string, number>()
+
+  lastAttempt(token: string) { return this.attempts.get(token) ?? 0 }
+
+  shouldRefresh(token: string, now: number) {
+    return !this.pending.has(token) && now - this.lastAttempt(token) >= REFRESH_AFTER
+  }
+
+  window(token: string, at: number, now = Date.now()): HistoryWindow {
+    const entry = this.entries.get(token)
+    return entry && now - entry.fetchedAt <= CACHE_LIFETIME
+      ? historicalWindow(entry.points, at, entry.fetchedAt) : { ...EMPTY }
+  }
+
+  prune(active: ReadonlyMap<string, unknown>) {
+    for (const token of Array.from(this.attempts.keys())) {
+      if (active.has(token) || this.pending.has(token)) continue
+      this.attempts.delete(token)
+      this.entries.delete(token)
+    }
+  }
+
+  refresh(token: string) {
+    const existing = this.pending.get(token)
+    if (existing) return existing
+    const now = Date.now()
+    this.attempts.set(token, now)
+    const end = Math.ceil(now / 1000)
+    const query = new URLSearchParams({ market: token, startTs: String(end - 3962), endTs: String(end), fidelity: '1' })
+    const request = (async () => {
+      const response = await fetch('https://clob.polymarket.com/prices-history?' + query,
+        { signal: AbortSignal.timeout(1_500) })
+      if (!response.ok) throw Object.assign(new Error('price_history_http_error'), { status: response.status })
+      const points = parsePriceHistory(await response.json())
+      this.entries.set(token, { points, fetchedAt: Date.now() })
+    })().finally(() => this.pending.delete(token))
+    this.pending.set(token, request)
+    return request
+  }
+}

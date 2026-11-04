@@ -18,13 +18,14 @@ const labels: Record<string, string> = {
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
   stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
   no_quote: '尚无报价或覆盖已重置', no_ask: '当前没有卖一', stale_quote: '卖一已过期',
-  above_threshold: '已在门槛上方，等回落后再跨越', warming: '积累60分钟窗口',
+  above_threshold: '已在门槛上方，等回落后再跨越', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
+  price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
   below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
   signal_expired: '信号已过期', market_stream_changed: '下单前盘口或连续性变化',
   book_stale_after_warm: '执行预热后报价过期', request_failed: '请求失败',
   invalid_price_tick: '价格不符合市场精度', market_constraints_missing: '缺少最小份额或价格精度',
   manual_trading_block: '该档位已由手动交易接管', execution_not_warmed: '下单进程预热未完成',
-  qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史不足，继续盯盘',
+  qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
   history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
   budget_below_minimum_size: '$4 低于市场最小订单份额', pilot_budget_exhausted: '试运行预算已用完',
@@ -58,8 +59,18 @@ function Details({ value, title = '展开' }: { value: unknown; title?: string }
 function CityDiagnostics({ cityId, day, title, onClose }: {
   cityId: number; day: string; title: string; onClose: () => void
 }) {
-  const section = useRef<HTMLDivElement>(null)
-  useEffect(() => { section.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    const previousOverflow = document.body.style.overflow
+    dialog.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -84,11 +95,12 @@ function CityDiagnostics({ cityId, day, title, onClose }: {
   }, [cityId, day])
 
   const market = data?.status?.markets[0]
+  const historicalSource = data?.status?.historySource === 'prices-history'
   const order = data?.orders[0]
-  const decisionLog = data?.events.filter(row => eventTypes.includes(row.event) || row.event === 'pre_submit_read_retry') ?? []
+  const decisionLog = data?.events.filter(row => eventTypes.includes(row.event) || ['pre_submit_read_retry', 'price_history_failed'].includes(row.event)) ?? []
   const latest = decisionLog.find(row => !['city_day_summary', 'stream_timestamp_rejected'].includes(row.event))
   const facts = [
-    ['有效分钟', 'historySamples'], ['历史最低卖一', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
+    ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
     ['最高买价', 'maxPrice'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
     ['报价年龄（ms）', 'bookAgeMs'], ['读取重试', 'readRetries'], ['HTTP 状态', 'httpStatus'],
@@ -96,44 +108,49 @@ function CityDiagnostics({ cityId, day, title, onClose }: {
   ]
   const priceFields = new Set(['historyMinimum', 'previousAsk', 'triggerAsk', 'bestBid', 'bestAsk', 'maxPrice', 'averageFillPrice'])
 
-  return <div ref={section} className="mt-4 scroll-mt-14 space-y-4 rounded border border-border bg-background p-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h3 className="font-semibold">{title} · {day} · 逐档诊断</h3>
-        <p className="text-xs text-muted-foreground">快照 {time(data?.asOf)} · 详情展开时每15秒更新</p></div>
-      <button type="button" className={control} onClick={onClose}>收起详情</button>
+  return <dialog ref={dialogRef} aria-labelledby="weather-entry-diagnostics-title"
+    onCancel={event => { event.preventDefault(); onClose() }}
+    className="fixed inset-0 m-auto max-h-[90dvh] w-11/12 max-w-6xl overflow-y-auto overscroll-contain rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50">
+    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
+      <div><h3 id="weather-entry-diagnostics-title" className="font-semibold">{title} · {day} · 逐档诊断</h3>
+        <p className="text-xs text-muted-foreground">快照 {time(data?.asOf)} · 每15秒更新</p></div>
+      <button type="button" className={control} onClick={onClose}>关闭</button>
+    </header>
+    <div className="space-y-4 p-3 md:p-4">
+      {error && <p role="status">详情读取失败，等待刷新。</p>}
+      {!data && !error && <p role="status">正在读取逐档诊断…</p>}
+      <p className="text-sm">
+        {latest ? <>最近决策 {translate(latest.event)} · {translate(latest.fields.reason ?? latest.fields.errorCategory ?? latest.fields.fill ?? latest.fields.platformStatus)} · {time(latest.at)}</> : '尚无触发或执行记录。'}
+        {order && <> · 账本 {translate(order.details?.fill ?? order.status)}</>}
+      </p>
+      {market?.bucketProgress ? <div className="overflow-x-auto"><table className={table}>
+        <thead><tr>{['温度档', '当前卖一', '距门槛', historicalSource ? '历史价有效分钟' : '卖一有效分钟', historicalSource ? '历史最低价' : '窗口最低卖一', '历史数据更新', '报价收到时间', '盘口断档', '进度'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <tbody>{market.bucketProgress.map((bucket, index) => <tr key={index}>
+          <td>{bucket.label}</td><td>{cents(bucket.ask)}</td>
+          <td>{bucket.ask === null ? '—' : bucket.ask < market.threshold ? cents(market.threshold - bucket.ask) : '已达门槛'}</td>
+          <td>{bucket.samples}/60</td><td>{cents(bucket.minimum)}</td><td>{time(bucket.historyFetchedAt)}</td><td>{time(bucket.lastQuoteAt)}</td><td>{bucket.gapCount}{bucket.gapReason && <div className="text-xs text-muted-foreground">{translate(bucket.gapReason)}</div>}</td>
+          <td>{market.consumed ? '本日判断已结束' : !market.accepting ? '市场未开放' : translate(bucket.reason)}</td>
+        </tr>)}</tbody>
+      </table></div> : data && <p className="text-sm text-muted-foreground">暂无逐档快照。可能是市场已归档，或 worker 尚未部署新版。</p>}
+      <div>
+        <h4 className="mb-2 font-medium">触发与下单记录</h4>
+        <ul className="space-y-2">{decisionLog.slice(0, 20).map(row => <li key={row.id} className="rounded border border-border p-2 text-sm">
+          <div className="font-medium">{translate(row.event)} · {translate(row.fields.reason ?? row.fields.errorCategory ?? row.fields.fill ?? row.fields.platformStatus)}</div>
+          <div className="text-xs text-muted-foreground">{time(row.at)} {typeof row.fields.bucket === 'string' && ' · ' + row.fields.bucket}
+            {row.event === 'first_touch' && (row.fields.historySource === 'prices-history' ? ' · 价格历史' : ' · 旧版卖一窗口')}</div>
+          <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            {facts.map(([label, key]) => {
+              const value = row.fields[key]
+              if (typeof value !== 'string' && typeof value !== 'number') return null
+              return <div key={key} className="flex gap-1"><dt className="text-muted-foreground">{label}</dt>
+                <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
+            })}
+          </dl>
+          <Details value={row.fields} title="完整记录" />
+        </li>)}</ul>
+      </div>
     </div>
-    {error && <p role="status">详情读取失败，等待刷新。</p>}
-    {!data && !error && <p role="status">正在读取逐档诊断…</p>}
-    <p className="text-sm">
-      {latest ? <>最近决策 {translate(latest.event)} · {translate(latest.fields.reason ?? latest.fields.errorCategory ?? latest.fields.fill ?? latest.fields.platformStatus)} · {time(latest.at)}</> : '尚无触发或执行记录。'}
-      {order && <> · 账本 {translate(order.details?.fill ?? order.status)}</>}
-    </p>
-    {market?.bucketProgress ? <div className="overflow-x-auto"><table className={table}>
-      <thead><tr>{['温度档', '当前卖一', '距门槛', '有效分钟', '历史最低卖一', '报价收到时间', '档位断档', '进度'].map(x => <th key={x}>{x}</th>)}</tr></thead>
-      <tbody>{market.bucketProgress.map((bucket, index) => <tr key={index}>
-        <td>{bucket.label}</td><td>{cents(bucket.ask)}</td>
-        <td>{bucket.ask === null ? '—' : bucket.ask < market.threshold ? cents(market.threshold - bucket.ask) : '已达门槛'}</td>
-        <td>{bucket.samples}/60</td><td>{cents(bucket.minimum)}</td><td>{time(bucket.lastQuoteAt)}</td><td>{bucket.gapCount}{bucket.gapReason && <div className="text-xs text-muted-foreground">{translate(bucket.gapReason)}</div>}</td>
-        <td>{market.consumed ? '本日判断已结束' : !market.accepting ? '市场未开放' : translate(bucket.reason)}</td>
-      </tr>)}</tbody>
-    </table></div> : data && <p className="text-sm text-muted-foreground">暂无逐档快照。可能是市场已归档，或 worker 尚未部署新版。</p>}
-    <div>
-      <h4 className="mb-2 font-medium">触发与下单记录</h4>
-      <ul className="space-y-2">{decisionLog.slice(0, 20).map(row => <li key={row.id} className="rounded border border-border p-2 text-sm">
-        <div className="font-medium">{translate(row.event)} · {translate(row.fields.reason ?? row.fields.errorCategory ?? row.fields.fill ?? row.fields.platformStatus)}</div>
-        <div className="text-xs text-muted-foreground">{time(row.at)} {typeof row.fields.bucket === 'string' && ' · ' + row.fields.bucket}</div>
-        <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          {facts.map(([label, key]) => {
-            const value = row.fields[key]
-            if (typeof value !== 'string' && typeof value !== 'number') return null
-            return <div key={key} className="flex gap-1"><dt className="text-muted-foreground">{label}</dt>
-              <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
-          })}
-        </dl>
-        <Details value={row.fields} title="完整记录" />
-      </li>)}</ul>
-    </div>
-  </div>
+  </dialog>
 }
 
 export default function WeatherEntryDashboard() {
@@ -198,7 +215,7 @@ export default function WeatherEntryDashboard() {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs text-muted-foreground">天气市场 / 自动执行</p>
         <h1 className="mt-1 text-2xl font-semibold">18城扫尾盘</h1>
-        <p className="mt-1 text-sm text-muted-foreground">前1小时卖一一直 ≥65¢ · 预热后首次跨越 · $4 含费 FAK</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · $4 含费 FAK</p></div>
       <div className={control}>实盘 · {statusLabel}</div>
     </header>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([title, value, sub]) => <div className={panel} key={title}>
@@ -233,10 +250,9 @@ export default function WeatherEntryDashboard() {
               className="ml-2 inline-flex min-h-8 items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400">
               Polymarket ↗
             </a>}
-            <button type="button" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
-              onClick={() => setDetail(current => current?.cityId === item.id && current.day === localDay
-                ? null : { cityId: item.id, day: localDay, title: item.nameCn })}>
-              {detail?.cityId === item.id && detail.day === localDay ? '收起诊断' : '查看诊断'}
+            <button type="button" aria-haspopup="dialog" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
+              onClick={() => setDetail({ cityId: item.id, day: localDay, title: item.nameCn })}>
+              查看诊断
             </button>
           </td><td>{cents(item.threshold)}</td>
           <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
