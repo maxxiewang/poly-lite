@@ -1,3 +1,4 @@
+import type { BucketProgress } from './status-types'
 import { weatherCities } from '../app/weather/cities'
 
 const entries = new Map([
@@ -51,16 +52,33 @@ function quoteAt(quotes: Quote[], time: number) {
   return quote && time - quote.at <= MAX_SAMPLE_AGE_MS ? quote.ask : null
 }
 
+function sampleWindow(quotes: Quote[], at: number) {
+  if (!quotes.length) return { samples: 0, minimum: null }
+  let samples = 0
+  let minimum = Infinity
+  for (let time = at - 3_600_000; time < at; time += 60_000) {
+    const ask = quoteAt(quotes, time)
+    if (ask === null) continue
+    samples++
+    minimum = Math.min(minimum, ask)
+  }
+  return { samples, minimum: samples ? minimum : null }
+}
+
 export class MarketWatch {
   readonly quotes = new Map<string, Quote[]>()
   openingVerified = false
   revision = 0
+  private gapReason: string | undefined
+  private readonly tokenGapReasons = new Map<string, string>()
   private readonly tokenRevisions = new Map<string, number>()
   consumed = false
 
   constructor(public market: Market) {}
 
-  gap() {
+  gap(reason?: string) {
+    this.gapReason = reason
+    this.tokenGapReasons.clear()
     this.revision++
     this.openingVerified = false
     this.quotes.clear()
@@ -71,7 +89,8 @@ export class MarketWatch {
     return this.tokenRevisions.get(token) ?? 0
   }
 
-  invalidateToken(token: string) {
+  invalidateToken(token: string, reason?: string) {
+    if (reason) this.tokenGapReasons.set(token, reason)
     this.openingVerified = false
     this.quotes.delete(token)
     this.tokenRevisions.set(token, this.tokenRevision(token) + 1)
@@ -95,6 +114,21 @@ export class MarketWatch {
     return quoteAt(this.quotes.get(token) ?? [], time)
   }
 
+  progress(at: number): BucketProgress[] {
+    const threshold = this.market.city.threshold
+    return this.market.buckets.map(bucket => {
+      const quotes = this.quotes.get(bucket.token) ?? []
+      const last = quotes.at(-1)
+      const ask = quoteAt(quotes, at)
+      const { samples, minimum } = sampleWindow(quotes, at)
+      const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
+        : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
+        : samples !== 60 ? 'warming' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
+      return { label: bucket.label, ask, samples, minimum, lastQuoteAt: last?.at ?? null,
+        gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
+    })
+  }
+
   observePreopen() {
     if (!this.consumed && this.market.preopen && this.quotes.size === this.market.buckets.length) {
       this.openingVerified = true
@@ -110,15 +144,7 @@ export class MarketWatch {
       const previousAsk = quoteAt(quotes, at)
       if (!this.consumed && ask !== null && ask >= this.market.city.threshold &&
         previousAsk !== null && previousAsk < this.market.city.threshold) {
-        let samples = 0
-        let minimum = Infinity
-        for (let time = at - 3_600_000; time < at; time += 60_000) {
-          const sample = quoteAt(quotes, time)
-          if (sample === null) continue
-          samples++
-          minimum = Math.min(minimum, sample)
-        }
-        hits.push({ bucket, previousAsk, samples, minimum: samples ? minimum : null })
+        hits.push({ bucket, previousAsk, ...sampleWindow(quotes, at) })
       }
       this.appendQuote(bucket.token, quotes, ask, at)
     }

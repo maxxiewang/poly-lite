@@ -15,6 +15,7 @@ export function GET(request: NextRequest) {
   const headers = { 'Cache-Control': 'private, no-store' }
   try {
     return NextResponse.json(readDashboard(getDatabasePath(), {
+      detail: params.get('detail') === '1',
       city: cities.some(item => item.id === city) ? city : undefined,
       before: Number.isSafeInteger(before) && before > 0 ? before : undefined,
       event: /^[a-z_]{1,50}$/.test(event) ? event : undefined,

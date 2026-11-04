@@ -123,7 +123,11 @@ test('status reader preserves order details and filters log history by local cit
   try {
     const runId = 'test-run'
     journal.writeStatus({ runId, phase: 'running', connected: true, lastMessageAt: Date.now(), lastDiscoveryAt: Date.now(),
-      subscribedAssets: 36, inFlight: 0, maxPrice: .95, budget: 8, markets: [] })
+      subscribedAssets: 36, inFlight: 0, maxPrice: .95, budget: 8, markets: [49, 3].map(cityId => ({
+        key: cityId + ':2026-10-19', cityId, day: '2026-10-19', slug: market.slug, threshold: .90,
+        accepting: true, openingVerified: false, outcome: null, bucketCount: 2, quotedCount: 2,
+        leadingBucket: '18°C', leadingAsk: .70, bucketProgress: history().progress(60 * minute),
+      })) })
     journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
       lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, budget: null, markets: [] })
     const now = new Date().toISOString()
@@ -136,6 +140,10 @@ test('status reader preserves order details and filters log history by local cit
     const first = readDashboard(filename, { city: 49, day: '2026-10-19', event: 'first_touch' })
     assert.equal(first.status?.runId, runId)
     assert.equal(first.reservedUsd, 4)
+    assert.equal(first.status?.markets[0].bucketProgress, undefined)
+    const detail = readDashboard(filename, { city: 49, day: '2026-10-19', detail: true })
+    assert.deepEqual(detail.status?.markets.map(m => m.cityId), [49])
+    assert.equal(detail.status?.markets[0].bucketProgress?.[0].samples, 60)
     assert.equal(first.orders[0].details?.filledShares, 2)
     assert.equal(first.events.length, 100)
     assert.equal(first.hasMoreEvents, true)
@@ -183,4 +191,17 @@ test('only transient reads get one retry within the signal deadline', async () =
   await assert.rejects(readBeforeDeadline(async () => { throw new Error('invalid_book_identity') },
     Date.now() + 5_000, () => retries++), /invalid_book_identity/)
   assert.equal(retries, 1)
+})
+
+test('live progress uses the same sixty-minute window as the crossing rule', () => {
+  const watch = history()
+  const [candidate, other] = watch.progress(60 * minute)
+  assert.deepEqual([candidate.samples, candidate.minimum, candidate.reason], [60, .65, 'awaiting_cross'])
+  assert.equal(other.reason, 'below_floor')
+  watch.invalidateToken('2', 'stale')
+  assert.equal(watch.progress(60 * minute)[1].gapReason, 'stale')
+  assert.equal(watch.progress(60 * minute)[0].samples, 60)
+  const signal = watch.update(new Map([['1', .90]]), 60 * minute)
+  assert.equal(signal?.samples, candidate.samples)
+  assert.equal(signal?.minimum, candidate.minimum)
 })

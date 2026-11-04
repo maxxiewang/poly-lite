@@ -5,7 +5,7 @@ import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weat
 import { cities, MarketWatch } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
-import type { WorkerStatus } from '../weather-entry/status-types'
+import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
 
 const runId = randomUUID()
 let journal: OrderJournal | undefined
@@ -32,6 +32,19 @@ async function main() {
   const sourceTimes = new Map<string, { time: number; ask: number | null }>()
   const timestampRejects: Record<string, number> = {}
   const outcomes = new Map<string, string>()
+  const decisions = new Map<string, DecisionProgress>()
+  const decisionEvents = new Set(['first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
+    'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
+    'reconcile_failed', 'reconcile_manual_review'])
+  function logDecision(event: string, fields: Record<string, unknown> = {}) {
+    log(event, fields)
+    if (!decisionEvents.has(event)) return
+    const key = typeof fields.cityDay === 'string' ? fields.cityDay : `${fields.cityId}:${fields.day}`
+    if (!watches.has(key)) return
+    const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
+    decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
+      bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null })
+  }
   const inFlight = new Set<string>()
   let socket: WebSocket | undefined
   let lastMessage = 0
@@ -53,10 +66,15 @@ async function main() {
         const ask = watch.currentAsk(bucket.token, now)
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
+      const bucketProgress = watch.progress(now)
+      const below = bucketProgress.filter(bucket => bucket.ask !== null && bucket.ask < watch.market.city.threshold)
+        .sort((a, b) => Number(b.reason === 'awaiting_cross') - Number(a.reason === 'awaiting_cross') ||
+          b.ask! - a.ask! || b.samples - a.samples)
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
         bucketCount: watch.market.buckets.length, quotedCount: quotes.length,
+        consumed: watch.consumed, closest: below[0] ?? null, decision: decisions.get(watch.market.key), bucketProgress,
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
     liveJournal.writeStatus({ runId, phase, connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
@@ -98,6 +116,7 @@ async function main() {
         summarize(watch, 'discovery_window_ended')
         watches.delete(key)
         outcomes.delete(key)
+        decisions.delete(key)
       }
       for (let index = 0; index < targets.length; index += 24) {
         if (stopping) break
@@ -170,7 +189,7 @@ async function main() {
     generation++
     snapshots.clear()
     sourceTimes.clear()
-    for (const watch of Array.from(watches.values())) watch.gap()
+    for (const watch of Array.from(watches.values())) watch.gap(reason)
     log('market_stream_gap', { reason, markets: watches.size })
   }
 
@@ -235,7 +254,7 @@ async function main() {
           receivedAt: now,
         })
         if (timing.action === 'market_gap') {
-          watch.invalidateToken(token)
+          watch.invalidateToken(token, timing.reason)
           changes.get(watch)?.delete(token)
           rejectedTokens.add(token)
         } else {
@@ -294,7 +313,7 @@ async function main() {
         if (!signal.bucket || watch.tokenRevision(signal.bucket.token) !== tokenRevision) return false
         const ask = watch.currentAsk(signal.bucket.token, Date.now())
         return ask != null && ask <= maxPrice
-      }, log).catch(error => {
+      }, logDecision).catch(error => {
         log('execution_worker_failure', { cityDay: key, ...errorFields(error) })
         stop('execution_worker_failure', 1)
       }).finally(() => inFlight.delete(key))
@@ -362,7 +381,7 @@ async function main() {
     setInterval(() => {
       if (reconciling || stopping) return
       reconciling = true
-      void reconcile(liveJournal, log, inFlight).catch(error => log('reconcile_worker_failed', errorFields(error)))
+      void reconcile(liveJournal, logDecision, inFlight).catch(error => log('reconcile_worker_failed', errorFields(error)))
         .finally(() => { reconciling = false })
     }, 30_000),
   ]

@@ -4,7 +4,7 @@ import Database from 'better-sqlite3'
 import type { DashboardData, EntryEvent, EntryOrder, WorkerStatus } from './status-types'
 
 const empty = { asOf: null, status: null, reservedUsd: 0, orders: [], events: [], hasMoreEvents: false }
-type Query = { city?: number; event?: string; before?: number; day?: string }
+type Query = { city?: number; event?: string; before?: number; day?: string; detail?: boolean }
 
 export function readDashboard(filename: string | undefined, filters: Query = {}): DashboardData {
   if (!filename || !isAbsolute(filename)) return { ...empty, state: 'unconfigured' }
@@ -34,8 +34,16 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
       updated_at AS updatedAt, details FROM weather_entry_claims ${orderWhere} ORDER BY updated_at DESC LIMIT 200`).all(...orderValues) as
       (Omit<EntryOrder, 'details'> & { details: string | null })[]
     const totals = db.prepare('SELECT coalesce(sum(reserved), 0) AS reserved FROM weather_entry_claims').get() as { reserved: number }
+    const snapshot = status ? JSON.parse(status.payload) as WorkerStatus : null
+    if (snapshot) {
+      if (filters.detail && filters.city && filters.day) {
+        snapshot.markets = snapshot.markets.filter(market => market.cityId === filters.city && market.day === filters.day)
+      } else {
+        for (const market of snapshot.markets) delete market.bucketProgress
+      }
+    }
     return { state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
-      status: status ? JSON.parse(status.payload) as WorkerStatus : null, reservedUsd: totals.reserved,
+      status: snapshot, reservedUsd: totals.reserved,
       orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
       events: rows.slice(0, 100).map(row => ({ ...row, fields: JSON.parse(row.fields) })),
       hasMoreEvents: rows.length > 100 }

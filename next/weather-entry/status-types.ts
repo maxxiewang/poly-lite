@@ -1,3 +1,21 @@
+export type BucketProgress = {
+  label: string
+  ask: number | null
+  samples: number
+  minimum: number | null
+  lastQuoteAt: number | null
+  gapCount: number
+  gapReason?: string
+  reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'below_floor' | 'awaiting_cross'
+}
+
+export type DecisionProgress = {
+  event: string
+  at: string
+  reason: string | null
+  bucket: string | null
+}
+
 export type WatchedCityDay = {
   key: string
   cityId: number
@@ -11,6 +29,10 @@ export type WatchedCityDay = {
   quotedCount: number
   leadingBucket: string | null
   leadingAsk: number | null
+  consumed?: boolean
+  closest?: BucketProgress | null
+  decision?: DecisionProgress
+  bucketProgress?: BucketProgress[]
 }
 
 export type WorkerStatus = {
