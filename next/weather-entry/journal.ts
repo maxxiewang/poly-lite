@@ -13,7 +13,7 @@ export type Claim = {
 const legacyBookRejection = `(
   (event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm')
   OR (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'book_timestamp_stale'
-    AND json_type(fields, '$.bookRefreshes') IS NULL)
+    AND json_extract(fields, '$.bookAgeMs') > 3000)
 )`
 
 export class OrderJournal {
@@ -40,7 +40,7 @@ export class OrderJournal {
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
     if (!attempt) return true
-    // Legacy rejections happened before any claim and had no final book refresh.
+    // The retired age limit rejected these signals before any order claim.
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
       WHERE city_key = ? AND id > ? AND run_id = ? AND ${legacyBookRejection}
       AND json_extract(fields, '$.token') = ?
