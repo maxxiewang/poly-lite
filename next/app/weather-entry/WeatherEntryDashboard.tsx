@@ -11,11 +11,12 @@ const labels: Record<string, string> = {
   market_stream_connected: '盘口已连接', market_stream_gap: '盘口断流', market_stream_error: '盘口连接失败',
   stream_timestamp_rejected: '盘口时间戳异常',
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
-  first_touch: '首次触达', pre_submit: '下单前检查', execution_skipped: '跳过执行',
+  pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
+  first_touch: '观察到跨越', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '锁定城市日', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
-  qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '历史样本不足',
+  qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史不足，继续盯盘',
   history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
   budget_below_minimum_size: '$4 低于市场最小订单份额', pilot_budget_exhausted: '试运行预算已用完',
@@ -107,7 +108,7 @@ export default function WeatherEntryDashboard() {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs text-muted-foreground">天气市场 / 自动执行</p>
         <h1 className="mt-1 text-2xl font-semibold">18城扫尾盘</h1>
-        <p className="mt-1 text-sm text-muted-foreground">前1小时卖一一直 ≥65¢ · 各城首次触达 · $4 含费 FAK</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">前1小时卖一一直 ≥65¢ · 预热后首次跨越 · $4 含费 FAK</p></div>
       <div className={control}>实盘 · {statusLabel}</div>
     </header>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([title, value, sub]) => <div className={panel} key={title}>

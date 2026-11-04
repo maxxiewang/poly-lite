@@ -1,7 +1,7 @@
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
-import { candidates, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
+import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
 import { cities, MarketWatch } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
@@ -29,7 +29,7 @@ async function main() {
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
   const snapshots = new Set<string>()
-  const sourceTimes = new Map<string, number>()
+  const sourceTimes = new Map<string, { time: number; ask: number | null }>()
   const timestampRejects: Record<string, number> = {}
   const outcomes = new Map<string, string>()
   const inFlight = new Set<string>()
@@ -40,6 +40,8 @@ async function main() {
   let stopping = false
   let refreshing = false
   let reconciling = false
+  let restoringQuotes = false
+  let restoreCursor = 0
   let reconnect: ReturnType<typeof setTimeout> | undefined
   let lastRefresh: number | null = null
   const reasonCounts: Record<string, number> = {}
@@ -172,18 +174,58 @@ async function main() {
     log('market_stream_gap', { reason, markets: watches.size })
   }
 
+  async function restoreMissingQuotes() {
+    if (restoringQuotes || stopping || socket?.readyState !== WebSocket.OPEN) return
+    restoringQuotes = true
+    try {
+      const watched = Array.from(assetWatches).filter(([, watch]) => !watch.consumed && watch.market.accepting)
+      if (!watched.length) return
+      const scanGeneration = generation
+      const batch: typeof watched = []
+      const now = Date.now()
+      for (let i = 0; i < watched.length && batch.length < 4; i++) {
+        const target = watched[restoreCursor++ % watched.length]
+        if (target[1].currentAsk(target[0], now) === null) batch.push(target)
+      }
+      let restored = 0, failed = 0
+      await Promise.all(batch.map(async ([token, watch]) => {
+        const revision = watch.tokenRevision(token)
+        let book
+        try { book = await getAsk(token, 2_000) }
+        catch { failed++; return }
+        const receivedAt = Date.now()
+        if (stopping || generation !== scanGeneration || watch.tokenRevision(token) !== revision ||
+          assetWatches.get(token) !== watch || socket?.readyState !== WebSocket.OPEN) return
+        const age = receivedAt - book.at
+        if (!book.best || !Number.isFinite(age) || age < -1_000 || age > 3_000 ||
+          (sourceTimes.get(token)?.time ?? 0) > book.at) return
+        if (watch.seedQuote(token, book.best.price, receivedAt)) {
+          sourceTimes.set(token, { time: book.at, ask: book.best.price })
+          snapshots.add(token)
+          restored++
+        }
+      }))
+      if (restored || failed) log('quote_recovery', { attempted: batch.length, restored, failed })
+    } finally { restoringQuotes = false }
+  }
+
   function apply(raw: unknown) {
     if (typeof raw !== 'string') throw new Error('invalid_stream_message')
     if (raw === 'PONG') return
     const value = JSON.parse(raw)
     const messages = Array.isArray(value) ? value : [value]
     const changes = new Map<MarketWatch, Map<string, number | null>>()
-    const rejectedMarkets = new Set<MarketWatch>()
+    const rejectedTokens = new Set<string>()
     const now = Date.now()
     function update(token: string, value: unknown, timestamp: unknown, snapshot: boolean) {
       const watch = assetWatches.get(token)
       if (!watch) return
-      const timing = assessStreamTimestamp(timestamp, now, snapshot, sourceTimes.get(token))
+      if (rejectedTokens.has(token)) return
+      const ask = value == null ? 0 : Number(value)
+      if (!Number.isFinite(ask) || ask < 0 || ask > 1) throw new Error('invalid_stream_ask')
+      const previous = sourceTimes.get(token)
+      if (previous && previous.time === Number(timestamp) && previous.ask === (ask || null)) return
+      const timing = assessStreamTimestamp(timestamp, now, snapshot, previous?.time)
       if (timing.action !== 'accept') {
         const category = (snapshot ? 'book' : 'price_change') + ':' + timing.reason
         timestampRejects[category] = (timestampRejects[category] ?? 0) + 1
@@ -193,8 +235,9 @@ async function main() {
           receivedAt: now,
         })
         if (timing.action === 'market_gap') {
-          watch.gap()
-          rejectedMarkets.add(watch)
+          watch.invalidateToken(token)
+          changes.get(watch)?.delete(token)
+          rejectedTokens.add(token)
         } else {
           // A fresh price_change carries best_ask, so an old initial snapshot
           // can acknowledge the subscription without seeding any price.
@@ -204,9 +247,7 @@ async function main() {
       }
       if (snapshot) snapshots.add(token)
       else if (!snapshots.has(token)) return
-      sourceTimes.set(token, timing.time)
-      const ask = value == null ? 0 : Number(value)
-      if (!Number.isFinite(ask) || ask < 0 || ask > 1) throw new Error('invalid_stream_ask')
+      sourceTimes.set(token, { time: timing.time, ask: ask || null })
       const panel = changes.get(watch) ?? new Map()
       // Multiple price transitions for the same token in one frame cannot
       // be collapsed without possibly losing its first crossing.
@@ -238,19 +279,20 @@ async function main() {
       }
     }
     for (const [watch, panel] of Array.from(changes)) {
-      if (rejectedMarkets.has(watch)) continue
       const signal = watch.update(panel, now)
       if (!signal) continue
       reasonCounts[signal.reason] = (reasonCounts[signal.reason] ?? 0) + 1
       const key = watch.market.key
       const signalGeneration = generation
       const marketRevision = watch.revision
+      const tokenRevision = signal.bucket ? watch.tokenRevision(signal.bucket.token) : null
       outcomes.set(key, signal.reason)
       inFlight.add(key)
       void handleSignal(signal, settings, maxPrice => {
         if (stopping || generation !== signalGeneration || watch.revision !== marketRevision || socket?.readyState !== WebSocket.OPEN ||
           watches.get(key) !== watch || !sameBuckets(watch.market, signal.market) || outcomes.get(key) === 'summarized') return false
-        const ask = signal.bucket && watch.currentAsk(signal.bucket.token, Date.now())
+        if (!signal.bucket || watch.tokenRevision(signal.bucket.token) !== tokenRevision) return false
+        const ask = watch.currentAsk(signal.bucket.token, Date.now())
         return ask != null && ask <= maxPrice
       }, log).catch(error => {
         log('execution_worker_failure', { cityDay: key, ...errorFields(error) })
@@ -295,6 +337,7 @@ async function main() {
   }
 
   const timers = [
+    setInterval(() => void restoreMissingQuotes().catch(error => log('quote_recovery_failed', errorFields(error))), 15_000),
     setInterval(() => {
       try { publish() } catch {
         console.error(JSON.stringify({ runId, event: 'status_write_failed' }))

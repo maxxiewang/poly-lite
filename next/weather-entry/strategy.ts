@@ -55,6 +55,7 @@ export class MarketWatch {
   readonly quotes = new Map<string, Quote[]>()
   openingVerified = false
   revision = 0
+  private readonly tokenRevisions = new Map<string, number>()
   consumed = false
 
   constructor(public market: Market) {}
@@ -63,6 +64,31 @@ export class MarketWatch {
     this.revision++
     this.openingVerified = false
     this.quotes.clear()
+    this.tokenRevisions.clear()
+  }
+
+  tokenRevision(token: string) {
+    return this.tokenRevisions.get(token) ?? 0
+  }
+
+  invalidateToken(token: string) {
+    this.openingVerified = false
+    this.quotes.delete(token)
+    this.tokenRevisions.set(token, this.tokenRevision(token) + 1)
+  }
+
+  seedQuote(token: string, ask: number, at: number) {
+    if (this.consumed || this.currentAsk(token, at) !== null) return false
+    const quotes = this.quotes.get(token) ?? []
+    if ((quotes.at(-1)?.at ?? -Infinity) >= at) return false
+    this.appendQuote(token, quotes, ask, at)
+    return true
+  }
+
+  private appendQuote(token: string, quotes: Quote[], ask: number | null, at: number) {
+    quotes.push({ at, ask })
+    while (quotes.length > 1 && quotes[1].at < at - 3_900_000) quotes.shift()
+    this.quotes.set(token, quotes)
   }
 
   currentAsk(token: string, time: number) {
@@ -76,46 +102,37 @@ export class MarketWatch {
   }
 
   update(updates: Map<string, number | null>, at: number): Signal | undefined {
-    const hits: { bucket: Bucket; previousAsk: number | null }[] = []
+    const hits: { bucket: Bucket; previousAsk: number; samples: number; minimum: number | null }[] = []
     for (const bucket of this.market.buckets) {
       if (!updates.has(bucket.token)) continue
       const ask = updates.get(bucket.token) ?? null
       const quotes = this.quotes.get(bucket.token) ?? []
-      const previous = quotes.at(-1)
-      if (ask !== null && ask >= this.market.city.threshold &&
-        (previous?.ask == null || previous.ask < this.market.city.threshold)) hits.push({ bucket, previousAsk: previous?.ask ?? null })
-      quotes.push({ at, ask })
-      // Retain one predecessor for as-of sampling at the window boundary.
-      while (quotes.length > 1 && quotes[1].at < at - 3_900_000) quotes.shift()
-      this.quotes.set(bucket.token, quotes)
+      const previousAsk = quoteAt(quotes, at)
+      if (!this.consumed && ask !== null && ask >= this.market.city.threshold &&
+        previousAsk !== null && previousAsk < this.market.city.threshold) {
+        let samples = 0
+        let minimum = Infinity
+        for (let time = at - 3_600_000; time < at; time += 60_000) {
+          const sample = quoteAt(quotes, time)
+          if (sample === null) continue
+          samples++
+          minimum = Math.min(minimum, sample)
+        }
+        hits.push({ bucket, previousAsk, samples, minimum: samples ? minimum : null })
+      }
+      this.appendQuote(bucket.token, quotes, ask, at)
     }
-    if (this.consumed || !hits.length) return
-    this.consumed = true
-    const signal: Signal = { market: this.market, at, samples: 0, minimum: null,
-      openingVerified: this.openingVerified, reason: 'ambiguous_first_touch' }
-    if (hits.length !== 1) return signal
-    const { bucket, previousAsk } = hits[0]
-    signal.bucket = bucket
-    signal.previousAsk = previousAsk
-    signal.ask = updates.get(bucket.token)!
-    if (signal.ask === 1) {
-      signal.reason = 'first_touch_at_100'
-      return signal
-    }
-    let minimum = Infinity
-    for (let time = at - 3_600_000; time < at; time += 60_000) {
-      const panel = this.market.buckets.map(item => quoteAt(this.quotes.get(item.token) ?? [], time))
-      if (panel.some(ask => ask === null)) continue
-      signal.samples++
-      minimum = Math.min(minimum, panel[this.market.buckets.indexOf(bucket)]!)
-    }
-    signal.minimum = signal.samples ? minimum : null
-    const currentPanel = this.market.buckets.every(item => quoteAt(this.quotes.get(item.token) ?? [], at) !== null)
-    signal.reason = !currentPanel ? 'trigger_panel_incomplete'
-      : signal.samples !== 60 ? 'history_incomplete'
-      : minimum < FLOOR ? 'history_below_floor'
-      : !this.openingVerified ? 'opening_unverified'
+    if (!hits.length) return
+    const candidate = hits.find(hit => hit.samples === 60) ?? hits[0]
+    const { bucket, previousAsk, samples, minimum } = candidate
+    const ask = updates.get(bucket.token)!
+    const reason = samples !== 60 ? 'history_incomplete'
+      : hits.length > 1 ? 'ambiguous_first_touch'
+      : ask === 1 ? 'first_touch_at_100'
+      : minimum! < FLOOR ? 'history_below_floor'
       : 'qualified'
-    return signal
+    if (samples === 60) this.consumed = true
+    return { market: this.market, bucket, previousAsk, ask: ask!, at, samples, minimum,
+      openingVerified: this.openingVerified, reason }
   }
 }

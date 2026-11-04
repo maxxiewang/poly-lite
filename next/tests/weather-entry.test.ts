@@ -49,21 +49,22 @@ test('a failed first touch consumes the city day, even if a later touch qualifie
   assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
 })
 
-test('missing panel, stream gap and multiple simultaneous hits block live execution', () => {
+test('cold bucket gaps do not block the candidate, while reconnect and ambiguous hits are guarded', () => {
   const missing = history(.65, 50)
-  assert.equal(missing.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'history_incomplete')
+  assert.equal(missing.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'qualified')
   const gap = history()
   gap.gap()
   assert.equal(gap.openingVerified, false)
-  assert.equal(gap.update(new Map([['1', .91], ['2', .40]]), 60 * minute)?.reason, 'history_incomplete')
+  assert.equal(gap.update(new Map([['1', .91], ['2', .40]]), 60 * minute), undefined)
+  assert.equal(gap.consumed, false)
   assert.equal(history().update(new Map([['1', .91], ['2', .92]]), 60 * minute)?.reason, 'ambiguous_first_touch')
 })
 
-test('an already open market can produce an observation but cannot prove the first touch', () => {
+test('an already open market can qualify after observing a full window and a real crossing', () => {
   const watch = new MarketWatch({ ...market, preopen: false, accepting: true })
   for (let index = 0; index < 60; index++) watch.update(new Map([['1', .70], ['2', .40]]), index * minute)
   watch.observePreopen()
-  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'opening_unverified')
+  assert.equal(watch.update(new Map([['1', .91]]), 60 * minute)?.reason, 'qualified')
 })
 
 test('Gamma resolves the YES token by outcome name and refuses incomplete bucket sets', () => {
@@ -100,7 +101,7 @@ test('durable order claim survives restart and bounds the pilot budget', async (
   } finally { rmSync(directory, { recursive: true, force: true }) }
 })
 
-test('a first observation at 100¢ consumes the day without a buy signal', () => {
+test('a full-window crossing to 100¢ consumes the day without a buy signal', () => {
   const watch = history()
   assert.equal(watch.update(new Map([['1', 1]]), 60 * minute)?.reason, 'first_touch_at_100')
   assert.equal(watch.update(new Map([['2', .92]]), 61 * minute), undefined)
@@ -155,4 +156,31 @@ test('old book snapshots are isolated while malformed and stale live updates inv
   assert.equal(assessStreamTimestamp(null, now, true).action, 'market_gap')
   assert.equal(assessStreamTimestamp(now - 20, now, true, now - 10).action, 'ignore_snapshot')
   assert.equal(assessStreamTimestamp(now - 20, now, false, now - 10).action, 'market_gap')
+})
+
+test('target gaps do not consume a city day, and REST seed only starts forward coverage', () => {
+  const watch = history()
+  watch.invalidateToken('1')
+  assert.equal(watch.seedQuote('1', .92, 60 * minute), true)
+  assert.equal(watch.update(new Map([['1', .93]]), 61 * minute), undefined)
+  watch.update(new Map([['1', .70]]), 62 * minute)
+  assert.equal(watch.update(new Map([['1', .92]]), 63 * minute)?.reason, 'history_incomplete')
+  assert.equal(watch.consumed, false)
+  for (let i = 64; i < 124; i++) watch.update(new Map([['1', .70]]), i * minute)
+  assert.equal(watch.update(new Map([['1', .92]]), 124 * minute)?.reason, 'qualified')
+})
+
+test('only transient reads get one retry within the signal deadline', async () => {
+  const { readBeforeDeadline } = await import('../weather-entry/execution')
+  let attempts = 0, retries = 0
+  const read = async () => {
+    if (++attempts === 1) throw new DOMException('timeout', 'TimeoutError')
+    return 'recovered'
+  }
+  assert.equal(await readBeforeDeadline(read, Date.now() + 5_000, () => retries++), 'recovered')
+  assert.equal(attempts, 2)
+  assert.equal(retries, 1)
+  await assert.rejects(readBeforeDeadline(async () => { throw new Error('invalid_book_identity') },
+    Date.now() + 5_000, () => retries++), /invalid_book_identity/)
+  assert.equal(retries, 1)
 })

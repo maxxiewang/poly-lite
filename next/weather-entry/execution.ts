@@ -38,6 +38,25 @@ async function bounded<T>(promise: Promise<T>, milliseconds: number): Promise<T>
   } finally { clearTimeout(timer) }
 }
 
+// Retry read-side transport failures only. The submit path never uses this helper.
+export async function readBeforeDeadline<T>(
+  request: (timeoutMs: number) => Promise<T>, deadline: number, onRetry: (error: unknown) => void,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) throw new Error('signal_expired')
+    try {
+      return await request(Math.min(1_750, remaining))
+    } catch (error) {
+      const { httpStatus, errorName } = errorFields(error)
+      const transient = httpStatus === 408 || httpStatus === 429 || (httpStatus !== undefined && httpStatus >= 500) ||
+        errorName === 'TimeoutError' || (error instanceof TypeError && error.message === 'fetch failed')
+      if (!transient || attempt >= 2 || deadline - Date.now() < 250) throw error
+      onRetry(error)
+    }
+  }
+}
+
 export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number) => boolean, log: Logger) {
   const { market, bucket, ask } = signal
   const signalId = `weather-floor65:${market.key}`
@@ -59,7 +78,16 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   let guardPasses = 0
   let orderId: string | null = null
   try {
-    const [events, book] = await Promise.all([getEvents([market.slug]), getAsk(bucket.token)])
+    let readRetries = 0
+    const read = <T>(source: string, request: (timeoutMs: number) => Promise<T>) =>
+      readBeforeDeadline(request, deadlineMs, error => {
+        readRetries++
+        event('pre_submit_read_retry', { source, ...errorFields(error) })
+      })
+    const [events, book] = await Promise.all([
+      read('gamma', timeout => getEvents([market.slug], timeout)),
+      read('book', timeout => getAsk(bucket.token, timeout)),
+    ])
     const latest = events.length === 1 && parseMarket(market, events[0])
     stage = 'pre_submit'
     if (Date.now() >= deadlineMs) throw new Error('signal_expired')
@@ -79,7 +107,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
       : MAX_SPEND / maxPrice < book.minSize ? 'budget_below_minimum_size'
       : 'ready'
-    event('pre_submit', { reason: decision, bestAsk: book.best?.price, bestAskShares: book.best?.size,
+    event('pre_submit', { reason: decision, readRetries, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd: MAX_SPEND,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
