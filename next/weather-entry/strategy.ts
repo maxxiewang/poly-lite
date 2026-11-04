@@ -19,7 +19,7 @@ export const MAX_SAMPLE_AGE_MS = 300_000
 export const SIGNAL_LIFETIME_MS = 5_000
 
 export type Quote = { at: number; ask: number | null }
-export type Bucket = { token: string; conditionId: string; label: string }
+export type Bucket = { token: string; conditionId: string; label: string; indicativePrice?: number }
 export type Market = {
   key: string
   slug: string
@@ -36,6 +36,7 @@ export type Signal = {
   previousAsk?: number | null
   at: number
   crossedTokens?: string[]
+  recovery?: { source: 'historical_cross' | 'confirmed_not_sent'; evidenceAt: number; previousPrice?: number; price?: number }
   historyAt?: number
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null

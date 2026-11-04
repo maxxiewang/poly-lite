@@ -28,6 +28,28 @@ export class OrderJournal {
     CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);`)
   }
 
+  canRecover(key: string) {
+    return !this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key) &&
+      !this.db.prepare("SELECT 1 FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' LIMIT 1").get(key)
+  }
+
+  hasFinalSignal(key: string) {
+    return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
+      WHERE city_key = ? AND event = 'first_touch'
+      AND json_extract(fields, '$.reason') IN ('qualified', 'history_below_floor', 'first_touch_at_100', 'ambiguous_first_touch')
+      LIMIT 1`).get(key))
+  }
+
+  findBudgetBlockedSignal(key: string, token: string, maxSpend: number) {
+    return this.db.prepare(`SELECT at FROM weather_entry_events
+      WHERE city_key = ? AND event = 'pre_submit'
+      AND json_extract(fields, '$.reason') = 'budget_below_minimum_size'
+      AND json_extract(fields, '$.token') = ?
+      AND json_extract(fields, '$.maxSpendUsd') < ?
+      AND json_extract(fields, '$.minimumNotionalAtCapUsd') <= ?
+      ORDER BY id DESC LIMIT 1`).get(key, token, maxSpend, maxSpend) as { at: string } | undefined
+  }
+
   claim(key: string, signalId: string, token: string, amount: number, budget: number) {
     return this.db.transaction(() => {
       if (this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key)) return 'duplicate_city_day'

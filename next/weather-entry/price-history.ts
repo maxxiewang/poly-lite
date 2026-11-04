@@ -37,6 +37,18 @@ export function historicalWindow(points: readonly HistoryPoint[], at: number, fe
   return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt }
 }
 
+export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number) {
+  let i = points.length - 1
+  while (i >= 0 && points[i].t * 1000 > now) i--
+  if (i < 1 || points[i].p < threshold || now - points[i].t * 1000 > MAX_AGE) return null
+  while (i > 0 && points[i - 1].p >= threshold) i--
+  if (i === 0) return null
+  const previous = points[i - 1], cross = points[i]
+  const at = cross.t * 1000
+  if (now - at > MAX_AGE || at - previous.t * 1000 > MAX_AGE || cross.p >= 1) return null
+  return { at, previousPrice: previous.p, price: cross.p }
+}
+
 type HistoryEntry = { points: HistoryPoint[]; fetchedAt: number }
 const REFRESH_AFTER = 30_000
 const CACHE_LIFETIME = 120_000
@@ -56,6 +68,12 @@ export class PriceHistoryCache {
     const entry = this.entries.get(token)
     return entry && now - entry.fetchedAt <= CACHE_LIFETIME
       ? historicalWindow(entry.points, at, entry.fetchedAt) : { ...EMPTY }
+  }
+
+  crossing(token: string, threshold: number, now: number) {
+    const entry = this.entries.get(token)
+    return entry && now - entry.fetchedAt <= CACHE_LIFETIME
+      ? recentHistoricalCross(entry.points, threshold, now) : null
   }
 
   prune(active: ReadonlyMap<string, unknown>) {

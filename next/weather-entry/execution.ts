@@ -57,7 +57,7 @@ export async function readBeforeDeadline<T>(
   }
 }
 
-export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number) => boolean, log: Logger) {
+export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number, bookAt?: number) => boolean, log: Logger) {
   const { market, bucket, ask } = signal
   const { maxSpendUsd } = settings
   const signalId = `weather-floor65:${market.key}`
@@ -66,15 +66,16 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   const event = (name: string, fields?: Record<string, unknown>) => log(name, { ...context, ...fields })
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,
     previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.samples, historyMinimum: signal.minimum,
-    historySource: 'prices-history', historyAt: signal.historyAt,
+    historySource: 'prices-history', recovery: signal.recovery, historyAt: signal.historyAt,
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
-  if (!bucket || ask === undefined || signal.reason !== 'qualified') return
+  if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
   const deadlineMs = signal.at + SIGNAL_LIFETIME_MS
-  let maxPrice = Math.min(ask, settings.maxPrice)
+  let maxPrice = Math.min(ask ?? settings.maxPrice, settings.maxPrice)
+  let checkedBookAt: number | undefined
   const guard = () => {
     if (Date.now() >= deadlineMs) throw new Error('signal_expired')
-    if (!stillCurrent(maxPrice)) throw new Error('market_stream_changed')
+    if (!stillCurrent(maxPrice, checkedBookAt)) throw new Error('market_stream_changed')
   }
   let stage = 'market_refresh'
   let claimed = false
@@ -98,6 +99,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       read('book', timeout => getAsk(bucket.token, timeout)),
     ])
     marketReadMs = Date.now() - marketReadStart
+    checkedBookAt = book.at
     const latest = events.length === 1 && parseMarket(market, events[0])
     stage = 'pre_submit'
     if (Date.now() >= deadlineMs) throw new Error('signal_expired')
@@ -108,6 +110,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
       : !book.best ? 'ask_missing'
       : !Number.isFinite(bookAgeMs) || bookAgeMs < -1_000 || bookAgeMs > 3_000 ? 'book_timestamp_stale'
+      : signal.recovery && book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
       : book.bestBid === null ? 'bid_missing'
       : book.bestBid <= .60 ? 'bid_at_or_below_60'
       : spreadCents! < 0 ? 'crossed_book'

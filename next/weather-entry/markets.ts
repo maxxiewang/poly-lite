@@ -30,6 +30,7 @@ type GammaMarket = {
   groupItemTitle?: string
   conditionId?: string
   outcomes?: unknown
+  outcomePrices?: unknown
   clobTokenIds?: unknown
 }
 type GammaEvent = { slug?: string; active?: boolean; closed?: boolean; archived?: boolean; markets?: GammaMarket[] }
@@ -49,7 +50,12 @@ export function parseMarket(candidate: Candidate, event: GammaEvent): Market | u
     if (outcomes.length !== 2 || tokens.length !== 2 || yesIndex < 0 ||
       typeof token !== 'string' || !/^\d+$/.test(token) || !market.conditionId ||
       !/^0x[0-9a-f]{64}$/i.test(market.conditionId)) throw new Error('invalid_bucket_identity')
-    return { token, conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId }
+    let indicativePrice: number | undefined
+    try {
+      const price = Number(array(market.outcomePrices)[yesIndex])
+      if (price > 0 && price < 1) indicativePrice = price
+    } catch { /* Optional discovery hint only. */ }
+    return { token, conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId, indicativePrice }
   })
   if (buckets.length < 2 || new Set(buckets.map(bucket => bucket.token)).size !== buckets.length ||
     new Set(buckets.map(bucket => bucket.conditionId)).size !== buckets.length) throw new Error('invalid_bucket_set')

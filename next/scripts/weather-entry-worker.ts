@@ -4,7 +4,7 @@ import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
-import { cities, MarketWatch, SIGNAL_LIFETIME_MS } from '../weather-entry/strategy'
+import { cities, FLOOR, MarketWatch, SIGNAL_LIFETIME_MS, type Signal } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
@@ -37,7 +37,7 @@ async function main() {
   const flow = { acceptedUpdates: 0, ignoredOlderUpdates: 0, tokenGaps: 0, observedCrossings: 0 }
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
-  const decisionEvents = new Set(['first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
+  const decisionEvents = new Set(['recovery_evaluated', 'first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
     'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
     'reconcile_failed', 'reconcile_manual_review'])
   function logDecision(event: string, fields: Record<string, unknown> = {}) {
@@ -233,21 +233,70 @@ async function main() {
     } finally { restoringQuotes = false }
   }
 
+  async function recoverFromHistory(watch: MarketWatch) {
+    const market = watch.market
+    const key = market.key
+    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key)) return
+    const now = Date.now()
+    const finalized = watch.consumed || liveJournal.hasFinalSignal(key)
+    const candidates = market.buckets.flatMap(bucket => {
+      const cross = history.crossing(bucket.token, market.city.threshold, now)
+      const prior = liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd)
+      // A documented pre-submit rejection proves the prior live trigger.
+      // Without it, require a recent below-to-above pair from price history.
+      const recovery: Signal['recovery'] = prior
+        ? { source: 'confirmed_not_sent', evidenceAt: Date.parse(prior.at) }
+        : cross && !finalized ? { source: 'historical_cross', evidenceAt: cross.at,
+          previousPrice: cross.previousPrice, price: cross.price } : undefined
+      if (!recovery) return []
+      const historyAt = prior ? now : recovery.evidenceAt
+      const window = history.window(bucket.token, historyAt, now)
+      if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return []
+      return [{ bucket, recovery, historyAt, window }]
+    })
+    if (candidates.length !== 1) return
+    const { bucket, recovery, historyAt, window } = candidates[0]
+    inFlight.add(key)
+    try {
+      logDecision('recovery_evaluated', { cityDay: key, bucket: bucket.label, token: bucket.token, recovery, reason: recovery.source,
+        historySamples: window.samples, historyMinimum: window.minimum })
+      await handleSignal({
+        market, bucket, recovery, at: now, historyAt, historyFetchedAt: window.fetchedAt,
+        newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
+        openingVerified: watch.openingVerified, reason: 'qualified',
+      }, settings, (cap, bookAt) => {
+        if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return false
+        const streamed = sourceTimes.get(bucket.token)
+        if (!streamed || bookAt === undefined || streamed.time <= bookAt) return true
+        return streamed.ask !== null && streamed.ask >= market.city.threshold && streamed.ask <= cap
+      }, logDecision)
+    } finally { inFlight.delete(key) }
+  }
+
   async function prefetchHistory() {
-    if (stopping || refreshingHistory || socket?.readyState !== WebSocket.OPEN) return
+    if (stopping || refreshingHistory) return
     refreshingHistory = true
     try {
       const now = Date.now()
       const candidates = Array.from(assetWatches).flatMap(([token, watch]) => {
-        if (watch.consumed || !watch.market.accepting || !history.shouldRefresh(token, now)) return []
-        const ask = watch.currentAsk(token, now) ?? watch.recentSeenAsk(token, now)
+        if (!watch.market.accepting || !history.shouldRefresh(token, now) ||
+          (watch.consumed && !liveJournal.canRecover(watch.market.key))) return []
+        const ask = watch.currentAsk(token, now) ?? watch.recentSeenAsk(token, now) ??
+          watch.market.buckets.find(bucket => bucket.token === token)?.indicativePrice ?? null
         const distance = ask === null ? Infinity : watch.market.city.threshold - ask
-        return ask !== null && isNearThreshold(ask, watch.market.city.threshold) ? [{ token, distance: Math.abs(distance) }] : []
+        return ask !== null && isNearThreshold(ask, watch.market.city.threshold) ? [{ token, watch, distance: Math.abs(distance) }] : []
       }).sort((a, b) => history.lastAttempt(a.token) - history.lastAttempt(b.token) || a.distance - b.distance)
-      await Promise.all(candidates.slice(0, 4).map(async ({ token }) => {
-        try { await history.refresh(token); historyPrefetch.loaded++ }
+      const refreshed = new Set<MarketWatch>()
+      await Promise.all(candidates.slice(0, 4).map(async ({ token, watch }) => {
+        try { await history.refresh(token); historyPrefetch.loaded++; refreshed.add(watch) }
         catch { historyPrefetch.failed++ }
       }))
+      for (const watch of Array.from(refreshed)) {
+        void recoverFromHistory(watch).catch(error => {
+          log('execution_worker_failure', { cityDay: watch.market.key, ...errorFields(error) })
+          stop('execution_worker_failure', 1)
+        })
+      }
     } finally { refreshingHistory = false }
   }
 

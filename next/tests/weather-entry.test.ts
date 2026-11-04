@@ -277,3 +277,35 @@ test('diagnostic candidate retains the last nearby ask across gaps without resto
   watch.update(new Map([['1', .93]]), 13 * minute)
   assert.equal(displayCandidate(watch.progress(13 * minute, diagnosticHistory), .92, 13 * minute)?.reason, 'above_threshold')
 })
+
+test('history recovery needs a recent below-to-above pair and rejects an isolated high', async () => {
+  const { recentHistoricalCross } = await import('../weather-entry/price-history')
+  const end = 1793776658
+  const prices = [{ t: end - 120, p: .90 }, { t: end - 60, p: .93 }, { t: end, p: .95 }]
+  assert.deepEqual(recentHistoricalCross(prices, .92, end * 1000), { at: (end - 60) * 1000, previousPrice: .90, price: .93 })
+  assert.equal(recentHistoricalCross(prices.slice(1), .92, end * 1000), null)
+  assert.equal(recentHistoricalCross(prices, .92, (end + 241) * 1000), null)
+  assert.equal(recentHistoricalCross([...prices, { t: end + 1, p: .90 }], .92, (end + 1) * 1000), null)
+})
+
+test('recovery distinguishes a confirmed amount rejection from claimed or previously evaluated city days', () => {
+  const db = new Database(':memory:')
+  try {
+    const journal = new OrderJournal(db)
+    journal.recordEvent(new Date().toISOString(), 'old', 'first_touch',
+      { cityDay: market.key, reason: 'qualified' })
+    journal.recordEvent(new Date().toISOString(), 'old', 'pre_submit',
+      { cityDay: market.key, token: '1', reason: 'budget_below_minimum_size', maxSpendUsd: 4, minimumNotionalAtCapUsd: 4.6 })
+    assert.equal(journal.hasFinalSignal(market.key), true)
+    assert.equal(journal.canRecover(market.key), true)
+    assert.ok(journal.findBudgetBlockedSignal(market.key, '1', 5))
+    assert.equal(journal.findBudgetBlockedSignal(market.key, '2', 5), undefined)
+    assert.equal(journal.findBudgetBlockedSignal(market.key, '1', 4.5), undefined)
+    journal.recordEvent(new Date().toISOString(), 'new', 'recovery_evaluated', { cityDay: market.key })
+    assert.equal(journal.canRecover(market.key), false)
+    const key = '3:2026-10-19'
+    assert.equal(journal.claim(key, 'other', '2', 5, 5), 'claimed')
+    journal.update(key, 'unknown', null, {})
+    assert.equal(journal.canRecover(key), false)
+  } finally { db.close() }
+})
