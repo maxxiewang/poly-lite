@@ -28,7 +28,7 @@ const labels: Record<string, string> = {
   qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
   history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
-  budget_below_minimum_size: '$4 低于市场最小订单份额', pilot_budget_exhausted: '试运行预算已用完',
+  budget_below_minimum_size: '单笔上限不足以买到市场最小份额', pilot_budget_exhausted: '试运行预算已用完',
   duplicate_city_day: '该城市日已锁定', ask_above_cap: '卖一超过买价上限',
   bid_missing: '买一缺失', bid_at_or_below_60: '买一未超过60¢',
   crossed_book: '买一高于卖一', spread_above_cap: '买卖价差超过上限',
@@ -126,7 +126,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
   const facts = [
     ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
-    ['最高买价', 'maxPrice'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
+    ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
     ['报价年龄（ms）', 'bookAgeMs'], ['读取重试', 'readRetries'], ['HTTP 状态', 'httpStatus'],
     ['成交份额', 'filledShares'], ['成交均价', 'averageFillPrice'], ['平台状态', 'platformStatus'], ['订单 ID', 'orderId'],
   ]
@@ -244,7 +244,7 @@ export default function WeatherEntryDashboard() {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs text-muted-foreground">天气市场 / 自动执行</p>
         <h1 className="mt-1 text-2xl font-semibold">18城扫尾盘</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · $4 含费 FAK</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · {status?.maxSpendUsd != null ? usd(status.maxSpendUsd) + ' 含费上限' : '含费上限待确认'} · FAK</p></div>
       <div className={control}>实盘 · {statusLabel}</div>
     </header>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([title, value, sub]) => <div className={panel} key={title}>

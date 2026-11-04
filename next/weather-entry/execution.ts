@@ -3,11 +3,11 @@ import {
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets } from './markets'
-import { MAX_SPEND, SIGNAL_LIFETIME_MS, type Signal } from './strategy'
+import { SIGNAL_LIFETIME_MS, type Signal } from './strategy'
 import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
-type Settings = { maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
+type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
 
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
@@ -59,6 +59,7 @@ export async function readBeforeDeadline<T>(
 
 export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number) => boolean, log: Logger) {
   const { market, bucket, ask } = signal
+  const { maxSpendUsd } = settings
   const signalId = `weather-floor65:${market.key}`
   const context = { signalId, cityId: market.city.id, city: market.city.nameCn, day: market.day, slug: market.slug,
     token: bucket?.token, bucket: bucket?.label, conditionId: bucket?.conditionId }
@@ -107,13 +108,13 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : aboveCap ? 'ask_above_cap'
       : !Number.isFinite(book.minSize) || book.minSize <= 0 || !Number.isFinite(book.tick) || book.tick <= 0 ? 'market_constraints_missing'
       : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
-      : MAX_SPEND / maxPrice < book.minSize ? 'budget_below_minimum_size'
+      : maxSpendUsd / maxPrice < book.minSize ? 'budget_below_minimum_size'
       : 'ready'
     event('pre_submit', { reason: decision, readRetries, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
-      bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd: MAX_SPEND,
+      bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
-      estimatedTopLevelNotionalUsd: book.best && Math.min(MAX_SPEND, book.best.size * book.best.price) })
+      estimatedTopLevelNotionalUsd: book.best && Math.min(maxSpendUsd, book.best.size * book.best.price) })
     if (decision !== 'ready') return
     guard()
     stage = 'execution_warm'
@@ -124,15 +125,15 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       return
     }
     stage = 'durable_claim'
-    const claim = settings.journal.claim(market.key, signalId, bucket.token, MAX_SPEND, settings.budget)
+    const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, settings.budget)
     event('order_claim', { reason: claim, pilotBudgetUsd: settings.budget })
     if (claim !== 'claimed') return
     claimed = true
     stage = 'submit'
     const queuedAt = Date.now()
-    event('order_queued', { maxPrice, maxSpendUsd: MAX_SPEND, signalAgeMs: queuedAt - signal.at })
+    event('order_queued', { maxPrice, maxSpendUsd, signalAgeMs: queuedAt - signal.at })
     const submission = placePolymarketFakOrder(
-      { tokenId: bucket.token, amount: MAX_SPEND, maxSpend: MAX_SPEND, maxPrice },
+      { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice },
       { deadlineMs: Math.min(deadlineMs, book.at + 3_000), conditionId: bucket.conditionId, beforeSubmit: () => {
         guard()
         if (Date.now() - book.at > 3_000) throw new Error('signal_expired')

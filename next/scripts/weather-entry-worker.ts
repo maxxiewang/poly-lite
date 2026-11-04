@@ -18,7 +18,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { budget, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
+  const { budget, maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -26,7 +26,7 @@ async function main() {
   }
   const liveJournal = new OrderJournal()
   journal = liveJournal
-  const settings = { journal: liveJournal, budget, maxPrice, maxSpreadCents }
+  const settings = { journal: liveJournal, budget, maxSpendUsd, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
@@ -81,7 +81,7 @@ async function main() {
     })
     liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
-      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, budget, markets })
+      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpendUsd, budget, markets })
   }
 
   function syncSubscriptions() {
@@ -452,7 +452,7 @@ async function main() {
   process.once('SIGINT', () => stop('SIGINT'))
   process.once('SIGTERM', () => stop('SIGTERM'))
   publish('starting')
-  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd: 4, maxPrice, maxSpreadCents, historySource: 'prices-history',
+  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
     pilotBudgetUsd: budget, nodeVersion: process.version })
   connect()
   await refresh()

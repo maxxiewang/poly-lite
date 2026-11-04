@@ -49,6 +49,7 @@ export type WorkerStatus = {
   subscribedAssets: number
   inFlight: number
   maxPrice: number | null
+  maxSpendUsd?: number
   budget: number | null
   reason?: string
   markets: WatchedCityDay[]
