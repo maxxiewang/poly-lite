@@ -169,11 +169,13 @@ test('old book snapshots are isolated while malformed and stale live updates inv
   const now = 1793693139392
   assert.equal(assessStreamTimestamp('1793693006609', now, true).action, 'ignore_snapshot')
   assert.equal(assessStreamTimestamp('1793693006609', now, false).action, 'market_gap')
+  assert.equal(assessStreamTimestamp(now - 15_000, now, false, now - 5_000).action, 'ignore_older_update')
+  assert.equal(assessStreamTimestamp(now - 15_000, now, false, now - 16_000).action, 'market_gap')
   assert.equal(assessStreamTimestamp(now - 10_000, now, false).action, 'accept')
   assert.equal(assessStreamTimestamp(now + 1001, now, true).action, 'market_gap')
   assert.equal(assessStreamTimestamp(null, now, true).action, 'market_gap')
   assert.equal(assessStreamTimestamp(now - 20, now, true, now - 10).action, 'ignore_snapshot')
-  assert.equal(assessStreamTimestamp(now - 20, now, false, now - 10).action, 'market_gap')
+  assert.equal(assessStreamTimestamp(now - 20, now, false, now - 10).action, 'ignore_older_update')
 })
 
 test('target gaps do not consume a city day, and REST seed only starts forward coverage', () => {

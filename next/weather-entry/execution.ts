@@ -79,6 +79,12 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   let stage = 'market_refresh'
   let claimed = false
   let guardPasses = 0
+  let marketReadMs: number | undefined
+  let warmStartedAt: number | undefined
+  let executionWarmMs: number | undefined
+  let dispatchAt: number | undefined
+  let queuedAt: number | undefined
+  const marketReadStart = Date.now()
   let orderId: string | null = null
   try {
     let readRetries = 0
@@ -91,6 +97,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       read('gamma', timeout => getEvents([market.slug], timeout)),
       read('book', timeout => getAsk(bucket.token, timeout)),
     ])
+    marketReadMs = Date.now() - marketReadStart
     const latest = events.length === 1 && parseMarket(market, events[0])
     stage = 'pre_submit'
     if (Date.now() >= deadlineMs) throw new Error('signal_expired')
@@ -110,7 +117,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
       : maxSpendUsd / maxPrice < book.minSize ? 'budget_below_minimum_size'
       : 'ready'
-    event('pre_submit', { reason: decision, readRetries, bestAsk: book.best?.price, bestAskShares: book.best?.size,
+    event('pre_submit', { reason: decision, readRetries, marketReadMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
@@ -118,10 +125,12 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     if (decision !== 'ready') return
     guard()
     stage = 'execution_warm'
+    warmStartedAt = Date.now()
     await bounded(warmPolymarketV2Execution({ conditionId: bucket.conditionId }), Math.max(1, deadlineMs - Date.now()))
+    executionWarmMs = Date.now() - warmStartedAt
     guard()
     if (Date.now() - book.at > 3_000) {
-      event('execution_skipped', { reason: 'book_stale_after_warm' })
+      event('execution_skipped', { reason: 'book_stale_after_warm', marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at })
       return
     }
     stage = 'durable_claim'
@@ -130,26 +139,33 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     if (claim !== 'claimed') return
     claimed = true
     stage = 'submit'
-    const queuedAt = Date.now()
-    event('order_queued', { maxPrice, maxSpendUsd, signalAgeMs: queuedAt - signal.at })
+    const queued = Date.now()
+    queuedAt = queued
+    event('order_queued', { maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
     const submission = placePolymarketFakOrder(
       { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice },
       { deadlineMs: Math.min(deadlineMs, book.at + 3_000), conditionId: bucket.conditionId, beforeSubmit: () => {
         guard()
         if (Date.now() - book.at > 3_000) throw new Error('signal_expired')
         guardPasses++
+        if (guardPasses === 2) dispatchAt = Date.now()
       } },
     ).then(result => {
       const response = result as { orderId?: string; status?: string }
       if (typeof response?.orderId !== 'string' || !response.orderId) throw new Error('missing_order_id')
       orderId = response.orderId
       settings.journal.update(market.key, 'acknowledged', orderId, { status: response.status })
-      event('order_acknowledged', { orderId, platformStatus: response.status, elapsedMs: Date.now() - queuedAt })
+      event('order_acknowledged', { orderId, platformStatus: response.status, elapsedMs: Date.now() - queued, queueWaitMs: dispatchAt === undefined ? null : dispatchAt - queued,
+        signalAgeMs: Date.now() - signal.at })
     })
     await bounded(submission, 12_000)
   } catch (error) {
     const outcome = !claimed ? 'execution_skipped' : guardPasses < 2 ? 'order_not_sent' : 'order_result_unknown'
-    const details = { stage, orderId, ...errorFields(error) }
+    const failedAt = Date.now()
+    const details = { stage, orderId, signalAgeMs: failedAt - signal.at,
+      marketReadMs: marketReadMs ?? failedAt - marketReadStart,
+      executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
+      queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorFields(error) }
     event(outcome, details)
     if (claimed) settings.journal.update(market.key, outcome === 'order_not_sent' ? 'closed' : 'unknown', orderId, details)
   }

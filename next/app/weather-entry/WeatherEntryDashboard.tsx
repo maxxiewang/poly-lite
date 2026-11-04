@@ -12,7 +12,7 @@ const labels: Record<string, string> = {
   stream_timestamp_rejected: '盘口时间戳异常',
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
   pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
-  first_touch: '观察到跨越', pre_submit: '下单前检查', execution_skipped: '跳过执行',
+  cross_detected: '收到卖一跨越', first_touch: '跨越筛选', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '锁定城市日', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
@@ -38,7 +38,7 @@ const labels: Record<string, string> = {
   full: '全成交', partial: '部分成交', zero: '零成交', pending: '待核对',
   starting: '正在启动', running: '运行中', stopped: '已停止', blocked: '配置阻塞',
 }
-const eventTypes = ['invalid_config', 'startup_failed', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
+const eventTypes = ['invalid_config', 'startup_failed', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
   'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
 const translate = (value: unknown) => typeof value === 'string' ? labels[value] ?? value : '—'
@@ -127,7 +127,8 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
     ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
     ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
-    ['报价年龄（ms）', 'bookAgeMs'], ['读取重试', 'readRetries'], ['HTTP 状态', 'httpStatus'],
+    ['报价年龄（ms）', 'bookAgeMs'], ['读取重试', 'readRetries'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
+    ['盘口复查（ms）', 'marketReadMs'], ['执行预热（ms）', 'executionWarmMs'], ['队列等待（ms）', 'queueWaitMs'], ['信号年龄（ms）', 'signalAgeMs'], ['HTTP 状态', 'httpStatus'],
     ['成交份额', 'filledShares'], ['成交均价', 'averageFillPrice'], ['平台状态', 'platformStatus'], ['订单 ID', 'orderId'],
   ]
   const priceFields = new Set(['historyMinimum', 'previousAsk', 'triggerAsk', 'bestBid', 'bestAsk', 'maxPrice', 'averageFillPrice'])

@@ -33,6 +33,8 @@ async function main() {
   const snapshots = new Set<string>()
   const sourceTimes = new Map<string, { time: number; ask: number | null }>()
   const timestampRejects: Record<string, number> = {}
+  const timestampSamples: Record<string, { cityDay: string; ageMs: number | null; receivedAt: number }> = {}
+  const flow = { acceptedUpdates: 0, ignoredOlderUpdates: 0, tokenGaps: 0, observedCrossings: 0 }
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
   const decisionEvents = new Set(['first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
@@ -269,29 +271,39 @@ async function main() {
       if (timing.action !== 'accept') {
         const category = (snapshot ? 'book' : 'price_change') + ':' + timing.reason
         timestampRejects[category] = (timestampRejects[category] ?? 0) + 1
+        if (now - (timestampSamples[category]?.receivedAt ?? 0) >= 1_000) {
+          timestampSamples[category] = { cityDay: watch.market.key, ageMs: timing.ageMs, receivedAt: now }
+        }
         if (timestampRejects[category] === 1) log('stream_timestamp_rejected', {
           cityDay: watch.market.key, token, category, action: timing.action, ageMs: timing.ageMs,
           timestamp: typeof timestamp === 'number' || (typeof timestamp === 'string' && /^\d{1,20}$/.test(timestamp)) ? timestamp : null,
           receivedAt: now,
         })
         if (timing.action === 'market_gap') {
+          flow.tokenGaps++
           watch.invalidateToken(token, timing.reason)
           changes.get(watch)?.delete(token)
           rejectedTokens.add(token)
-        } else {
-          // A fresh price_change carries best_ask, so an old initial snapshot
-          // can acknowledge the subscription without seeding any price.
-          snapshots.add(token)
-        }
+        } else if (timing.action === 'ignore_snapshot') snapshots.add(token)
+        else flow.ignoredOlderUpdates++
         return
       }
       if (snapshot) snapshots.add(token)
-      else if (!snapshots.has(token)) return
-      sourceTimes.set(token, { time: timing.time, ask: ask || null })
+      // A valid price_change contains the complete best ask for this asset.
+      // If this is our first quote, the watch seeds it without firing a cross.
+      if (!snapshot && !subscribed.has(token)) return
       const panel = changes.get(watch) ?? new Map()
       // Multiple price transitions for the same token in one frame cannot
       // be collapsed without possibly losing its first crossing.
-      if (panel.has(token) && panel.get(token) !== (ask || null)) throw new Error('ambiguous_stream_batch')
+      if (panel.has(token) && panel.get(token) !== (ask || null)) {
+        watch.invalidateToken(token, 'ambiguous_stream_batch')
+        panel.delete(token)
+        rejectedTokens.add(token)
+        flow.tokenGaps++
+        return
+      }
+      sourceTimes.set(token, { time: timing.time, ask: ask || null })
+      flow.acceptedUpdates++
       panel.set(token, ask || null)
       changes.set(watch, panel)
     }
@@ -332,15 +344,22 @@ async function main() {
         sameBuckets(watch.market, crossing.market) && outcomes.get(key) !== 'summarized' &&
         (!token || watch.tokenRevision(token) === tokenRevision)
       inFlight.add(key)
+      flow.observedCrossings++
+      log('cross_detected', { cityDay: key, bucket: crossing.bucket?.label, previousAsk: crossing.previousAsk,
+        triggerAsk: crossing.ask, sourceAgeMs: now - historyAt, ambiguous: Boolean(crossing.crossedTokens) })
       void (async () => {
         let signal = crossing
+        let historyReadMs = 0
+        let historyCacheHit = false
         if (crossing.crossedTokens?.some(asset =>
           history.window(asset, Math.min(now, sourceTimes.get(asset)?.time ?? now)).samples === 60)) {
           watch.consumed = true
         }
         if (token && crossing.reason === 'history_pending') {
           let evidence = history.window(token, historyAt)
-          if (evidence.samples < 60) {
+          historyCacheHit = evidence.samples === 60
+          if (!historyCacheHit) {
+            const startedAt = Date.now()
             outcomes.set(key, 'history_pending')
             try {
               await history.refresh(token)
@@ -348,10 +367,11 @@ async function main() {
             } catch (error) {
               log('price_history_failed', { cityDay: key, bucket: crossing.bucket?.label, ...errorFields(error) })
             }
+            historyReadMs = Date.now() - startedAt
           }
           if (!continuous() || Date.now() >= crossing.at + SIGNAL_LIFETIME_MS) {
             logDecision('execution_skipped', { cityDay: key, bucket: crossing.bucket?.label,
-              stage: 'price_history', reason: continuous() ? 'signal_expired' : 'market_stream_changed' })
+              stage: 'price_history', historyReadMs, reason: continuous() ? 'signal_expired' : 'market_stream_changed' })
             return
           }
           signal = watch.qualify(crossing, evidence, historyAt)
@@ -362,7 +382,7 @@ async function main() {
           if (!token || !continuous()) return false
           const ask = watch.currentAsk(token, Date.now())
           return ask != null && ask <= maxPrice
-        }, logDecision)
+        }, (event, fields) => logDecision(event, event === 'first_touch' ? { ...fields, historyReadMs, historyCacheHit } : fields))
       })().catch(error => {
         log('execution_worker_failure', { cityDay: key, ...errorFields(error) })
         stop('execution_worker_failure', 1)
@@ -427,7 +447,7 @@ async function main() {
       liveJournal.pruneEvents()
       log('heartbeat', { markets: watches.size, assets: subscribed.size, inFlight: inFlight.size,
         connected: socket?.readyState === WebSocket.OPEN, lastMessageAgeMs: Date.now() - lastMessage, lastRefresh,
-        observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts, timestampRejects, historyPrefetch })
+        observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts, timestampRejects, timestampSamples, flow, historyPrefetch })
     }, 60_000),
     setInterval(() => {
       if (reconciling || stopping) return
