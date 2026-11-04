@@ -1,7 +1,7 @@
 export function readWeatherEntryConfig(env: NodeJS.ProcessEnv = process.env) {
   const budget = Number(env.WEATHER_ENTRY_PILOT_BUDGET_USD)
   const maxPrice = Number(env.WEATHER_ENTRY_MAX_PRICE_CENTS) / 100
-  const maxSpreadCents = Number(env.WEATHER_ENTRY_MAX_SPREAD_CENTS ?? 10)
+  const maxSpreadCents = Number(env.WEATHER_ENTRY_MAX_SPREAD_CENTS ?? 30)
   const invalid: string[] = []
   if (!Number.isFinite(budget) || budget < 4) invalid.push('WEATHER_ENTRY_PILOT_BUDGET_USD')
   if (!(maxPrice > 0 && maxPrice < 1)) invalid.push('WEATHER_ENTRY_MAX_PRICE_CENTS')

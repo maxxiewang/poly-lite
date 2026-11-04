@@ -401,7 +401,7 @@ async function main() {
   process.once('SIGINT', () => stop('SIGINT'))
   process.once('SIGTERM', () => stop('SIGTERM'))
   publish('starting')
-  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd: 4, maxPrice,
+  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd: 4, maxPrice, maxSpreadCents,
     pilotBudgetUsd: budget, nodeVersion: process.version })
   connect()
   await refresh()
