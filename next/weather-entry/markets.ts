@@ -77,7 +77,9 @@ export async function getEvents(slugs: string[], timeoutMs = 4_000) {
 }
 
 export async function getAsk(token: string, timeoutMs = 3_000) {
-  const response = await fetch(`https://clob.polymarket.com/book?token_id=${token}`, { signal: AbortSignal.timeout(timeoutMs) })
+  const response = await fetch(`https://clob.polymarket.com/book?token_id=${token}`, {
+    cache: 'no-store', signal: AbortSignal.timeout(timeoutMs),
+  })
   if (!response.ok) throw Object.assign(new Error('book_http_error'), { status: response.status })
   const book = await response.json() as { asset_id?: string; timestamp?: string; asks?: { price: string; size: string }[]; bids?: { price: string; size: string }[];
     min_order_size?: string; tick_size?: string }

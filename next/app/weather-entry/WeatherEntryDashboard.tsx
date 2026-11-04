@@ -128,7 +128,8 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
     ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
     ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
-    ['报价年龄（ms）', 'bookAgeMs'], ['读取重试', 'readRetries'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
+    ['最终快照年龄（ms）', 'bookAgeMs'], ['首次快照年龄（ms）', 'initialBookAgeMs'], ['过期后重取', 'bookRefreshes'],
+    ['读取重试', 'readRetries'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
     ['盘口复查（ms）', 'marketReadMs'], ['执行预热（ms）', 'executionWarmMs'], ['队列等待（ms）', 'queueWaitMs'], ['信号年龄（ms）', 'signalAgeMs'], ['HTTP 状态', 'httpStatus'],
     ['成交份额', 'filledShares'], ['成交均价', 'averageFillPrice'], ['平台状态', 'platformStatus'], ['订单 ID', 'orderId'],
   ]

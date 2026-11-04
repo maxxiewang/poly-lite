@@ -10,6 +10,12 @@ export type Claim = {
   order_id: string | null
 }
 
+const legacyBookRejection = `(
+  (event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm')
+  OR (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'book_timestamp_stale'
+    AND json_type(fields, '$.bookRefreshes') IS NULL)
+)`
+
 export class OrderJournal {
   constructor(private readonly db: Database.Database = getDatabase(true)) {
     this.db.pragma('synchronous = FULL')
@@ -34,18 +40,17 @@ export class OrderJournal {
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
     if (!attempt) return true
-    // The previous implementation could expire its quote during warmup,
-    // before a claim was written. Permit that legacy attempt to be revisited.
+    // Legacy rejections happened before any claim and had no final book refresh.
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
-      WHERE city_key = ? AND id > ? AND run_id = ? AND event = 'execution_skipped'
+      WHERE city_key = ? AND id > ? AND run_id = ? AND ${legacyBookRejection}
       AND json_extract(fields, '$.token') = ?
-      AND json_extract(fields, '$.reason') = 'book_stale_after_warm' LIMIT 1`)
+      LIMIT 1`)
       .get(key, attempt.id, attempt.run_id, attempt.token))
   }
 
-  findStaleWarmSignal(key: string, token: string) {
+  findLegacyStaleBookSignal(key: string, token: string) {
     return this.db.prepare(`SELECT at FROM weather_entry_events WHERE city_key = ?
-      AND event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm'
+      AND ${legacyBookRejection}
       AND json_extract(fields, '$.token') = ? ORDER BY id DESC LIMIT 1`)
       .get(key, token) as { at: string } | undefined
   }

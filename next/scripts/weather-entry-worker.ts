@@ -242,7 +242,7 @@ async function main() {
     const candidates = market.buckets.flatMap(bucket => {
       const cross = history.crossing(bucket.token, market.city.threshold, now)
       const prior = liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
-        liveJournal.findStaleWarmSignal(key, bucket.token)
+        liveJournal.findLegacyStaleBookSignal(key, bucket.token)
       // A documented pre-submit rejection proves the prior live trigger.
       // Without it, require a recent below-to-above pair from price history.
       const recovery: Signal['recovery'] = prior

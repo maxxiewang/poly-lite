@@ -9,6 +9,14 @@ import type { OrderJournal } from './journal'
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
 
+const MAX_READ_MS = 1_750
+const MIN_RETRY_MS = 250
+const MAX_BOOK_AGE_MS = 3_000
+
+function freshBookAge(ageMs: number) {
+  return ageMs >= -1_000 && ageMs <= MAX_BOOK_AGE_MS
+}
+
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'signal_expired', 'execution_timeout', 'market_stream_changed',
@@ -46,15 +54,26 @@ export async function readBeforeDeadline<T>(
     const remaining = deadline - Date.now()
     if (remaining <= 0) throw new Error('signal_expired')
     try {
-      return await request(Math.min(1_750, remaining))
+      return await request(Math.min(MAX_READ_MS, remaining))
     } catch (error) {
       const { httpStatus, errorName } = errorFields(error)
       const transient = httpStatus === 408 || httpStatus === 429 || (httpStatus !== undefined && httpStatus >= 500) ||
         errorName === 'TimeoutError' || (error instanceof TypeError && error.message === 'fetch failed')
-      if (!transient || attempt >= 2 || deadline - Date.now() < 250) throw error
+      if (!transient || attempt >= 2 || deadline - Date.now() < MIN_RETRY_MS) throw error
       onRetry(error)
     }
   }
+}
+
+export async function refreshStaleBook<T extends { at: number }>(
+  book: T, deadline: number, request: (timeoutMs: number) => Promise<T>, onRefresh: (ageMs: number) => void,
+): Promise<T> {
+  const now = Date.now()
+  const ageMs = now - book.at
+  const remaining = deadline - now
+  if (freshBookAge(ageMs) || remaining < MIN_RETRY_MS) return book
+  onRefresh(ageMs)
+  return request(Math.min(MAX_READ_MS, remaining))
 }
 
 export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number, bookAt?: number) => boolean, log: Logger) {
@@ -75,6 +94,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   let checkedBookAt: number | undefined
   const guard = () => {
     if (Date.now() >= deadlineMs) throw new Error('signal_expired')
+    if (checkedBookAt !== undefined && !freshBookAge(Date.now() - checkedBookAt)) throw new Error('signal_expired')
     if (!stillCurrent(maxPrice, checkedBookAt)) throw new Error('market_stream_changed')
   }
   let stage = 'market_refresh'
@@ -85,6 +105,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   let executionWarmMs: number | undefined
   let dispatchAt: number | undefined
   let queuedAt: number | undefined
+  let initialBookAgeMs: number | undefined
+  let bookRefreshes = 0
   const marketReadStart = Date.now()
   let orderId: string | null = null
   try {
@@ -106,7 +128,13 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     ])
     stage = 'final_book_read'
     const bookReadStart = Date.now()
-    const book = await read('book', timeout => getAsk(bucket.token, timeout))
+    const requestBook = (timeout: number) => getAsk(bucket.token, timeout)
+    const initialBook = await read('book', requestBook)
+    const book = await refreshStaleBook(initialBook, deadlineMs, requestBook, ageMs => {
+      initialBookAgeMs = ageMs
+      bookRefreshes++
+      event('pre_submit_read_retry', { source: 'book', reason: 'book_timestamp_stale', bookAgeMs: ageMs })
+    })
     marketReadMs = gammaReadMs + Date.now() - bookReadStart
     checkedBookAt = book.at
     const latest = events.length === 1 && parseMarket(market, events[0])
@@ -118,7 +146,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
     const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
       : !book.best ? 'ask_missing'
-      : !Number.isFinite(bookAgeMs) || bookAgeMs < -1_000 || bookAgeMs > 3_000 ? 'book_timestamp_stale'
+      : !freshBookAge(bookAgeMs) ? 'book_timestamp_stale'
       : signal.recovery && book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
       : book.bestBid === null ? 'bid_missing'
       : book.bestBid <= .60 ? 'bid_at_or_below_60'
@@ -131,7 +159,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : 'ready'
     event('pre_submit', { reason: decision, readRetries, marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
-      bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
+      bookAgeMs, initialBookAgeMs, bookRefreshes, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
       estimatedTopLevelNotionalUsd: book.best && Math.min(maxSpendUsd, book.best.size * book.best.price) })
     if (decision !== 'ready') return
@@ -147,9 +175,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     event('order_queued', { maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
     const submission = placePolymarketFakOrder(
       { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice },
-      { deadlineMs: Math.min(deadlineMs, book.at + 3_000), conditionId: bucket.conditionId, beforeSubmit: () => {
+      { deadlineMs: Math.min(deadlineMs, book.at + MAX_BOOK_AGE_MS), conditionId: bucket.conditionId, beforeSubmit: () => {
         guard()
-        if (Date.now() - book.at > 3_000) throw new Error('signal_expired')
         guardPasses++
         if (guardPasses === 2) dispatchAt = Date.now()
       } },
@@ -165,7 +192,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   } catch (error) {
     const outcome = !claimed ? 'execution_skipped' : guardPasses < 2 ? 'order_not_sent' : 'order_result_unknown'
     const failedAt = Date.now()
-    const details = { stage, orderId, signalAgeMs: failedAt - signal.at,
+    const details = { stage, orderId, signalAgeMs: failedAt - signal.at, initialBookAgeMs, bookRefreshes,
       marketReadMs: marketReadMs ?? failedAt - marketReadStart,
       executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
       queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorFields(error) }

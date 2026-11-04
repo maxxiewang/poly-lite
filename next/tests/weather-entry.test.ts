@@ -310,7 +310,31 @@ test('recovery distinguishes a confirmed amount rejection from claimed or previo
   } finally { db.close() }
 })
 
-test('a legacy warmup expiry can be recovered once without reopening an order claim', () => {
+test('a stale final book is refreshed once within the original signal deadline', async t => {
+  const { refreshStaleBook } = await import('../weather-entry/execution')
+  const now = 10_000
+  t.mock.method(Date, 'now', () => now)
+  const fresh = { at: now - 500 }
+  const stale = { at: now - 4_000 }
+  const requests: number[] = []
+  const ages: number[] = []
+  let response = fresh
+  const read = async (timeout: number) => { requests.push(timeout); return response }
+  const onRefresh = (age: number) => { ages.push(age) }
+
+  assert.equal(await refreshStaleBook(fresh, now + 5_000, read, onRefresh), fresh)
+  assert.equal(await refreshStaleBook(stale, now + 249, read, onRefresh), stale)
+  assert.deepEqual(requests, [])
+  assert.equal(await refreshStaleBook(stale, now + 500, read, onRefresh), fresh)
+  assert.deepEqual(requests, [500])
+  assert.deepEqual(ages, [4_000])
+
+  response = stale
+  assert.equal(await refreshStaleBook(stale, now + 5_000, read, onRefresh), stale)
+  assert.deepEqual(requests, [500, 1_750])
+})
+
+test('legacy book rejections can be recovered once without reopening an order claim', () => {
   const db = new Database(':memory:')
   try {
     const journal = new OrderJournal(db)
@@ -319,10 +343,14 @@ test('a legacy warmup expiry can be recovered once without reopening an order cl
     journal.recordEvent(now, 'old', 'recovery_evaluated', fields)
     assert.equal(journal.canRecover(market.key), false)
     journal.recordEvent(now, 'old', 'execution_skipped', { ...fields, reason: 'book_stale_after_warm' })
-    assert.ok(journal.findStaleWarmSignal(market.key, '1'))
-    assert.equal(journal.findStaleWarmSignal(market.key, '2'), undefined)
+    assert.ok(journal.findLegacyStaleBookSignal(market.key, '1'))
+    assert.equal(journal.findLegacyStaleBookSignal(market.key, '2'), undefined)
+    assert.equal(journal.canRecover(market.key), true)
+    journal.recordEvent(now, 'intermediate', 'recovery_evaluated', fields)
+    journal.recordEvent(now, 'intermediate', 'pre_submit', { ...fields, reason: 'book_timestamp_stale' })
     assert.equal(journal.canRecover(market.key), true)
     journal.recordEvent(now, 'new', 'recovery_evaluated', fields)
+    journal.recordEvent(now, 'new', 'pre_submit', { ...fields, reason: 'book_timestamp_stale', bookRefreshes: 1 })
     assert.equal(journal.canRecover(market.key), false)
     journal.claim(market.key, 'sig', '1', 5, 5)
     assert.equal(journal.canRecover(market.key), false)
