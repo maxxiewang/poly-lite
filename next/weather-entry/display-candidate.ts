@@ -7,6 +7,8 @@ export function isNearThreshold(ask: number, threshold: number) {
 }
 
 export function displayCandidate(buckets: BucketProgress[], threshold: number, now: number) {
+  const waiting = buckets.find(bucket => bucket.reason === 'waiting_history_floor')
+  if (waiting) return waiting
   const candidates = buckets.flatMap(bucket => {
     const price = bucket.ask ?? bucket.lastSeenAsk
     if (price == null || !isNearThreshold(price, threshold)) return []

@@ -1,4 +1,4 @@
-import { historicalWindow, parsePriceHistory } from '../weather-entry/price-history'
+import { historicalWindow, parsePriceHistory, type HistoryWindow } from '../weather-entry/price-history'
 import Database from 'better-sqlite3'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -27,7 +27,7 @@ function history(floor = .65, omitSecondAfter = Infinity) {
 
 const evidence = (minimum = .65, samples = 60) => ({ minimum, samples, fetchedAt: 1, newestAt: 1 })
 const diagnosticHistory = (token: string) => evidence(token === '1' ? .65 : .40)
-function crossing(watch: MarketWatch, updates: [string, number][], at: number, window = evidence()) {
+function crossing(watch: MarketWatch, updates: [string, number][], at: number, window: HistoryWindow = evidence()) {
   const signal = watch.update(new Map(updates), at)
   return signal?.reason === 'history_pending' ? watch.qualify(signal, window, at) : signal
 }
@@ -51,10 +51,44 @@ test('65¢ is inclusive and only the first touch is consumed', () => {
   assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
 })
 
-test('a failed first touch consumes the city day, even if a later touch qualifies', () => {
-  const watch = history(.649)
-  assert.equal(crossing(watch, [['1', .91]], 60 * minute, evidence(.649))?.reason, 'history_below_floor')
+test('an observed crossing waits for a clean rolling window without needing another quote', async () => {
+  const { displayCandidate } = await import('../weather-entry/display-candidate')
+  const watch = history()
+  const trigger = 60 * minute
+  const prices = Array.from({ length: 90 }, (_, index) => ({
+    t: index * 60, p: index === 20 ? .64 : index < 60 ? .70 : .95,
+  }))
+  const window = (at: number) => historicalWindow(prices, at, at)
+  assert.equal(crossing(watch, [['1', .95]], trigger, window(trigger))?.reason, 'history_below_floor')
+  assert.equal(watch.consumed, false)
   assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
+  assert.equal(watch.qualifyWaiting(window(70 * minute), 70 * minute), undefined)
+  const now = 90 * minute
+  const candidate = displayCandidate(watch.progress(now, () => window(now)), .90, now)
+  assert.equal(candidate?.reason, 'waiting_history_floor')
+  assert.equal(candidate.ask, null)
+  const signal = watch.qualifyWaiting(window(now), now)
+  assert.equal(signal?.bucket?.token, '1')
+  assert.equal(signal.ask, .95)
+  assert.equal(signal.historyAt, now)
+  assert.deepEqual(signal.recovery, { source: 'rolling_window', evidenceAt: trigger })
+  assert.equal(watch.consumed, true)
+  assert.equal(watch.qualifyWaiting(window(now), now), undefined)
+})
+
+test('a drop below threshold or loss of coverage cancels the waiting crossing', () => {
+  for (const cancel of [
+    (watch: MarketWatch) => watch.update(new Map([['1', .89]]), 61 * minute),
+    (watch: MarketWatch) => watch.invalidateToken('1'),
+    (watch: MarketWatch) => watch.gap(),
+  ]) {
+    const watch = history()
+    assert.equal(crossing(watch, [['1', .95]], 60 * minute, evidence(.64))?.reason, 'history_below_floor')
+    cancel(watch)
+    assert.equal(watch.waitingCross, undefined)
+    assert.equal(watch.qualifyWaiting(evidence(), 90 * minute), undefined)
+    assert.equal(watch.consumed, false)
+  }
 })
 
 test('cold bucket gaps do not block the candidate, while reconnect and ambiguous hits are guarded', () => {
@@ -295,6 +329,9 @@ test('recovery distinguishes a confirmed amount rejection from claimed or previo
   const db = new Database(':memory:')
   try {
     const journal = new OrderJournal(db)
+    journal.recordEvent(new Date().toISOString(), 'old', 'first_touch',
+      { cityDay: market.key, reason: 'history_below_floor' })
+    assert.equal(journal.hasFinalSignal(market.key), false)
     journal.recordEvent(new Date().toISOString(), 'old', 'first_touch',
       { cityDay: market.key, reason: 'qualified' })
     journal.recordEvent(new Date().toISOString(), 'old', 'pre_submit',

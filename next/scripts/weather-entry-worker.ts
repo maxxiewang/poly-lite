@@ -233,11 +233,9 @@ async function main() {
     } finally { restoringQuotes = false }
   }
 
-  async function recoverFromHistory(watch: MarketWatch) {
+  function historicalRecoverySignal(watch: MarketWatch, now: number): Signal | undefined {
     const market = watch.market
     const key = market.key
-    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key)) return
-    const now = Date.now()
     const finalized = watch.consumed || liveJournal.hasFinalSignal(key)
     const candidates = market.buckets.flatMap(bucket => {
       const cross = history.crossing(bucket.token, market.city.threshold, now)
@@ -257,16 +255,35 @@ async function main() {
     })
     if (candidates.length !== 1) return
     const { bucket, recovery, historyAt, window } = candidates[0]
+    return {
+      market, bucket, recovery, at: now, historyAt, historyFetchedAt: window.fetchedAt,
+      newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
+      openingVerified: watch.openingVerified, reason: 'qualified',
+    }
+  }
+
+  async function recoverFromHistory(watch: MarketWatch) {
+    const market = watch.market
+    const key = market.key
+    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key)) return
+    const now = Date.now()
+    const waiting = watch.waitingCross
+    if (waiting && socket?.readyState !== WebSocket.OPEN) return
+    const signal = waiting
+      ? watch.qualifyWaiting(history.window(waiting.bucket.token, now, now), now)
+      : historicalRecoverySignal(watch, now)
+    if (!signal?.bucket || !signal.recovery) return
+    const { bucket, recovery } = signal
+    const revision = watch.revision
+    const tokenRevision = watch.tokenRevision(bucket.token)
     inFlight.add(key)
     try {
       logDecision('recovery_evaluated', { cityDay: key, bucket: bucket.label, token: bucket.token, recovery, reason: recovery.source,
-        historySamples: window.samples, historyMinimum: window.minimum })
-      await handleSignal({
-        market, bucket, recovery, at: now, historyAt, historyFetchedAt: window.fetchedAt,
-        newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
-        openingVerified: watch.openingVerified, reason: 'qualified',
-      }, settings, (cap, bookAt) => {
+        historySamples: signal.samples, historyMinimum: signal.minimum })
+      await handleSignal(signal, settings, (cap, bookAt) => {
         if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return false
+        if (waiting && (socket?.readyState !== WebSocket.OPEN ||
+          watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision)) return false
         const streamed = sourceTimes.get(bucket.token)
         if (!streamed || streamed.time <= bookAt) return true
         return streamed.ask !== null && streamed.ask >= market.city.threshold && streamed.ask <= cap
@@ -282,6 +299,7 @@ async function main() {
       const candidates = Array.from(assetWatches).flatMap(([token, watch]) => {
         if (!watch.market.accepting || !history.shouldRefresh(token, now) ||
           (watch.consumed && !liveJournal.canRecover(watch.market.key))) return []
+        if (watch.waitingCross?.bucket.token === token) return [{ token, watch, distance: 0 }]
         const ask = watch.currentAsk(token, now) ?? watch.recentSeenAsk(token, now) ??
           watch.market.buckets.find(bucket => bucket.token === token)?.indicativePrice ?? null
         const distance = ask === null ? Infinity : watch.market.city.threshold - ask

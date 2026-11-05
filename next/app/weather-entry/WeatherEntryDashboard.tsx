@@ -20,6 +20,7 @@ const labels: Record<string, string> = {
   stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
   no_quote: '尚无报价或覆盖已重置', no_ask: '当前没有卖一', stale_quote: '卖一已过期',
   above_threshold: '已在门槛上方，等回落后再跨越', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
+  waiting_history_floor: '已跨门槛，等待前60分钟全部达到65¢', rolling_window: '跨越后滚动窗口达标',
   price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
   below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
   signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
@@ -69,7 +70,9 @@ function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
     <div>{candidate.label} · {historical ? '最近见 ' : ''}{cents(price)} · {price < market.threshold
       ? '差 ' + cents(market.threshold - price) : '已达门槛'}</div>
     <div className="text-xs text-muted-foreground">
-      {historical ? '待实时报价 · ' + time(candidate.lastSeenAt) : translate(candidate.reason)}
+      {candidate.reason === 'waiting_history_floor'
+        ? translate(candidate.reason) + (historical ? ' · ' + time(candidate.lastSeenAt) : '')
+        : historical ? '待实时报价 · ' + time(candidate.lastSeenAt) : translate(candidate.reason)}
       {' · 历史 ' + candidate.samples + '/60 · 最低 ' + cents(candidate.minimum)}
     </div>
   </>

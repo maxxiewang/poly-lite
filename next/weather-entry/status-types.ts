@@ -10,7 +10,7 @@ export type BucketProgress = {
   lastSeenAt?: number
   gapCount: number
   gapReason?: string
-  reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'price_history_incomplete' | 'below_floor' | 'awaiting_cross'
+  reason: 'no_quote' | 'no_ask' | 'stale_quote' | 'above_threshold' | 'warming' | 'price_history_incomplete' | 'below_floor' | 'awaiting_cross' | 'waiting_history_floor'
 }
 
 export type DecisionProgress = {

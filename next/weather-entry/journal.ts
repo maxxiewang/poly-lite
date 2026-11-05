@@ -58,7 +58,7 @@ export class OrderJournal {
   hasFinalSignal(key: string) {
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
       WHERE city_key = ? AND event = 'first_touch'
-      AND json_extract(fields, '$.reason') IN ('qualified', 'history_below_floor', 'first_touch_at_100', 'ambiguous_first_touch')
+      AND json_extract(fields, '$.reason') IN ('qualified', 'first_touch_at_100', 'ambiguous_first_touch')
       LIMIT 1`).get(key))
   }
 

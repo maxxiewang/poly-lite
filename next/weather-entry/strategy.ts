@@ -35,7 +35,7 @@ export type Signal = {
   previousAsk?: number | null
   at: number
   crossedTokens?: string[]
-  recovery?: { source: 'historical_cross' | 'confirmed_not_sent'; evidenceAt: number; previousPrice?: number; price?: number }
+  recovery?: { source: 'historical_cross' | 'confirmed_not_sent' | 'rolling_window'; evidenceAt: number; previousPrice?: number; price?: number }
   historyAt?: number
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null
@@ -53,6 +53,7 @@ export class MarketWatch {
   private gapReason: string | undefined
   private readonly tokenGapReasons = new Map<string, string>()
   private readonly tokenRevisions = new Map<string, number>()
+  private waiting: { bucket: Bucket; at: number } | undefined
   consumed = false
 
   constructor(public market: Market) {}
@@ -64,6 +65,7 @@ export class MarketWatch {
     this.openingVerified = false
     this.quotes.clear()
     this.tokenRevisions.clear()
+    this.waiting = undefined
   }
 
   tokenRevision(token: string) {
@@ -75,6 +77,7 @@ export class MarketWatch {
     this.openingVerified = false
     this.quotes.delete(token)
     this.tokenRevisions.set(token, this.tokenRevision(token) + 1)
+    if (this.waiting?.bucket.token === token) this.waiting = undefined
   }
 
   seedQuote(token: string, ask: number, at: number) {
@@ -107,6 +110,7 @@ export class MarketWatch {
       const ask = this.currentAsk(bucket.token, at)
       const { samples, minimum, fetchedAt, newestAt } = history(bucket.token, at)
       const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
+        : this.waiting?.bucket.token === bucket.token ? 'waiting_history_floor'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
         : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
       return { label: bucket.label, ask, samples, minimum, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
@@ -127,11 +131,14 @@ export class MarketWatch {
       if (!updates.has(bucket.token)) continue
       const ask = updates.get(bucket.token) ?? null
       const previousAsk = this.currentAsk(bucket.token, at)
+      if (this.waiting?.bucket.token === bucket.token && (ask === null || ask < this.market.city.threshold)) {
+        this.waiting = undefined
+      }
       if (allowSignal && !this.consumed && ask !== null && ask >= this.market.city.threshold &&
         previousAsk !== null && previousAsk < this.market.city.threshold) hits.push({ bucket, previousAsk, ask })
       this.setQuote(bucket.token, { at, ask })
     }
-    if (!hits.length) return
+    if (this.waiting || !hits.length) return
     return { market: this.market, ...hits[0], at, samples: 0, minimum: null, openingVerified: this.openingVerified,
       crossedTokens: hits.length > 1 ? hits.map(hit => hit.bucket.token) : undefined,
       reason: hits.length > 1 ? 'ambiguous_first_touch' : 'history_pending' }
@@ -142,8 +149,29 @@ export class MarketWatch {
       : signal.ask === 1 ? 'first_touch_at_100'
       : history.minimum < FLOOR ? 'history_below_floor'
       : 'qualified'
-    if (history.samples === 60 && history.minimum !== null) this.consumed = true
+    if (reason === 'history_below_floor' && signal.bucket) {
+      const ask = this.quotes.get(signal.bucket.token)?.ask
+      if (ask != null && ask >= this.market.city.threshold) this.waiting = { bucket: signal.bucket, at: signal.at }
+    }
+    if (reason === 'qualified' || reason === 'first_touch_at_100') this.consumed = true
     return { ...signal, samples: history.samples, minimum: history.minimum, historyAt,
       historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt, reason }
+  }
+
+  get waitingCross() { return this.waiting }
+
+  qualifyWaiting(history: HistoryWindow, at: number): Signal | undefined {
+    const waiting = this.waiting
+    if (!waiting || this.consumed || history.samples !== 60 || history.minimum === null || history.minimum < FLOOR) return
+    const ask = this.quotes.get(waiting.bucket.token)?.ask
+    if (ask == null || ask < this.market.city.threshold || ask >= 1) return
+    this.waiting = undefined
+    this.consumed = true
+    return {
+      market: this.market, bucket: waiting.bucket, ask, at, historyAt: at,
+      recovery: { source: 'rolling_window', evidenceAt: waiting.at },
+      samples: history.samples, minimum: history.minimum, historyFetchedAt: history.fetchedAt,
+      newestHistoryAt: history.newestAt, openingVerified: this.openingVerified, reason: 'qualified',
+    }
   }
 }
