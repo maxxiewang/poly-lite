@@ -424,14 +424,14 @@ async function main() {
           watch.consumed = true
         }
         if (token && crossing.reason === 'history_pending') {
-          let evidence = history.window(token, historyAt)
+          let evidence = history.window(token, historyAt, Date.now(), FLOOR)
           historyCacheHit = evidence.samples === 60
           if (!historyCacheHit) {
             const startedAt = Date.now()
             outcomes.set(key, 'history_pending')
             try {
               await history.refresh(token)
-              evidence = history.window(token, historyAt)
+              evidence = history.window(token, historyAt, Date.now(), FLOOR)
             } catch (error) {
               log('price_history_failed', { cityDay: key, bucket: crossing.bucket?.label, ...errorFields(error) })
             }

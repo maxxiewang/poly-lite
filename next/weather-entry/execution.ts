@@ -3,7 +3,8 @@ import {
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets } from './markets'
-import type { Signal } from './strategy'
+import { FLOOR, type Signal } from './strategy'
+import { HISTORY_WINDOW_MS } from './price-history'
 import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
@@ -69,10 +70,12 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,
     previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.samples, historyMinimum: signal.minimum,
     historySource: 'prices-history', recovery: signal.recovery, historyAt: signal.historyAt,
+    historyWindowStartAt: signal.historyAt === undefined ? undefined : signal.historyAt - HISTORY_WINDOW_MS,
+    historyFloor: FLOOR, historyFloorEvidence: signal.historyFloorEvidence,
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
-  let maxPrice = Math.min(ask ?? settings.maxPrice, settings.maxPrice)
+  const comparisonMaxPrice = Math.min(ask ?? settings.maxPrice, settings.maxPrice)
   let stage = 'market_refresh'
   let claimed = false
   let guardPasses = 0
@@ -108,8 +111,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     stage = 'pre_submit'
     const checkedAt = Date.now()
     const bookAgeMs = checkedAt - book.at
-    const aboveCap = book.best && book.best.price > maxPrice
-    if (book.best) maxPrice = Math.min(maxPrice, book.best.price)
+    const aboveCap = book.best && book.best.price > comparisonMaxPrice
+    const maxPrice = Math.min(comparisonMaxPrice, book.best?.price ?? comparisonMaxPrice)
     const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
     const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
       : !book.best ? 'ask_missing'
@@ -126,6 +129,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : 'ready'
     event('pre_submit', { reason: decision, readRetries, marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
+      triggerAsk: ask, globalMaxPrice: settings.maxPrice, comparisonMaxPrice,
+      askOverCap: aboveCap && book.best ? book.best.price - comparisonMaxPrice : undefined,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
       estimatedTopLevelNotionalUsd: book.best && Math.min(maxSpendUsd, book.best.size * book.best.price) })

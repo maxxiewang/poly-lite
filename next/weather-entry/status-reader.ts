@@ -53,7 +53,11 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
     return { state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
       status: snapshot, reservedUsd: totals.reserved,
       orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
-      events: rows.slice(0, eventLimit).map(row => ({ ...row, fields: JSON.parse(row.fields) })),
+      events: rows.slice(0, eventLimit).map(row => {
+        const fields = JSON.parse(row.fields) as EntryEvent['fields']
+        if (!detailKey) delete fields.historyFloorEvidence
+        return { ...row, fields }
+      }),
       hasMoreEvents: rows.length > eventLimit }
   } finally { db.close() }
 }

@@ -1,7 +1,13 @@
 export type HistoryPoint = { t: number; p: number }
-export type HistoryWindow = { samples: number; minimum: number | null; fetchedAt: number | null; newestAt: number | null }
+export type HistorySample = { sampleAt: number; sourceAt: number; price: number }
+export type HistoryFloorEvidence = { below: HistorySample[]; recovered?: HistorySample }
+export type HistoryWindow = {
+  samples: number; minimum: number | null; fetchedAt: number | null; newestAt: number | null
+  floorEvidence?: HistoryFloorEvidence
+}
 
 const MINUTE = 60_000
+export const HISTORY_WINDOW_MS = 60 * MINUTE
 const MAX_AGE = 5 * MINUTE
 const EMPTY: HistoryWindow = { samples: 0, minimum: null, fetchedAt: null, newestAt: null }
 
@@ -21,20 +27,29 @@ export function parsePriceHistory(payload: unknown): HistoryPoint[] {
   return Array.from(points, ([t, p]) => ({ t, p })).sort((a, b) => a.t - b.t)
 }
 
-export function historicalWindow(points: readonly HistoryPoint[], at: number, fetchedAt: number): HistoryWindow {
+export function historicalWindow(points: readonly HistoryPoint[], at: number, fetchedAt: number, floor?: number): HistoryWindow {
   let index = -1
   let samples = 0
   let minimum = Infinity
   let newestAt: number | null = null
-  for (let time = at - 60 * MINUTE; time < at; time += MINUTE) {
+  const floorEvidence: HistoryFloorEvidence | undefined = floor === undefined ? undefined : { below: [] }
+  for (let time = at - HISTORY_WINDOW_MS; time < at; time += MINUTE) {
     while (index + 1 < points.length && points[index + 1].t * 1000 <= time) index++
     const point = points[index]
     if (!point || time - point.t * 1000 > MAX_AGE) continue
     samples++
     minimum = Math.min(minimum, point.p)
     newestAt = point.t * 1000
+    if (floorEvidence && floor !== undefined) {
+      if (point.p < floor) {
+        floorEvidence.below.push({ sampleAt: time, sourceAt: newestAt, price: point.p })
+        delete floorEvidence.recovered
+      } else if (floorEvidence.below.length && !floorEvidence.recovered) {
+        floorEvidence.recovered = { sampleAt: time, sourceAt: newestAt, price: point.p }
+      }
+    }
   }
-  return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt }
+  return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt, ...(floorEvidence && { floorEvidence }) }
 }
 
 export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number) {
@@ -64,10 +79,10 @@ export class PriceHistoryCache {
     return !this.pending.has(token) && now - this.lastAttempt(token) >= REFRESH_AFTER
   }
 
-  window(token: string, at: number, now = Date.now()): HistoryWindow {
+  window(token: string, at: number, now = Date.now(), floor?: number): HistoryWindow {
     const entry = this.entries.get(token)
     return entry && now - entry.fetchedAt <= CACHE_LIFETIME
-      ? historicalWindow(entry.points, at, entry.fetchedAt) : { ...EMPTY }
+      ? historicalWindow(entry.points, at, entry.fetchedAt, floor) : { ...EMPTY }
   }
 
   crossing(token: string, threshold: number, now: number) {

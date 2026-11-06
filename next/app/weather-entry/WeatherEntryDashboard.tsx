@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cities } from '@/weather-entry/strategy'
+import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay } from '@/weather-entry/status-types'
 
 const labels: Record<string, string> = {
@@ -57,6 +58,43 @@ function Details({ value, title = '展开' }: { value: unknown; title?: string }
   return <details><summary className="cursor-pointer">{title}</summary>
     <pre className="max-w-[32rem] whitespace-pre-wrap break-all text-xs">{JSON.stringify(value, null, 2)}</pre>
   </details>
+}
+
+function DecisionEvidence({ fields }: { fields: Record<string, unknown> }) {
+  if (fields.reason === 'ask_above_cap') {
+    if (typeof fields.comparisonMaxPrice !== 'number') return null
+    return <p className="my-2 rounded bg-background p-2 text-xs">
+      复查卖一 <strong>{cents(fields.bestAsk)}</strong>，高于本次上限 <strong>{cents(fields.comparisonMaxPrice)}</strong>
+      {'，超出 ' + cents(fields.askOverCap) + '。'}
+      {typeof fields.triggerAsk === 'number'
+        ? <>上限取信号参考卖一 {cents(fields.triggerAsk)} 和全局上限 {cents(fields.globalMaxPrice)} 中较低的值。</>
+        : <>本次使用全局上限 {cents(fields.globalMaxPrice)}。</>}
+    </p>
+  }
+  if (fields.reason !== 'history_below_floor') return null
+  const evidence = fields.historyFloorEvidence as HistoryFloorEvidence | undefined
+  const lastBelow = evidence?.below?.at(-1)
+  if (!lastBelow || !evidence) return null
+  return <div className="my-2 space-y-1 rounded bg-background p-2 text-xs">
+    <p>检查窗口 {time(Number(fields.historyWindowStartAt))} 至 {time(Number(fields.historyAt))}
+      {'（跨越报价时间，不含截止时刻）'}。低于 {cents(fields.historyFloor)} 共 <strong>{evidence.below.length}</strong> 个采样分钟。</p>
+    <p>最后一个低价样本在 <strong>{time(lastBelow.sampleAt)} · {cents(lastBelow.price)}</strong>，原始报价时间 {time(lastBelow.sourceAt)}。</p>
+    <p>{evidence.recovered
+      ? <>此后第一个达标样本在 {time(evidence.recovered.sampleAt)} · {cents(evidence.recovered.price)}，原始报价时间 {time(evidence.recovered.sourceAt)}。</>
+      : '最后一个低价样本之后，窗口内还没有达标样本。'}</p>
+    <details>
+      <summary className="cursor-pointer">查看全部低价样本</summary>
+      <p className="my-1 text-muted-foreground">每个采样分钟取当时或更早的最近历史价。原始报价最多沿用 5 分钟，可能对应多个采样分钟。时间按浏览器时区显示。</p>
+      <div className="overflow-x-auto">
+        <table className={table}>
+          <thead><tr><th>采样时间</th><th>原始报价时间</th><th>历史价</th></tr></thead>
+          <tbody>{evidence.below.map(sample => <tr key={sample.sampleAt}>
+            <td>{time(sample.sampleAt)}</td><td>{time(sample.sourceAt)}</td><td>{cents(sample.price)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </div>
 }
 
 function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
@@ -182,6 +220,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
                 <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
             })}
           </dl>
+          <DecisionEvidence fields={row.fields} />
           <Details value={row.fields} title="完整记录" />
         </li>)}</ul>
       </div>

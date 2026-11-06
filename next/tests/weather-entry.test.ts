@@ -173,8 +173,12 @@ test('status reader preserves order details and filters log history by local cit
     journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
       lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, budget: null, markets: [] })
     const now = new Date().toISOString()
+    const historyFloorEvidence = { below: [{ sampleAt: 1000, sourceAt: 900, price: .64 }] }
     for (let index = 0; index < 102; index++) {
-      journal.recordEvent(now, runId, 'first_touch', { cityId: 49, day: '2026-10-19', historySamples: 60 })
+      journal.recordEvent(now, runId, 'first_touch', {
+        cityId: 49, day: '2026-10-19', historySamples: 60,
+        historyFloorEvidence: index === 101 ? historyFloorEvidence : undefined,
+      })
     }
     journal.recordEvent(now, runId, 'order_result_unknown', { cityDay: '3:2026-10-19', errorCategory: 'execution_timeout' })
     journal.claim('49:2026-10-19', 'sig', '1', 4, 8)
@@ -183,10 +187,12 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(first.status?.runId, runId)
     assert.equal(first.reservedUsd, 4)
     assert.equal(first.status?.markets[0].bucketProgress, undefined)
+    assert.equal(first.events[0].fields.historyFloorEvidence, undefined)
     const detail = readDashboard(filename, { city: 49, day: '2026-10-19', detail: true })
     assert.deepEqual(detail.status?.markets.map(m => m.cityId), [49])
     assert.equal(detail.events.length, 20)
     assert.equal(detail.events.every(row => row.cityKey === '49:2026-10-19'), true)
+    assert.deepEqual(detail.events[0].fields.historyFloorEvidence, historyFloorEvidence)
     assert.equal(detail.status?.markets[0].bucketProgress?.[0].samples, 60)
     assert.equal(first.orders[0].details?.filledShares, 2)
     assert.equal(first.events.length, 100)
@@ -267,6 +273,43 @@ test('prices-history checks the original as-of sixty minutes and rejects unavail
   assert.equal(missing.samples, 59)
   assert.equal(historicalWindow(parsed.filter(point => point.t < end - 7 * 60), end * 1000, end * 1000).samples, 58)
   assert.throws(() => parsePriceHistory({ history: [points[0], { ...points[0], p: .5 }] }), /conflicting_price_history/)
+})
+
+test('floor diagnostics preserve low sample times, the carried source price and the first recovery after the last low', async () => {
+  const { handleSignal } = await import('../weather-entry/execution')
+  const end = 1793776658
+  const points = Array.from({ length: 60 }, (_, i) => ({
+    t: end - (60 - i) * 60 - (i === 20 ? 5 : 0),
+    p: i === 10 ? .60 : i === 20 ? .64 : i === 22 ? .65 : .90,
+  })).filter((_, i) => i !== 21)
+  points.push({ t: end, p: .01 })
+  const at = end * 1000
+  const window = historicalWindow(points, at, at + 500, .65)
+  const lastLowAt = at - 40 * minute
+  const expected = {
+    below: [
+      { sampleAt: at - 50 * minute, sourceAt: at - 50 * minute, price: .60 },
+      { sampleAt: lastLowAt, sourceAt: lastLowAt - 5_000, price: .64 },
+      { sampleAt: lastLowAt + minute, sourceAt: lastLowAt - 5_000, price: .64 },
+    ],
+    recovered: { sampleAt: lastLowAt + 2 * minute, sourceAt: lastLowAt + 2 * minute, price: .65 },
+  }
+  assert.equal(window.samples, 60)
+  assert.deepEqual(window.floorEvidence, expected)
+  const watch = new MarketWatch(market)
+  watch.update(new Map([['1', .89]]), at - 10)
+  const signal = crossing(watch, [['1', .95]], at, window)
+  assert.equal(signal?.reason, 'history_below_floor')
+  const db = new Database(':memory:')
+  try {
+    const fields: Record<string, unknown>[] = []
+    await handleSignal(signal, { journal: new OrderJournal(db), maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30, budget: 5 },
+      () => { throw new Error('rejected history must stop before the order guard') },
+      (event, payload) => { if (event === 'first_touch' && payload) fields.push(payload) })
+    assert.equal(fields[0]?.historyAt, at)
+    assert.equal(fields[0]?.historyWindowStartAt, at - 60 * minute)
+    assert.deepEqual(fields[0]?.historyFloorEvidence, expected)
+  } finally { db.close() }
 })
 
 test('one live low-to-high crossing can qualify with API history after startup', () => {

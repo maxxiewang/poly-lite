@@ -1,4 +1,4 @@
-import type { HistoryWindow } from './price-history'
+import type { HistoryFloorEvidence, HistoryWindow } from './price-history'
 import type { BucketProgress } from './status-types'
 import { weatherCities } from '../app/weather/cities'
 
@@ -39,6 +39,7 @@ export type Signal = {
   historyAt?: number
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null
+  historyFloorEvidence?: HistoryFloorEvidence
   samples: number
   minimum: number | null
   openingVerified: boolean
@@ -155,7 +156,8 @@ export class MarketWatch {
     }
     if (reason === 'qualified' || reason === 'first_touch_at_100') this.consumed = true
     return { ...signal, samples: history.samples, minimum: history.minimum, historyAt,
-      historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt, reason }
+      historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt,
+      historyFloorEvidence: reason === 'history_below_floor' ? history.floorEvidence : undefined, reason }
   }
 
   get waitingCross() { return this.waiting }
