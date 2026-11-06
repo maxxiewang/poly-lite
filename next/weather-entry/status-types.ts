@@ -50,7 +50,6 @@ export type WorkerStatus = {
   inFlight: number
   maxPrice: number | null
   maxSpendUsd?: number
-  budget: number | null
   reason?: string
   markets: WatchedCityDay[]
 }
@@ -69,7 +68,7 @@ export type EntryOrder = {
   signalId: string
   status: 'claimed' | 'unknown' | 'acknowledged' | 'closed'
   orderId: string | null
-  reserved: number
+  maxSpendUsd: number
   updatedAt: string
   details: Record<string, unknown> | null
 }
@@ -78,7 +77,6 @@ export type DashboardData = {
   state: 'unconfigured' | 'waiting' | 'ready' | 'unavailable'
   asOf: string | null
   status: WorkerStatus | null
-  reservedUsd: number
   orders: EntryOrder[]
   events: EntryEvent[]
   hasMoreEvents: boolean

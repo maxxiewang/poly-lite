@@ -8,7 +8,7 @@ import { HISTORY_WINDOW_MS } from './price-history'
 import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
-type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; budget: number; journal: OrderJournal }
+type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
 
 const MAX_READ_MS = 1_750
 const WARM_TIMEOUT_MS = 5_000
@@ -142,8 +142,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     }
     guard()
     stage = 'durable_claim'
-    const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, settings.budget)
-    event('order_claim', { reason: claim, pilotBudgetUsd: settings.budget })
+    const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd)
+    event('order_claim', { reason: claim })
     if (claim !== 'claimed') return
     claimed = true
     stage = 'submit'

@@ -121,7 +121,7 @@ test('Gamma resolves the YES token by outcome name and refuses incomplete bucket
   assert.throws(() => parseMarket(candidate, { ...event, markets: event.markets.slice(0, 1) }), /invalid_bucket_set/)
 })
 
-test('durable order claim survives restart and bounds the pilot budget', async () => {
+test('durable order claims prevent duplicate city days after restart without blocking other city days', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
@@ -130,17 +130,26 @@ test('durable order claim survives restart and bounds the pilot budget', async (
   try {
     const firstDb = new Database(filename)
     const first = new OrderJournal(firstDb)
-    assert.equal(first.claim(market.key, 'sig', '1', 4, 4), 'claimed')
+    assert.equal(first.claim(market.key, 'sig', '1', 4), 'claimed')
     first.update(market.key, 'unknown', null, {})
     firstDb.close()
     const restartedDb = new Database(filename)
     const restarted = new OrderJournal(restartedDb)
     try {
       assert.equal(restarted.pending()[0].status, 'unknown')
-      assert.equal(restarted.claim(market.key, 'sig', '1', 4, 4), 'duplicate_city_day')
-      assert.equal(restarted.claim('3:2026-10-19', 'other', '3', 4, 4), 'pilot_budget_exhausted')
+      assert.equal(restarted.claim(market.key, 'sig', '1', 4), 'duplicate_city_day')
+      assert.equal(restarted.claim('3:2026-10-19', 'other', '3', 4), 'claimed')
     } finally { restartedDb.close() }
   } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
+test('weather entry requires no cumulative budget and ignores the legacy setting', async () => {
+  const { readWeatherEntryConfig } = await import('../weather-entry/config')
+  const env: NodeJS.ProcessEnv = { NODE_ENV: 'test', WEATHER_ENTRY_MAX_PRICE_CENTS: '98', WEATHER_ENTRY_MAX_SPEND_USD: '5' }
+  const config = readWeatherEntryConfig(env)
+  assert.deepEqual(config.invalid, [])
+  assert.equal(config.maxSpendUsd, 5)
+  assert.deepEqual(readWeatherEntryConfig({ ...env, WEATHER_ENTRY_PILOT_BUDGET_USD: '0' }), config)
 })
 
 test('a full-window crossing to 100¢ consumes the day without a buy signal', () => {
@@ -165,13 +174,13 @@ test('status reader preserves order details and filters log history by local cit
   try {
     const runId = 'test-run'
     journal.writeStatus({ runId, phase: 'running', connected: true, lastMessageAt: Date.now(), lastDiscoveryAt: Date.now(),
-      subscribedAssets: 36, inFlight: 0, maxPrice: .95, budget: 8, markets: [49, 3].map(cityId => ({
+      subscribedAssets: 36, inFlight: 0, maxPrice: .95, markets: [49, 3].map(cityId => ({
         key: cityId + ':2026-10-19', cityId, day: '2026-10-19', slug: market.slug, threshold: .90,
         accepting: true, openingVerified: false, outcome: null, bucketCount: 2, quotedCount: 2,
         leadingBucket: '18°C', leadingAsk: .70, bucketProgress: history().progress(60 * minute, diagnosticHistory),
       })) })
     journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
-      lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, budget: null, markets: [] })
+      lastDiscoveryAt: null, subscribedAssets: 0, inFlight: 0, maxPrice: null, markets: [] })
     const now = new Date().toISOString()
     const historyFloorEvidence = { below: [{ sampleAt: 1000, sourceAt: 900, price: .64 }] }
     for (let index = 0; index < 102; index++) {
@@ -181,11 +190,11 @@ test('status reader preserves order details and filters log history by local cit
       })
     }
     journal.recordEvent(now, runId, 'order_result_unknown', { cityDay: '3:2026-10-19', errorCategory: 'execution_timeout' })
-    journal.claim('49:2026-10-19', 'sig', '1', 4, 8)
+    journal.claim('49:2026-10-19', 'sig', '1', 4)
     journal.update('49:2026-10-19', 'closed', 'test-order', { fill: 'partial', filledShares: 2, averageFillPrice: .90 })
     const first = readDashboard(filename, { city: 49, day: '2026-10-19', event: 'first_touch' })
     assert.equal(first.status?.runId, runId)
-    assert.equal(first.reservedUsd, 4)
+    assert.equal(first.orders[0].maxSpendUsd, 4)
     assert.equal(first.status?.markets[0].bucketProgress, undefined)
     assert.equal(first.events[0].fields.historyFloorEvidence, undefined)
     const detail = readDashboard(filename, { city: 49, day: '2026-10-19', detail: true })
@@ -303,7 +312,7 @@ test('floor diagnostics preserve low sample times, the carried source price and 
   const db = new Database(':memory:')
   try {
     const fields: Record<string, unknown>[] = []
-    await handleSignal(signal, { journal: new OrderJournal(db), maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30, budget: 5 },
+    await handleSignal(signal, { journal: new OrderJournal(db), maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
       () => { throw new Error('rejected history must stop before the order guard') },
       (event, payload) => { if (event === 'first_touch' && payload) fields.push(payload) })
     assert.equal(fields[0]?.historyAt, at)
@@ -387,13 +396,13 @@ test('recovery distinguishes a confirmed amount rejection from claimed or previo
     journal.recordEvent(new Date().toISOString(), 'new', 'recovery_evaluated', { cityDay: market.key })
     assert.equal(journal.canRecover(market.key), false)
     const key = '3:2026-10-19'
-    assert.equal(journal.claim(key, 'other', '2', 5, 5), 'claimed')
+    assert.equal(journal.claim(key, 'other', '2', 5), 'claimed')
     journal.update(key, 'unknown', null, {})
     assert.equal(journal.canRecover(key), false)
   } finally { db.close() }
 })
 
-test('legacy book rejections can be recovered once without reopening an order claim', () => {
+test('legacy book and cumulative budget rejections can be recovered once without reopening an order claim', () => {
   const db = new Database(':memory:')
   try {
     const journal = new OrderJournal(db)
@@ -402,8 +411,8 @@ test('legacy book rejections can be recovered once without reopening an order cl
     journal.recordEvent(now, 'old', 'recovery_evaluated', fields)
     assert.equal(journal.canRecover(market.key), false)
     journal.recordEvent(now, 'old', 'execution_skipped', { ...fields, reason: 'book_stale_after_warm' })
-    assert.ok(journal.findLegacyStaleBookSignal(market.key, '1'))
-    assert.equal(journal.findLegacyStaleBookSignal(market.key, '2'), undefined)
+    assert.ok(journal.findLegacyBlockedSignal(market.key, '1'))
+    assert.equal(journal.findLegacyBlockedSignal(market.key, '2'), undefined)
     assert.equal(journal.canRecover(market.key), true)
     journal.recordEvent(now, 'intermediate', 'recovery_evaluated', fields)
     journal.recordEvent(now, 'intermediate', 'pre_submit', {
@@ -414,7 +423,13 @@ test('legacy book rejections can be recovered once without reopening an order cl
     assert.equal(journal.canRecover(market.key), false)
     journal.recordEvent(now, 'new', 'pre_submit', { ...fields, reason: 'invalid_book_timestamp', bookAgeMs: -1_200 })
     assert.equal(journal.canRecover(market.key), false)
-    journal.claim(market.key, 'sig', '1', 5, 5)
+    const blockedAt = new Date(Date.parse(now) + 1000).toISOString()
+    journal.recordEvent(blockedAt, 'new', 'order_claim', { ...fields, reason: 'pilot_budget_exhausted' })
+    assert.deepEqual(journal.findLegacyBlockedSignal(market.key, '1'), { at: blockedAt })
+    assert.equal(journal.canRecover(market.key), true)
+    journal.recordEvent(blockedAt, 'current', 'recovery_evaluated', fields)
+    assert.equal(journal.canRecover(market.key), false)
+    journal.claim(market.key, 'sig', '1', 5)
     assert.equal(journal.canRecover(market.key), false)
   } finally { db.close() }
 })

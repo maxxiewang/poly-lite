@@ -10,10 +10,11 @@ export type Claim = {
   order_id: string | null
 }
 
-const legacyBookRejection = `(
+const legacyRejection = `(
   (event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm')
   OR (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'book_timestamp_stale'
     AND json_extract(fields, '$.bookAgeMs') > 3000)
+  OR (event = 'order_claim' AND json_extract(fields, '$.reason') = 'pilot_budget_exhausted')
 )`
 
 export class OrderJournal {
@@ -40,17 +41,17 @@ export class OrderJournal {
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
     if (!attempt) return true
-    // The retired age limit rejected these signals before any order claim.
+    // These retired rules blocked the attempt without creating a ledger entry.
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
-      WHERE city_key = ? AND id > ? AND run_id = ? AND ${legacyBookRejection}
+      WHERE city_key = ? AND id > ? AND run_id = ? AND ${legacyRejection}
       AND json_extract(fields, '$.token') = ?
       LIMIT 1`)
       .get(key, attempt.id, attempt.run_id, attempt.token))
   }
 
-  findLegacyStaleBookSignal(key: string, token: string) {
+  findLegacyBlockedSignal(key: string, token: string) {
     return this.db.prepare(`SELECT at FROM weather_entry_events WHERE city_key = ?
-      AND ${legacyBookRejection}
+      AND ${legacyRejection}
       AND json_extract(fields, '$.token') = ? ORDER BY id DESC LIMIT 1`)
       .get(key, token) as { at: string } | undefined
   }
@@ -72,15 +73,11 @@ export class OrderJournal {
       ORDER BY id DESC LIMIT 1`).get(key, token, maxSpend, maxSpend) as { at: string } | undefined
   }
 
-  claim(key: string, signalId: string, token: string, amount: number, budget: number) {
-    return this.db.transaction(() => {
-      if (this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key)) return 'duplicate_city_day'
-      const { reserved } = this.db.prepare('SELECT coalesce(sum(reserved), 0) AS reserved FROM weather_entry_claims').get() as { reserved: number }
-      if (reserved + amount > budget) return 'pilot_budget_exhausted'
-      this.db.prepare(`INSERT INTO weather_entry_claims (key, signal_id, token, reserved, status, updated_at)
-        VALUES (?, ?, ?, ?, 'claimed', ?)`).run(key, signalId, token, amount, new Date().toISOString())
-      return 'claimed'
-    }).immediate()
+  claim(key: string, signalId: string, token: string, maxSpendUsd: number) {
+    const result = this.db.prepare(`INSERT INTO weather_entry_claims (key, signal_id, token, reserved, status, updated_at)
+      VALUES (?, ?, ?, ?, 'claimed', ?) ON CONFLICT(key) DO NOTHING`)
+      .run(key, signalId, token, maxSpendUsd, new Date().toISOString())
+    return result.changes ? 'claimed' : 'duplicate_city_day'
   }
 
   update(key: string, status: Claim['status'], orderId: string | null, details: Record<string, unknown>) {

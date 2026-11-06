@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import type { DashboardData, EntryEvent, EntryOrder, WorkerStatus } from './status-types'
 
-const empty = { asOf: null, status: null, reservedUsd: 0, orders: [], events: [], hasMoreEvents: false }
+const empty = { asOf: null, status: null, orders: [], events: [], hasMoreEvents: false }
 type Query = { city?: number; event?: string; before?: number; day?: string; detail?: boolean }
 
 export function readDashboard(filename: string | undefined, filters: Query = {}): DashboardData {
@@ -38,10 +38,9 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
       if (filters.day) { orderConditions.push('key LIKE ?'); orderValues.push(`%:${filters.day}`) }
     }
     const orderWhere = orderConditions.length ? 'WHERE ' + orderConditions.join(' AND ') : ''
-    const orders = db.prepare(`SELECT key, signal_id AS signalId, status, order_id AS orderId, reserved,
+    const orders = db.prepare(`SELECT key, signal_id AS signalId, status, order_id AS orderId, reserved AS maxSpendUsd,
       updated_at AS updatedAt, details FROM weather_entry_claims ${orderWhere} ORDER BY updated_at DESC LIMIT 200`).all(...orderValues) as
       (Omit<EntryOrder, 'details'> & { details: string | null })[]
-    const totals = db.prepare('SELECT coalesce(sum(reserved), 0) AS reserved FROM weather_entry_claims').get() as { reserved: number }
     const snapshot = status ? JSON.parse(status.payload) as WorkerStatus : null
     if (snapshot) {
       if (filters.detail && filters.city && filters.day) {
@@ -51,7 +50,7 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
       }
     }
     return { state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
-      status: snapshot, reservedUsd: totals.reserved,
+      status: snapshot,
       orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
       events: rows.slice(0, eventLimit).map(row => {
         const fields = JSON.parse(row.fields) as EntryEvent['fields']

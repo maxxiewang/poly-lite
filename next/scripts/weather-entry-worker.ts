@@ -18,7 +18,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { budget, maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
+  const { maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -26,7 +26,7 @@ async function main() {
   }
   const liveJournal = new OrderJournal()
   journal = liveJournal
-  const settings = { journal: liveJournal, budget, maxSpendUsd, maxPrice, maxSpreadCents }
+  const settings = { journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
@@ -83,7 +83,7 @@ async function main() {
     })
     liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
-      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpendUsd, budget, markets })
+      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpendUsd, markets })
   }
 
   function syncSubscriptions() {
@@ -240,7 +240,7 @@ async function main() {
     const candidates = market.buckets.flatMap(bucket => {
       const cross = history.crossing(bucket.token, market.city.threshold, now)
       const prior = liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
-        liveJournal.findLegacyStaleBookSignal(key, bucket.token)
+        liveJournal.findLegacyBlockedSignal(key, bucket.token)
       // A documented pre-submit rejection proves the prior live trigger.
       // Without it, require a recent below-to-above pair from price history.
       const recovery: Signal['recovery'] = prior
@@ -541,7 +541,7 @@ async function main() {
   process.once('SIGTERM', () => stop('SIGTERM'))
   publish('starting')
   log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
-    pilotBudgetUsd: budget, nodeVersion: process.version })
+    nodeVersion: process.version })
   connect()
   await refresh()
 }

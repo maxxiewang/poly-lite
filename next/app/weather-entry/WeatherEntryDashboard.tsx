@@ -15,7 +15,7 @@ const labels: Record<string, string> = {
   pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
   recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号确认未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
   cross_detected: '收到卖一跨越', first_touch: '跨越筛选', pre_submit: '下单前检查', execution_skipped: '跳过执行',
-  order_claim: '锁定城市日', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
+  order_claim: '城市日防重', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
   stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
@@ -31,14 +31,14 @@ const labels: Record<string, string> = {
   qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
   history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
-  budget_below_minimum_size: '单笔上限不足以买到市场最小份额', pilot_budget_exhausted: '试运行预算已用完',
-  duplicate_city_day: '该城市日已锁定', ask_above_cap: '卖一超过买价上限',
+  budget_below_minimum_size: '单笔上限不足以买到市场最小份额', pilot_budget_exhausted: '旧版累计预算已用完',
+  duplicate_city_day: '该城市日已有执行记录', ask_above_cap: '卖一超过买价上限',
   bid_missing: '买一缺失', bid_at_or_below_60: '买一未超过60¢',
   crossed_book: '买一高于卖一', spread_above_cap: '买卖价差超过上限',
   book_timestamp_stale: '盘口快照已过期', invalid_book_timestamp: '盘口时间戳无效或超前',
   market_not_accepting: '市场当前不接受下单',
   network_timeout: '网络请求超时', ready: '下单检查通过', summarized: '已归档',
-  claimed: '已锁定', acknowledged: '已收到回执', unknown: '结果待确认', closed: '已结束',
+  claimed: '已认领', acknowledged: '已收到回执', unknown: '结果待确认', closed: '已结束',
   full: '全成交', partial: '部分成交', zero: '零成交', pending: '待核对',
   starting: '正在启动', running: '运行中', stopped: '已停止', blocked: '配置阻塞',
 }
@@ -281,7 +281,7 @@ export default function WeatherEntryDashboard() {
   const cards = [
     ['行情连接', stale ? '状态已过期' : status?.connected ? '已连接' : '未连接', '最后消息 ' + time(status?.lastMessageAt)],
     ['市场 / 订阅档位', status ? markets.length + ' / ' + status.subscribedAssets : '—', '最近完整扫描 ' + time(status?.lastDiscoveryAt)],
-    ['已锁定 / 试运行预算', status ? usd(data?.reservedUsd) + ' / ' + usd(status.budget) : '—',
+    ['单笔含费上限', usd(status?.maxSpendUsd),
       '最高买价 ' + cents(status?.maxPrice) + ' · 执行中 ' + (status?.inFlight ?? '—')],
     ['任务心跳', time(data?.asOf), status?.runId ?? '等待首条状态记录'],
   ]
@@ -360,10 +360,10 @@ export default function WeatherEntryDashboard() {
           <td><Details value={{ runId: row.runId, ...row.fields }} /></td>
         </tr>)}</tbody>
       </table> : <table className={table}>
-        <thead><tr>{['更新时间', '城市 / 当地日', '状态', '锁定预算', '成交份额', '成交均价', '名义金额 / 费用', '订单与详情'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['更新时间', '城市 / 当地日', '状态', '单笔含费上限', '成交份额', '成交均价', '名义金额 / 费用', '订单与详情'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{data?.orders.map(order => <tr key={order.key}>
           <td>{time(order.updatedAt)}</td><td>{cityName(order.key)} {order.key.split(':')[1]}</td>
-          <td>{translate(order.details?.fill ?? order.status)}</td><td>{usd(order.reserved)}</td>
+          <td>{translate(order.details?.fill ?? order.status)}</td><td>{usd(order.maxSpendUsd)}</td>
           <td>{typeof order.details?.filledShares === 'number' ? order.details.filledShares : '—'}</td>
           <td>{cents(order.details?.averageFillPrice)}</td><td>{usd(order.details?.notionalUsd)} / {usd(order.details?.feeUsd)}</td>
           <td><Details value={order} title={order.orderId ? order.orderId.slice(0, 14) + '…' : undefined} /></td>
