@@ -32,12 +32,13 @@ function crossing(watch: MarketWatch, updates: [string, number][], at: number, w
   return signal?.reason === 'history_pending' ? watch.qualify(signal, window, at) : signal
 }
 
-test('retains the selected 18 cities, thresholds and local dates', () => {
-  assert.equal(cities.length, 18)
-  assert.equal(cities.find(city => city.id === 5)?.threshold, .94)
+test('retains the selected 14 cities, thresholds and local dates', () => {
+  assert.equal(cities.length, 14)
+  assert.equal(cities.some(city => [3, 48, 39, 5].includes(city.id)), false)
   assert.equal(cities.find(city => city.id === 16)?.threshold, .92)
   assert.equal(cities.find(city => city.id === 30)?.threshold, .93)
   const current = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0)
+  assert.equal(current.some(item => [3, 48, 39, 5].includes(item.city.id)), false)
   assert.equal(current.find(item => item.city.id === 49)?.day, '2026-10-19')
   assert.equal(current.find(item => item.city.id === 36)?.day, '2026-10-18')
 })

@@ -289,7 +289,7 @@ export default function WeatherEntryDashboard() {
   return <div className="mx-auto max-w-[1500px] space-y-5 p-4 text-foreground md:p-6">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs text-muted-foreground">天气市场 / 自动执行</p>
-        <h1 className="mt-1 text-2xl font-semibold">18城扫尾盘</h1>
+        <h1 className="mt-1 text-2xl font-semibold">{cities.length}城扫尾盘</h1>
         <p className="mt-1 text-sm text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · {status?.maxSpendUsd != null ? usd(status.maxSpendUsd) + ' 含费上限' : '含费上限待确认'} · FAK</p></div>
       <div className={control}>实盘 · {statusLabel}</div>
     </header>
