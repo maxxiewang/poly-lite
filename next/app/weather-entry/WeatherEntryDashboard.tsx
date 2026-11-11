@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
 import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay } from '@/weather-entry/status-types'
@@ -58,6 +59,9 @@ const cityName = (key: string | null) => key ? cities.find(city => city.id === N
 const panel = 'rounded-lg border border-border bg-surface p-4'
 const table = 'w-full whitespace-nowrap text-left text-sm [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tr]:border-b [&_tr]:border-border'
 const control = 'rounded border border-border bg-background px-2 py-1.5 text-sm disabled:opacity-40'
+const marketLink = 'inline-flex items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400'
+
+type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string }
 
 function Details({ value, title = '展开' }: { value: unknown; title?: string }) {
   return <details><summary className="cursor-pointer">{title}</summary>
@@ -124,6 +128,50 @@ function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
       {' · 历史 ' + candidate.samples + '/60 · 最低 ' + cents(candidate.minimum)}
     </div>
   </>
+}
+
+function LatestDecision({ market }: { market: WatchedCityDay | null }) {
+  if (market?.decision) return <>
+    <div className="break-words">{translate(market.decision.event)} · {translate(market.decision.reason)}</div>
+    <div className="text-xs text-muted-foreground">{market.decision.bucket ?? '—'} · {time(market.decision.at)}</div>
+  </>
+  return <>{market?.outcome ? translate(market.outcome) : market?.accepting ? '盯盘中' : market ? '等待开放' : '未发现市场'}</>
+}
+
+function MarketLink({ row, className }: { row: MarketRow; className: string }) {
+  if (!row.market?.slug) return null
+  return <a href={'https://polymarket.com/event/' + encodeURIComponent(row.market.slug)}
+    target="_blank" rel="noopener noreferrer"
+    aria-label={row.item.nameCn + ' ' + row.localDay + ' 在 Polymarket 查看市场'}
+    className={marketLink + ' ' + className}>Polymarket ↗</a>
+}
+
+function MarketCard({ row, onDiagnose }: { row: MarketRow; onDiagnose: () => void }) {
+  const { item, market, localDay } = row
+  return <li className="min-w-0 rounded-lg border border-border bg-surface px-3 pb-2">
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+      <h3 className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+        {item.nameCn} <time dateTime={localDay} className="text-xs font-normal tabular-nums text-muted-foreground">{localDay}</time>
+      </h3>
+      <MarketLink row={row} className="min-h-11 shrink-0" />
+    </div>
+    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] gap-2 rounded-md bg-background px-2.5 py-2 text-sm tabular-nums">
+      <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold">{cents(item.threshold)}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">最高卖一</dt><dd className="font-semibold">
+        {market?.leadingBucket && <span className="font-normal">{market.leadingBucket} · </span>}{cents(market?.leadingAsk)}
+      </dd></div>
+      <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
+    </dl>
+    {market?.accepting && <div className="mt-2 min-w-0 text-sm"><CandidateSummary market={market} /></div>}
+    <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-1">
+      <div className="min-w-0 text-sm">
+        <span className="sr-only">最新判定 / 执行</span>
+        <LatestDecision market={market} />
+      </div>
+      <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
+        className={control + ' min-h-11 shrink-0 px-2.5'} onClick={onDiagnose}>查看诊断</button>
+    </div>
+  </li>
 }
 
 function CityDiagnostics({ cityId, day, title, summary, onClose }: {
@@ -194,7 +242,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
     <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
       <div><h3 id="weather-entry-diagnostics-title" className="font-semibold">{title} · {day} · 逐档诊断</h3>
         <p className="text-xs text-muted-foreground">快照 {time(data?.asOf)} · 每15秒更新</p></div>
-      <button type="button" className={control} onClick={onClose}>关闭</button>
+      <button type="button" className={control + ' min-h-11'} onClick={onClose}>关闭</button>
     </header>
     <div className="space-y-4 p-3 md:p-4">
       <div className="rounded border border-border bg-surface p-2 text-sm">
@@ -239,7 +287,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
   </dialog>
 }
 
-export default function WeatherEntryDashboard() {
+export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boolean }) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState(false)
   const [city, setCity] = useState('')
@@ -281,7 +329,7 @@ export default function WeatherEntryDashboard() {
     : status.phase === 'stopped' || status.phase === 'blocked' ? translate(status.phase)
     : stale ? '心跳超时' : translate(status.phase)
   const markets = status?.markets ?? []
-  const marketRows = cities.filter(item => !city || String(item.id) === city).flatMap<{ item: typeof cities[number]; market: WatchedCityDay | null; localDay: string }>(item => {
+  const marketRows = cities.filter(item => !city || String(item.id) === city).flatMap<MarketRow>(item => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: item.timezone,
       year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
     const localDay = ['year', 'month', 'day'].map(field => parts.find(part => part.type === field)?.value).join('-')
@@ -289,25 +337,42 @@ export default function WeatherEntryDashboard() {
       (day ? market.day === day : allDates || market.day === localDay)).sort((a, b) => a.day.localeCompare(b.day))
     return rows.length ? rows.map(market => ({ item, market, localDay: market.day })) : [{ item, market: null, localDay: day || localDay }]
   })
-  const cards = [
-    ['行情连接', stale ? '状态已过期' : status?.connected ? '已连接' : '未连接', '最后消息 ' + time(status?.lastMessageAt)],
+  const connectionLabel = stale ? '行情状态已过期' : status?.connected ? '行情已连接' : status ? '行情未连接' : '行情待确认'
+  const runDetails = [
+    ['行情连接', connectionLabel, '最后消息 ' + time(status?.lastMessageAt)],
     ['市场 / 订阅档位', status ? markets.length + ' / ' + status.subscribedAssets : '—', '最近完整扫描 ' + time(status?.lastDiscoveryAt)],
     ['单笔含费上限', usd(status?.maxSpendUsd),
       '最高买价 ' + cents(status?.maxPrice) + ' · 执行中 ' + (status?.inFlight ?? '—')],
     ['任务心跳', time(data?.asOf), status?.runId ?? '等待首条状态记录'],
   ]
+  const diagnose = ({ item, localDay }: MarketRow) => setDetail({ cityId: item.id, day: localDay, title: item.nameCn })
 
-  return <div className="mx-auto max-w-[1500px] space-y-5 p-4 text-foreground md:p-6">
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs text-muted-foreground">天气市场 / 自动执行</p>
-        <h1 className="mt-1 text-2xl font-semibold">{cities.length}城扫尾盘</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · {status?.maxSpendUsd != null ? usd(status.maxSpendUsd) + ' 含费上限' : '含费上限待确认'} · FAK</p></div>
-      <div className={control}>实盘 · {statusLabel}</div>
+  return <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-4 px-3 py-4 text-foreground md:px-6">
+    <header className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h1 className="text-xl font-semibold md:text-2xl">{cities.length}城扫尾盘</h1>
+        <span role="status" className="text-sm font-medium text-muted-foreground">实盘 · {statusLabel}</span>
+      </div>
+      <details className="group rounded-lg border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+          <span className="font-medium">运行详情</span>
+          <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            {connectionLabel}{status?.maxSpendUsd != null && ' · 单笔 ' + usd(status.maxSpendUsd)}
+            <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="border-t border-border px-3 py-3">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4">
+            {runDetails.map(([title, value, sub]) => <div className="min-w-0" key={title}>
+              <dt className="text-xs text-muted-foreground">{title}</dt>
+              <dd className="mt-0.5 text-sm font-semibold tabular-nums">{value}</dd>
+              <dd className="mt-0.5 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{sub}</dd>
+            </div>)}
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · FAK</p>
+        </div>
+      </details>
     </header>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([title, value, sub]) => <div className={panel} key={title}>
-      <div className="text-xs text-muted-foreground">{title}</div><div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
-      <div className="mt-1 break-all text-xs text-muted-foreground">{sub}</div>
-    </div>)}</div>
     {(error || data?.state === 'unconfigured' || data?.state === 'waiting' || stale) && <p role="status" className={panel}>
       {error ? '读取失败。检查 Web 进程是否能读取 worker 的 SQLite 账本和 WAL 文件。'
         : data?.state === 'unconfigured' ? '项目 SQLite 路径未解析。'
@@ -315,41 +380,40 @@ export default function WeatherEntryDashboard() {
         : '最后一条任务状态已超过20秒，以下数据为上次快照。'}
     </p>}
     {status?.reason && <p className="text-sm text-muted-foreground">{status.reason}</p>}
-    <section className={panel}>
+    <section className={mobile ? 'min-w-0' : 'min-w-0 lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-4'}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">城市盯盘</h2>
-        <div className="flex flex-wrap gap-2">
-          <select aria-label="城市" className={control} value={city} onChange={e => { setCity(e.target.value); setCursors([]) }}>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <select aria-label="城市" className={control + ' min-h-11 min-w-0'} value={city} onChange={e => { setCity(e.target.value); setCursors([]) }}>
             <option value="">全部城市</option>{cities.map(item => <option key={item.id} value={item.id}>{item.nameCn}</option>)}
           </select>
-          <input aria-label="当地市场日" className={control} type="date" value={day} onChange={e => { setDay(e.target.value); setCursors([]) }} />
-          {!day && <label className={control}><input type="checkbox" checked={allDates} onChange={e => setAllDates(e.target.checked)} /> 显示其他日期</label>}
+          <input aria-label="当地市场日" className={control + ' min-h-11 w-full min-w-0 sm:w-auto'} type="date" value={day} onChange={e => { setDay(e.target.value); setCursors([]) }} />
+          {!day && <label className="col-span-2 inline-flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm text-muted-foreground"><input type="checkbox" checked={allDates} onChange={e => setAllDates(e.target.checked)} /> 显示其他日期</label>}
         </div>
       </div>
-      <div className="overflow-x-auto"><table className={table}>
+      <ul className={'space-y-2' + (mobile ? '' : ' lg:hidden')}>
+        {marketRows.map(row => <MarketCard key={row.item.id + ':' + row.localDay} row={row} onDiagnose={() => diagnose(row)} />)}
+      </ul>
+      {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table}>
         <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '有效盘口', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
-        <tbody>{marketRows.map(({ item, market, localDay }) => <tr key={item.id + ':' + localDay}>
-          <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span>
-            {market?.slug && <a href={'https://polymarket.com/event/' + encodeURIComponent(market.slug)}
-              target="_blank" rel="noopener noreferrer"
-              aria-label={item.nameCn + ' ' + localDay + ' 在 Polymarket 查看市场'}
-              className="ml-2 inline-flex min-h-8 items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400">
-              Polymarket ↗
-            </a>}
-            <button type="button" aria-haspopup="dialog" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
-              onClick={() => setDetail({ cityId: item.id, day: localDay, title: item.nameCn })}>
-              查看诊断
-            </button>
-          </td><td>{cents(item.threshold)}</td>
-          <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
-          <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
-          <td><CandidateSummary market={market} /></td>
-          <td>{market?.decision ? <>
-            <div>{translate(market.decision.event)} · {translate(market.decision.reason)}</div>
-            <div className="text-xs text-muted-foreground">{market.decision.bucket ?? '—'} · {time(market.decision.at)}</div>
-          </> : market?.outcome ? translate(market.outcome) : market?.accepting ? '盯盘中' : market ? '等待开放' : '未发现市场'}</td>
-        </tr>)}</tbody>
-      </table></div>
+        <tbody>{marketRows.map(row => {
+          const { item, market, localDay } = row
+          return <tr key={item.id + ':' + localDay}>
+            <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span>
+              <MarketLink row={row} className="ml-2 min-h-8" />
+              <button type="button" aria-haspopup="dialog" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
+                onClick={() => diagnose(row)}>
+                查看诊断
+              </button>
+            </td>
+            <td>{cents(item.threshold)}</td>
+            <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
+            <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
+            <td><CandidateSummary market={market} /></td>
+            <td><LatestDecision market={market} /></td>
+          </tr>
+        })}</tbody>
+      </table></div>}
       {detail && <CityDiagnostics key={detail.cityId + ':' + detail.day} {...detail} summary={markets.find(m => m.cityId === detail.cityId && m.day === detail.day) ?? null} onClose={() => setDetail(null)} />}
     </section>
     <section className={panel}>
