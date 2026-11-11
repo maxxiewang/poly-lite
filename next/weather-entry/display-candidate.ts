@@ -1,4 +1,5 @@
-import type { BucketProgress } from './status-types'
+import type { BucketProgress, WatchedCityDay, WorkerStatus } from './status-types'
+import { FLOOR } from './strategy'
 
 const LAST_SEEN_MAX_AGE_MS = 10 * 60_000
 
@@ -20,4 +21,44 @@ export function displayCandidate(buckets: BucketProgress[], threshold: number, n
     Number(a.bucket.ask === null) - Number(b.bucket.ask === null) || b.bucket.samples - a.bucket.samples ||
     a.bucket.label.localeCompare(b.bucket.label))
   return candidates[0]?.bucket ?? null
+}
+
+export function marketWatchLight(market: WatchedCityDay | null, status: WorkerStatus | null | undefined, unavailable: boolean):
+  { color: 'green' | 'yellow' | 'red' | 'gray'; label: string } {
+  const decision = market?.decision
+  if (decision?.event === 'order_result_unknown' || decision?.event === 'reconcile_failed' ||
+    decision?.event === 'reconcile_manual_review' || (decision?.event === 'order_reconciled' && decision.reason === 'pending')) {
+    return { color: 'yellow', label: '成交待核对' }
+  }
+  if (decision?.event === 'order_acknowledged') return { color: 'gray', label: '等待对账' }
+  if (decision?.event === 'order_queued' || (decision?.event === 'order_claim' && decision.reason === 'claimed')) {
+    return { color: 'gray', label: '执行中' }
+  }
+  if (market?.consumed || market?.outcome === 'summarized' ||
+    (decision?.event === 'order_reconciled' && ['full', 'partial', 'zero'].includes(decision.reason ?? ''))) {
+    return { color: 'red', label: '本日结束' }
+  }
+  if (unavailable || status?.phase === 'blocked' || status?.phase === 'stopped') return { color: 'yellow', label: '任务状态异常' }
+  if (!status || status.phase === 'starting') return { color: 'gray', label: '等待任务启动' }
+  if (!market) return { color: 'yellow', label: '未发现市场' }
+  if (!market.accepting) return { color: 'gray', label: '等待开放' }
+  if (!status.connected) return { color: 'yellow', label: '行情未连接' }
+  if (!market.quotedCount) return { color: 'yellow', label: '等待有效报价' }
+
+  const candidate = market.closest
+  if (!candidate) return { color: 'gray', label: '盯盘中' }
+  if (candidate.ask === null) return { color: 'yellow', label: '等待实时报价' }
+  if (candidate.samples !== 60 || candidate.minimum === null) return { color: 'yellow', label: '历史价不足' }
+  if (candidate.minimum < FLOOR) return { color: 'yellow', label: '历史价未达标' }
+  if (status.maxPrice !== null && Math.max(candidate.ask, market.threshold) > status.maxPrice) {
+    return { color: 'yellow', label: '买价超限' }
+  }
+  if (candidate.ask >= market.threshold && decision?.bucket === candidate.label &&
+    (decision.event === 'execution_skipped' || (decision.event === 'pre_submit' && decision.reason !== 'ready'))) {
+    return { color: 'yellow', label: '入场受阻' }
+  }
+  if (candidate.reason === 'awaiting_cross' || candidate.reason === 'waiting_history_floor') {
+    return { color: 'green', label: candidate.ask < market.threshold ? '接近入场' : '待入场复查' }
+  }
+  return { color: 'gray', label: '等待新跨越' }
 }

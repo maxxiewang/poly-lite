@@ -5,6 +5,7 @@ import test from 'node:test'
 import { candidates, parseMarket } from '../weather-entry/markets'
 import { cities, MarketWatch, type Market } from '../weather-entry/strategy'
 import { OrderJournal } from '../weather-entry/journal'
+import type { WatchedCityDay, WorkerStatus } from '../weather-entry/status-types'
 
 const minute = 60_000
 const market: Market = {
@@ -470,6 +471,26 @@ test('diagnostic candidate retains the last nearby ask across gaps without resto
   assert.equal(displayCandidate(watch.progress(12 * minute, diagnosticHistory), .92, 12 * minute), null)
   watch.update(new Map([['1', .93]]), 13 * minute)
   assert.equal(displayCandidate(watch.progress(13 * minute, diagnosticHistory), .92, 13 * minute)?.reason, 'above_threshold')
+})
+
+test('watch lights distinguish current opportunities, blocked or uncertain states, and ended city days', async () => {
+  const { marketWatchLight } = await import('../weather-entry/display-candidate')
+  const status: WorkerStatus = { runId: 'test', phase: 'running', connected: true, lastMessageAt: 0, lastDiscoveryAt: 0,
+    subscribedAssets: 11, inFlight: 0, maxPrice: .98, markets: [] }
+  const closest = { label: '18°C', ask: .86, samples: 60, minimum: .65, lastQuoteAt: 0, gapCount: 0, reason: 'awaiting_cross' as const }
+  const watched: WatchedCityDay = { key: market.key, cityId: 49, day: market.day, slug: market.slug, threshold: .90,
+    accepting: true, openingVerified: true, outcome: null, bucketCount: 11, quotedCount: 11,
+    leadingBucket: closest.label, leadingAsk: closest.ask, closest }
+  assert.deepEqual(marketWatchLight(watched, status, false), { color: 'green', label: '接近入场' })
+  assert.equal(marketWatchLight({ ...watched, closest: null }, status, false).color, 'gray')
+  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, reason: 'above_threshold', ask: .93 } }, status, false).color, 'gray')
+  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, minimum: .64 } }, status, false).color, 'yellow')
+  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, ask: null } }, status, false).color, 'yellow')
+  assert.equal(marketWatchLight(watched, status, true).color, 'yellow')
+  assert.equal(marketWatchLight({ ...watched, consumed: true }, status, false).color, 'red')
+  assert.deepEqual(marketWatchLight({ ...watched, consumed: true,
+    decision: { event: 'order_reconciled', reason: 'pending', at: '', bucket: closest.label } }, status, false),
+  { color: 'yellow', label: '成交待核对' })
 })
 
 test('history recovery needs a recent below-to-above pair and rejects an isolated high', async () => {

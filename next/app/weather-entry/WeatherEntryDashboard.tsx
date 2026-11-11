@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
+import { marketWatchLight } from '@/weather-entry/display-candidate'
 import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay } from '@/weather-entry/status-types'
 
@@ -62,6 +63,13 @@ const control = 'rounded border border-border bg-background px-2 py-1.5 text-sm 
 const marketLink = 'inline-flex items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400'
 
 type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string }
+type WatchLight = ReturnType<typeof marketWatchLight>
+const lightColors: Record<WatchLight['color'], string> = {
+  green: 'text-emerald-700 dark:text-emerald-400',
+  yellow: 'text-amber-700 dark:text-amber-400',
+  red: 'text-rose-700 dark:text-rose-400',
+  gray: 'text-muted-foreground',
+}
 
 function Details({ value, title = '展开' }: { value: unknown; title?: string }) {
   return <details><summary className="cursor-pointer">{title}</summary>
@@ -111,17 +119,19 @@ function DecisionEvidence({ fields }: { fields: Record<string, unknown> }) {
   </div>
 }
 
-function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
+function CandidateSummary({ market, compact = false }: { market: WatchedCityDay | null; compact?: boolean }) {
   if (market?.consumed) return <>本日判断已结束</>
   if (!market?.accepting) return <>—</>
   const candidate = market.closest
   const price = candidate?.ask ?? candidate?.lastSeenAsk
   if (!candidate || price == null) return <span className="text-muted-foreground">暂无接近门槛的有效或近期报价</span>
   const historical = candidate.ask === null
+  const distance = price < market.threshold ? '差 ' + cents(market.threshold - price) : '已达门槛'
+  const repeatsLeadingQuote = compact && !historical && candidate.label === market.leadingBucket && price === market.leadingAsk
   return <>
-    <div>{candidate.label} · {historical ? '最近见 ' : ''}{cents(price)} · {price < market.threshold
-      ? '差 ' + cents(market.threshold - price) : '已达门槛'}</div>
+    {!repeatsLeadingQuote && <div>{candidate.label} · {historical ? '最近见 ' : ''}{cents(price)} · {distance}</div>}
     <div className="text-xs text-muted-foreground">
+      {repeatsLeadingQuote && (price < market.threshold ? '距门槛 ' + cents(market.threshold - price) : distance) + ' · '}
       {candidate.reason === 'waiting_history_floor'
         ? translate(candidate.reason) + (historical ? ' · ' + time(candidate.lastSeenAt) : '')
         : historical ? '待实时报价 · ' + time(candidate.lastSeenAt) : translate(candidate.reason)}
@@ -130,12 +140,18 @@ function CandidateSummary({ market }: { market: WatchedCityDay | null }) {
   </>
 }
 
-function LatestDecision({ market }: { market: WatchedCityDay | null }) {
-  if (market?.decision) return <>
-    <div className="break-words">{translate(market.decision.event)} · {translate(market.decision.reason)}</div>
-    <div className="text-xs text-muted-foreground">{market.decision.bucket ?? '—'} · {time(market.decision.at)}</div>
+function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
+  const decision = market?.decision
+  return <>
+    <div className="flex flex-wrap items-baseline gap-x-2">
+      <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /><span className="sr-only">当前状态 </span>{light.label}
+      </span>
+      {decision && <span className="min-w-0 break-words"><span className="sr-only">最近判定 </span>{translate(decision.event)} · {translate(decision.reason)}</span>}
+      {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
+    </div>
+    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · {time(decision.at)}</div>}
   </>
-  return <>{market?.outcome ? translate(market.outcome) : market?.accepting ? '盯盘中' : market ? '等待开放' : '未发现市场'}</>
 }
 
 function MarketLink({ row, className }: { row: MarketRow; className: string }) {
@@ -146,30 +162,30 @@ function MarketLink({ row, className }: { row: MarketRow; className: string }) {
     className={marketLink + ' ' + className}>Polymarket ↗</a>
 }
 
-function MarketCard({ row, onDiagnose }: { row: MarketRow; onDiagnose: () => void }) {
+function MarketCard({ row, light, onDiagnose }: { row: MarketRow; light: WatchLight; onDiagnose: () => void }) {
   const { item, market, localDay } = row
   return <li className="min-w-0 rounded-lg border border-border bg-surface px-3 pb-2">
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-      <h3 className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+    <div className="flex min-h-11 items-center justify-between gap-2">
+      <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-semibold">
         {item.nameCn} <time dateTime={localDay} className="text-xs font-normal tabular-nums text-muted-foreground">{localDay}</time>
       </h3>
-      <MarketLink row={row} className="min-h-11 shrink-0" />
+      <div className="flex shrink-0 items-center gap-2">
+        <MarketLink row={row} className="min-h-11" />
+        <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
+          className={marketLink + ' min-h-11 min-w-11 justify-center rounded active:bg-background'} onClick={onDiagnose}>诊断</button>
+      </div>
     </div>
-    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] gap-2 rounded-md bg-background px-2.5 py-2 text-sm tabular-nums">
+    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] gap-x-2 border-y border-border py-1.5 text-sm tabular-nums">
       <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold">{cents(item.threshold)}</dd></div>
       <div><dt className="text-xs text-muted-foreground">最高卖一</dt><dd className="font-semibold">
         {market?.leadingBucket && <span className="font-normal">{market.leadingBucket} · </span>}{cents(market?.leadingAsk)}
       </dd></div>
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
-    {market?.accepting && <div className="mt-2 min-w-0 text-sm"><CandidateSummary market={market} /></div>}
-    <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-1">
-      <div className="min-w-0 text-sm">
-        <span className="sr-only">最新判定 / 执行</span>
-        <LatestDecision market={market} />
-      </div>
-      <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
-        className={control + ' min-h-11 shrink-0 px-2.5'} onClick={onDiagnose}>查看诊断</button>
+    {market?.accepting && !market.consumed && <div className="mt-1.5 min-w-0 text-xs text-muted-foreground"><CandidateSummary market={market} compact /></div>}
+    <div className="mt-1 min-w-0 text-sm">
+      <span className="sr-only">最新判定 / 执行</span>
+      <LatestDecision market={market} light={light} />
     </div>
   </li>
 }
@@ -324,6 +340,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
 
   const status = data?.status
   const stale = Boolean(data?.asOf && Date.now() - Date.parse(data.asOf) > 20_000)
+  const snapshotUnavailable = error || stale || data?.state === 'unconfigured' || data?.state === 'unavailable'
   const statusLabel = error ? '状态读取失败' : !data ? '正在读取'
     : data.state === 'unconfigured' ? '未配置账本' : !status ? '等待任务启动'
     : status.phase === 'stopped' || status.phase === 'blocked' ? translate(status.phase)
@@ -392,7 +409,8 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
         </div>
       </div>
       <ul className={'space-y-2' + (mobile ? '' : ' lg:hidden')}>
-        {marketRows.map(row => <MarketCard key={row.item.id + ':' + row.localDay} row={row} onDiagnose={() => diagnose(row)} />)}
+        {marketRows.map(row => <MarketCard key={row.item.id + ':' + row.localDay} row={row}
+          light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
       </ul>
       {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table}>
         <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '有效盘口', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
@@ -410,7 +428,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
             <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
             <td><CandidateSummary market={market} /></td>
-            <td><LatestDecision market={market} /></td>
+            <td><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
           </tr>
         })}</tbody>
       </table></div>}
