@@ -9,6 +9,7 @@ import type { OrderJournal } from './journal'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
+type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold'
 
 const MAX_READ_MS = 1_750
 const WARM_TIMEOUT_MS = 5_000
@@ -17,7 +18,10 @@ const SUBMIT_WINDOW_MS = 5_000
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
+  'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold',
 ])
+const transportCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ERR_NETWORK',
+  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET'])
 
 export function errorFields(error: unknown) {
   const value = error as { name?: unknown; message?: unknown; status?: unknown; code?: unknown }
@@ -32,6 +36,14 @@ export function errorFields(error: unknown) {
   return { errorCategory: category, errorName: typeof value?.name === 'string' && /^[\w]{1,40}$/.test(value.name) ? value.name : undefined,
     httpStatus: typeof value?.status === 'number' ? value.status : undefined,
     errorCode: typeof value?.code === 'string' && /^[A-Z0-9_-]{1,40}$/.test(value.code) ? value.code : undefined }
+}
+
+function isTransientRequestError(error: unknown) {
+  const { httpStatus, errorName, errorCode } = errorFields(error)
+  const causeCode = (error as { cause?: { code?: string } } | null)?.cause?.code
+  return httpStatus === 408 || httpStatus === 429 || (httpStatus !== undefined && httpStatus >= 500) ||
+    errorName === 'TimeoutError' || transportCodes.has(errorCode ?? causeCode ?? '') ||
+    (error instanceof TypeError && error.message === 'fetch failed')
 }
 
 async function bounded<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
@@ -51,16 +63,14 @@ export async function readWithRetry<T>(
     try {
       return await request(MAX_READ_MS)
     } catch (error) {
-      const { httpStatus, errorName } = errorFields(error)
-      const transient = httpStatus === 408 || httpStatus === 429 || (httpStatus !== undefined && httpStatus >= 500) ||
-        errorName === 'TimeoutError' || (error instanceof TypeError && error.message === 'fetch failed')
-      if (!transient || attempt >= 2) throw error
+      if (!isTransientRequestError(error) || attempt >= 2) throw error
       onRetry(error)
     }
   }
 }
 
-export async function handleSignal(signal: Signal, settings: Settings, stillCurrent: (maxPrice: number, bookAt: number) => boolean, log: Logger) {
+export async function handleSignal(signal: Signal, settings: Settings,
+  checkMarket: (maxPrice: number, bookAt: number) => MarketCheckFailure | undefined, log: Logger) {
   const { market, bucket, ask } = signal
   const { maxSpendUsd } = settings
   const signalId = `weather-floor65:${market.key}`
@@ -75,7 +85,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
-  const comparisonMaxPrice = Math.min(ask ?? settings.maxPrice, settings.maxPrice)
+  const retryMaxPrice = signal.recovery?.maxPrice
+  const comparisonMaxPrice = Math.min(retryMaxPrice ?? ask ?? settings.maxPrice, settings.maxPrice)
   let stage = 'market_refresh'
   let claimed = false
   let guardPasses = 0
@@ -97,12 +108,18 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const warmStart = Date.now()
     warmStartedAt = warmStart
     let gammaReadMs = 0
-    const [events] = await Promise.all([
+    const [gamma, warm] = await Promise.allSettled([
       read('gamma', timeout => getEvents([market.slug], timeout))
         .then(result => { gammaReadMs = Date.now() - marketReadStart; return result }),
       bounded(warmPolymarketBuyExecution({ conditionId: bucket.conditionId }), WARM_TIMEOUT_MS)
         .then(() => { executionWarmMs = Date.now() - warmStart }),
     ])
+    if (gamma.status === 'rejected') {
+      stage = 'gamma_read'
+      throw gamma.reason
+    }
+    if (warm.status === 'rejected') throw warm.reason
+    const events = gamma.value
     stage = 'final_book_read'
     const bookReadStart = Date.now()
     const book = await read('book', timeout => getAsk(bucket.token, timeout))
@@ -129,7 +146,7 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
       : 'ready'
     event('pre_submit', { reason: decision, readRetries, marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
       bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
-      triggerAsk: ask, globalMaxPrice: settings.maxPrice, comparisonMaxPrice,
+      triggerAsk: ask, retryMaxPrice, globalMaxPrice: settings.maxPrice, comparisonMaxPrice,
       askOverCap: aboveCap && book.best ? book.best.price - comparisonMaxPrice : undefined,
       bookAgeMs, minOrderSize: book.minSize, tick: book.tick, maxPrice, maxSpendUsd,
       minimumNotionalAtCapUsd: book.minSize * maxPrice,
@@ -138,7 +155,8 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
     const deadlineMs = checkedAt + SUBMIT_WINDOW_MS
     const guard = () => {
       if (Date.now() >= deadlineMs) throw new Error('submit_window_expired')
-      if (!stillCurrent(maxPrice, book.at)) throw new Error('market_stream_changed')
+      const failure = checkMarket(maxPrice, book.at)
+      if (failure) throw new Error(failure)
     }
     guard()
     stage = 'durable_claim'
@@ -169,10 +187,18 @@ export async function handleSignal(signal: Signal, settings: Settings, stillCurr
   } catch (error) {
     const outcome = !claimed ? 'execution_skipped' : guardPasses < 2 ? 'order_not_sent' : 'order_result_unknown'
     const failedAt = Date.now()
+    const errorInfo = errorFields(error)
+    const requestStage = stage === 'gamma_read' || stage === 'final_book_read' || stage === 'execution_warm'
+    const retryable = !claimed && signal.recovery?.source !== 'pre_submit_retry' && (
+      (requestStage && isTransientRequestError(error)) ||
+      (stage === 'execution_warm' && errorInfo.errorCategory === 'execution_timeout') ||
+      (stage === 'pre_submit' && ['market_stream_changed', 'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold']
+        .includes(errorInfo.errorCategory)))
     const details = { stage, orderId, signalAgeMs: failedAt - signal.at,
+      retryablePreSubmit: retryable, comparisonMaxPrice,
       marketReadMs: marketReadMs ?? failedAt - marketReadStart,
       executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
-      queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorFields(error) }
+      queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorInfo }
     event(outcome, details)
     if (claimed) settings.journal.update(market.key, outcome === 'order_not_sent' ? 'closed' : 'unknown', orderId, details)
   }

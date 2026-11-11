@@ -35,7 +35,8 @@ export type Signal = {
   previousAsk?: number | null
   at: number
   crossedTokens?: string[]
-  recovery?: { source: 'historical_cross' | 'confirmed_not_sent' | 'rolling_window'; evidenceAt: number; previousPrice?: number; price?: number }
+  recovery?: { source: 'historical_cross' | 'confirmed_not_sent' | 'rolling_window' | 'pre_submit_retry'; evidenceAt: number;
+    previousPrice?: number; price?: number; maxPrice?: number }
   historyAt?: number
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null

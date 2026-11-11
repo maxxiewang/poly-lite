@@ -265,13 +265,26 @@ async function main() {
   async function recoverFromHistory(watch: MarketWatch) {
     const market = watch.market
     const key = market.key
-    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key)) return
     const now = Date.now()
+    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key, now)) return
+    const retry = liveJournal.findPreSubmitRetry(key, now)
     const waiting = watch.waitingCross
-    if (waiting && socket?.readyState !== WebSocket.OPEN) return
-    const signal = waiting
-      ? watch.qualifyWaiting(history.window(waiting.bucket.token, now, now), now)
-      : historicalRecoverySignal(watch, now)
+    if ((retry || waiting) && socket?.readyState !== WebSocket.OPEN) return
+    let signal: Signal | undefined
+    if (retry) {
+      const bucket = market.buckets.find(bucket => bucket.token === retry.token && bucket.conditionId === retry.conditionId)
+      const cap = Math.min(retry.cap, settings.maxPrice)
+      const ask = watch.currentAsk(retry.token, now)
+      if (!bucket || ask === null || ask < market.city.threshold || ask > cap) return
+      const window = history.window(bucket.token, now, now)
+      if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return
+      signal = { market, bucket, at: now, historyAt: now, historyFetchedAt: window.fetchedAt,
+        newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
+        openingVerified: watch.openingVerified, reason: 'qualified',
+        recovery: { source: 'pre_submit_retry', evidenceAt: Date.parse(retry.at), maxPrice: retry.cap } }
+    } else {
+      signal = waiting ? watch.qualifyWaiting(history.window(waiting.bucket.token, now, now), now) : historicalRecoverySignal(watch, now)
+    }
     if (!signal?.bucket || !signal.recovery) return
     const { bucket, recovery } = signal
     const revision = watch.revision
@@ -281,12 +294,14 @@ async function main() {
       logDecision('recovery_evaluated', { cityDay: key, bucket: bucket.label, token: bucket.token, recovery, reason: recovery.source,
         historySamples: signal.samples, historyMinimum: signal.minimum })
       await handleSignal(signal, settings, (cap, bookAt) => {
-        if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return false
-        if (waiting && (socket?.readyState !== WebSocket.OPEN ||
-          watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision)) return false
+        if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return 'market_stream_changed'
+        if ((waiting || retry) && (socket?.readyState !== WebSocket.OPEN ||
+          watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision)) return 'market_stream_changed'
         const streamed = sourceTimes.get(bucket.token)
-        if (!streamed || streamed.time <= bookAt) return true
-        return streamed.ask !== null && streamed.ask >= market.city.threshold && streamed.ask <= cap
+        if (!streamed || streamed.time <= bookAt) return
+        if (streamed.ask === null) return 'stream_ask_missing'
+        if (streamed.ask < market.city.threshold) return 'stream_ask_below_threshold'
+        if (streamed.ask > cap) return 'stream_ask_above_cap'
       }, logDecision)
     } finally { inFlight.delete(key) }
   }
@@ -439,7 +454,10 @@ async function main() {
           }
           if (!continuous()) {
             logDecision('execution_skipped', { cityDay: key, bucket: crossing.bucket?.label,
-              stage: 'price_history', historyReadMs, reason: 'market_stream_changed' })
+              token, conditionId: crossing.bucket?.conditionId, stage: 'price_history', historyReadMs, reason: 'market_stream_changed',
+              retryablePreSubmit: evidence.samples === 60 && evidence.minimum !== null && evidence.minimum >= FLOOR &&
+                crossing.ask !== undefined && crossing.ask < 1,
+              comparisonMaxPrice: Math.min(crossing.ask ?? settings.maxPrice, settings.maxPrice) })
             return
           }
           signal = watch.qualify(crossing, evidence, historyAt)
@@ -447,9 +465,10 @@ async function main() {
         reasonCounts[signal.reason] = (reasonCounts[signal.reason] ?? 0) + 1
         outcomes.set(key, signal.reason)
         await handleSignal(signal, settings, maxPrice => {
-          if (!token || !continuous()) return false
+          if (!token || !continuous()) return 'market_stream_changed'
           const ask = watch.currentAsk(token, Date.now())
-          return ask != null && ask <= maxPrice
+          if (ask === null) return 'stream_ask_missing'
+          if (ask > maxPrice) return 'stream_ask_above_cap'
         }, (event, fields) => logDecision(event, event === 'first_touch' ? { ...fields, historyReadMs, historyCacheHit } : fields))
       })().catch(error => {
         log('execution_worker_failure', { cityDay: key, ...errorFields(error) })

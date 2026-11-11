@@ -256,6 +256,9 @@ test('only transient reads get one retry, with a separate timeout per request', 
   await assert.rejects(readWithRetry(async () => { throw new DOMException('timeout', 'TimeoutError') },
     () => retries++), /timeout/)
   assert.equal(retries, 2)
+  const disconnected = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })
+  await assert.rejects(readWithRetry(async () => { throw disconnected }, () => retries++), /connection reset/)
+  assert.equal(retries, 3)
 })
 
 test('live progress and crossing use the supplied historical window, not the live ask history', () => {
@@ -432,5 +435,28 @@ test('legacy book and cumulative budget rejections can be recovered once without
     assert.equal(journal.canRecover(market.key), false)
     journal.claim(market.key, 'sig', '1', 5)
     assert.equal(journal.canRecover(market.key), false)
+  } finally { db.close() }
+})
+
+test('a recent retryable pre-submit skip allows one recovery but an existing claim or unknown submit blocks it', () => {
+  const db = new Database(':memory:')
+  try {
+    const journal = new OrderJournal(db)
+    const now = Date.parse('2026-10-19T10:00:00Z')
+    const at = new Date(now).toISOString()
+    const fields = { cityDay: market.key, token: '1', conditionId: '1', comparisonMaxPrice: .95, retryablePreSubmit: true }
+    journal.recordEvent(at, 'first', 'recovery_evaluated', { cityDay: market.key, token: '1' })
+    journal.recordEvent(at, 'first', 'execution_skipped', fields)
+    assert.deepEqual(journal.findPreSubmitRetry(market.key, now + minute), { at, token: '1', conditionId: '1', cap: .95 })
+    assert.equal(journal.canRecover(market.key, now + minute), true)
+    assert.equal(journal.findPreSubmitRetry(market.key, now + 5 * minute + 1), undefined)
+    journal.recordEvent(at, 'second', 'recovery_evaluated', { cityDay: market.key, token: '1', reason: 'pre_submit_retry' })
+    assert.equal(journal.findPreSubmitRetry(market.key, now + minute), undefined)
+    assert.equal(journal.canRecover(market.key, now + minute), false)
+    journal.recordEvent(at, 'second', 'order_result_unknown', fields)
+    assert.equal(journal.findPreSubmitRetry(market.key, now + minute), undefined)
+    journal.recordEvent(at, 'third', 'execution_skipped', fields)
+    assert.equal(journal.claim(market.key, 'sig', '1', 5), 'claimed')
+    assert.equal(journal.findPreSubmitRetry(market.key, now + minute), undefined)
   } finally { db.close() }
 })

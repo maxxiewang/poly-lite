@@ -35,18 +35,32 @@ export class OrderJournal {
     CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);`)
   }
 
-  canRecover(key: string) {
+  canRecover(key: string, now = Date.now()) {
     if (this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key)) return false
     const attempt = this.db.prepare(`SELECT id, run_id, json_extract(fields, '$.token') AS token
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
     if (!attempt) return true
+    if (this.findPreSubmitRetry(key, now)) return true
     // These retired rules blocked the attempt without creating a ledger entry.
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
       WHERE city_key = ? AND id > ? AND run_id = ? AND ${legacyRejection}
       AND json_extract(fields, '$.token') = ?
       LIMIT 1`)
       .get(key, attempt.id, attempt.run_id, attempt.token))
+  }
+
+  findPreSubmitRetry(key: string, now: number) {
+    return this.db.prepare(`SELECT at, json_extract(fields, '$.token') AS token,
+      json_extract(fields, '$.conditionId') AS conditionId,
+      json_extract(fields, '$.comparisonMaxPrice') AS cap
+      FROM weather_entry_events WHERE city_key = @key AND event = 'execution_skipped'
+      AND at >= @since AND json_extract(fields, '$.retryablePreSubmit') = 1
+      AND id > coalesce((SELECT max(id) FROM weather_entry_events
+        WHERE city_key = @key AND event = 'recovery_evaluated'), 0)
+      AND NOT EXISTS (SELECT 1 FROM weather_entry_claims WHERE key = @key)
+      ORDER BY id DESC LIMIT 1`).get({ key, since: new Date(now - 5 * 60_000).toISOString() }) as
+      { at: string; token: string; conditionId: string; cap: number } | undefined
   }
 
   findLegacyBlockedSignal(key: string, token: string) {

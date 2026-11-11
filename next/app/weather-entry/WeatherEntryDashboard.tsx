@@ -25,6 +25,10 @@ const labels: Record<string, string> = {
   price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
   below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
   signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
+  pre_submit_retry: '发单前失败后补查', execution_timeout: '等待执行超时',
+  stream_ask_missing: '下单前实时卖一缺失', stream_ask_above_cap: '下单前实时卖一涨过限价', stream_ask_below_threshold: '下单前实时卖一跌破门槛',
+  gamma_read: '市场状态查询', execution_warm: '下单进程预热', final_book_read: '订单簿查询',
+  price_history: '历史价格查询', durable_claim: '城市日防重记录', submit: '发单',
   book_stale_after_warm: '执行预热后报价过期', request_failed: '请求失败',
   invalid_price_tick: '价格不符合市场精度', market_constraints_missing: '缺少最小份额或价格精度',
   manual_trading_block: '该档位已由手动交易接管', execution_not_warmed: '下单进程预热未完成',
@@ -66,10 +70,15 @@ function DecisionEvidence({ fields }: { fields: Record<string, unknown> }) {
     return <p className="my-2 rounded bg-background p-2 text-xs">
       复查卖一 <strong>{cents(fields.bestAsk)}</strong>，高于本次上限 <strong>{cents(fields.comparisonMaxPrice)}</strong>
       {'，超出 ' + cents(fields.askOverCap) + '。'}
-      {typeof fields.triggerAsk === 'number'
+      {typeof fields.retryMaxPrice === 'number'
+        ? <>补查沿用原买价上限 {cents(fields.retryMaxPrice)}，同时受当前全局上限 {cents(fields.globalMaxPrice)} 约束。</>
+        : typeof fields.triggerAsk === 'number'
         ? <>上限取信号参考卖一 {cents(fields.triggerAsk)} 和全局上限 {cents(fields.globalMaxPrice)} 中较低的值。</>
         : <>本次使用全局上限 {cents(fields.globalMaxPrice)}。</>}
     </p>
+  }
+  if (fields.retryablePreSubmit === true) {
+    return <p className="my-2 rounded bg-background p-2 text-xs">本次未发单，故障后 5 分钟内可以在条件重新满足时补查一次。</p>
   }
   if (fields.reason !== 'history_below_floor') return null
   const evidence = fields.historyFloorEvidence as HistoryFloorEvidence | undefined
@@ -167,6 +176,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
   const decisionLog = data?.events.filter(row => eventTypes.includes(row.event) || ['pre_submit_read_retry', 'price_history_failed'].includes(row.event)) ?? []
   const latest = decisionLog.find(row => !['city_day_summary', 'stream_timestamp_rejected'].includes(row.event))
   const facts = [
+    ['失败阶段', 'stage'],
     ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
     ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
@@ -217,7 +227,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
               const value = row.fields[key]
               if (typeof value !== 'string' && typeof value !== 'number') return null
               return <div key={key} className="flex gap-1"><dt className="text-muted-foreground">{label}</dt>
-                <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
+                <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : key === 'stage' ? translate(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
             })}
           </dl>
           <DecisionEvidence fields={row.fields} />
