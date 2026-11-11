@@ -259,6 +259,82 @@ test('only transient reads get one retry, with a separate timeout per request', 
   const disconnected = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })
   await assert.rejects(readWithRetry(async () => { throw disconnected }, () => retries++), /connection reset/)
   assert.equal(retries, 3)
+  const rateLimited = Object.assign(new Error('gamma_http_error'), { status: 429, retryAfter: '30' })
+  await assert.rejects(readWithRetry(async () => { throw rateLimited }, () => retries++), /gamma_http_error/)
+  assert.equal(retries, 3)
+})
+
+test('expired queued warmups are removed and a stalled active warmup does not block the replacement daemon', async t => {
+  const { EventEmitter } = await import('node:events')
+  const { PassThrough } = await import('node:stream')
+  const childProcess = require('node:child_process') as typeof import('node:child_process')
+  const spawned: { child: InstanceType<typeof EventEmitter>; requests: string[] }[] = []
+  const killed: number[] = []
+  t.mock.method(childProcess, 'spawn', () => {
+    const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() })
+    const index = spawned.length
+    const requests: string[] = []
+    spawned.push({ child, requests })
+    child.stdin.on('data', data => {
+      const request = JSON.parse(String(data))
+      requests.push(request.input.conditionId)
+      if (index === 1) {
+        // A late close from the old daemon must not reject the new request.
+        spawned[0].child.emit('close', 1)
+        child.stdout.write(JSON.stringify({ id: request.id, ok: true, response: { warmed: true } }) + '\n')
+      }
+    })
+    return Object.assign(child, { kill: () => { killed.push(index); return true } })
+  })
+  const { warmPolymarketBuyExecution } = await import('../services/polymarket/fak-order-client')
+  const active = warmPolymarketBuyExecution({ conditionId: 'stalled-warm' }, 60)
+  const activeTimeout = assert.rejects(active, /warm_execution_timeout/)
+  assert.equal(warmPolymarketBuyExecution({ conditionId: 'stalled-warm' }, 60), active)
+  const queued = assert.rejects(warmPolymarketBuyExecution({ conditionId: 'expired-in-queue' }, 10), /warm_queue_timeout/)
+  const replacement = warmPolymarketBuyExecution({ conditionId: 'replacement-warm' }, 250)
+  await queued
+  assert.deepEqual(killed, [])
+  await activeTimeout
+  assert.deepEqual(await replacement, { warmed: true })
+  assert.deepEqual(killed, [0])
+  assert.deepEqual(spawned.map(daemon => daemon.requests), [['stalled-warm'], ['replacement-warm']])
+
+  await t.test('a quote increase within the original cap rereads and revalidates the book before claiming', async subtest => {
+    const { handleSignal } = await import('../weather-entry/execution')
+    const buckets = market.buckets.map((bucket, index) => ({ ...bucket, conditionId: '0x' + String(index + 1).repeat(64) }))
+    const activeMarket = { ...market, accepting: true, buckets }
+    let bookReads = 0
+    subtest.mock.method(globalThis, 'fetch', async (url: string) => {
+      if (url.startsWith('https://gamma-api.')) return Response.json([{
+        slug: market.slug, active: true, markets: buckets.map(bucket => ({
+          conditionId: bucket.conditionId, outcomes: ['Yes', 'No'], clobTokenIds: [bucket.token, bucket.token + '0'],
+          active: true, acceptingOrders: true,
+        })),
+      }])
+      assert.match(url, /\/book\?/)
+      bookReads++
+      return Response.json({
+        asset_id: buckets[0].token, timestamp: String(Date.now()),
+        asks: [{ price: bookReads === 1 ? '.94' : '.95', size: '10' }],
+        bids: [{ price: bookReads === 1 ? '.90' : '.60', size: '10' }],
+        min_order_size: '5', tick_size: '.01',
+      })
+    })
+    const db = new Database(':memory:')
+    try {
+      const journal = new OrderJournal(db)
+      const reasons: unknown[] = []
+      await handleSignal({ market: activeMarket, bucket: buckets[0], ask: .96, at: Date.now(),
+        samples: 60, minimum: .65, openingVerified: false, reason: 'qualified' },
+      { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
+      cap => cap < .95 ? 'stream_ask_above_cap' : undefined,
+      (event, fields) => { if (event === 'pre_submit') reasons.push(fields?.reason) })
+      assert.equal(bookReads, 2)
+      assert.deepEqual(reasons, ['ready', 'bid_at_or_below_60'])
+      assert.equal(journal.pending().length, 0)
+    } finally { db.close() }
+  })
+  spawned[1].child.emit('close', 0)
 })
 
 test('live progress and crossing use the supplied historical window, not the live ask history', () => {
@@ -447,7 +523,7 @@ test('a recent retryable pre-submit skip allows one recovery but an existing cla
     const fields = { cityDay: market.key, token: '1', conditionId: '1', comparisonMaxPrice: .95, retryablePreSubmit: true }
     journal.recordEvent(at, 'first', 'recovery_evaluated', { cityDay: market.key, token: '1' })
     journal.recordEvent(at, 'first', 'execution_skipped', fields)
-    assert.deepEqual(journal.findPreSubmitRetry(market.key, now + minute), { at, token: '1', conditionId: '1', cap: .95 })
+    assert.deepEqual(journal.findPreSubmitRetry(market.key, now + minute), { at, token: '1', conditionId: '1', cap: .95, notBefore: null, historyAt: null })
     assert.equal(journal.canRecover(market.key, now + minute), true)
     assert.equal(journal.findPreSubmitRetry(market.key, now + 5 * minute + 1), undefined)
     journal.recordEvent(at, 'second', 'recovery_evaluated', { cityDay: market.key, token: '1', reason: 'pre_submit_retry' })

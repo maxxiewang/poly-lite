@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
 import { cities, FLOOR, MarketWatch, type Signal } from '../weather-entry/strategy'
-import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
+import { errorFields, handleSignal, reconcile, WARM_TIMEOUT_MS } from '../weather-entry/execution'
+import { warmPolymarketBuyExecution } from '../services/polymarket/fak-order-client'
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
 
@@ -37,6 +38,7 @@ async function main() {
   const flow = { acceptedUpdates: 0, ignoredOlderUpdates: 0, tokenGaps: 0, observedCrossings: 0 }
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
+  const retryQuotes = new Map<string, { token: string; cap: number; expiresAt: number; nextCheckAt: number }>()
   const decisionEvents = new Set(['recovery_evaluated', 'first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
     'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
     'reconcile_failed', 'reconcile_manual_review'])
@@ -45,6 +47,13 @@ async function main() {
     if (!decisionEvents.has(event)) return
     const key = typeof fields.cityDay === 'string' ? fields.cityDay : `${fields.cityId}:${fields.day}`
     if (!watches.has(key)) return
+    if (fields.retryablePreSubmit === true && typeof fields.token === 'string' && typeof fields.comparisonMaxPrice === 'number') {
+      const now = Date.now()
+      retryQuotes.set(key, { token: fields.token, cap: fields.comparisonMaxPrice, expiresAt: now + 5 * 60_000,
+        nextCheckAt: typeof fields.retryNotBefore === 'number' ? fields.retryNotBefore : now })
+    } else if (fields.reason === 'pre_submit_retry' || event === 'order_claim') {
+      retryQuotes.delete(key)
+    }
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
     decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
       bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null })
@@ -64,6 +73,8 @@ async function main() {
   let restoreCursor = 0
   let reconnect: ReturnType<typeof setTimeout> | undefined
   let lastRefresh: number | null = null
+  let warmingInBackground = false
+  const backgroundWarmAt = new Map<string, number>()
   const reasonCounts: Record<string, number> = {}
 
   function publish(phase: WorkerStatus['phase'] = 'running') {
@@ -120,6 +131,7 @@ async function main() {
         if (valid.has(key)) continue
         summarize(watch, 'discovery_window_ended')
         watches.delete(key)
+        retryQuotes.delete(key)
         outcomes.delete(key)
         decisions.delete(key)
       }
@@ -146,6 +158,10 @@ async function main() {
               discovered++
               if (!previous) {
                 watches.set(target.key, new MarketWatch(market))
+                const now = Date.now()
+                const retry = liveJournal.findPreSubmitRetry(target.key, now)
+                if (retry) retryQuotes.set(target.key, { token: retry.token, cap: retry.cap,
+                  expiresAt: Date.parse(retry.at) + 5 * 60_000, nextCheckAt: retry.notBefore ?? now })
                 log('market_discovered', { cityId: target.city.id, day: target.day, slug: target.slug,
                   buckets: market.buckets.length, preopen: market.preopen, accepting: market.accepting })
               } else if (!sameBuckets(previous.market, market)) {
@@ -262,22 +278,33 @@ async function main() {
     }
   }
 
-  async function recoverFromHistory(watch: MarketWatch) {
+  async function recoverFromHistory(watch: MarketWatch, refreshForRetry = false) {
     const market = watch.market
     const key = market.key
     const now = Date.now()
-    if (stopping || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key, now)) return
+    if (stopping || watches.get(key) !== watch || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key, now)) return
     const retry = liveJournal.findPreSubmitRetry(key, now)
     const waiting = watch.waitingCross
     if ((retry || waiting) && socket?.readyState !== WebSocket.OPEN) return
     let signal: Signal | undefined
     if (retry) {
+      if (retry.notBefore !== null && now < retry.notBefore) return
       const bucket = market.buckets.find(bucket => bucket.token === retry.token && bucket.conditionId === retry.conditionId)
       const cap = Math.min(retry.cap, settings.maxPrice)
       const ask = watch.currentAsk(retry.token, now)
       if (!bucket || ask === null || ask < market.city.threshold || ask > cap) return
       const window = history.window(bucket.token, now, now)
-      if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return
+      const original = retry.historyAt === null ? window : history.window(bucket.token, retry.historyAt, now)
+      if (window.samples !== 60 || original.samples !== 60) {
+        if (!refreshForRetry || !history.shouldRefresh(bucket.token, now)) return
+        try { await history.refresh(bucket.token) }
+        catch (error) {
+          log('price_history_failed', { cityDay: key, bucket: bucket.label, stage: 'pre_submit_retry', ...errorFields(error) })
+          return
+        }
+        return recoverFromHistory(watch)
+      }
+      if (window.minimum === null || original.minimum === null || window.minimum < FLOOR || original.minimum < FLOOR) return
       signal = { market, bucket, at: now, historyAt: now, historyFetchedAt: window.fetchedAt,
         newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
         openingVerified: watch.openingVerified, reason: 'qualified',
@@ -306,6 +333,13 @@ async function main() {
     } finally { inFlight.delete(key) }
   }
 
+  function launchRecovery(watch: MarketWatch, refreshForRetry = false) {
+    void recoverFromHistory(watch, refreshForRetry).catch(error => {
+      log('execution_worker_failure', { cityDay: watch.market.key, ...errorFields(error) })
+      stop('execution_worker_failure', 1)
+    })
+  }
+
   async function prefetchHistory() {
     if (stopping || refreshingHistory) return
     refreshingHistory = true
@@ -320,17 +354,26 @@ async function main() {
         const distance = ask === null ? Infinity : watch.market.city.threshold - ask
         return ask !== null && isNearThreshold(ask, watch.market.city.threshold) ? [{ token, watch, distance: Math.abs(distance) }] : []
       }).sort((a, b) => history.lastAttempt(a.token) - history.lastAttempt(b.token) || a.distance - b.distance)
+      const batch = candidates.slice(0, 4)
       const refreshed = new Set<MarketWatch>()
-      await Promise.all(candidates.slice(0, 4).map(async ({ token, watch }) => {
+      if (!warmingInBackground && !inFlight.size) {
+        for (const [id, at] of Array.from(backgroundWarmAt)) if (now - at >= 60_000) backgroundWarmAt.delete(id)
+        const bucket = batch.filter(({ watch }) => !watch.consumed)
+          .map(({ token, watch }) => watch.market.buckets.find(bucket => bucket.token === token))
+          .find(bucket => bucket && !backgroundWarmAt.has(bucket.conditionId))
+        if (bucket) {
+          warmingInBackground = true
+          backgroundWarmAt.set(bucket.conditionId, now)
+          void warmPolymarketBuyExecution({ conditionId: bucket.conditionId }, WARM_TIMEOUT_MS)
+            .catch(error => log('background_warm_failed', { conditionId: bucket.conditionId, ...errorFields(error) }))
+            .finally(() => { warmingInBackground = false })
+        }
+      }
+      await Promise.all(batch.map(async ({ token, watch }) => {
         try { await history.refresh(token); historyPrefetch.loaded++; refreshed.add(watch) }
         catch { historyPrefetch.failed++ }
       }))
-      for (const watch of Array.from(refreshed)) {
-        void recoverFromHistory(watch).catch(error => {
-          log('execution_worker_failure', { cityDay: watch.market.key, ...errorFields(error) })
-          stop('execution_worker_failure', 1)
-        })
-      }
+      for (const watch of Array.from(refreshed)) launchRecovery(watch)
     } finally { refreshingHistory = false }
   }
 
@@ -416,7 +459,18 @@ async function main() {
     for (const [watch, panel] of Array.from(changes)) {
       const key = watch.market.key
       const crossing = watch.update(panel, now, !inFlight.has(key))
-      if (!crossing) continue
+      if (!crossing) {
+        const retry = retryQuotes.get(key)
+        if (!retry) continue
+        if (now > retry.expiresAt) { retryQuotes.delete(key); continue }
+        const ask = panel.get(retry.token)
+        if (now >= retry.nextCheckAt && !inFlight.has(key) && ask != null &&
+          ask >= watch.market.city.threshold && ask <= Math.min(retry.cap, settings.maxPrice)) {
+          retry.nextCheckAt = now + 1_000
+          launchRecovery(watch, true)
+        }
+        continue
+      }
       const signalGeneration = generation
       const marketRevision = watch.revision
       const token = crossing.bucket?.token
@@ -455,8 +509,8 @@ async function main() {
           if (!continuous()) {
             logDecision('execution_skipped', { cityDay: key, bucket: crossing.bucket?.label,
               token, conditionId: crossing.bucket?.conditionId, stage: 'price_history', historyReadMs, reason: 'market_stream_changed',
-              retryablePreSubmit: evidence.samples === 60 && evidence.minimum !== null && evidence.minimum >= FLOOR &&
-                crossing.ask !== undefined && crossing.ask < 1,
+              retryablePreSubmit: (evidence.minimum === null || evidence.minimum >= FLOOR) && crossing.ask !== undefined && crossing.ask < 1,
+              retryHistoryAt: historyAt,
               comparisonMaxPrice: Math.min(crossing.ask ?? settings.maxPrice, settings.maxPrice) })
             return
           }

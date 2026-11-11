@@ -53,14 +53,16 @@ export class OrderJournal {
   findPreSubmitRetry(key: string, now: number) {
     return this.db.prepare(`SELECT at, json_extract(fields, '$.token') AS token,
       json_extract(fields, '$.conditionId') AS conditionId,
-      json_extract(fields, '$.comparisonMaxPrice') AS cap
+      json_extract(fields, '$.comparisonMaxPrice') AS cap,
+      json_extract(fields, '$.retryNotBefore') AS notBefore,
+      json_extract(fields, '$.retryHistoryAt') AS historyAt
       FROM weather_entry_events WHERE city_key = @key AND event = 'execution_skipped'
       AND at >= @since AND json_extract(fields, '$.retryablePreSubmit') = 1
       AND id > coalesce((SELECT max(id) FROM weather_entry_events
         WHERE city_key = @key AND event = 'recovery_evaluated'), 0)
       AND NOT EXISTS (SELECT 1 FROM weather_entry_claims WHERE key = @key)
       ORDER BY id DESC LIMIT 1`).get({ key, since: new Date(now - 5 * 60_000).toISOString() }) as
-      { at: string; token: string; conditionId: string; cap: number } | undefined
+      { at: string; token: string; conditionId: string; cap: number; notBefore: number | null; historyAt: number | null } | undefined
   }
 
   findLegacyBlockedSignal(key: string, token: string) {

@@ -25,6 +25,7 @@ class PolymarketFakOrderClient {
   private nextId = 1
   private inFlight: PendingOrder | null = null
   private queue: PendingOrder[] = []
+  private readonly buyWarmups = new Map<string, { expiresAt: number; promise: Promise<unknown> }>()
 
   place(input: Omit<FakOrderRequest, 'orderType'>, guard?: BuyGuard) {
     return new Promise<unknown>((resolve, reject) => {
@@ -33,8 +34,21 @@ class PolymarketFakOrderClient {
     })
   }
 
-  warmV2Execution(input: Omit<WarmV2ExecutionRequest, 'action'>) {
-    return this.enqueue({ action: 'warm-v2-execution', ...input })
+  warmV2Execution(input: Omit<WarmV2ExecutionRequest, 'action'>, timeoutMs?: number) {
+    const request = { action: 'warm-v2-execution' as const, ...input }
+    if (timeoutMs === undefined) return this.enqueue(request)
+    const now = Date.now()
+    for (const [id, warmup] of Array.from(this.buyWarmups)) {
+      if (warmup.expiresAt <= now) this.buyWarmups.delete(id)
+    }
+    const existing = this.buyWarmups.get(input.conditionId)
+    if (existing) return existing.promise
+    const promise = this.enqueue(request, timeoutMs).catch(error => {
+      if (this.buyWarmups.get(input.conditionId)?.promise === promise) this.buyWarmups.delete(input.conditionId)
+      throw error
+    })
+    this.buyWarmups.set(input.conditionId, { expiresAt: now + 60_000, promise })
+    return promise
   }
 
   userWsCredentials() {
@@ -73,9 +87,27 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
-  private enqueue(input: DaemonOrderRequest) {
+  private enqueue(input: DaemonOrderRequest, warmTimeoutMs?: number) {
     return new Promise<unknown>((resolve, reject) => {
-      this.queue.push({ id: this.nextId++, input, resolve, reject })
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const pending: PendingOrder = {
+        id: this.nextId++, input,
+        resolve: value => { clearTimeout(timer); resolve(value) },
+        reject: error => { clearTimeout(timer); reject(error) },
+      }
+      if (warmTimeoutMs !== undefined) timer = setTimeout(() => {
+        if (this.inFlight === pending) {
+          // Only an active warmup can restart this daemon. No order is in flight.
+          this.child?.kill('SIGKILL')
+          this.failChild(new Error('warm_execution_timeout'))
+          return
+        }
+        const index = this.queue.indexOf(pending)
+        if (index === -1) return
+        this.queue.splice(index, 1)
+        pending.reject(new Error('warm_queue_timeout'))
+      }, warmTimeoutMs)
+      this.queue.push(pending)
       this.process()
     })
   }
@@ -90,10 +122,12 @@ class PolymarketFakOrderClient {
     this.child = child
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (chunk) => this.consumeStdout(chunk))
-    child.stderr.on('data', (chunk) => { this.stderr = `${this.stderr}${chunk}`.slice(-4_000) })
-    child.on('error', (error) => this.failChild(error))
-    child.on('close', (code) => this.failChild(new Error(this.stderr.trim() || `polymarket-order-daemon exited with code ${code}`)))
+    child.stdout.on('data', (chunk) => { if (this.child === child) this.consumeStdout(chunk) })
+    child.stderr.on('data', (chunk) => { if (this.child === child) this.stderr = `${this.stderr}${chunk}`.slice(-4_000) })
+    child.on('error', (error) => { if (this.child === child) this.failChild(error) })
+    child.on('close', (code) => {
+      if (this.child === child) this.failChild(new Error(this.stderr.trim() || `polymarket-order-daemon exited with code ${code}`))
+    })
     return child
   }
 
@@ -143,6 +177,7 @@ class PolymarketFakOrderClient {
   private failChild(error: Error) {
     this.child = null
     this.buffer = ''
+    this.buyWarmups.clear()
     const pending = this.inFlight
     this.inFlight = null
     if (pending) pending.reject(error)
@@ -161,8 +196,8 @@ class PolymarketFakOrderClient {
     const child = this.ensureChild()
     this.inFlight = pending
     child.stdin.write(`${JSON.stringify({ id: pending.id, input: pending.input })}\n`, (error) => {
-      if (!error) return
-      if (this.inFlight?.id === pending.id) this.inFlight = null
+      if (!error || this.inFlight !== pending) return
+      this.inFlight = null
       pending.reject(error)
       this.process()
     })
@@ -194,8 +229,8 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
  * Best-effort prewarm only. It never submits an order and is intentionally
  * separate from the durable signal claim path.
  */
-export function warmPolymarketBuyExecution(input: { conditionId: string }) {
-  return fakOrderClient.warmV2Execution(input)
+export function warmPolymarketBuyExecution(input: { conditionId: string }, timeoutMs: number) {
+  return fakOrderClient.warmV2Execution(input, timeoutMs)
 }
 
 export function warmPolymarketV2Execution(input: { conditionId: string }) {

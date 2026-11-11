@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
   signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
   pre_submit_retry: '发单前失败后补查', execution_timeout: '等待执行超时',
+  warm_queue_timeout: '预热排队超时', warm_execution_timeout: '预热执行超时',
   stream_ask_missing: '下单前实时卖一缺失', stream_ask_above_cap: '下单前实时卖一涨过限价', stream_ask_below_threshold: '下单前实时卖一跌破门槛',
   gamma_read: '市场状态查询', execution_warm: '下单进程预热', final_book_read: '订单簿查询',
   price_history: '历史价格查询', durable_claim: '城市日防重记录', submit: '发单',
@@ -181,7 +182,7 @@ function CityDiagnostics({ cityId, day, title, summary, onClose }: {
     ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
     ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
     ['最终快照年龄（ms）', 'bookAgeMs'], ['首次快照年龄（ms）', 'initialBookAgeMs'], ['过期后重取', 'bookRefreshes'],
-    ['读取重试', 'readRetries'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
+    ['读取重试', 'readRetries'], ['重试等待（ms）', 'delayMs'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
     ['盘口复查（ms）', 'marketReadMs'], ['执行预热（ms）', 'executionWarmMs'], ['队列等待（ms）', 'queueWaitMs'], ['信号年龄（ms）', 'signalAgeMs'], ['HTTP 状态', 'httpStatus'],
     ['成交份额', 'filledShares'], ['成交均价', 'averageFillPrice'], ['平台状态', 'platformStatus'], ['订单 ID', 'orderId'],
   ]

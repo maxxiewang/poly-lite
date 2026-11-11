@@ -70,7 +70,9 @@ export async function getEvents(slugs: string[], timeoutMs = 4_000) {
   const query = new URLSearchParams({ limit: String(slugs.length) })
   for (const slug of slugs) query.append('slug', slug)
   const response = await fetch(`${GAMMA}?${query}`, { signal: AbortSignal.timeout(timeoutMs) })
-  if (!response.ok) throw Object.assign(new Error('gamma_http_error'), { status: response.status })
+  if (!response.ok) throw Object.assign(new Error('gamma_http_error'), {
+    status: response.status, retryAfter: response.headers.get('retry-after'),
+  })
   const events: unknown = await response.json()
   if (!Array.isArray(events)) throw new Error('invalid_gamma_response')
   return events as GammaEvent[]
@@ -80,7 +82,9 @@ export async function getAsk(token: string, timeoutMs = 3_000) {
   const response = await fetch(`https://clob.polymarket.com/book?token_id=${token}`, {
     cache: 'no-store', signal: AbortSignal.timeout(timeoutMs),
   })
-  if (!response.ok) throw Object.assign(new Error('book_http_error'), { status: response.status })
+  if (!response.ok) throw Object.assign(new Error('book_http_error'), {
+    status: response.status, retryAfter: response.headers.get('retry-after'),
+  })
   const book = await response.json() as { asset_id?: string; timestamp?: string; asks?: { price: string; size: string }[]; bids?: { price: string; size: string }[];
     min_order_size?: string; tick_size?: string }
   if (book.asset_id !== token || !Array.isArray(book.asks)) throw new Error('invalid_book_identity')
