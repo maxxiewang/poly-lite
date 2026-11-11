@@ -43,13 +43,17 @@ test('retains the selected 14 cities, thresholds and local dates', () => {
   assert.equal(current.find(item => item.city.id === 36)?.day, '2026-10-18')
 })
 
-test('65¢ is inclusive and only the first touch is consumed', () => {
+test('65¢ is inclusive and a qualified crossing can be evaluated again after a drop if no order was claimed', () => {
   const watch = history()
   const signal = crossing(watch, [['1', .90]], 60 * minute)
   assert.equal(signal?.reason, 'qualified')
   assert.equal(signal.samples, 60)
   assert.equal(signal.minimum, .65)
-  assert.equal(watch.update(new Map([['2', .91]]), 61 * minute), undefined)
+  assert.equal(watch.consumed, false)
+  assert.equal(watch.update(new Map([['1', .70]]), 61 * minute), undefined)
+  const second = crossing(watch, [['1', .91]], 62 * minute)
+  assert.equal(second?.reason, 'qualified')
+  assert.equal(second.historyAt, 62 * minute)
 })
 
 test('an observed crossing waits for a clean rolling window without needing another quote', async () => {
@@ -73,7 +77,7 @@ test('an observed crossing waits for a clean rolling window without needing anot
   assert.equal(signal.ask, .95)
   assert.equal(signal.historyAt, now)
   assert.deepEqual(signal.recovery, { source: 'rolling_window', evidenceAt: trigger })
-  assert.equal(watch.consumed, true)
+  assert.equal(watch.consumed, false)
   assert.equal(watch.qualifyWaiting(window(now), now), undefined)
 })
 
@@ -100,7 +104,11 @@ test('cold bucket gaps do not block the candidate, while reconnect and ambiguous
   assert.equal(gap.openingVerified, false)
   assert.equal(gap.update(new Map([['1', .91], ['2', .40]]), 60 * minute), undefined)
   assert.equal(gap.consumed, false)
-  assert.equal(history().update(new Map([['1', .91], ['2', .92]]), 60 * minute)?.reason, 'ambiguous_first_touch')
+  const ambiguous = history()
+  assert.equal(ambiguous.update(new Map([['1', .91], ['2', .92]]), 60 * minute)?.reason, 'ambiguous_first_touch')
+  assert.equal(ambiguous.consumed, false)
+  assert.equal(ambiguous.update(new Map([['1', .89]]), 61 * minute), undefined)
+  assert.equal(crossing(ambiguous, [['1', .91]], 62 * minute)?.reason, 'qualified')
 })
 
 test('an already open market can qualify after observing a full window and a real crossing', () => {
@@ -138,6 +146,8 @@ test('durable order claims prevent duplicate city days after restart without blo
     const restarted = new OrderJournal(restartedDb)
     try {
       assert.equal(restarted.pending()[0].status, 'unknown')
+      assert.equal(restarted.hasClaim(market.key), true)
+      assert.equal(restarted.hasClaim('3:2026-10-19'), false)
       assert.equal(restarted.claim(market.key, 'sig', '1', 4), 'duplicate_city_day')
       assert.equal(restarted.claim('3:2026-10-19', 'other', '3', 4), 'claimed')
     } finally { restartedDb.close() }
@@ -323,12 +333,27 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
     const db = new Database(':memory:')
     try {
       const journal = new OrderJournal(db)
-      const reasons: unknown[] = []
+      const reasons: string[] = []
+      const watch = new MarketWatch(activeMarket)
+      const at = Date.now()
+      watch.update(new Map([[buckets[0].token, .70]]), at - 1)
+      const first = crossing(watch, [[buckets[0].token, .91]], at)
+      assert.equal(first?.reason, 'qualified')
+      await handleSignal(first, { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
+        () => { throw new Error('a book over the cap must stop before claiming') },
+        (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) })
+      assert.deepEqual(reasons, ['ask_above_cap'])
+      assert.equal(journal.hasClaim(market.key), false)
+      assert.equal(watch.consumed, false)
+      watch.update(new Map([[buckets[0].token, .70]]), at + 1)
+      assert.equal(crossing(watch, [[buckets[0].token, .96]], at + 2)?.reason, 'qualified')
+      reasons.length = 0
+      bookReads = 0
       await handleSignal({ market: activeMarket, bucket: buckets[0], ask: .96, at: Date.now(),
         samples: 60, minimum: .65, openingVerified: false, reason: 'qualified' },
       { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
       cap => cap < .95 ? 'stream_ask_above_cap' : undefined,
-      (event, fields) => { if (event === 'pre_submit') reasons.push(fields?.reason) })
+      (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) })
       assert.equal(bookReads, 2)
       assert.deepEqual(reasons, ['ready', 'bid_at_or_below_60'])
       assert.equal(journal.pending().length, 0)
@@ -454,6 +479,8 @@ test('history recovery needs a recent below-to-above pair and rejects an isolate
   assert.deepEqual(recentHistoricalCross(prices, .92, end * 1000), { at: (end - 60) * 1000, previousPrice: .90, price: .93 })
   assert.equal(recentHistoricalCross(prices.slice(1), .92, end * 1000), null)
   assert.equal(recentHistoricalCross(prices, .92, (end + 241) * 1000), null)
+  assert.equal(recentHistoricalCross(prices, .92, end * 1000, (end - 120) * 1000), null)
+  assert.ok(recentHistoricalCross(prices, .92, end * 1000, (end - 121) * 1000))
   assert.equal(recentHistoricalCross([...prices, { t: end + 1, p: .90 }], .92, (end + 1) * 1000), null)
 })
 
@@ -464,6 +491,10 @@ test('recovery distinguishes a confirmed amount rejection from claimed or previo
     journal.recordEvent(new Date().toISOString(), 'old', 'first_touch',
       { cityDay: market.key, reason: 'history_below_floor' })
     assert.equal(journal.hasFinalSignal(market.key), false)
+    const ambiguousAt = new Date().toISOString()
+    journal.recordEvent(ambiguousAt, 'old', 'first_touch', { cityDay: market.key, reason: 'ambiguous_first_touch' })
+    assert.equal(journal.hasFinalSignal(market.key), false)
+    assert.equal(journal.lastAmbiguousCrossAt(market.key), Date.parse(ambiguousAt))
     journal.recordEvent(new Date().toISOString(), 'old', 'first_touch',
       { cityDay: market.key, reason: 'qualified' })
     journal.recordEvent(new Date().toISOString(), 'old', 'pre_submit',

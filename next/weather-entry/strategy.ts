@@ -155,7 +155,7 @@ export class MarketWatch {
       const ask = this.quotes.get(signal.bucket.token)?.ask
       if (ask != null && ask >= this.market.city.threshold) this.waiting = { bucket: signal.bucket, at: signal.at }
     }
-    if (reason === 'qualified' || reason === 'first_touch_at_100') this.consumed = true
+    if (reason === 'first_touch_at_100') this.consumed = true
     return { ...signal, samples: history.samples, minimum: history.minimum, historyAt,
       historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt,
       historyFloorEvidence: reason === 'history_below_floor' ? history.floorEvidence : undefined, reason }
@@ -169,7 +169,6 @@ export class MarketWatch {
     const ask = this.quotes.get(waiting.bucket.token)?.ask
     if (ask == null || ask < this.market.city.threshold || ask >= 1) return
     this.waiting = undefined
-    this.consumed = true
     return {
       market: this.market, bucket: waiting.bucket, ask, at, historyAt: at,
       recovery: { source: 'rolling_window', evidenceAt: waiting.at },

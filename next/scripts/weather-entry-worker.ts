@@ -46,7 +46,9 @@ async function main() {
     log(event, fields)
     if (!decisionEvents.has(event)) return
     const key = typeof fields.cityDay === 'string' ? fields.cityDay : `${fields.cityId}:${fields.day}`
-    if (!watches.has(key)) return
+    const watch = watches.get(key)
+    if (!watch) return
+    if (event === 'order_claim') watch.consumed = true
     if (fields.retryablePreSubmit === true && typeof fields.token === 'string' && typeof fields.comparisonMaxPrice === 'number') {
       const now = Date.now()
       retryQuotes.set(key, { token: fields.token, cap: fields.comparisonMaxPrice, expiresAt: now + 5 * 60_000,
@@ -157,7 +159,9 @@ async function main() {
               }
               discovered++
               if (!previous) {
-                watches.set(target.key, new MarketWatch(market))
+                const watch = new MarketWatch(market)
+                watch.consumed = liveJournal.hasClaim(target.key)
+                watches.set(target.key, watch)
                 const now = Date.now()
                 const retry = liveJournal.findPreSubmitRetry(target.key, now)
                 if (retry) retryQuotes.set(target.key, { token: retry.token, cap: retry.cap,
@@ -253,15 +257,16 @@ async function main() {
     const market = watch.market
     const key = market.key
     const finalized = watch.consumed || liveJournal.hasFinalSignal(key)
+    const after = finalized ? undefined : liveJournal.lastAmbiguousCrossAt(key)
     const candidates = market.buckets.flatMap(bucket => {
-      const cross = history.crossing(bucket.token, market.city.threshold, now)
+      const cross = finalized ? null : history.crossing(bucket.token, market.city.threshold, now, after)
       const prior = liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
         liveJournal.findLegacyBlockedSignal(key, bucket.token)
       // A documented pre-submit rejection proves the prior live trigger.
       // Without it, require a recent below-to-above pair from price history.
       const recovery: Signal['recovery'] = prior
         ? { source: 'confirmed_not_sent', evidenceAt: Date.parse(prior.at) }
-        : cross && !finalized ? { source: 'historical_cross', evidenceAt: cross.at,
+        : cross ? { source: 'historical_cross', evidenceAt: cross.at,
           previousPrice: cross.previousPrice, price: cross.price } : undefined
       if (!recovery) return []
       const historyAt = prior ? now : recovery.evidenceAt
@@ -488,10 +493,6 @@ async function main() {
         let signal = crossing
         let historyReadMs = 0
         let historyCacheHit = false
-        if (crossing.crossedTokens?.some(asset =>
-          history.window(asset, Math.min(now, sourceTimes.get(asset)?.time ?? now)).samples === 60)) {
-          watch.consumed = true
-        }
         if (token && crossing.reason === 'history_pending') {
           let evidence = history.window(token, historyAt, Date.now(), FLOOR)
           historyCacheHit = evidence.samples === 60

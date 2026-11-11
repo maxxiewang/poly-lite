@@ -52,7 +52,7 @@ export function historicalWindow(points: readonly HistoryPoint[], at: number, fe
   return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt, ...(floorEvidence && { floorEvidence }) }
 }
 
-export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number) {
+export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number, after?: number) {
   let i = points.length - 1
   while (i >= 0 && points[i].t * 1000 > now) i--
   if (i < 1 || points[i].p < threshold || now - points[i].t * 1000 > MAX_AGE) return null
@@ -60,6 +60,8 @@ export function recentHistoricalCross(points: readonly HistoryPoint[], threshold
   if (i === 0) return null
   const previous = points[i - 1], cross = points[i]
   const at = cross.t * 1000
+  // A historical retry needs a new below-threshold observation after an ambiguous live crossing.
+  if (after !== undefined && previous.t * 1000 <= after) return null
   if (now - at > MAX_AGE || at - previous.t * 1000 > MAX_AGE || cross.p >= 1) return null
   return { at, previousPrice: previous.p, price: cross.p }
 }
@@ -85,10 +87,10 @@ export class PriceHistoryCache {
       ? historicalWindow(entry.points, at, entry.fetchedAt, floor) : { ...EMPTY }
   }
 
-  crossing(token: string, threshold: number, now: number) {
+  crossing(token: string, threshold: number, now: number, after?: number) {
     const entry = this.entries.get(token)
     return entry && now - entry.fetchedAt <= CACHE_LIFETIME
-      ? recentHistoricalCross(entry.points, threshold, now) : null
+      ? recentHistoricalCross(entry.points, threshold, now, after) : null
   }
 
   prune(active: ReadonlyMap<string, unknown>) {

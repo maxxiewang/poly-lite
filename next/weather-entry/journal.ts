@@ -35,8 +35,12 @@ export class OrderJournal {
     CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);`)
   }
 
+  hasClaim(key: string) {
+    return Boolean(this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key))
+  }
+
   canRecover(key: string, now = Date.now()) {
-    if (this.db.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?').get(key)) return false
+    if (this.hasClaim(key)) return false
     const attempt = this.db.prepare(`SELECT id, run_id, json_extract(fields, '$.token') AS token
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
@@ -75,8 +79,15 @@ export class OrderJournal {
   hasFinalSignal(key: string) {
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
       WHERE city_key = ? AND event = 'first_touch'
-      AND json_extract(fields, '$.reason') IN ('qualified', 'first_touch_at_100', 'ambiguous_first_touch')
+      AND json_extract(fields, '$.reason') IN ('qualified', 'first_touch_at_100')
       LIMIT 1`).get(key))
+  }
+
+  lastAmbiguousCrossAt(key: string) {
+    const row = this.db.prepare(`SELECT at FROM weather_entry_events WHERE city_key = ? AND event = 'first_touch'
+      AND json_extract(fields, '$.reason') = 'ambiguous_first_touch' ORDER BY id DESC LIMIT 1`)
+      .get(key) as { at: string } | undefined
+    return row ? Date.parse(row.at) : undefined
   }
 
   findBudgetBlockedSignal(key: string, token: string, maxSpend: number) {
