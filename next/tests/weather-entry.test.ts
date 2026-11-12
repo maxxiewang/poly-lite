@@ -33,15 +33,15 @@ function crossing(watch: MarketWatch, updates: [string, number][], at: number, w
   return signal?.reason === 'history_pending' ? watch.qualify(signal, window, at) : signal
 }
 
-test('retains the selected 14 cities, thresholds and local dates', () => {
-  assert.equal(cities.length, 14)
-  assert.equal(cities.some(city => [3, 48, 39, 5].includes(city.id)), false)
-  assert.equal(cities.find(city => city.id === 16)?.threshold, .92)
-  assert.equal(cities.find(city => city.id === 30)?.threshold, .93)
+test('retains the selected 11 cities, thresholds and local dates', () => {
+  assert.equal(cities.length, 11)
+  assert.equal(cities.some(city => [3, 48, 39, 5, 16, 30, 36].includes(city.id)), false)
+  assert.equal(cities.find(city => city.id === 47)?.threshold, .91)
+  assert.equal(cities.find(city => city.id === 18)?.threshold, .93)
   const current = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0)
-  assert.equal(current.some(item => [3, 48, 39, 5].includes(item.city.id)), false)
+  assert.equal(current.some(item => [3, 48, 39, 5, 16, 30, 36].includes(item.city.id)), false)
   assert.equal(current.find(item => item.city.id === 49)?.day, '2026-10-19')
-  assert.equal(current.find(item => item.city.id === 36)?.day, '2026-10-18')
+  assert.equal(current.find(item => item.city.id === 37)?.day, '2026-10-18')
 })
 
 test('65¢ is inclusive and a qualified crossing can be evaluated again after a drop if no order was claimed', () => {

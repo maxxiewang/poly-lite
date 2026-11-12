@@ -4,8 +4,8 @@ import { weatherCities } from '../app/weather/cities'
 
 const entries = new Map([
   [49, 90], [51, 90], [6, 90],
-  [16, 92], [18, 93], [20, 94], [44, 93],
-  [33, 90], [29, 90], [26, 90], [36, 90], [47, 91], [30, 93], [37, 90],
+  [18, 93], [20, 94], [44, 93],
+  [33, 90], [29, 90], [26, 90], [47, 91], [37, 90],
 ])
 
 export const cities = weatherCities.flatMap(city => {
