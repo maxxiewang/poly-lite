@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "raw_failure_files_checked": 145,
+  "minute_samples_checked": 8700,
+  "all_failed_history_features_reconciled": true,
+  "eligible_denominator_joined": 2662,
+  "selection": "first90 daily fixed cohort",
+  "aggregate_and_sort_checked": true,
+  "window_unit_tests_passed": 4
+}

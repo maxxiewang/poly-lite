@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "city_days": 3709,
+  "city_summaries": 18,
+  "additional_buys_raw_verified": 1832,
+  "additional_losses": 46,
+  "checks": "same paired denominators, old buys invariant, additional entry price/fresh full history/exclusive close/settlement/PnL; eight synthetic state-machine tests run separately"
+}

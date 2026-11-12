@@ -1,0 +1,107 @@
+{
+  "parameters": {
+    "cohort": "630 first90 days with complete prior hour >=65c",
+    "threshold_cents": 90,
+    "reentry": false,
+    "wait": false,
+    "timer": "no delayed entry; filters only at original first90 timestamp",
+    "fidelity_minutes": 1,
+    "staleness_seconds": 300,
+    "lookback_minutes": 60,
+    "rules": {
+      "base": "首次90¢＋前60分钟≥65¢",
+      "same_day": "仅目标城市当地目标日",
+      "daytime": "仅目标日当地10:00–不足17:00",
+      "floor75": "前60分钟底线提高到75¢",
+      "recent85": "额外要求前10分钟一直≥85¢",
+      "daytime_recent85": "目标日10–17时＋前10分钟≥85¢"
+    },
+    "caution": "post-hoc descriptive comparisons, no training/test split, no optimized rule selected"
+  },
+  "results": [
+    {
+      "rule": "daytime",
+      "label": "仅目标日当地10:00–不足17:00",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 442,
+      "kept_losses": 6,
+      "failure_rate": 0.013574660633484163,
+      "filtered_losses": 6,
+      "filtered_winners": 182,
+      "retained_fraction": 0.7015873015873015,
+      "total_display_proxy_usd": 34.77390299621026,
+      "mean_display_proxy_usd": 0.07867398867920873
+    },
+    {
+      "rule": "same_day",
+      "label": "仅目标城市当地目标日",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 529,
+      "kept_losses": 9,
+      "failure_rate": 0.017013232514177693,
+      "filtered_losses": 3,
+      "filtered_winners": 98,
+      "retained_fraction": 0.8396825396825397,
+      "total_display_proxy_usd": 39.38253599155895,
+      "mean_display_proxy_usd": 0.07444713798026267
+    },
+    {
+      "rule": "base",
+      "label": "首次90¢＋前60分钟≥65¢",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 630,
+      "kept_losses": 12,
+      "failure_rate": 0.01904761904761905,
+      "filtered_losses": 0,
+      "filtered_winners": 0,
+      "retained_fraction": 1.0,
+      "total_display_proxy_usd": 46.19760197665703,
+      "mean_display_proxy_usd": 0.07332952694707466
+    },
+    {
+      "rule": "floor75",
+      "label": "前60分钟底线提高到75¢",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 292,
+      "kept_losses": 6,
+      "failure_rate": 0.02054794520547945,
+      "filtered_losses": 6,
+      "filtered_winners": 332,
+      "retained_fraction": 0.4634920634920635,
+      "total_display_proxy_usd": 21.516037917886862,
+      "mean_display_proxy_usd": 0.07368506136262624
+    },
+    {
+      "rule": "daytime_recent85",
+      "label": "目标日10–17时＋前10分钟≥85¢",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 163,
+      "kept_losses": 4,
+      "failure_rate": 0.024539877300613498,
+      "filtered_losses": 8,
+      "filtered_winners": 459,
+      "retained_fraction": 0.25873015873015875,
+      "total_display_proxy_usd": 11.34347849958113,
+      "mean_display_proxy_usd": 0.06959189263546706
+    },
+    {
+      "rule": "recent85",
+      "label": "额外要求前10分钟一直≥85¢",
+      "source_days": 630,
+      "source_losses": 12,
+      "kept_days": 278,
+      "kept_losses": 9,
+      "failure_rate": 0.03237410071942446,
+      "filtered_losses": 3,
+      "filtered_winners": 349,
+      "retained_fraction": 0.44126984126984126,
+      "total_display_proxy_usd": 17.611734860536824,
+      "mean_display_proxy_usd": 0.06335156424653533
+    }
+  ]
+}

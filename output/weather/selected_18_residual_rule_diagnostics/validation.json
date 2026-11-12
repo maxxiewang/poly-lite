@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "raw_windows_checked": 630,
+  "raw_minute_samples_checked": 37800,
+  "twelve_failed_recent10_features_reconciled": true,
+  "all_rule_partitions_reconciled": true,
+  "local_date_and_boundary_tests_passed": 3,
+  "export_aggregation_and_order_checked": true
+}

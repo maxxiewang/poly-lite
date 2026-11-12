@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "one_row_per_city_day": true,
+  "raw_eligible_days_rechecked": 2662,
+  "unique_first_touch_price_freshness_and_settlement_checked": true,
+  "excluded_selection_from_previously_validated_all_token_touches": true
+}
