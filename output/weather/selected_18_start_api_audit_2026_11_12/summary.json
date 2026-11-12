@@ -1,0 +1,470 @@
+[
+  {
+    "city": "东京",
+    "city_id": 3,
+    "archive_start": "2026-03-10",
+    "earliest_api_market_date": "2026-03-10",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-tokyo-on-march-10-2026",
+    "createdAt": "2026-03-09T16:55:35.91717Z",
+    "creationDate": "2026-03-09T17:29:34.002932Z",
+    "startDate": "2026-03-09T17:29:34.002942Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Tokyo&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "aUDhj4d_ZMLPYYCmksMjH8W8QN4J1oZ_OtJ-GDuENyx7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTE3VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI1OTYzNTAifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Tokyo&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "b00vLAl072zMbFyDMoeG4po1PONdG1vhghFql8AdnuJ7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTE1VDA0OjAyOjQyLjY4ODYxWiJ9LHsidCI6InN0cmluZyIsInYiOiI1OTYzNTAifV19"
+      }
+    ]
+  },
+  {
+    "city": "卡拉奇",
+    "city_id": 51,
+    "archive_start": "2026-04-15",
+    "earliest_api_market_date": "2026-04-15",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-karachi-on-april-15-2026",
+    "createdAt": "2026-04-14T22:03:20.979936Z",
+    "creationDate": "2026-04-14T23:16:07.623323Z",
+    "startDate": "2026-04-14T23:16:07.623331Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Karachi&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "fyFpNa4GeSMhT4VQAi8Q8E5lDqSDu1vHp7LltsNj0sN7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTIyVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI3MjQwNTUifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Karachi&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "YK7vkRQk2WuJ9ZnttpkPLdgx_MP9h1T_xIY9I3xx3-17InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTIwVDA0OjE2OjAxLjEwMzU5M1oifSx7InQiOiJzdHJpbmciLCJ2IjoiNzI0MDU1In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "青岛",
+    "city_id": 49,
+    "archive_start": "2026-04-27",
+    "earliest_api_market_date": "2026-04-27",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-qingdao-on-april-27-2026",
+    "createdAt": "2026-04-27T22:01:41.039194Z",
+    "creationDate": "2026-04-27T22:14:23.41262Z",
+    "startDate": "2026-04-27T22:14:23.412634Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Qingdao&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "rp0G2fgt_KrSfAMq_kjQT9iAFr66QTG989DwiRJEWdV7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA4LTAzVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI3Nzk5NjgifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Qingdao&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "7ZgMWO1B3QwE_FOjc0fDAGqHevBXJq63KlGFy6jeHZ97InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA4LTAxVDA0OjA1OjA1LjE0MjY3NloifSx7InQiOiJzdHJpbmciLCJ2IjoiNzc5OTY4In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "釜山",
+    "city_id": 39,
+    "archive_start": "2026-04-03",
+    "earliest_api_market_date": "2026-04-03",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-busan-on-april-3-2026",
+    "createdAt": "2026-04-03T00:52:10.435748Z",
+    "creationDate": "2026-04-03T01:00:31.482896Z",
+    "startDate": "2026-04-03T01:00:31.482925Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Busan&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "GrjWHaahKGlLbhAD0AHudtd4RhmhxKJT6TvCnIkFrSJ7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTEwVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NzkyMDcifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Busan&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "_DIbYvu--IIAPm2WmNz_n1MGKfX5ETXtN0_gEmM97mh7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTA4VDA0OjAzOjA5LjQwODk3OFoifSx7InQiOiJzdHJpbmciLCJ2IjoiNjc5MjA3In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "重庆",
+    "city_id": 6,
+    "archive_start": "2026-03-20",
+    "earliest_api_market_date": "2026-03-20",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-chongqing-on-march-20-2026",
+    "createdAt": "2026-03-19T22:49:26.593873Z",
+    "creationDate": "2026-03-19T22:56:05.850457Z",
+    "startDate": "2026-03-19T22:56:05.850472Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chongqing&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "2CSbY47z-1_KoFB-zE1m_jQ7Sj1gaLv5f9x4BzekO6p7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTI3VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2MzE5MzIifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chongqing&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "dqXtItaCG0B40jZE7_pZrdwOcR7VpWgKxc-izy-0ycZ7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTI1VDA0OjAyOjM3LjU0MzAzNVoifSx7InQiOiJzdHJpbmciLCJ2IjoiNjMxOTMyIn1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "成都",
+    "city_id": 5,
+    "archive_start": "2026-03-20",
+    "earliest_api_market_date": "2026-03-20",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-chengdu-on-march-20-2026",
+    "createdAt": "2026-03-19T22:51:10.242325Z",
+    "creationDate": "2026-03-19T23:04:22.242394Z",
+    "startDate": "2026-03-19T23:04:22.242412Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chengdu&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "Vo1Enzdh02f5vHmkwna5FIBZvW_BdMUSiRkQt1h7VZx7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTI4VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2MzU0OTUifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chengdu&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "bgY82UlMg7Y-g_eZnQGivVIooWQfqXvHAsjl41bTirt7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTI2VDA0OjAzOjAyLjU4MTQxNloifSx7InQiOiJzdHJpbmciLCJ2IjoiNjM1NDk1In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "广州",
+    "city_id": 48,
+    "archive_start": "2026-04-15",
+    "earliest_api_market_date": "2026-04-15",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-guangzhou-on-april-15-2026",
+    "createdAt": "2026-04-14T22:03:16.922236Z",
+    "creationDate": "2026-04-14T22:12:27.052632Z",
+    "startDate": "2026-04-14T22:12:27.052645Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Guangzhou&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "Zz3_wXusLRgmvGhF0_1zQZOUxmaAYswfcDYpIlYLtIB7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTIyVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI3MjQwNTMifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Guangzhou&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "V2ziy5TIN9LnwXVz4JSQJzeDhW5HQK4uGeHjskw_mn97InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTIwVDA0OjE1OjE5LjM5NjAwMVoifSx7InQiOiJzdHJpbmciLCJ2IjoiNzI0MDUzIn1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "伊斯坦布尔",
+    "city_id": 16,
+    "archive_start": "2026-03-30",
+    "earliest_api_market_date": "2026-03-30",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-istanbul-on-march-30-2026",
+    "createdAt": "2026-03-29T17:50:12.706614Z",
+    "creationDate": "2026-03-29T17:59:34.024885Z",
+    "startDate": "2026-03-29T17:59:34.024902Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Istanbul&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "3DH-ZSOkVaeJNjVY2IBXALf_ATVDPzH_EW11lc8OwpB7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTA2VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NjUwMTEifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Istanbul&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "C2zGCprI9jt9SovtisedbCe1IIqCjetKZs4l0kEfB9l7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTA0VDA1OjAyOjQ5Ljg4ODYyWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NjUwMTEifV19"
+      }
+    ]
+  },
+  {
+    "city": "华沙",
+    "city_id": 18,
+    "archive_start": "2026-03-16",
+    "earliest_api_market_date": "2026-03-16",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-warsaw-on-march-16-2026",
+    "createdAt": "2026-03-16T17:19:08.285813Z",
+    "creationDate": "2026-03-16T17:26:09.121976Z",
+    "startDate": "2026-03-16T17:26:09.121998Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Warsaw&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "nNRhSb1khujfrw77UcI4qjCAtQF2nbw2oEHOf7nWSI57InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTIzVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2MTc1NzAifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Warsaw&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "qUAMPwaR-kCMAlrbeLueZinZ5M0mPM0PoRn4zjEY50F7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTIxVDA0OjAzOjQwLjgzMzA2NloifSx7InQiOiJzdHJpbmciLCJ2IjoiNjE3NTcwIn1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "米兰",
+    "city_id": 20,
+    "archive_start": "2026-03-16",
+    "earliest_api_market_date": "2026-03-16",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-milan-on-march-16-2026",
+    "createdAt": "2026-03-16T17:18:51.51427Z",
+    "creationDate": "2026-03-16T17:26:09.058036Z",
+    "startDate": "2026-03-16T17:26:09.058057Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Milan&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "N80dEKLE7kpq6ZzS2rwToI6nwCoi_7hQb0GwWLwxQWJ7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTIzVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2MTc1NjgifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Milan&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "PCli9ue4mjpbXRNn_CmNlFXT4muX9ddt5cVth15Sekp7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTIxVDA0OjAzOjMxLjcxMTU2MloifSx7InQiOiJzdHJpbmciLCJ2IjoiNjE3NTY4In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "开普敦",
+    "city_id": 44,
+    "archive_start": "2026-04-09",
+    "earliest_api_market_date": "2026-04-09",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-cape-town-on-april-9-2026",
+    "createdAt": "2026-04-09T22:01:37.325513Z",
+    "creationDate": "2026-04-09T22:12:10.391802Z",
+    "startDate": "2026-04-09T22:12:10.391816Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Cape+Town&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "xlScRz_N6naV1kLmYRNxJmW1YB_bk4iGOJcYzKJG72V7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTE4VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI3MDg5ODkifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Cape+Town&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "ZHp5uHFqBXYeLmOTBEhOaic484vTec--Hq2ZICrc4rx7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTE2VDA1OjA1OjE1LjY3NDk4MloifSx7InQiOiJzdHJpbmciLCJ2IjoiNzA4OTg5In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "休斯顿",
+    "city_id": 33,
+    "archive_start": "2026-03-24",
+    "earliest_api_market_date": "2026-03-24",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-houston-on-march-24-2026",
+    "createdAt": "2026-03-20T10:02:02.374934Z",
+    "creationDate": "2026-03-20T10:32:14.639218Z",
+    "startDate": "2026-03-20T10:32:14.63923Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Houston&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "7OHT9R7K9hbvV_XaV8q8xRkEic20VoFUnk9Q19ZJ8Xt7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTAyVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NTMyOTQifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Houston&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "toi2DnF3vD7Vw6byCXOKSoAwTzS9HKHLMBZHAWR508l7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTAxVDAxOjAyOjQ4LjUwOTY1OFoifSx7InQiOiJzdHJpbmciLCJ2IjoiNjUzMjk0In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "亚特兰大",
+    "city_id": 29,
+    "archive_start": "2025-12-05",
+    "earliest_api_market_date": "2025-12-05",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-atlanta-on-december-5",
+    "createdAt": "2025-12-03T23:05:04.263847Z",
+    "creationDate": "2025-12-04T18:23:50.443127Z",
+    "startDate": "2025-12-04T18:23:50.443131Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Atlanta&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "M0ecBiXhLQoevMHufnBjn9dXZ90u_GM8JgP62vVd8Hd7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTAzLTE0VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiIyNjI3OTYifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Atlanta&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "KagVQ6nu6F05IWovYvGZFi5EUA6WXgkVIBtz5vttUkF7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTAzLTEyVDEwOjAwOjM5LjM3OTQ1MloifSx7InQiOiJzdHJpbmciLCJ2IjoiMjYyNzk2In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "多伦多",
+    "city_id": 26,
+    "archive_start": "2025-12-06",
+    "earliest_api_market_date": "2025-12-06",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-toronto-on-december-6",
+    "createdAt": "2025-12-05T16:07:48.511267Z",
+    "creationDate": "2025-12-05T17:32:03.651574Z",
+    "startDate": "2025-12-05T17:32:03.65158Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Toronto&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "CFLFLrghM1e7n5jyqW3_1x9nYTt2gr9kKOKjR5mzgNh7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTAzLTE1VDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiIyNjQ5OTAifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Toronto&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "v6rV8oDGiynEOqJVHfq5uCxWmwNJ91sw2dC2KcjA99t7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTAzLTEzVDEwOjAwOjIxLjkxOTY3WiJ9LHsidCI6InN0cmluZyIsInYiOiIyNjQ5OTAifV19"
+      }
+    ]
+  },
+  {
+    "city": "洛杉矶",
+    "city_id": 36,
+    "archive_start": "2025-12-04",
+    "earliest_api_market_date": "2025-12-04",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-los-angeles-on-december-4",
+    "createdAt": "2025-12-03T19:31:56.320261Z",
+    "creationDate": "2025-12-04T00:10:27.120768Z",
+    "startDate": "2025-12-04T00:10:27.120773Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Los+Angeles&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "hiVROkf3st3ulwATnvjhJ53hlhCTIzDASGtQIb7-1WN7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTMwVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NDYyODQifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Los+Angeles&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "oIH0WySDZOJj8z0jEwvlMUvb55D69SGlIjbs_BvLr4V7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA2LTI5VDAzOjAyOjQ5LjIwNTAyN1oifSx7InQiOiJzdHJpbmciLCJ2IjoiNjQ2Mjg0In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "巴拿马城",
+    "city_id": 47,
+    "archive_start": "2026-04-03",
+    "earliest_api_market_date": "2026-04-03",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-panama-city-on-april-3-2026",
+    "createdAt": "2026-04-03T00:52:32.964814Z",
+    "creationDate": "2026-04-03T01:14:27.418428Z",
+    "startDate": "2026-04-03T01:14:27.418445Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Panama+City&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "_iu11HO6s0zKiq95sQajLNSTJGibPxhLkszmjT2L2Ct7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTEyVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2ODk4MTIifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Panama+City&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "SkGYS6gAw3CM0KHY1UlpUnV9cHtvC3fXzg667Wgzfuh7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTExVDAxOjAzOjI2Ljc2OTM0M1oifSx7InQiOiJzdHJpbmciLCJ2IjoiNjg5ODEyIn1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "芝加哥",
+    "city_id": 30,
+    "archive_start": "2025-12-04",
+    "earliest_api_market_date": "2025-12-04",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-chicago-on-december-4",
+    "createdAt": "2025-12-03T19:51:28.995819Z",
+    "creationDate": "2025-12-04T00:10:27.189741Z",
+    "startDate": "2025-12-04T00:10:27.189745Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chicago&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "dcCEQh6apD45cFJxt0NJjqE2g2JpU8f2Twa_pBTSRSF7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA0LTMwVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI0MjYyMzcifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+Chicago&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "Ygyb-MekL7YetD83x0LB0wwHpieBN5PSW2fxYGNqI5B7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA0LTI4VDA0OjA0OjIwLjU4Mjk5NloifSx7InQiOiJzdHJpbmciLCJ2IjoiNDI2MjM3In1dfQ"
+      }
+    ]
+  },
+  {
+    "city": "旧金山",
+    "city_id": 37,
+    "archive_start": "2026-03-24",
+    "earliest_api_market_date": "2026-03-24",
+    "matches_archive": true,
+    "slug": "highest-temperature-in-san-francisco-on-march-24-2026",
+    "createdAt": "2026-03-20T10:02:10.437833Z",
+    "creationDate": "2026-03-20T10:23:40.618323Z",
+    "startDate": "2026-03-20T10:23:40.618334Z",
+    "slug_verified": true,
+    "queries": [
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+San+Francisco&limit=100&order=endDate&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "cEjaXdRTdfYO8I_Q4wJ5WUf8-yTuPjoS7hqu46oK_9V7InYiOjEsImsiOiJldmVudHMiLCJvaCI6Ijk3NWI1ZTMwZWUzOTk0Yjc3OTgwYWM2M2IxOGFmN2QzZGU1ZWQ0MTA1ZTdmN2VjNTE1MjdkMWVjZDFjYjMyYzMiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTAyVDEyOjAwOjAwWiJ9LHsidCI6InN0cmluZyIsInYiOiI2NTMyOTYifV19"
+      },
+      {
+        "url": "https://gamma-api.polymarket.com/events/keyset?title_search=Highest+temperature+in+San+Francisco&limit=100&order=createdAt&ascending=true",
+        "returned": 100,
+        "exact": 100,
+        "next_cursor": "5nSlkh0eRV3I8zQdmPpxRYpfM8-KXeYOD-X9v10ZBwx7InYiOjEsImsiOiJldmVudHMiLCJvaCI6IjlkYTExOGVlNmEwNWJmZWRhNWMzYTUzMWNjZGFlY2RlNjRkOWRiNDJlZDIzNDFmYTQ0NzA0MGM4ZWJhYjVjMDEiLCJrZXlzIjpbeyJ0IjoidGltZSIsInYiOiIyMDI2LTA3LTAxVDAxOjAyOjU1LjM3MDQ4MVoifSx7InQiOiJzdHJpbmciLCJ2IjoiNjUzMjk2In1dfQ"
+      }
+    ]
+  }
+]

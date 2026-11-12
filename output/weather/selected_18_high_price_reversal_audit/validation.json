@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "unique_rows": 34355,
+  "grid_rows": 162,
+  "daily_rows": 3709,
+  "old_buys_reconciled": 699,
+  "raw_first_hits_and_panels_checked": 1343,
+  "all_failed_threshold_rows_checked": true
+}
