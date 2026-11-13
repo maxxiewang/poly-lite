@@ -193,8 +193,6 @@ test('status reader preserves order details and filters log history by local cit
       subscribedAssets: 36, inFlight: 0, maxPrice: .95, markets: [49, 3].map(cityId => ({
         key: cityId + ':2026-10-19', cityId, day: '2026-10-19', slug: market.slug, threshold: .90,
         accepting: true, openingVerified: false, outcome: null, bucketCount: 2, quotedCount: 2,
-        decision: { event: 'first_touch', at: '2026-10-19T10:00:00Z', reason: 'history_below_floor', bucket: '18°C',
-          latestBelowFloor: { sampleAt: 1000, sourceAt: 900, price: .64 } },
         leadingBucket: '18°C', leadingAsk: .70, bucketProgress: history().progress(60 * minute, diagnosticHistory),
       })) })
     journal.writeBlockedStatus({ runId: 'other-run', phase: 'blocked', connected: false, lastMessageAt: null,
@@ -214,7 +212,6 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(first.status?.runId, runId)
     assert.equal(first.orders[0].maxSpendUsd, 4)
     assert.equal(first.status?.markets[0].bucketProgress, undefined)
-    assert.deepEqual(first.status?.markets[0].decision?.latestBelowFloor, { sampleAt: 1000, sourceAt: 900, price: .64 })
     assert.equal(first.events[0].fields.historyFloorEvidence, undefined)
     const detail = readDashboard(filename, { city: 49, day: '2026-10-19', detail: true })
     assert.deepEqual(detail.status?.markets.map(m => m.cityId), [49])
@@ -422,10 +419,6 @@ test('floor diagnostics preserve low sample times, the carried source price and 
   watch.update(new Map([['1', .89]]), at - 10)
   const signal = crossing(watch, [['1', .95]], at, window)
   assert.equal(signal?.reason, 'history_below_floor')
-  // The dashboard must expose the latest low source quote even without a new crossing decision.
-  const progress = watch.progress(at, () => window)
-  assert.deepEqual(progress.find(p => p.label === signal?.bucket?.label)?.latestBelowFloor,
-    { sampleAt: lastLowAt + minute, sourceAt: lastLowAt - 5_000, price: .64 })
   const db = new Database(':memory:')
   try {
     const fields: Record<string, unknown>[] = []
