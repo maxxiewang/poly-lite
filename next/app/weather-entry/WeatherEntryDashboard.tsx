@@ -142,6 +142,8 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
 
 function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
   const decision = market?.decision
+  const candidate = market?.closest
+  const currentBelow = market?.accepting && !market.consumed && candidate?.minimum != null && candidate.minimum < .65
   return <>
     <div className="flex flex-wrap items-baseline gap-x-2">
       <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
@@ -150,7 +152,19 @@ function LatestDecision({ market, light }: { market: WatchedCityDay | null; ligh
       {decision && <span className="min-w-0 break-words"><span className="sr-only">最近判定 </span>{translate(decision.event)} · {translate(decision.reason)}</span>}
       {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
     </div>
-    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · {time(decision.at)}</div>}
+    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
+    {currentBelow && <div className="text-xs text-amber-700 dark:text-amber-400">
+      {candidate?.label} · 当前窗口最近低于65¢：{candidate?.latestBelowFloor
+        ? <>{time(candidate.latestBelowFloor.sourceAt)} · {cents(candidate.latestBelowFloor.price)}
+          <span className="text-muted-foreground">（历史价格时间，按浏览器时区）</span></>
+        : '暂无时间记录，等待历史数据更新'}
+    </div>}
+    {decision?.reason === 'history_below_floor' && (!currentBelow || candidate?.label !== decision.bucket) && <div className="text-xs text-amber-700 dark:text-amber-400">
+      {decision.latestBelowFloor
+        ? <>该次检查最近低于65¢：{time(decision.latestBelowFloor.sourceAt)} · {cents(decision.latestBelowFloor.price)}
+          <span className="text-muted-foreground">（历史价格时间，按浏览器时区）</span></>
+        : <>最近低于65¢的时间：暂无记录，等待新的判定</>}
+    </div>}
   </>
 }
 

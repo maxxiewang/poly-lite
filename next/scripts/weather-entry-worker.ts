@@ -1,5 +1,5 @@
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
-import { PriceHistoryCache } from '../weather-entry/price-history'
+import { PriceHistoryCache, type HistoryFloorEvidence } from '../weather-entry/price-history'
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
@@ -58,7 +58,10 @@ async function main() {
     }
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
     decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
-      bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null })
+      bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null,
+      latestBelowFloor: reason === 'history_below_floor'
+        ? (fields.historyFloorEvidence as HistoryFloorEvidence | undefined)?.below.at(-1)
+        : undefined })
   }
   const inFlight = new Set<string>()
   const history = new PriceHistoryCache()
@@ -86,7 +89,7 @@ async function main() {
         const ask = watch.currentAsk(bucket.token, now)
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
-      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now))
+      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now, FLOOR))
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
