@@ -4,7 +4,7 @@
 
 ## 生效范围
 
-第一次成功初始化时读取当前钱包非 redeemable 持仓，只登记 `highest-temperature-in-...-on-...` 事件的 YES，并用 Gamma 校验 condition、market slug、YES token 和交易开放状态。人工接管的持仓跳过。范围不限于当前入场清单，因此仍持有的旧城市天气仓位也受保护。达到500条上限的持仓快照会拒绝初始化，不用截断结果建立清单。
+第一次成功初始化时读取当前钱包非 redeemable 持仓，只登记 `highest-temperature-in-...-on-...` 事件的 YES，并用 Gamma 校验 condition、market slug、YES token 和交易开放状态。人工接管的持仓跳过。范围不限于当前入场清单，因此仍持有的旧城市天气仓位也受保护。持仓读取使用Data API v2，逐页跟随游标直至结束；分页出错、游标循环或超过100页保护上限会拒绝初始化，不用截断结果建立清单。
 
 初始token及份额一次性写入 `weather_stop_cohorts` / `weather_stop_positions`。重启、重新部署不重新捕获，不自动加入后续买入或扩大份额。首次成功快照为空时也固定为空；状态接口会明确显示。不要删除账本来“重试”，尤其是有未知订单时。手工加仓也不会增加可卖份额上限。
 
@@ -54,3 +54,8 @@ node --env-file=.env.production --import tsx scripts/weather-stop-loss-diagnose.
 ```
 
 该命令只读取配置及公开API，不连接SQLite、不查询人工托管开关、不修改接管清单、不启动交易、不下单。它通过并不能证明SQLite或实际下单正常；服务日志的 `manual_control_lookup`、`cohort_persistence` 仍需另行观察。不要因为初始化失败而清空账本。
+
+
+### 2026-11-14：持仓接口410修复
+
+生产日志确认初始化在 `positions_api` 收到HTTP 410。官方[迁移说明](https://docs.polymarket.com/migrate/data-api-v1-to-v2)宣布旧Data API于2026-11-02退役。已迁移至 `/v2/positions`，按[官方OpenAPI](https://data-api.polymarket.com/v2/openapi.json)适配 `{data,pagination}`、snake_case字段及游标分页。使用 `current_size` 而非累计买入 `total_size`；`OPEN`包含待赎回仓位，因此本地排除redeemable/CLOSED以保持原接管范围。27项持仓、诊断、止损和MCP相关离线测试通过；未连接生产账户、未下单。本地直接API探测网络超时，生产连通性和实际成交仍须部署后核对。

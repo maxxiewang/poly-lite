@@ -9,7 +9,7 @@ export type DiscoveryDependencies = {
   managed(token:string):boolean
 }
 export const publicDiscovery: DiscoveryDependencies = {
-  positions:wallet => fetchCurrentPolymarketPositions(wallet,{ rejectTruncated:true }),
+  positions:wallet => fetchCurrentPolymarketPositions(wallet),
   market:async token => {
     const r = await fetch(`https://gamma-api.polymarket.com/markets?clob_token_ids=${encodeURIComponent(token)}`,{ cache:'no-store',signal:AbortSignal.timeout(3000) })
     if (!r.ok) throw Object.assign(new Error(`http_${r.status}`),{ status:r.status })
