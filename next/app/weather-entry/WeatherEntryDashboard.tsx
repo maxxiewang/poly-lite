@@ -155,14 +155,12 @@ function LatestDecision({ market, light }: { market: WatchedCityDay | null; ligh
     {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
     {currentBelow && <div className="text-xs text-amber-700 dark:text-amber-400">
       {candidate?.label} · 当前窗口最近低于65¢：{candidate?.latestBelowFloor
-        ? <>{time(candidate.latestBelowFloor.sourceAt)} · {cents(candidate.latestBelowFloor.price)}
-          <span className="text-muted-foreground">（历史价格时间，按浏览器时区）</span></>
+        ? <>{time(candidate.latestBelowFloor.sourceAt)} · {cents(candidate.latestBelowFloor.price)}</>
         : '暂无时间记录，等待历史数据更新'}
     </div>}
     {decision?.reason === 'history_below_floor' && (!currentBelow || candidate?.label !== decision.bucket) && <div className="text-xs text-amber-700 dark:text-amber-400">
       {decision.latestBelowFloor
-        ? <>该次检查最近低于65¢：{time(decision.latestBelowFloor.sourceAt)} · {cents(decision.latestBelowFloor.price)}
-          <span className="text-muted-foreground">（历史价格时间，按浏览器时区）</span></>
+        ? <>该次检查最近低于65¢：{time(decision.latestBelowFloor.sourceAt)} · {cents(decision.latestBelowFloor.price)}</>
         : <>最近低于65¢的时间：暂无记录，等待新的判定</>}
     </div>}
   </>
@@ -439,7 +437,18 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
               </button>
             </td>
             <td>{cents(item.threshold)}</td>
-            <td>{market?.leadingBucket ?? '—'} {cents(market?.leadingAsk)}</td>
+            <td>
+              {market?.leadingBucket && market.leadingAsk != null
+                ? <div className="grid w-44 grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 tabular-nums">
+                  <span className="inline-flex min-w-0 items-center justify-center rounded-md border border-border bg-background px-2 py-1 text-center text-sm font-medium leading-5 whitespace-normal break-words">
+                    {market.leadingBucket}
+                  </span>
+                  <span className="text-right font-semibold">
+                    {cents(market.leadingAsk).replace('¢', '')}<span className="ml-0.5 text-xs font-normal text-muted-foreground">¢</span>
+                  </span>
+                </div>
+                : <span className="text-muted-foreground">—</span>}
+            </td>
             <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
             <td><CandidateSummary market={market} /></td>
             <td><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
