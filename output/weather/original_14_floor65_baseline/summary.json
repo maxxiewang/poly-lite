@@ -1,0 +1,478 @@
+{
+  "parameters": {
+    "city_count": 14,
+    "removed_from_original18": [
+      3,
+      5,
+      39,
+      48
+    ],
+    "lookback_minutes": 60,
+    "max_staleness_seconds": 300,
+    "fidelity_minutes": 1,
+    "stake_usd": 1,
+    "entry": "original city-specific thresholds; first archived touch only",
+    "stop": "actual closedTime exclusive",
+    "no_floor": "no price floor, but same complete-hour cohort as floor65",
+    "reentry": false,
+    "rolling_wait": false
+  },
+  "totals": {
+    "floor65": {
+      "trades": 598,
+      "losses": 7,
+      "failure_rate": 0.011705685618729096,
+      "total_proxy_usd": 41.41265784236003,
+      "mean_proxy_usd": 0.0692519361912375
+    },
+    "no_floor": {
+      "trades": 2084,
+      "losses": 92,
+      "failure_rate": 0.044145873320537425,
+      "total_proxy_usd": 66.13049358080606,
+      "mean_proxy_usd": 0.03173248252437911
+    }
+  },
+  "tables": {
+    "floor65": [
+      {
+        "city_id": 30,
+        "city": "芝加哥",
+        "threshold_cents": 93,
+        "trades": 67,
+        "losses": 2,
+        "failure_rate": 0.029850746268656716,
+        "total_proxy_usd": 2.162374418050585,
+        "mean_proxy_usd": 0.03227424504553112
+      },
+      {
+        "city_id": 36,
+        "city": "洛杉矶",
+        "threshold_cents": 90,
+        "trades": 46,
+        "losses": 1,
+        "failure_rate": 0.021739130434782608,
+        "total_proxy_usd": 3.507656396384877,
+        "mean_proxy_usd": 0.07625339992141036
+      },
+      {
+        "city_id": 47,
+        "city": "巴拿马城",
+        "threshold_cents": 91,
+        "trades": 50,
+        "losses": 1,
+        "failure_rate": 0.02,
+        "total_proxy_usd": 3.069747970981351,
+        "mean_proxy_usd": 0.06139495941962702
+      },
+      {
+        "city_id": 29,
+        "city": "亚特兰大",
+        "threshold_cents": 90,
+        "trades": 52,
+        "losses": 1,
+        "failure_rate": 0.019230769230769232,
+        "total_proxy_usd": 3.8056627305780992,
+        "mean_proxy_usd": 0.07318582174188652
+      },
+      {
+        "city_id": 26,
+        "city": "多伦多",
+        "threshold_cents": 90,
+        "trades": 59,
+        "losses": 1,
+        "failure_rate": 0.01694915254237288,
+        "total_proxy_usd": 4.378158920767016,
+        "mean_proxy_usd": 0.07420608340283079
+      },
+      {
+        "city_id": 16,
+        "city": "伊斯坦布尔",
+        "threshold_cents": 92,
+        "trades": 71,
+        "losses": 1,
+        "failure_rate": 0.014084507042253521,
+        "total_proxy_usd": 3.9996232262020666,
+        "mean_proxy_usd": 0.056332721495803754
+      },
+      {
+        "city_id": 6,
+        "city": "重庆",
+        "threshold_cents": 90,
+        "trades": 22,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.017234229922588,
+        "mean_proxy_usd": 0.09169246499648126
+      },
+      {
+        "city_id": 18,
+        "city": "华沙",
+        "threshold_cents": 93,
+        "trades": 36,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.333130090679269,
+        "mean_proxy_usd": 0.06480916918553525
+      },
+      {
+        "city_id": 20,
+        "city": "米兰",
+        "threshold_cents": 94,
+        "trades": 40,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.0576763571605614,
+        "mean_proxy_usd": 0.051441908929014034
+      },
+      {
+        "city_id": 33,
+        "city": "休斯顿",
+        "threshold_cents": 90,
+        "trades": 52,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 5.027052569811916,
+        "mean_proxy_usd": 0.09667408788099839
+      },
+      {
+        "city_id": 37,
+        "city": "旧金山",
+        "threshold_cents": 90,
+        "trades": 31,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.9609452744254705,
+        "mean_proxy_usd": 0.09551436369114422
+      },
+      {
+        "city_id": 44,
+        "city": "开普敦",
+        "threshold_cents": 93,
+        "trades": 20,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 1.2735304425273921,
+        "mean_proxy_usd": 0.06367652212636961
+      },
+      {
+        "city_id": 49,
+        "city": "青岛",
+        "threshold_cents": 90,
+        "trades": 23,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.276396694989819,
+        "mean_proxy_usd": 0.09897376934738344
+      },
+      {
+        "city_id": 51,
+        "city": "卡拉奇",
+        "threshold_cents": 90,
+        "trades": 29,
+        "losses": 0,
+        "failure_rate": 0.0,
+        "total_proxy_usd": 2.543468519879016,
+        "mean_proxy_usd": 0.0877058110303109
+      }
+    ],
+    "no_floor": [
+      {
+        "city_id": 36,
+        "city": "洛杉矶",
+        "threshold_cents": 90,
+        "trades": 150,
+        "losses": 11,
+        "failure_rate": 0.07333333333333333,
+        "total_proxy_usd": 2.4063796955169847,
+        "mean_proxy_usd": 0.016042531303446565
+      },
+      {
+        "city_id": 29,
+        "city": "亚特兰大",
+        "threshold_cents": 90,
+        "trades": 210,
+        "losses": 12,
+        "failure_rate": 0.05714285714285714,
+        "total_proxy_usd": 4.905361732848375,
+        "mean_proxy_usd": 0.023358865394516072
+      },
+      {
+        "city_id": 37,
+        "city": "旧金山",
+        "threshold_cents": 90,
+        "trades": 149,
+        "losses": 8,
+        "failure_rate": 0.053691275167785234,
+        "total_proxy_usd": 4.317332894674116,
+        "mean_proxy_usd": 0.028975388554859836
+      },
+      {
+        "city_id": 6,
+        "city": "重庆",
+        "threshold_cents": 90,
+        "trades": 113,
+        "losses": 6,
+        "failure_rate": 0.05309734513274336,
+        "total_proxy_usd": 3.4930169489930076,
+        "mean_proxy_usd": 0.030911654415867323
+      },
+      {
+        "city_id": 26,
+        "city": "多伦多",
+        "threshold_cents": 90,
+        "trades": 194,
+        "losses": 10,
+        "failure_rate": 0.05154639175257732,
+        "total_proxy_usd": 6.056707170172544,
+        "mean_proxy_usd": 0.031220140052435792
+      },
+      {
+        "city_id": 30,
+        "city": "芝加哥",
+        "threshold_cents": 93,
+        "trades": 177,
+        "losses": 9,
+        "failure_rate": 0.05084745762711865,
+        "total_proxy_usd": 1.2702247476253987,
+        "mean_proxy_usd": 0.007176411003533326
+      },
+      {
+        "city_id": 16,
+        "city": "伊斯坦布尔",
+        "threshold_cents": 92,
+        "trades": 144,
+        "losses": 6,
+        "failure_rate": 0.041666666666666664,
+        "total_proxy_usd": 3.6830661665533815,
+        "mean_proxy_usd": 0.02557684837884293
+      },
+      {
+        "city_id": 44,
+        "city": "开普敦",
+        "threshold_cents": 93,
+        "trades": 110,
+        "losses": 4,
+        "failure_rate": 0.03636363636363636,
+        "total_proxy_usd": 2.2724498606628614,
+        "mean_proxy_usd": 0.020658635096935104
+      },
+      {
+        "city_id": 20,
+        "city": "米兰",
+        "threshold_cents": 94,
+        "trades": 114,
+        "losses": 4,
+        "failure_rate": 0.03508771929824561,
+        "total_proxy_usd": 1.5723937665855052,
+        "mean_proxy_usd": 0.013792927777065835
+      },
+      {
+        "city_id": 51,
+        "city": "卡拉奇",
+        "threshold_cents": 90,
+        "trades": 144,
+        "losses": 5,
+        "failure_rate": 0.034722222222222224,
+        "total_proxy_usd": 6.85912788227926,
+        "mean_proxy_usd": 0.0476328325158282
+      },
+      {
+        "city_id": 49,
+        "city": "青岛",
+        "threshold_cents": 90,
+        "trades": 148,
+        "losses": 5,
+        "failure_rate": 0.033783783783783786,
+        "total_proxy_usd": 8.394990847259121,
+        "mean_proxy_usd": 0.0567229111301292
+      },
+      {
+        "city_id": 33,
+        "city": "休斯顿",
+        "threshold_cents": 90,
+        "trades": 154,
+        "losses": 5,
+        "failure_rate": 0.032467532467532464,
+        "total_proxy_usd": 8.66474181044229,
+        "mean_proxy_usd": 0.05626455721066422
+      },
+      {
+        "city_id": 18,
+        "city": "华沙",
+        "threshold_cents": 93,
+        "trades": 116,
+        "losses": 3,
+        "failure_rate": 0.02586206896551724,
+        "total_proxy_usd": 4.036521664296929,
+        "mean_proxy_usd": 0.034797600554283874
+      },
+      {
+        "city_id": 47,
+        "city": "巴拿马城",
+        "threshold_cents": 91,
+        "trades": 161,
+        "losses": 4,
+        "failure_rate": 0.024844720496894408,
+        "total_proxy_usd": 8.198178392896281,
+        "mean_proxy_usd": 0.05092036268879678
+      }
+    ]
+  },
+  "coverage": [
+    {
+      "city_id": 51,
+      "city": "卡拉奇",
+      "threshold_cents": 90,
+      "timezone": "Asia/Karachi",
+      "start": "2026-04-15",
+      "end": "2026-10-19",
+      "archived_days": 188,
+      "paired_days": 144,
+      "excluded_days": 44
+    },
+    {
+      "city_id": 49,
+      "city": "青岛",
+      "threshold_cents": 90,
+      "timezone": "Asia/Shanghai",
+      "start": "2026-04-27",
+      "end": "2026-10-19",
+      "archived_days": 176,
+      "paired_days": 148,
+      "excluded_days": 28
+    },
+    {
+      "city_id": 6,
+      "city": "重庆",
+      "threshold_cents": 90,
+      "timezone": "Asia/Shanghai",
+      "start": "2026-03-20",
+      "end": "2026-09-14",
+      "archived_days": 178,
+      "paired_days": 113,
+      "excluded_days": 65
+    },
+    {
+      "city_id": 16,
+      "city": "伊斯坦布尔",
+      "threshold_cents": 92,
+      "timezone": "Europe/Istanbul",
+      "start": "2026-03-30",
+      "end": "2026-10-19",
+      "archived_days": 204,
+      "paired_days": 144,
+      "excluded_days": 60
+    },
+    {
+      "city_id": 18,
+      "city": "华沙",
+      "threshold_cents": 93,
+      "timezone": "Europe/Warsaw",
+      "start": "2026-03-16",
+      "end": "2026-09-14",
+      "archived_days": 182,
+      "paired_days": 116,
+      "excluded_days": 66
+    },
+    {
+      "city_id": 20,
+      "city": "米兰",
+      "threshold_cents": 94,
+      "timezone": "Europe/Rome",
+      "start": "2026-03-16",
+      "end": "2026-09-14",
+      "archived_days": 182,
+      "paired_days": 114,
+      "excluded_days": 68
+    },
+    {
+      "city_id": 44,
+      "city": "开普敦",
+      "threshold_cents": 93,
+      "timezone": "Africa/Johannesburg",
+      "start": "2026-04-09",
+      "end": "2026-09-14",
+      "archived_days": 157,
+      "paired_days": 110,
+      "excluded_days": 47
+    },
+    {
+      "city_id": 33,
+      "city": "休斯顿",
+      "threshold_cents": 90,
+      "timezone": "America/Chicago",
+      "start": "2026-03-24",
+      "end": "2026-10-19",
+      "archived_days": 208,
+      "paired_days": 154,
+      "excluded_days": 54
+    },
+    {
+      "city_id": 29,
+      "city": "亚特兰大",
+      "threshold_cents": 90,
+      "timezone": "America/New_York",
+      "start": "2025-12-05",
+      "end": "2026-10-20",
+      "archived_days": 315,
+      "paired_days": 210,
+      "excluded_days": 105
+    },
+    {
+      "city_id": 26,
+      "city": "多伦多",
+      "threshold_cents": 90,
+      "timezone": "America/Toronto",
+      "start": "2025-12-06",
+      "end": "2026-10-18",
+      "archived_days": 315,
+      "paired_days": 194,
+      "excluded_days": 121
+    },
+    {
+      "city_id": 36,
+      "city": "洛杉矶",
+      "threshold_cents": 90,
+      "timezone": "America/Los_Angeles",
+      "start": "2025-12-04",
+      "end": "2026-10-19",
+      "archived_days": 210,
+      "paired_days": 150,
+      "excluded_days": 60
+    },
+    {
+      "city_id": 47,
+      "city": "巴拿马城",
+      "threshold_cents": 91,
+      "timezone": "America/Panama",
+      "start": "2026-04-03",
+      "end": "2026-10-18",
+      "archived_days": 197,
+      "paired_days": 161,
+      "excluded_days": 36
+    },
+    {
+      "city_id": 30,
+      "city": "芝加哥",
+      "threshold_cents": 93,
+      "timezone": "America/Chicago",
+      "start": "2025-12-04",
+      "end": "2026-10-19",
+      "archived_days": 271,
+      "paired_days": 177,
+      "excluded_days": 94
+    },
+    {
+      "city_id": 37,
+      "city": "旧金山",
+      "threshold_cents": 90,
+      "timezone": "America/Los_Angeles",
+      "start": "2026-03-24",
+      "end": "2026-10-19",
+      "archived_days": 208,
+      "paired_days": 149,
+      "excluded_days": 59
+    }
+  ]
+}

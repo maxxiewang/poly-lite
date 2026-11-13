@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "city_count": 14,
+  "all_floor65_buys_reconciled": true,
+  "one_row_per_city_day": true,
+  "aggregate_counts_reconciled": true,
+  "raw_windows_reused_from_previously_validated_sources": true
+}

@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "grid_size": 63,
+  "per_threshold_date_sets_checked": true,
+  "common_city_days": 1310,
+  "raw_history_replayed": false,
+  "features_reused_from_prior_validated_studies": true
+}
