@@ -1,5 +1,5 @@
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
-import { PriceHistoryCache } from '../weather-entry/price-history'
+import { PriceHistoryCache, type HistoryFloorEvidence } from '../weather-entry/price-history'
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
@@ -58,7 +58,10 @@ async function main() {
     }
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
     decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
-      bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null })
+      bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null,
+      latestBelowFloor: reason === 'history_below_floor'
+        ? (fields.historyFloorEvidence as HistoryFloorEvidence | undefined)?.below.at(-1)
+        : undefined })
   }
   const inFlight = new Set<string>()
   const history = new PriceHistoryCache()

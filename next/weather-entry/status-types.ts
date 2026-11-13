@@ -1,3 +1,5 @@
+import type { HistorySample } from './price-history'
+
 export type BucketProgress = {
   label: string
   ask: number | null
@@ -18,6 +20,7 @@ export type DecisionProgress = {
   at: string
   reason: string | null
   bucket: string | null
+  latestBelowFloor?: HistorySample
 }
 
 export type WatchedCityDay = {

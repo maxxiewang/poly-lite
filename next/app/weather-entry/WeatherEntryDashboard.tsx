@@ -150,7 +150,13 @@ function LatestDecision({ market, light }: { market: WatchedCityDay | null; ligh
       {decision && <span className="min-w-0 break-words"><span className="sr-only">最近判定 </span>{translate(decision.event)} · {translate(decision.reason)}</span>}
       {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
     </div>
-    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · {time(decision.at)}</div>}
+    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
+    {decision?.reason === 'history_below_floor' && <div className="text-xs text-amber-700 dark:text-amber-400">
+      {decision.latestBelowFloor
+        ? <>该次检查最近低于65¢：{time(decision.latestBelowFloor.sourceAt)} · {cents(decision.latestBelowFloor.price)}
+          <span className="text-muted-foreground">（历史价格时间，按浏览器时区）</span></>
+        : <>最近低于65¢的时间：暂无记录，等待新的判定</>}
+    </div>}
   </>
 }
 
