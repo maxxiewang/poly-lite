@@ -5,6 +5,7 @@ export type BucketProgress = {
   ask: number | null
   samples: number
   minimum: number | null
+  latestBelowFloor?: HistorySample
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null
   lastQuoteAt: number | null

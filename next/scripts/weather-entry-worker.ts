@@ -89,7 +89,7 @@ async function main() {
         const ask = watch.currentAsk(bucket.token, now)
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
-      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now))
+      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now, FLOOR))
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,

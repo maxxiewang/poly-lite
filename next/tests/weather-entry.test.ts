@@ -422,6 +422,10 @@ test('floor diagnostics preserve low sample times, the carried source price and 
   watch.update(new Map([['1', .89]]), at - 10)
   const signal = crossing(watch, [['1', .95]], at, window)
   assert.equal(signal?.reason, 'history_below_floor')
+  // The dashboard must expose the latest low source quote even without a new crossing decision.
+  const progress = watch.progress(at, () => window)
+  assert.deepEqual(progress.find(p => p.label === signal?.bucket?.label)?.latestBelowFloor,
+    { sampleAt: lastLowAt + minute, sourceAt: lastLowAt - 5_000, price: .64 })
   const db = new Database(':memory:')
   try {
     const fields: Record<string, unknown>[] = []

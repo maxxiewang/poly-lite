@@ -110,12 +110,12 @@ export class MarketWatch {
       const last = this.quotes.get(bucket.token)
       const lastSeen = this.lastSeenAsks.get(bucket.token)
       const ask = this.currentAsk(bucket.token, at)
-      const { samples, minimum, fetchedAt, newestAt } = history(bucket.token, at)
+      const { samples, minimum, fetchedAt, newestAt, floorEvidence } = history(bucket.token, at)
       const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
         : this.waiting?.bucket.token === bucket.token ? 'waiting_history_floor'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
         : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
-      return { label: bucket.label, ask, samples, minimum, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
+      return { label: bucket.label, ask, samples, minimum, latestBelowFloor: floorEvidence?.below.at(-1), historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
         lastSeenAsk: lastSeen?.ask, lastSeenAt: lastSeen?.at, lastQuoteAt: last?.at ?? null,
         gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
     })
