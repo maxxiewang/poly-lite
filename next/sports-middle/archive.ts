@@ -177,13 +177,22 @@ export function archiveSportsMiddleScan(scan: Omit<ArchivedScan, 'id'>): number 
 }
 
 export function readSportsMiddleArchive(page: number, pageSize = 20,
-  filters: { eventSlug?: string; uniquePairs?: boolean; profitableOnly?: boolean } = {}): {
+  filters: { eventSlug?: string; uniquePairs?: boolean; profitableOnly?: boolean; nbaMarket?: 'spread' | 'total' } = {}): {
   periods: CandidatePeriod[]; total: number; page: number; pageSize: number
 } {
   const db = database()
   const eventSlug = filters.eventSlug?.trim()
-  const where = eventSlug ? 'WHERE instr(event_slug, ?) > 0' : ''
-  const bindings = eventSlug ? [eventSlug] : []
+  const conditions: string[] = []
+  const bindings: string[] = []
+  if (eventSlug) {
+    conditions.push('instr(event_slug, ?) > 0')
+    bindings.push(eventSlug)
+  }
+  if (filters.nbaMarket) {
+    conditions.push("event_slug GLOB 'nba-*' AND json_extract(candidate_json, '$.kind') = ?")
+    bindings.push(filters.nbaMarket)
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
   // Group before pagination and keep the first observed quote and its own settlement cost.
   const source = filters.uniquePairs ? `WITH ranked AS (
     SELECT *,

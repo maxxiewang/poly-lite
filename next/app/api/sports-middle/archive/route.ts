@@ -16,6 +16,10 @@ export async function GET(request: NextRequest) {
   }
   const uniquePairs = request.nextUrl.searchParams.get('uniquePairs') === 'true'
   const profitableOnly = request.nextUrl.searchParams.get('profitableOnly') === 'true'
-  return NextResponse.json(readSportsMiddleArchive(page, 20, { eventSlug, uniquePairs, profitableOnly }),
+  const nbaMarket = request.nextUrl.searchParams.get('nbaMarket')
+  if (nbaMarket !== null && nbaMarket !== 'spread' && nbaMarket !== 'total') {
+    return NextResponse.json({ error: 'Invalid NBA market type' }, { status: 400 })
+  }
+  return NextResponse.json(readSportsMiddleArchive(page, 20, { eventSlug, uniquePairs, profitableOnly, nbaMarket: nbaMarket ?? undefined }),
     { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -120,6 +120,26 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
       { profitableOnly: true, eventSlug: 'game-changing' }).total, 1)
     assert.equal(readSportsMiddleArchive(1, 20,
       { uniquePairs: true, profitableOnly: true, eventSlug: 'game-changing' }).total, 0)
+
+    const nbaTotal = { ...candidate, pairId: 'nba-total', eventSlug: 'nba-sac-lal-2026-10-09' }
+    const nbaSpread = { ...nbaTotal, pairId: 'nba-spread', kind: 'spread',
+      marketIds: ['spread-a', 'spread-b'] as [string, string] }
+    scan('2026-10-09T00:11:00.000Z', [nbaTotal, nbaSpread])
+    scan('2026-10-09T00:12:00.000Z', [{ ...nbaTotal, cappedAllInCost: 1.02 }])
+    const spreadOnly = readSportsMiddleArchive(1, 1, { nbaMarket: 'spread' })
+    assert.equal(spreadOnly.total, 1)
+    assert.equal(spreadOnly.periods[0].candidate.pairId, nbaSpread.pairId)
+    const totalPageTwo = readSportsMiddleArchive(2, 1, { nbaMarket: 'total' })
+    assert.equal(totalPageTwo.total, 2)
+    assert.equal(totalPageTwo.periods[0].candidate.pairId, nbaTotal.pairId)
+    assert.equal(totalPageTwo.periods[0].candidate.cappedAllInCost, nbaTotal.cappedAllInCost)
+    assert.equal(readSportsMiddleArchive(1, 1, { nbaMarket: 'total', eventSlug: 'game-2' }).total, 0)
+    saveSportsMiddlePairSettlement(nbaTotal.pairId, nbaTotal.marketIds, '2026-10-09T00:13:00.000Z',
+      { status: 'resolved', legPayouts: [1, 1] })
+    const profitableNbaTotals = readSportsMiddleArchive(1, 1,
+      { nbaMarket: 'total', uniquePairs: true, profitableOnly: true, eventSlug: 'sac-lal' })
+    assert.equal(profitableNbaTotals.total, 1)
+    assert.equal(profitableNbaTotals.periods[0].seenCount, 2)
   } finally {
     closeDatabase()
     if (previousPath === undefined) delete process.env.DB_PATH
