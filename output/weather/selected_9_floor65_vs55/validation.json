@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "all_65_buys_reconciled": true,
+  "all_additional_raw_windows_checked": 236,
+  "additional_losses": 13,
+  "paired_daily_partition_checked": true,
+  "city_stats_independently_recomputed": true,
+  "monotone_inclusion_checked": true
+}

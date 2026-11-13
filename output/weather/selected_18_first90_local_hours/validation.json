@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "unique_city_days": 2662,
+  "eligible_days": 2662,
+  "failed_days": 145,
+  "local_date_offsets_checked": true,
+  "city_and_global_group_sums_checked": true,
+  "source": "output/weather/selected_18_first90_daily_audit/daily.csv",
+  "source_sha256": "07cc5f8274a4a61f189ccde4c8cff319ccf76150a8598e93ad55463ad2057f18"
+}
