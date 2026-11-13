@@ -425,12 +425,19 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
           light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
       </ul>
       {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table}>
-        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '有效盘口', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{marketRows.map(row => {
           const { item, market, localDay } = row
           return <tr key={item.id + ':' + localDay}>
-            <td>{item.nameCn} <span className="text-muted-foreground">{localDay}</span>
-              <MarketLink row={row} className="ml-2 min-h-8" />
+            <td>
+              {market?.slug
+                ? <a href={'https://polymarket.com/event/' + encodeURIComponent(market.slug)}
+                  target="_blank" rel="noopener noreferrer"
+                  aria-label={item.nameCn + ' ' + localDay + ' 在 Polymarket 查看市场'}
+                  className="inline-flex items-baseline gap-1 rounded text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400">
+                  <span>{item.nameCn}</span><time dateTime={localDay} className="tabular-nums">{localDay}</time>
+                </a>
+                : <>{item.nameCn} <time dateTime={localDay} className="text-muted-foreground">{localDay}</time></>}
               <button type="button" aria-haspopup="dialog" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
                 onClick={() => diagnose(row)}>
                 查看诊断
@@ -439,17 +446,12 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             <td>{cents(item.threshold)}</td>
             <td>
               {market?.leadingBucket && market.leadingAsk != null
-                ? <div className="grid w-44 grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 tabular-nums">
-                  <span className="inline-flex min-w-0 items-center justify-center rounded-md border border-border bg-background px-2 py-1 text-center text-sm font-medium leading-5 whitespace-normal break-words">
-                    {market.leadingBucket}
-                  </span>
-                  <span className="text-right font-semibold">
-                    {cents(market.leadingAsk).replace('¢', '')}<span className="ml-0.5 text-xs font-normal text-muted-foreground">¢</span>
-                  </span>
-                </div>
+                ? <span className="inline-flex items-baseline gap-2 tabular-nums">
+                  <span>{market.leadingBucket}</span>
+                  <span className="font-medium">{cents(market.leadingAsk)}</span>
+                </span>
                 : <span className="text-muted-foreground">—</span>}
             </td>
-            <td>{market ? market.quotedCount + '/' + market.bucketCount : '—'}</td>
             <td><CandidateSummary market={market} /></td>
             <td><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
           </tr>
