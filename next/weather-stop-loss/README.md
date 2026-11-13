@@ -42,3 +42,15 @@ pm2 logs weather-stop-loss --lines 80
 这是交易执行功能，不是标准checkpoint城市回测，不新增研究摘要或前端回测注册。尚未验证生产网络、实际盘口深度和真实成交；历史显示价回测不能验证best bid实盘误止损率。监控/持仓读取失败、无买单、最小数量限制或结果未知都可能使退出不能完成，状态接口和日志会保留原因。
 
 本次验证：71项相关离线测试通过，TypeScript全项目检查、部署脚本语法、PM2单实例配置及git差异检查通过。未运行加载生产环境的完整Next构建、未部署、未查询实际持仓、未下单；完整构建仍由deploy.sh执行。
+
+### 初始化卡住的只读诊断
+
+若PM2在线但日志只有 `initialization_retry`，该进程尚未进入监控。新日志包含 `stage`（持仓API、人工控制查询、Gamma查询、市场身份校验或清单写入）、HTTP状态及网络/SQLite错误码，不输出原始响应、URL、错误堆栈或凭证。初始化失败会写入状态API并标记 `health.healthy=false`。
+
+同步代码后，在生产 `next/` 目录运行以下命令可单独检查公开持仓和市场接口，无需重启实盘服务：
+
+```bash
+node --env-file=.env.production --import tsx scripts/weather-stop-loss-diagnose.ts
+```
+
+该命令只读取配置及公开API，不连接SQLite、不查询人工托管开关、不修改接管清单、不启动交易、不下单。它通过并不能证明SQLite或实际下单正常；服务日志的 `manual_control_lookup`、`cohort_persistence` 仍需另行观察。不要因为初始化失败而清空账本。

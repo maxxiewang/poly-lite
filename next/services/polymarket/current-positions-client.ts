@@ -72,10 +72,10 @@ export async function fetchCurrentPolymarketPositions(
     headers: { Accept: 'application/json', 'User-Agent': 'poly-lite-current-positions/1.0' },
     signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
   })
-  if (!response.ok) throw new Error(`Polymarket positions request failed: HTTP ${response.status}`)
+  if (!response.ok) throw Object.assign(new Error(`Polymarket positions request failed: HTTP ${response.status}`), { status: response.status })
 
   const payload = await response.json() as unknown
-  if (!Array.isArray(payload)) throw new Error('Polymarket positions returned an unexpected payload')
+  if (!Array.isArray(payload)) throw new Error('positions_invalid_payload')
   if (options.rejectTruncated && payload.length >= 500) throw new Error('positions_snapshot_may_be_truncated')
 
   const byAsset = new Map<string, PolymarketCurrentPosition>()

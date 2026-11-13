@@ -32,7 +32,9 @@ export class StopStore {
   }
   health(wallet: string) {
     const r = this.db.prepare('SELECT at,payload FROM weather_stop_worker_status WHERE wallet=?').get(wallet) as { at:number;payload:string } | undefined
-    return r ? { at:r.at,healthy:Date.now()-r.at < 30000,...JSON.parse(r.payload) } : null
+    if (!r) return null
+    const payload = JSON.parse(r.payload)
+    return { ...payload,at:r.at,healthy:Date.now()-r.at < 30000 && payload.phase !== 'initialization_failed' }
   }
   initialized(wallet: string) { return !!this.db.prepare('SELECT 1 FROM weather_stop_cohorts WHERE wallet=?').get(wallet) }
   initialize(wallet: string, positions: { token: string; conditionId: string; title: string; size: number }[]) {

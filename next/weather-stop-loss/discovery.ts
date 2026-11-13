@@ -1,0 +1,51 @@
+import { fetchCurrentPolymarketPositions, type PolymarketCurrentPosition } from '../services/polymarket/current-positions-client'
+import { weatherYes } from './logic'
+import { stopErrorDetails } from './diagnostics'
+
+export type DiscoveryProgress = { stage:string; token?:string; count?:number }
+export type DiscoveryDependencies = {
+  positions(wallet:string):Promise<PolymarketCurrentPosition[]>
+  market(token:string):Promise<unknown>
+  managed(token:string):boolean
+}
+export const publicDiscovery: DiscoveryDependencies = {
+  positions:wallet => fetchCurrentPolymarketPositions(wallet,{ rejectTruncated:true }),
+  market:async token => {
+    const r = await fetch(`https://gamma-api.polymarket.com/markets?clob_token_ids=${encodeURIComponent(token)}`,{ cache:'no-store',signal:AbortSignal.timeout(3000) })
+    if (!r.ok) throw Object.assign(new Error(`http_${r.status}`),{ status:r.status })
+    return r.json()
+  },
+  managed:() => false,
+}
+export class DiscoveryFailure extends Error {
+  constructor(readonly context:DiscoveryProgress,readonly details:ReturnType<typeof stopErrorDetails>) { super('stop_discovery_failed') }
+}
+export async function discoverStopPositions(wallet:string,deps:DiscoveryDependencies,progress:(p:DiscoveryProgress)=>void = () => {}) {
+  let context:DiscoveryProgress = { stage:'positions_api' }
+  const step = (p:DiscoveryProgress) => { context=p;progress(p) }
+  try {
+    step(context)
+    const positions = await deps.positions(wallet)
+    step({ stage:'positions_received',count:positions.length })
+    const candidates=positions.filter(weatherYes)
+    step({ stage:'weather_yes_filtered',count:candidates.length })
+    const selected:{ token:string;conditionId:string;title:string;size:number }[]=[]
+    for (const p of candidates) {
+      step({ stage:'manual_control_lookup',token:p.asset })
+      if (deps.managed(p.asset)) continue
+      step({ stage:'gamma_market_lookup',token:p.asset })
+      const result=await deps.market(p.asset)
+      step({ stage:'market_identity_validation',token:p.asset })
+      if (!Array.isArray(result) || result.length!==1) throw new Error('market_identity_missing')
+      const m=result[0]
+      const tokens=typeof m?.clobTokenIds==='string'?JSON.parse(m.clobTokenIds):m?.clobTokenIds
+      const outcomes=typeof m?.outcomes==='string'?JSON.parse(m.outcomes):m?.outcomes
+      if (m?.conditionId!==p.conditionId || m?.slug!==p.slug || !Array.isArray(tokens) || !Array.isArray(outcomes)
+        || !outcomes.every(o=>typeof o==='string') || tokens[outcomes.findIndex((o:string)=>o.toLowerCase()==='yes')]!==p.asset) throw new Error('market_identity_mismatch')
+      if (m.closed===true || m.active!==true || m.acceptingOrders!==true) continue
+      selected.push({ token:p.asset,conditionId:p.conditionId,title:p.title,size:p.size })
+    }
+    step({ stage:'discovery_complete',count:selected.length })
+    return selected
+  } catch(error) { throw new DiscoveryFailure(context,stopErrorDetails(error)) }
+}
