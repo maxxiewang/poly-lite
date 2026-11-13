@@ -182,3 +182,35 @@ test('guarded hold BUY requires warm metadata, rechecks deadline after signing, 
     })
   }
 })
+
+test('durable stop SELL signs once and posts once, with no convenience retry', async () => {
+  let signed=0,posted=0
+  const execution=createPriceCappedV2Execution({ createClient:async () => ({
+    getClobMarketInfo:async () => ({}),getVersion:async () => 2,
+    createAndPostMarketOrder:async () => { throw new Error('implicit retry path forbidden') },
+    createMarketOrder:async (request: unknown) => { signed++;return request },
+    postOrder:async (...args: unknown[]) => { posted++;assert.equal(args[3],false);return { success:true,orderID:'stop-id' } },
+  }) })
+  const response=await execution.placeSell({ tokenId:'t',shares:5,minPrice:.001,singlePost:true })
+  assert.equal(response.orderId,'stop-id');assert.equal(signed,1);assert.equal(posted,1)
+})
+test('malformed SELL acceptance is unknown, not an explicit rejection eligible for retry', async () => {
+  const execution=createPriceCappedV2Execution({ createClient:async () => ({
+    getClobMarketInfo:async () => ({}),getVersion:async () => 2,
+    createAndPostMarketOrder:async () => ({ success:true }),
+  }) })
+  await assert.rejects(execution.placeSell({ tokenId:'t',shares:5,minPrice:.001 }), e => e instanceof Error && e.name !== 'RequestRejectedError')
+})
+
+test('stop signing failure is not sent; explicit HTTP rejection is retryable; server failure stays unknown',async () => {
+  for (const scenario of ['sign','reject','server']) {
+    let posts=0
+    const execution=createPriceCappedV2Execution({ createClient:async () => ({
+      getClobMarketInfo:async () => ({}),getVersion:async () => 2,createAndPostMarketOrder:async () => ({}),
+      createMarketOrder:async () => { if(scenario==='sign') throw new Error('metadata timeout');return {} },
+      postOrder:async () => { posts++;throw Object.assign(new Error('response'),{ name:'ApiError',status:scenario==='reject'?400:500 }) },
+    }) })
+    await assert.rejects(execution.placeSell({ tokenId:'t',shares:5,minPrice:.001,singlePost:true }),e => e instanceof Error && e.name===(scenario==='sign'?'OrderNotSentError':scenario==='reject'?'RequestRejectedError':'ApiError'))
+    assert.equal(posts,scenario==='sign'?0:1)
+  }
+})

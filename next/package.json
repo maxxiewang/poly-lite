@@ -22,7 +22,8 @@
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all",
-    "weather:entry": "tsx scripts/weather-entry-worker.ts"
+    "weather:entry": "tsx scripts/weather-entry-worker.ts",
+    "weather:stop-loss": "tsx scripts/weather-stop-loss-worker.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",

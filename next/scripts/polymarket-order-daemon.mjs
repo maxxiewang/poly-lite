@@ -41,7 +41,7 @@ async function placeOrder(payload) {
     const shares = Number(payload.shares)
     const minPrice = Number(payload.minPrice)
     if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('SELL FAK requires minPrice between 0 and 1')
-    return execution.placeSell({ tokenId: payload.tokenId, shares, minPrice, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
+    return execution.placeSell({ tokenId: payload.tokenId, shares, minPrice, singlePost: payload.singlePost === true, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
   }
 
   const amount = Number(payload.amount)
@@ -123,7 +123,9 @@ rl.on('line', async (line) => {
 
   try {
     const input = message.input ?? message
-    const response = input.action === 'cancel'
+    const response = input.action === 'token-balance'
+      ? await (await getV2Execution()).getTokenBalance(input.tokenId)
+      : input.action === 'cancel'
       ? await cancelOrder(input)
       : input.action === 'user-ws-credentials'
         ? await userWsCredentials()

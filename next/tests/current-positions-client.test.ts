@@ -33,3 +33,9 @@ test('current positions request explicitly excludes redeemable history and sorts
   assert.equal(url.searchParams.get('sizeThreshold'), '0.01')
   assert.deepEqual(positions.map((position) => position.asset), ['large', 'small'])
 })
+
+test('stop enrollment rejects a possibly truncated positions snapshot', async () => {
+  await assert.rejects(fetchCurrentPolymarketPositions('0x1111111111111111111111111111111111111111',{
+    rejectTruncated:true,fetchImpl:async () => new Response(JSON.stringify(Array(500).fill({}))),
+  }),/truncated/)
+})

@@ -37,6 +37,7 @@ ACTIVE_PM2_APPS=(
   "qweather-archive"
   "tomorrow-hourly-archive"
   "weather-entry"
+  "weather-stop-loss"
 )
 
 # Retired services are removed on every deployment so an old PM2 dump cannot
@@ -182,6 +183,7 @@ DB_PATH="$(NODE_ENV=production node -e '
 ')"
 export DB_PATH
 DB_PATH="$(node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts)"
+node --env-file=.env.production --import tsx scripts/weather-stop-loss-preflight.ts
 export DB_PATH
 
 # 构建项目 (构建时会读取 .env.production)

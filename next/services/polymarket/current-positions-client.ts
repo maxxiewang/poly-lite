@@ -54,7 +54,7 @@ export function normalizeCurrentPosition(value: unknown): PolymarketCurrentPosit
 
 export async function fetchCurrentPolymarketPositions(
   wallet: string,
-  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number; rejectTruncated?: boolean } = {},
 ) {
   if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) throw new Error('A valid Polymarket profile/funder wallet is required')
 
@@ -76,6 +76,7 @@ export async function fetchCurrentPolymarketPositions(
 
   const payload = await response.json() as unknown
   if (!Array.isArray(payload)) throw new Error('Polymarket positions returned an unexpected payload')
+  if (options.rejectTruncated && payload.length >= 500) throw new Error('positions_snapshot_may_be_truncated')
 
   const byAsset = new Map<string, PolymarketCurrentPosition>()
   for (const value of payload) {

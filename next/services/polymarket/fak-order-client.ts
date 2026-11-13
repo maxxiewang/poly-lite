@@ -1,20 +1,22 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
+import { executionWallet, stopStore } from '../../weather-stop-loss/store'
 import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK'; deadlineMs?: number; conditionId?: string }
 type BuyGuard = { deadlineMs: number; conditionId: string; beforeSubmit: () => void }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
 type UserWsCredentialsRequest = { action: 'user-ws-credentials' }
-type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
+type SellFakOrderRequest = { singlePost?: boolean; mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
 type FetchOrderRequest = { action: 'fetch'; orderId: string }
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
+type TokenBalanceRequest = { action: 'token-balance'; tokenId: string }
 type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
-type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | FetchOrderRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
+type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | FetchOrderRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest | TokenBalanceRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; beforeSubmit?: () => void; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -60,7 +62,7 @@ class PolymarketFakOrderClient {
   }
 
   placeSellFak(input: Omit<SellFakOrderRequest, 'mode' | 'side' | 'orderType'>) {
-    return this.enqueue({ mode: 'market', side: 'SELL', orderType: 'FAK', ...input })
+    return this.enqueue({ mode: 'market', side: 'SELL', orderType: 'FAK', ...input }, input.singlePost ? 30_000 : undefined)
   }
 
   cancel(input: CancelOrderRequest) {
@@ -87,7 +89,10 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
+  balance(input: TokenBalanceRequest) { return this.enqueue(input, 10_000) }
+
   private enqueue(input: DaemonOrderRequest, warmTimeoutMs?: number) {
+    if (warmTimeoutMs === undefined && 'action' in input && ['audit-token','audit-order','reconcile','fetch'].includes(input.action)) warmTimeoutMs = 15_000
     return new Promise<unknown>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined
       const pending: PendingOrder = {
@@ -97,15 +102,15 @@ class PolymarketFakOrderClient {
       }
       if (warmTimeoutMs !== undefined) timer = setTimeout(() => {
         if (this.inFlight === pending) {
-          // Only an active warmup can restart this daemon. No order is in flight.
+          // Only this active request can restart the daemon. A timed-out SELL remains unknown in its durable journal.
           this.child?.kill('SIGKILL')
-          this.failChild(new Error('warm_execution_timeout'))
+          this.failChild(new Error('action' in input && input.action === 'warm-v2-execution' ? 'warm_execution_timeout' : 'daemon_execution_timeout'))
           return
         }
         const index = this.queue.indexOf(pending)
         if (index === -1) return
         this.queue.splice(index, 1)
-        pending.reject(new Error('warm_queue_timeout'))
+        pending.reject(Object.assign(new Error('action' in input && input.action === 'warm-v2-execution' ? 'warm_queue_timeout' : 'daemon_queue_timeout'), { name: 'OrderNotSentError' }))
       }, warmTimeoutMs)
       this.queue.push(pending)
       this.process()
@@ -189,7 +194,7 @@ class PolymarketFakOrderClient {
     const pending = this.queue.shift()
     if (!pending) return
     try { pending.beforeSubmit?.() } catch (error) {
-      pending.reject(error instanceof Error ? error : new Error(String(error)))
+      pending.reject(Object.assign(error instanceof Error ? error : new Error(String(error)), { name: 'OrderNotSentError' }))
       queueMicrotask(() => this.process())
       return
     }
@@ -212,7 +217,7 @@ const liquidationFakOrderClient = new PolymarketFakOrderClient()
 
 function manualTradingBlocked(tokenId: string) {
   return manualTradingControlRepository.isAssetManaged(tokenId)
-    ? Promise.reject(new Error(`manual_trading_control: automated order blocked for token ${tokenId}`))
+    ? Promise.reject(Object.assign(new Error(`manual_trading_control: automated order blocked for token ${tokenId}`), { name: 'OrderNotSentError' }))
     : null
 }
 
@@ -222,7 +227,7 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
   // Manual control may access SQLite. Recheck the memory gate after that I/O,
   // and again when this request actually leaves the parent queue.
   try { guard?.beforeSubmit() } catch (error) { return Promise.reject(error) }
-  return fakOrderClient.place(input, guard)
+  return tokenOrder(input.tokenId, () => fakOrderClient.place(input, guard))
 }
 
 /**
@@ -258,20 +263,20 @@ export async function resolvePolymarketUserWsCredentials() {
 export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
-  return fakOrderClient.placeGtd({ mode: 'limit', ...input })
+  return tokenOrder(input.tokenId, () => fakOrderClient.placeGtd({ mode: 'limit', ...input }))
 }
 
 export function placePolymarketSellGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
-  return fakOrderClient.placeGtd({ mode: 'limit', side: 'SELL', ...input })
+  return tokenOrder(input.tokenId, () => fakOrderClient.placeGtd({ mode: 'limit', side: 'SELL', ...input }))
 }
 
 /** A price-protected SELL FAK. minPrice is signed, not an advisory quote. */
 export function placePolymarketSellFakOrder(input: { tokenId: string; shares: number; minPrice: number }) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
-  return liquidationFakOrderClient.placeSellFak(input)
+  return tokenOrder(input.tokenId, () => liquidationFakOrderClient.placeSellFak(input))
 }
 
 export function cancelPolymarketOrder(input: { orderId: string }) {
@@ -298,3 +303,31 @@ export function auditPolymarketOrder(input: { orderId: string; tokenId: string }
 export function auditPolymarketToken(input: { tokenId: string }) {
   return fakOrderClient.auditToken({ action: 'audit-token', ...input })
 }
+
+/** Shared cross-process gate: no other automated order may race a managed exit. */
+async function tokenOrder<T>(token: string, perform: () => Promise<T>, attempt?: string): Promise<T> {
+  const store = stopStore(), wallet = executionWallet()
+  // Once the fixed cohort exists, unrelated strategies retain their existing execution behavior.
+  if (!attempt && !store.get(wallet, token) && (store.initialized(wallet) || process.env.WEATHER_STOP_LOSS_ENABLED === 'false')) return perform()
+  let id: string
+  try { id = store.acquire(wallet, token, attempt ? 'stop' : 'external', attempt) }
+  catch (error) { throw Object.assign(error instanceof Error ? error : new Error('execution_gate_failed'), { name: 'OrderNotSentError' }) }
+  try {
+    const result = await perform()
+    // Stop locks survive acceptance until the stop journal has reconciled the order.
+    if (!attempt) store.release(wallet, token, id)
+    return result
+  } catch (error) {
+    // An explicit exchange rejection proves no order was accepted. Transport failures do not.
+    if (error instanceof Error && ['RequestRejectedError','OrderNotSentError'].includes(error.name)) store.release(wallet, token, id)
+    throw error
+  }
+}
+
+export function placeWeatherStopSell(input: { tokenId: string; shares: number; minPrice: number }, attempt: string) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) return blocked
+  return tokenOrder(input.tokenId, () => liquidationFakOrderClient.placeSellFak({ ...input, singlePost: true }), attempt)
+}
+
+export function fetchPolymarketTokenBalance(tokenId: string) { return fakOrderClient.balance({ action: 'token-balance', tokenId }) }

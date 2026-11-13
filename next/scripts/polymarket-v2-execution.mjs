@@ -1,4 +1,4 @@
-import { Chain, ClobClient, OrderType, Side, SignatureTypeV2 } from '@polymarket/clob-client-v2'
+import { AssetType, Chain, ClobClient, OrderType, Side, SignatureTypeV2 } from '@polymarket/clob-client-v2'
 import { createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { polygon } from 'viem/chains'
@@ -108,7 +108,8 @@ export function normalizeV2OrderResponse(response, request) {
 }
 
 function normalizeV2ExecutionResponse(response, fields = {}) {
-  if (!response || response.success !== true || typeof response.orderID !== 'string' || !response.orderID) throw responseError(response)
+  if (response?.success === false) throw responseError(response)
+  if (!response || response.success !== true || typeof response.orderID !== 'string' || !response.orderID) throw new Error('unknown_execution_response')
   return { orderId: response.orderID, status: response.status ?? null, executionAdapter: 'clob-client-v2', ...fields, raw: response }
 }
 
@@ -128,6 +129,7 @@ function createV2ClientOptions(environment = process.env) {
     funderAddress: environment.POLYMARKET_FUNDER_ADDRESS?.trim() || requireEnv('POLYMARKET_WALLET_ADDRESS', environment),
     signatureType: signatureTypeFromEnv(environment.POLYMARKET_SIGNATURE_TYPE),
     throwOnError: true,
+    retryOnError: false,
   }
 }
 
@@ -233,14 +235,26 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
 
-    async placeSell({ tokenId, shares, minPrice, orderType = OrderType.FAK }) {
+    async placeSell({ tokenId, shares, minPrice, orderType = OrderType.FAK, singlePost = false }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
       if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('minPrice must be between 0 and 1')
       const client = await getClient()
       // Supplying a signed price avoids an order-book lookup in the hot path
       // and guarantees this FAK never matches below the configured floor.
-      const response = await client.createAndPostMarketOrder({ tokenID: tokenId, side: Side.SELL, price: minPrice, amount: shares, orderType }, undefined, orderType)
+      const request = { tokenID: tokenId, side: Side.SELL, price: minPrice, amount: shares, orderType }
+      let response
+      if (singlePost) {
+        // A durable stop attempt must produce at most one POST, without SDK retry.
+        let signed
+        try { signed = await client.createMarketOrder(request) }
+        catch (error) { throw Object.assign(error instanceof Error ? error : new Error('signing_failed'), { name: 'OrderNotSentError' }) }
+        try { response = await client.postOrder(signed, orderType, false, false) }
+        catch (error) {
+          if (error?.name === 'ApiError' && [400,401,403,404,422,429].includes(error.status)) error.name = 'RequestRejectedError'
+          throw error
+        }
+      } else response = await client.createAndPostMarketOrder(request, undefined, orderType)
       return normalizeV2ExecutionResponse(response, { requestedShares: shares, minPrice })
     },
 
@@ -254,6 +268,13 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2ExecutionResponse(response, { requestedShares: size, signedPrice: price })
     },
 
+    async getTokenBalance(tokenId) {
+      if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId required')
+      const result = await (await getClient()).getBalanceAllowance({ asset_type: AssetType.CONDITIONAL, token_id: tokenId })
+      const balance = Number(result.balance)
+      if (!Number.isFinite(balance) || balance < 0) throw new Error('invalid_conditional_balance')
+      return { shares: balance / 1_000_000 }
+    },
     async getOrder(orderId) { return (await getClient()).getOrder(orderId) },
     async getOpenOrders(tokenId) { return (await getClient()).getOpenOrders({ asset_id: tokenId }) },
     async getTrades(tokenId) { return (await getClient()).getTrades({ asset_id: tokenId }) },

@@ -47,3 +47,5 @@
 `node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts`。
 该预检只读取配置和文件权限。PM2 日志可用 `pm2 logs weather-entry --lines 100` 查看。
 首次上线先同步包含本次变更的 main，确保执行到新版部署脚本。
+
+现有天气YES持仓的30¢买一止损由独立的 `weather-stop-loss` 服务执行，生产部署默认启动。接管范围、最低卖价、恢复及状态查询见 [止损服务说明](../weather-stop-loss/README.md)。入场规则不变，已被止损服务接管的token禁止其他自动交易入口重复操作。
