@@ -135,6 +135,16 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.equal(totalPageTwo.periods[0].candidate.cappedAllInCost, nbaTotal.cappedAllInCost)
     assert.equal(readSportsMiddleArchive(1, 1, { nbaMarket: 'total', eventSlug: 'game-2' }).total, 0)
     saveSportsMiddlePairSettlement(nbaTotal.pairId, nbaTotal.marketIds, '2026-10-09T00:13:00.000Z',
+      { status: 'estimated', legPayouts: [1, 1], reason: '终场比分' })
+    const estimated = readSportsMiddleArchive(1, 1, { nbaMarket: 'total' }).periods[0].settlement
+    assert.equal(estimated?.status, 'estimated')
+    assert.ok((estimated?.capCostProxyPnlPerShare ?? 0) > 0)
+    assert.equal(readSportsMiddleArchive(1, 1, { nbaMarket: 'total', profitableOnly: true }).total, 0)
+    assert.ok(!readUnsettledSportsMiddlePairs(20, '2026-10-09T00:12:00.000Z')
+      .some(row => row.pairId === nbaTotal.pairId))
+    assert.equal(readUnsettledSportsMiddlePairs(3, '2026-10-09T00:30:00.000Z', '2026-10-10')[1].pairId,
+      nbaTotal.pairId)
+    saveSportsMiddlePairSettlement(nbaTotal.pairId, nbaTotal.marketIds, '2026-10-09T00:13:00.000Z',
       { status: 'resolved', legPayouts: [1, 1] })
     const profitableNbaTotals = readSportsMiddleArchive(1, 1,
       { nbaMarket: 'total', uniquePairs: true, profitableOnly: true, eventSlug: 'sac-lal' })

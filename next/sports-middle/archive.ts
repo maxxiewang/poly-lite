@@ -22,7 +22,7 @@ export type CandidatePeriod = {
   settlement: CandidateSettlement | null
 }
 export type CandidateSettlement = {
-  status: 'pending' | 'resolved'
+  status: 'pending' | 'estimated' | 'resolved'
   checkedAt: string
   legPayouts: [number, number] | null
   payoutPerShare: number | null
@@ -219,7 +219,7 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
     ORDER BY p.last_seen DESC, p.id DESC LIMIT ? OFFSET ?`)
     .all(...bindings, pageSize, (page - 1) * pageSize) as Array<{
       id: number; first_seen: string; last_seen: string; seen_count: number; candidate_json: string;
-      status: 'pending' | 'resolved' | null; checked_at: string | null;
+      status: 'pending' | 'estimated' | 'resolved' | null; checked_at: string | null;
       leg_payouts_json: string | null; payout_per_share: number | null;
       cap_cost_proxy_pnl_per_share: number | null;
       cap_cost_proxy_result: 'profit' | 'loss' | 'flat' | null; reason: string | null
@@ -239,26 +239,27 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
 }
 
 /** A page of distinct unresolved pairs, oldest first, with a retry delay. */
-export function readUnsettledSportsMiddlePairs(limit: number, retryBefore: string): ArchivedCandidate[] {
+export function readUnsettledSportsMiddlePairs(limit: number, retryBefore: string, today = ''): ArchivedCandidate[] {
   const db = database()
   const rows = db.prepare(`SELECT p.candidate_json FROM sports_middle_candidate_periods p
     LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
-    WHERE s.status IS NULL OR (s.status = 'pending' AND s.checked_at < ?)
+    WHERE s.status IS NULL OR (s.status IN ('pending', 'estimated') AND s.checked_at < ?)
     GROUP BY p.pair_id, p.market_ids_json
-    ORDER BY MIN(CASE WHEN s.status IS NULL THEN 0 ELSE 1 END) ASC,
-      MIN(p.first_seen) ASC LIMIT ?`)
-    .all(retryBefore, limit) as Array<{ candidate_json: string }>
+    ORDER BY MIN(CASE WHEN date(substr(p.event_slug, -10)) < ? THEN 0 ELSE 1 END),
+      MIN(COALESCE(s.checked_at, '')), MIN(p.first_seen) ASC LIMIT ?`)
+    .all(retryBefore, today, limit) as Array<{ candidate_json: string }>
   return rows.map(row => JSON.parse(row.candidate_json) as ArchivedCandidate)
 }
 
 export function saveSportsMiddlePairSettlement(pairId: string, marketIds: [string, string], checkedAt: string,
   result: { status: 'pending'; reason: string } |
-    { status: 'resolved'; legPayouts: [number, number] }) {
+    { status: 'resolved'; legPayouts: [number, number] } |
+    { status: 'estimated'; legPayouts: [number, number]; reason: string }) {
   const db = database()
   const rows = db.prepare(`SELECT p.id, p.candidate_json FROM sports_middle_candidate_periods p
     LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
     WHERE p.pair_id = ? AND p.market_ids_json = ?
-      AND (s.status IS NULL OR s.status = 'pending')`)
+      AND (s.status IS NULL OR s.status IN ('pending', 'estimated'))`)
     .all(pairId, JSON.stringify(marketIds)) as Array<{ id: number; candidate_json: string }>
   const save = db.prepare(`INSERT INTO sports_middle_candidate_settlements
     (period_id, status, checked_at, leg_payouts_json, payout_per_share,
@@ -266,16 +267,17 @@ export function saveSportsMiddlePairSettlement(pairId: string, marketIds: [strin
     ON CONFLICT(period_id) DO UPDATE SET status = excluded.status, checked_at = excluded.checked_at,
       leg_payouts_json = excluded.leg_payouts_json, payout_per_share = excluded.payout_per_share,
       cap_cost_proxy_pnl_per_share = excluded.cap_cost_proxy_pnl_per_share,
-      cap_cost_proxy_result = excluded.cap_cost_proxy_result, reason = excluded.reason`)
+      cap_cost_proxy_result = excluded.cap_cost_proxy_result, reason = excluded.reason
+    WHERE sports_middle_candidate_settlements.status <> 'resolved'`)
   db.transaction(() => {
     for (const row of rows) {
       const candidate = JSON.parse(row.candidate_json) as ArchivedCandidate
-      const payout = result.status === 'resolved' ? result.legPayouts[0] + result.legPayouts[1] : null
+      const payout = result.status === 'pending' ? null : result.legPayouts[0] + result.legPayouts[1]
       const pnl = payout == null ? null : payout - candidate.cappedAllInCost
       save.run(row.id, result.status, checkedAt,
-        result.status === 'resolved' ? JSON.stringify(result.legPayouts) : null,
+        result.status === 'pending' ? null : JSON.stringify(result.legPayouts),
         payout, pnl, pnl == null ? null : pnl > 1e-9 ? 'profit' : pnl < -1e-9 ? 'loss' : 'flat',
-        result.status === 'pending' ? result.reason : null)
+        result.status === 'resolved' ? null : result.reason)
     }
   })()
 }

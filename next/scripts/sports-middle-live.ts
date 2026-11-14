@@ -36,6 +36,9 @@ async function once() {
     }),
     candidates })
   process.stdout.write(`${new Date().toISOString()} events=${snapshot.events} pairs=${snapshot.logicalPairs} eligible=${snapshot.eligible.length}\n`)
+}
+
+async function refreshSettlementsIfDue() {
   if (Date.now() >= nextSettlementAt) {
     nextSettlementAt = Date.now() + 5 * 60_000
     try {
@@ -90,6 +93,7 @@ async function main() {
     } finally {
       if (heartbeat) clearInterval(heartbeat)
     }
+    await refreshSettlementsIfDue()
     if (!watch) return
     await new Promise(resolve => setTimeout(resolve, 20_000))
   } while (true)
