@@ -34,7 +34,23 @@ export class OrderJournal {
       id INTEGER PRIMARY KEY, at TEXT NOT NULL, run_id TEXT NOT NULL, event TEXT NOT NULL, city_key TEXT, fields TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS weather_entry_event_city ON weather_entry_events(city_key, id);
-    CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);`)
+    CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);
+    CREATE TABLE IF NOT EXISTS weather_entry_price_wait (
+      city_key TEXT NOT NULL, token TEXT NOT NULL, condition_id TEXT NOT NULL, at TEXT NOT NULL,
+      PRIMARY KEY(city_key, token));
+    INSERT OR IGNORE INTO weather_entry_price_wait
+      SELECT city_key, json_extract(fields, '$.token'), json_extract(fields, '$.conditionId'), at
+      FROM weather_entry_events WHERE event = 'pre_submit'
+      AND json_extract(fields, '$.reason') = 'ask_above_cap'
+      AND city_key IS NOT NULL AND json_extract(fields, '$.token') IS NOT NULL
+      AND json_extract(fields, '$.conditionId') IS NOT NULL ORDER BY id DESC;`)
+  }
+
+  findPriceWait(key: string, token?: string) {
+    if (this.hasClaim(key)) return undefined
+    return this.db.prepare(`SELECT at, token, condition_id AS conditionId FROM weather_entry_price_wait
+      WHERE city_key = ? AND (? IS NULL OR token = ?) ORDER BY at DESC LIMIT 1`)
+      .get(key, token ?? null, token ?? null) as { at: string; token: string; conditionId: string } | undefined
   }
 
   hasClaim(key: string) {
@@ -43,6 +59,7 @@ export class OrderJournal {
 
   canRecover(key: string, now = Date.now()) {
     if (this.hasClaim(key)) return false
+    if (this.findPriceWait(key)) return true
     const attempt = this.db.prepare(`SELECT id, run_id, json_extract(fields, '$.token') AS token
       FROM weather_entry_events WHERE city_key = ? AND event = 'recovery_evaluated' ORDER BY id DESC LIMIT 1`)
       .get(key) as { id: number; run_id: string; token: string | null } | undefined
@@ -138,6 +155,12 @@ export class OrderJournal {
     const cityKey = typeof fields.cityDay === 'string' ? fields.cityDay
       : typeof fields.cityId === 'number' && typeof fields.day === 'string' ? `${fields.cityId}:${fields.day}`
       : null
+    if (cityKey && event === 'pre_submit' && fields.reason === 'ask_above_cap' &&
+        typeof fields.token === 'string' && typeof fields.conditionId === 'string') {
+      this.db.prepare(`INSERT INTO weather_entry_price_wait VALUES (?, ?, ?, ?)
+        ON CONFLICT(city_key, token) DO UPDATE SET at=excluded.at, condition_id=excluded.condition_id`)
+        .run(cityKey, fields.token, fields.conditionId, at)
+    }
     this.db.prepare('INSERT INTO weather_entry_events (at, run_id, event, city_key, fields) VALUES (?, ?, ?, ?, ?)')
       .run(at, runId, event, cityKey, JSON.stringify(fields))
   }

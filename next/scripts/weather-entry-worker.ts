@@ -263,7 +263,13 @@ async function main() {
     const after = finalized ? undefined : liveJournal.lastAmbiguousCrossAt(key)
     const candidates = market.buckets.flatMap(bucket => {
       const cross = finalized ? null : history.crossing(bucket.token, market.city.threshold, now, after)
-      const prior = liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
+      const priceWait = liveJournal.findPriceWait(key, bucket.token)
+      if (priceWait) {
+        const ask = watch.currentAsk(bucket.token, now)
+        if (priceWait.conditionId !== bucket.conditionId || socket?.readyState !== WebSocket.OPEN ||
+            ask === null || ask < market.city.threshold || ask >= settings.maxPrice) return []
+      }
+      const prior = priceWait ?? liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
         liveJournal.findLegacyBlockedSignal(key, bucket.token)
       // A documented pre-submit rejection proves the prior live trigger.
       // Without it, require a recent below-to-above pair from price history.
@@ -468,6 +474,13 @@ async function main() {
       const key = watch.market.key
       const crossing = watch.update(panel, now, !inFlight.has(key))
       if (!crossing) {
+        const priceWait = liveJournal.findPriceWait(key)
+        if (priceWait) {
+          const ask = watch.currentAsk(priceWait.token, now)
+          if (ask !== null && ask >= watch.market.city.threshold && ask < settings.maxPrice) {
+            launchRecovery(watch)
+          }
+        }
         const retry = retryQuotes.get(key)
         if (!retry) continue
         if (now > retry.expiresAt) { retryQuotes.delete(key); continue }

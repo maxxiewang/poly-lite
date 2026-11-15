@@ -612,3 +612,34 @@ test('a recent retryable pre-submit skip allows one recovery but an existing cla
  j.claim(key,'sig','1',5); assert.equal(j.canRecover(key),false);
  } finally { db.close(); }
  });
+
+test('price cap wait survives repeated recovery, restart and deleted logs, but never an order claim', () => {
+  const db = new Database(':memory:')
+  try {
+    let j = new OrderJournal(db)
+    const f = { cityDay: market.key, token: '1', conditionId: '1' }
+    const at = '2026-11-15T05:37:31Z'
+    j.recordEvent(at, 'old', 'recovery_evaluated', f)
+    j.recordEvent(at, 'old', 'pre_submit', {...f, reason:'ask_above_cap', bestAsk:.99, comparisonMaxPrice:.98})
+    assert.equal(j.canRecover(market.key), true)
+    j.recordEvent(at, 'retry', 'recovery_evaluated', f)
+    assert.equal(j.canRecover(market.key), true)
+    db.prepare('DELETE FROM weather_entry_events').run()
+    j = new OrderJournal(db)
+    assert.deepEqual(j.findPriceWait(market.key,'1'), {at,token:'1',conditionId:'1'})
+    assert.equal(j.findPriceWait(market.key,'2'), undefined)
+    j.claim(market.key,'sig','1',5)
+    assert.equal(j.canRecover(market.key), false)
+    assert.equal(j.findPriceWait(market.key), undefined)
+  } finally { db.close() }
+})
+
+test('old global cap rejection is imported at startup', () => {
+ const db = new Database(':memory:')
+ try {
+ new OrderJournal(db)
+ db.prepare('INSERT INTO weather_entry_events (at,run_id,event,city_key,fields) VALUES (?,?,?,?,?)').run(
+ '2026-11-15T05:37:31Z','old','pre_submit',market.key,JSON.stringify({token:'1',conditionId:'1',reason:'ask_above_cap'}))
+ assert.ok(new OrderJournal(db).findPriceWait(market.key,'1'))
+ } finally {db.close()}
+})
