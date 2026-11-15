@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { EntryConditions } from './EntryConditions'
 import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
 import { marketWatchLight } from '@/weather-entry/display-candidate'
 import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
-import type { DashboardData, WatchedCityDay } from '@/weather-entry/status-types'
+import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 const labels: Record<string, string> = {
   invalid_config: '启动配置缺失', startup_failed: '启动失败',
@@ -35,11 +36,11 @@ const labels: Record<string, string> = {
   book_stale_after_warm: '执行预热后报价过期', request_failed: '请求失败',
   invalid_price_tick: '价格不符合市场精度', market_constraints_missing: '缺少最小份额或价格精度',
   manual_trading_block: '该档位已由手动交易接管', execution_not_warmed: '下单进程预热未完成',
-  qualified: '触达且符合条件', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
+  qualified: '历史与卖一条件通过', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
   history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
   ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
   budget_below_minimum_size: '单笔上限不足以买到市场最小份额', pilot_budget_exhausted: '旧版累计预算已用完',
-  duplicate_city_day: '该城市日已有执行记录', ask_above_cap: '卖一超过买价上限',
+  duplicate_city_day: '该城市日已有执行记录', ask_above_cap: '卖一达到或超过上限',
   bid_missing: '买一缺失', bid_at_or_below_60: '买一未超过60¢',
   crossed_book: '买一高于卖一', spread_above_cap: '买卖价差超过上限',
   book_timestamp_stale: '盘口快照已过期', invalid_book_timestamp: '盘口时间戳无效或超前',
@@ -81,17 +82,13 @@ function DecisionEvidence({ fields }: { fields: Record<string, unknown> }) {
   if (fields.reason === 'ask_above_cap') {
     if (typeof fields.comparisonMaxPrice !== 'number') return null
     return <p className="my-2 rounded bg-background p-2 text-xs">
-      复查卖一 <strong>{cents(fields.bestAsk)}</strong>，高于本次上限 <strong>{cents(fields.comparisonMaxPrice)}</strong>
+      复查卖一 <strong>{cents(fields.bestAsk)}</strong>，达到或超过本次上限 <strong>{cents(fields.comparisonMaxPrice)}</strong>
       {'，超出 ' + cents(fields.askOverCap) + '。'}
-      {typeof fields.retryMaxPrice === 'number'
-        ? <>补查沿用原买价上限 {cents(fields.retryMaxPrice)}，同时受当前全局上限 {cents(fields.globalMaxPrice)} 约束。</>
-        : typeof fields.triggerAsk === 'number'
-        ? <>上限取信号参考卖一 {cents(fields.triggerAsk)} 和全局上限 {cents(fields.globalMaxPrice)} 中较低的值。</>
-        : <>本次使用全局上限 {cents(fields.globalMaxPrice)}。</>}
+      <span>本次记录的全局上限为 {cents(fields.globalMaxPrice)}；价格恢复后会重新检查全部条件。</span>
     </p>
   }
   if (fields.retryablePreSubmit === true) {
-    return <p className="my-2 rounded bg-background p-2 text-xs">本次未发单，故障后 5 分钟内可以在条件重新满足时补查一次。</p>
+    return <p className="my-2 rounded bg-background p-2 text-xs">本次未发单；当前版本会继续等待，条件恢复后重新检查。</p>
   }
   if (fields.reason !== 'history_below_floor') return null
   const evidence = fields.historyFloorEvidence as HistoryFloorEvidence | undefined
@@ -142,27 +139,16 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
 
 function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
   const decision = market?.decision
-  const candidate = market?.closest
-  const currentBelow = market?.accepting && !market.consumed && candidate?.minimum != null && candidate.minimum < .65
   return <>
     <div className="flex flex-wrap items-baseline gap-x-2">
-      <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
+      {(!market?.closest || market.consumed || !market.accepting) && <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /><span className="sr-only">当前状态 </span>{light.label}
-      </span>
-      {decision && <span className="min-w-0 break-words"><span className="sr-only">最近判定 </span>{translate(decision.event)} · {translate(decision.reason)}</span>}
+      </span>}
+      {decision && <span className="min-w-0 break-words"><span className="text-muted-foreground">上次执行检查：</span>{translate(decision.event)} · {translate(decision.reason)}</span>}
       {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
     </div>
     {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
-    {currentBelow && <div className="text-xs text-amber-700 dark:text-amber-400">
-      {candidate?.label} · 当前窗口最近低于65¢：{candidate?.latestBelowFloor
-        ? <>{time(candidate.latestBelowFloor.sourceAt)} · {cents(candidate.latestBelowFloor.price)}</>
-        : '暂无时间记录，等待历史数据更新'}
-    </div>}
-    {decision?.reason === 'history_below_floor' && (!currentBelow || candidate?.label !== decision.bucket) && <div className="text-xs text-amber-700 dark:text-amber-400">
-      {decision.latestBelowFloor
-        ? <>该次检查最近低于65¢：{time(decision.latestBelowFloor.sourceAt)} · {cents(decision.latestBelowFloor.price)}</>
-        : <>最近低于65¢的时间：暂无记录，等待新的判定</>}
-    </div>}
+
   </>
 }
 
@@ -174,7 +160,7 @@ function MarketLink({ row, className }: { row: MarketRow; className: string }) {
     className={marketLink + ' ' + className}>Polymarket ↗</a>
 }
 
-function MarketCard({ row, light, onDiagnose }: { row: MarketRow; light: WatchLight; onDiagnose: () => void }) {
+function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: MarketRow; light: WatchLight; onDiagnose: () => void; status: WorkerStatus | null; unavailable: boolean }) {
   const { item, market, localDay } = row
   return <li className="min-w-0 rounded-lg border border-border bg-surface px-3 pb-2">
     <div className="flex min-h-11 items-center justify-between gap-2">
@@ -197,6 +183,7 @@ function MarketCard({ row, light, onDiagnose }: { row: MarketRow; light: WatchLi
     {market?.accepting && !market.consumed && <div className="mt-1.5 min-w-0 text-xs text-muted-foreground"><CandidateSummary market={market} compact /></div>}
     <div className="mt-1 min-w-0 text-sm">
       <span className="sr-only">最新判定 / 执行</span>
+      <EntryConditions market={market} status={status ?? null} unavailable={unavailable} />
       <LatestDecision market={market} light={light} />
     </div>
   </li>
@@ -422,10 +409,10 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
       </div>
       <ul className={'space-y-2' + (mobile ? '' : ' lg:hidden')}>
         {marketRows.map(row => <MarketCard key={row.item.id + ':' + row.localDay} row={row}
-          light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
+          status={status ?? null} unavailable={snapshotUnavailable} light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
       </ul>
       {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table}>
-        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '接近入场的档位', '最新判定 / 执行'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 执行状态'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{marketRows.map(row => {
           const { item, market, localDay } = row
           return <tr key={item.id + ':' + localDay}>
@@ -452,8 +439,8 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 </span>
                 : <span className="text-muted-foreground">—</span>}
             </td>
-            <td><CandidateSummary market={market} /></td>
-            <td><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
+            <td className="align-top"><CandidateSummary market={market} /></td>
+            <td><EntryConditions market={market} status={status ?? null} unavailable={snapshotUnavailable} /><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
           </tr>
         })}</tbody>
       </table></div>}

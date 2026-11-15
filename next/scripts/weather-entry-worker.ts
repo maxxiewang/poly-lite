@@ -114,7 +114,7 @@ async function main() {
     }
     if (removed.length) {
       socket.send(JSON.stringify({ assets_ids: removed, operation: 'unsubscribe' }))
-      removed.forEach(token => { subscribed.delete(token); snapshots.delete(token); sourceTimes.delete(token) })
+      removed.forEach(token => { subscribed.delete(token); snapshots.delete(token); sourceTimes.delete(token); bookChecks.delete(token) })
     }
     if (added.length || removed.length) log('subscriptions_changed', { added: added.length, removed: removed.length, assets: subscribed.size })
   }
@@ -377,6 +377,7 @@ async function main() {
         if (timing.action === 'market_gap') {
           flow.tokenGaps++
           watch.invalidateToken(token, timing.reason)
+          bookChecks.delete(token)
           changes.get(watch)?.delete(token)
           rejectedTokens.add(token)
         } else if (timing.action === 'ignore_snapshot') snapshots.add(token)
@@ -392,6 +393,7 @@ async function main() {
       // be collapsed without possibly losing its first crossing.
       if (panel.has(token) && panel.get(token) !== (ask || null)) {
         watch.invalidateToken(token, 'ambiguous_stream_batch')
+        bookChecks.delete(token)
         panel.delete(token)
         rejectedTokens.add(token)
         flow.tokenGaps++
