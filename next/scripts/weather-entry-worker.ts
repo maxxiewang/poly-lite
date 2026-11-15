@@ -1,3 +1,4 @@
+import { entryContinuityChanged } from '../weather-entry/execution-continuity'
 import { TerminalConfirmation, readTerminalPanel } from '../weather-entry/terminal-market'
 import { currentEntrySignal } from '../weather-entry/current-entry'
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
@@ -329,10 +330,10 @@ async function main() {
     inFlight.add(key)
     try {
       await handleSignal(signal, settings, (cap) => {
-        if (stopping || watch.consumed || liveJournal.isEnded(key) || watches.get(key) !== watch || !watch.market.accepting ||
-            !isLocalMarketDay(market) || socket?.readyState !== WebSocket.OPEN ||
-            watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision ||
-            !sameBuckets(watch.market, market)) return 'market_stream_changed'
+        if (entryContinuityChanged(watch, market, bucket.token, revision, tokenRevision, {
+          stopping, ended: liveJournal.isEnded(key), current: watches.get(key) === watch,
+          connected: socket?.readyState === WebSocket.OPEN,
+        })) return 'market_stream_changed'
         const ask = watch.currentAsk(bucket.token, Date.now())
         if (ask === null) return 'stream_ask_missing'
         if (ask < market.city.threshold) return 'stream_ask_below_threshold'
