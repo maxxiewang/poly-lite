@@ -9,7 +9,7 @@ import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 const labels: Record<string, string> = {
-  invalid_config: '启动配置缺失', startup_failed: '启动失败',
+  near_terminal: '盘口已接近终值', city_day_ended: '本日结束', terminal_check_failed: '终值盘口复查失败', invalid_config: '启动配置缺失', startup_failed: '启动失败',
   worker_started: '任务启动', worker_stopping: '任务停止', heartbeat: '心跳',
   discovery_complete: '市场扫描完成', discovery_failed: '市场扫描失败', market_discovered: '发现市场',
   market_stream_connected: '盘口已连接', market_stream_gap: '盘口断流', market_stream_error: '盘口连接失败',
@@ -50,7 +50,7 @@ const labels: Record<string, string> = {
   full: '全成交', partial: '部分成交', zero: '零成交', pending: '待核对',
   starting: '正在启动', running: '运行中', stopped: '已停止', blocked: '配置阻塞',
 }
-const eventTypes = ['invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
+const eventTypes = ['city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
   'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
 const translate = (value: unknown) => typeof value === 'string' ? labels[value] ?? value : '—'
@@ -139,6 +139,15 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
 
 function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
   const decision = market?.decision
+  if (market?.endEvidence) {
+    const ended = market.endEvidence
+    return <div className="space-y-1 whitespace-normal text-xs leading-5">
+      <div className="font-medium text-rose-700 dark:text-rose-400">本日结束 · 盘口已接近终值</div>
+      <div className="font-mono tabular-nums">{ended.label} · 买一 {cents(ended.bid)} · {ended.ask === null ? '无卖盘' : '卖一 ' + cents(ended.ask)}</div>
+      <div className="text-muted-foreground">其余 {ended.otherBuckets} 档卖一均 ≤0.1¢ · 连续两次确认</div>
+      <div className="text-muted-foreground">确认时间：{time(ended.confirmedAt)} · 策略结束，非交易所结算</div>
+    </div>
+  }
   return <>
     <div className="flex flex-wrap items-baseline gap-x-2">
       {(!market?.closest || market.consumed || !market.accepting) && <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
@@ -176,7 +185,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: Mark
     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
       <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold text-foreground">{cents(item.threshold)}</dd></div>
       <div><dt className="text-xs text-muted-foreground">最高卖一</dt><dd className="font-semibold">
-        {market?.leadingBucket && <span className="font-normal">{market.leadingBucket} · </span>}{cents(market?.leadingAsk)}
+        {(market?.endEvidence?.label ?? market?.leadingBucket) && <span className="font-normal">{market?.endEvidence?.label ?? market?.leadingBucket} · </span>}{market?.endEvidence ? market.endEvidence.ask === null ? '无卖盘' : cents(market.endEvidence.ask) : cents(market?.leadingAsk)}
       </dd></div>
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
@@ -432,7 +441,9 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             </td>
             <td>{cents(item.threshold)}</td>
             <td>
-              {market?.leadingBucket && market.leadingAsk != null
+              {market?.endEvidence
+                ? <span className="font-mono tabular-nums">{market.endEvidence.label} · {market.endEvidence.ask === null ? '无卖盘' : cents(market.endEvidence.ask)}</span>
+                : market?.leadingBucket && market.leadingAsk != null
                 ? <span className="inline-flex items-baseline gap-2 font-mono tabular-nums">
                   <span>{market.leadingBucket}</span>
                   <span className="font-semibold text-teal-700 dark:text-teal-400">{cents(market.leadingAsk)}</span>

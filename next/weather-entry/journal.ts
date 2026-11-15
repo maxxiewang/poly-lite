@@ -1,3 +1,4 @@
+import type { TerminalEvidence } from './terminal-market'
 import type Database from 'better-sqlite3'
 import { getDatabase } from '../database/db'
 import type { WorkerStatus } from './status-types'
@@ -28,6 +29,7 @@ export class OrderJournal {
       updated_at TEXT NOT NULL, details TEXT
     );
     CREATE TABLE IF NOT EXISTS weather_entry_ended (city_key TEXT PRIMARY KEY, reason TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS weather_entry_end_evidence (city_key TEXT PRIMARY KEY, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_worker_status (
       singleton INTEGER PRIMARY KEY CHECK (singleton = 1), updated_at TEXT NOT NULL, payload TEXT NOT NULL
     );
@@ -55,8 +57,16 @@ export class OrderJournal {
         AND json_extract(e.fields, '$.token') = weather_entry_claims.token);`)
   }
 
-  endDay(key: string, reason: string) {
-    this.db.prepare('INSERT OR IGNORE INTO weather_entry_ended VALUES (?, ?)').run(key, reason)
+  endDay(key: string, reason: string, evidence?: TerminalEvidence) {
+    this.db.transaction(() => {
+      this.db.prepare('INSERT OR IGNORE INTO weather_entry_ended VALUES (?, ?)').run(key, reason)
+      if(evidence)this.db.prepare('INSERT OR IGNORE INTO weather_entry_end_evidence VALUES (?, ?)').run(key,JSON.stringify(evidence))
+    })()
+  }
+
+  endEvidence(key:string):TerminalEvidence|undefined {
+    const row=this.db.prepare('SELECT payload FROM weather_entry_end_evidence WHERE city_key = ?').get(key) as {payload:string}|undefined
+    return row?JSON.parse(row.payload):undefined
   }
 
   isEnded(key: string) {

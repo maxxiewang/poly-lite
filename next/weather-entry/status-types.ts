@@ -1,3 +1,4 @@
+import type { TerminalEvidence } from './terminal-market'
 import type { HistorySample } from './price-history'
 
 export type BucketProgress = {
@@ -39,6 +40,7 @@ export type WatchedCityDay = {
   quotedCount: number
   leadingBucket: string | null
   leadingAsk: number | null
+  endEvidence?: TerminalEvidence
   consumed?: boolean
   closest?: BucketProgress | null
   decision?: DecisionProgress

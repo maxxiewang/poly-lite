@@ -1,3 +1,4 @@
+import { TerminalConfirmation, readTerminalPanel } from '../weather-entry/terminal-market'
 import { currentEntrySignal } from '../weather-entry/current-entry'
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
 import { PriceHistoryCache, type HistoryFloorEvidence } from '../weather-entry/price-history'
@@ -59,6 +60,8 @@ async function main() {
         : undefined })
   }
   const inFlight = new Set<string>()
+  const terminalConfirmation = new TerminalConfirmation()
+  let checkingTerminal = false
   const bookChecks = new Map<string, {ask:number|null; bid:number|null; fetchedAt:number}>()
   let checkingBooks = false
   const history = new PriceHistoryCache()
@@ -92,7 +95,7 @@ async function main() {
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
         bucketCount: watch.market.buckets.length, quotedCount: quotes.length,
-        consumed: watch.consumed, closest: displayCandidate(bucketProgress, watch.market.city.threshold, now), decision: decisions.get(watch.market.key), bucketProgress,
+        endEvidence: liveJournal.endEvidence(watch.market.key), consumed: watch.consumed, closest: displayCandidate(bucketProgress, watch.market.city.threshold, now), decision: decisions.get(watch.market.key), bucketProgress,
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
     liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
@@ -134,6 +137,7 @@ async function main() {
         if (valid.has(key)) continue
         summarize(watch, 'discovery_window_ended')
         watches.delete(key)
+        terminalConfirmation.reset(key)
         nextEvaluation.delete(key)
         outcomes.delete(key)
         decisions.delete(key)
@@ -212,6 +216,7 @@ async function main() {
     snapshots.clear()
     sourceTimes.clear()
     bookChecks.clear()
+    terminalConfirmation.reset()
     for (const watch of Array.from(watches.values())) watch.gap(reason)
     log('market_stream_gap', { reason, markets: watches.size })
   }
@@ -251,6 +256,42 @@ async function main() {
     } finally { restoringQuotes = false }
   }
 
+  async function refreshTerminalMarkets() {
+    if (checkingTerminal || stopping || socket?.readyState !== WebSocket.OPEN) return
+    checkingTerminal = true
+    try {
+      for (const watch of Array.from(watches.values())) {
+        const market = watch.market, key = market.key
+        if (stopping) break
+        if (watch.consumed || !market.accepting || !isLocalMarketDay(market) || inFlight.has(key) || liveJournal.hasClaim(key)) {
+          terminalConfirmation.reset(key); continue
+        }
+        const revision = watch.revision, currentGeneration = generation
+        const tokens = market.buckets.map(b=>b.token)
+        try {
+          const panel = await readTerminalPanel(tokens)
+          if (stopping || generation!==currentGeneration || watch.revision!==revision || watches.get(key)!==watch ||
+              socket?.readyState!==WebSocket.OPEN || watch.consumed || !watch.market.accepting ||
+              !sameBuckets(market,watch.market) || !isLocalMarketDay(market) || inFlight.has(key) || liveJournal.hasClaim(key)) {
+            terminalConfirmation.reset(key); continue
+          }
+          const at=Date.now(), leader=terminalConfirmation.observe(key,tokens,panel,at)
+          if (!leader) continue
+          const evidence={reason:'near_terminal' as const, token:leader.token,
+            label:market.buckets.find(b=>b.token===leader.token)!.label, bid:leader.bid, ask:leader.ask,
+            confirmedAt:at, otherBuckets:tokens.length-1}
+          liveJournal.endDay(key,'near_terminal',evidence)
+          watch.consumed=true
+          outcomes.set(key,'near_terminal')
+          log('city_day_ended',{cityDay:key,...evidence,panel})
+        } catch(error) {
+          terminalConfirmation.reset(key)
+          log('terminal_check_failed',{cityDay:key,...errorFields(error)})
+        }
+      }
+    } finally { checkingTerminal=false }
+  }
+
   // Display-only REST snapshots: do not seed trading quotes or change eligibility.
   async function refreshDisplayBooks() {
     if (checkingBooks || stopping || socket?.readyState !== WebSocket.OPEN) return
@@ -288,7 +329,7 @@ async function main() {
     inFlight.add(key)
     try {
       await handleSignal(signal, settings, (cap) => {
-        if (stopping || watches.get(key) !== watch || !watch.market.accepting ||
+        if (stopping || watch.consumed || liveJournal.isEnded(key) || watches.get(key) !== watch || !watch.market.accepting ||
             !isLocalMarketDay(market) || socket?.readyState !== WebSocket.OPEN ||
             watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision ||
             !sameBuckets(watch.market, market)) return 'market_stream_changed'
@@ -474,6 +515,7 @@ async function main() {
   }
 
   const timers = [
+    setInterval(() => void refreshTerminalMarkets().catch(error => log('terminal_check_failed', errorFields(error))), 30_000),
     setInterval(() => void refreshDisplayBooks().catch(error => log('display_book_failed', errorFields(error))), 15_000),
     setInterval(() => { for (const watch of Array.from(watches.values())) launchRecovery(watch) }, 5_000),
     setInterval(() => void prefetchHistory().catch(error => log('price_history_prefetch_failed', errorFields(error))), 10_000),
