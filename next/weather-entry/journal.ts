@@ -11,7 +11,9 @@ export type Claim = {
 }
 
 const legacyRejection = `(
-  (event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm')
+  (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'ask_above_cap'
+    AND json_extract(fields, '$.comparisonMaxPrice') < json_extract(fields, '$.globalMaxPrice'))
+  OR   (event = 'execution_skipped' AND json_extract(fields, '$.reason') = 'book_stale_after_warm')
   OR (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'book_timestamp_stale'
     AND json_extract(fields, '$.bookAgeMs') > 3000)
   OR (event = 'order_claim' AND json_extract(fields, '$.reason') = 'pilot_budget_exhausted')

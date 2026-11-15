@@ -298,9 +298,9 @@ async function main() {
     if (retry) {
       if (retry.notBefore !== null && now < retry.notBefore) return
       const bucket = market.buckets.find(bucket => bucket.token === retry.token && bucket.conditionId === retry.conditionId)
-      const cap = Math.min(retry.cap, settings.maxPrice)
+      const cap = settings.maxPrice
       const ask = watch.currentAsk(retry.token, now)
-      if (!bucket || ask === null || ask < market.city.threshold || ask > cap) return
+      if (!bucket || ask === null || ask < market.city.threshold || ask >= cap) return
       const window = history.window(bucket.token, now, now)
       const original = retry.historyAt === null ? window : history.window(bucket.token, retry.historyAt, now)
       if (window.samples !== 60 || original.samples !== 60) {

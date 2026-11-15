@@ -99,7 +99,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
   const retryMaxPrice = signal.recovery?.maxPrice
-  const comparisonMaxPrice = Math.min(retryMaxPrice ?? ask ?? settings.maxPrice, settings.maxPrice)
+  const comparisonMaxPrice = settings.maxPrice
   let stage = 'market_refresh'
   let claimed = false
   let guardPasses = 0
@@ -144,8 +144,8 @@ export async function handleSignal(signal: Signal, settings: Settings,
       stage = 'pre_submit'
       const checkedAt = Date.now()
       const bookAgeMs = checkedAt - book.at
-      const aboveCap = book.best && book.best.price > comparisonMaxPrice
-      const maxPrice = Math.min(comparisonMaxPrice, book.best?.price ?? comparisonMaxPrice)
+      const aboveCap = book.best && book.best.price >= comparisonMaxPrice
+      const maxPrice = Number(((Math.ceil(comparisonMaxPrice / book.tick - 1e-9) - 1) * book.tick).toFixed(8))
       const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
       const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
         : !book.best ? 'ask_missing'

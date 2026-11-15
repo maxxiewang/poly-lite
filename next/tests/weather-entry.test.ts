@@ -313,11 +313,12 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
   assert.deepEqual(killed, [0])
   assert.deepEqual(spawned.map(daemon => daemon.requests), [['stalled-warm'], ['replacement-warm']])
 
-  await t.test('a quote increase within the original cap rereads and revalidates the book before claiming', async subtest => {
+  await t.test('price increases above trigger are allowed below global cap, but 98 cents is rejected', async subtest => {
     const { handleSignal } = await import('../weather-entry/execution')
     const buckets = market.buckets.map((bucket, index) => ({ ...bucket, conditionId: '0x' + String(index + 1).repeat(64) }))
     const activeMarket = { ...market, accepting: true, buckets }
     let bookReads = 0
+    let testAsk: string | undefined
     subtest.mock.method(globalThis, 'fetch', async (url: string) => {
       if (url.startsWith('https://gamma-api.')) return Response.json([{
         slug: market.slug, active: true, markets: buckets.map(bucket => ({
@@ -329,7 +330,7 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
       bookReads++
       return Response.json({
         asset_id: buckets[0].token, timestamp: String(Date.now()),
-        asks: [{ price: bookReads === 1 ? '.94' : '.95', size: '10' }],
+        asks: [{ price: testAsk ?? (bookReads === 1 ? '.94' : '.95'), size: '10' }],
         bids: [{ price: bookReads === 1 ? '.90' : '.60', size: '10' }],
         min_order_size: '5', tick_size: '.01',
       })
@@ -344,9 +345,9 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
       const first = crossing(watch, [[buckets[0].token, .91]], at)
       assert.equal(first?.reason, 'qualified')
       await handleSignal(first, { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
-        () => { throw new Error('a book over the cap must stop before claiming') },
+        cap => { assert.equal(cap, .97); throw new Error('stop before live submission') },
         (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) })
-      assert.deepEqual(reasons, ['ask_above_cap'])
+      assert.deepEqual(reasons, ['ready'])
       assert.equal(journal.hasClaim(market.key), false)
       assert.equal(watch.consumed, false)
       watch.update(new Map([[buckets[0].token, .70]]), at + 1)
@@ -356,11 +357,17 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
       await handleSignal({ market: activeMarket, bucket: buckets[0], ask: .96, at: Date.now(),
         samples: 60, minimum: .65, openingVerified: false, reason: 'qualified' },
       { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
-      cap => cap < .95 ? 'stream_ask_above_cap' : undefined,
+      () => { throw new Error('stop before live submission') },
       (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) })
-      assert.equal(bookReads, 2)
-      assert.deepEqual(reasons, ['ready', 'bid_at_or_below_60'])
+      assert.equal(bookReads, 1)
+      assert.deepEqual(reasons, ['ready'])
       assert.equal(journal.pending().length, 0)
+      testAsk = '.98'; bookReads = 0; reasons.length = 0;
+      await handleSignal(first, { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
+        () => { throw new Error('must not pass price boundary') },
+        (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) });
+      assert.deepEqual(reasons, ['ask_above_cap']);
+      assert.equal(journal.hasClaim(market.key), false);
     } finally { db.close() }
   })
   spawned[1].child.emit('close', 0)
@@ -595,3 +602,13 @@ test('a recent retryable pre-submit skip allows one recovery but an existing cla
     assert.equal(journal.findPreSubmitRetry(market.key, now + minute), undefined)
   } finally { db.close() }
 })
+
+ test('retired trigger-price rejection recovers after restart but never after a claim', () => {
+ const db = new Database(':memory:');
+ try {
+ const j = new OrderJournal(db); const key = market.key;
+ j.recordEvent(new Date().toISOString(), 'old', 'pre_submit', { cityDay:key, token:'1', reason:'ask_above_cap', comparisonMaxPrice:.91, globalMaxPrice:.98 });
+ assert.ok(j.findLegacyBlockedSignal(key,'1')); assert.equal(j.canRecover(key),true);
+ j.claim(key,'sig','1',5); assert.equal(j.canRecover(key),false);
+ } finally { db.close(); }
+ });
