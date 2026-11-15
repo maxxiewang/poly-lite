@@ -35,7 +35,7 @@ export type Signal = {
   previousAsk?: number | null
   at: number
   crossedTokens?: string[]
-  recovery?: { source: 'historical_cross' | 'confirmed_not_sent' | 'rolling_window' | 'pre_submit_retry'; evidenceAt: number;
+  recovery?: { source: 'current_conditions' | 'historical_cross' | 'confirmed_not_sent' | 'rolling_window' | 'pre_submit_retry'; evidenceAt: number;
     previousPrice?: number; price?: number; maxPrice?: number }
   historyAt?: number
   historyFetchedAt?: number | null
@@ -115,7 +115,7 @@ export class MarketWatch {
         : this.waiting?.bucket.token === bucket.token ? 'waiting_history_floor'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
         : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
-      return { label: bucket.label, ask, samples, minimum, latestBelowFloor: floorEvidence?.below.at(-1), historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
+      return { label: bucket.label, ask, samples, minimum, latestBelowFloor: floorEvidence?.below.at(-1), belowFloorSamples: floorEvidence?.below, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
         lastSeenAsk: lastSeen?.ask, lastSeenAt: lastSeen?.at, lastQuoteAt: last?.at ?? null,
         gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
     })

@@ -6,6 +6,8 @@ export type BucketProgress = {
   samples: number
   minimum: number | null
   latestBelowFloor?: HistorySample
+  belowFloorSamples?: HistorySample[]
+  bookCheck?: { ask: number | null; bid: number | null; fetchedAt: number }
   historyFetchedAt?: number | null
   newestHistoryAt?: number | null
   lastQuoteAt: number | null
@@ -53,6 +55,7 @@ export type WorkerStatus = {
   subscribedAssets: number
   inFlight: number
   maxPrice: number | null
+  maxSpreadCents?: number
   maxSpendUsd?: number
   reason?: string
   markets: WatchedCityDay[]

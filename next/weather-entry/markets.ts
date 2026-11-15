@@ -3,7 +3,7 @@ import { cities, type Market } from './strategy'
 const GAMMA = 'https://gamma-api.polymarket.com/events'
 const monthName = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' })
 
-export function candidates(now = new Date(), past = 1, ahead = 7) {
+export function candidates(now = new Date(), past = 0, ahead = 0) {
   return cities.flatMap(city => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: city.timezone,
       year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
@@ -101,4 +101,11 @@ export async function getAsk(token: string, timeoutMs = 3_000) {
 export function sameBuckets(a: Market, b: Market) {
   return a.buckets.length === b.buckets.length && a.buckets.every(bucket =>
     b.buckets.some(other => other.token === bucket.token && other.conditionId === bucket.conditionId))
+}
+
+export function isLocalMarketDay(market: Market, at = Date.now()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {timeZone: market.city.timezone,
+    year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(at))
+  const value = (type: string) => parts.find(p => p.type === type)?.value
+  return market.day === `${value('year')}-${value('month')}-${value('day')}`
 }

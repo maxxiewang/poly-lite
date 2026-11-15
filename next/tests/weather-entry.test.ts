@@ -316,9 +316,10 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
   await t.test('price increases above trigger are allowed below global cap, but 98 cents is rejected', async subtest => {
     const { handleSignal } = await import('../weather-entry/execution')
     const buckets = market.buckets.map((bucket, index) => ({ ...bucket, conditionId: '0x' + String(index + 1).repeat(64) }))
-    const activeMarket = { ...market, accepting: true, buckets }
+    const activeMarket = { ...market, day: candidates(new Date()).find(c => c.city.id === market.city.id)!.day, accepting: true, buckets }
     let bookReads = 0
     let testAsk: string | undefined
+    let testBid: string | undefined
     subtest.mock.method(globalThis, 'fetch', async (url: string) => {
       if (url.startsWith('https://gamma-api.')) return Response.json([{
         slug: market.slug, active: true, markets: buckets.map(bucket => ({
@@ -331,7 +332,7 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
       return Response.json({
         asset_id: buckets[0].token, timestamp: String(Date.now()),
         asks: [{ price: testAsk ?? (bookReads === 1 ? '.94' : '.95'), size: '10' }],
-        bids: [{ price: bookReads === 1 ? '.90' : '.60', size: '10' }],
+        bids: [{ price: testBid ?? (bookReads === 1 ? '.90' : '.60'), size: '10' }],
         min_order_size: '5', tick_size: '.01',
       })
     })
@@ -368,6 +369,26 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
         (event, fields) => { if (event === 'pre_submit') reasons.push(String(fields?.reason)) });
       assert.deepEqual(reasons, ['ask_above_cap']);
       assert.equal(journal.hasClaim(market.key), false);
+      for (const [ask, bid, expected] of [
+        ['.95','.60','bid_at_or_below_60'],
+        ['.95','.61','spread_above_cap'],
+        ['.95','.65','ready'],
+        ['.95','.80','ready'],
+      ]) {
+        testAsk=ask; testBid=bid; bookReads=0; reasons.length=0;
+        await handleSignal(first, {journal,maxPrice:.98,maxSpendUsd:5,maxSpreadCents:30},
+          () => { throw new Error('stop before live submission') },
+          (event,fields) => {if(event==='pre_submit') reasons.push(String(fields?.reason))});
+        assert.deepEqual(reasons,[expected]);
+        assert.equal(journal.hasClaim(market.key),false);
+      }
+      // City midnight must reject before any network reads or order reservation.
+      reasons.length=0; bookReads=0;
+      await handleSignal({...first,market:{...activeMarket,day:'2000-01-01'}},
+        {journal,maxPrice:.98,maxSpendUsd:5,maxSpreadCents:30},()=>undefined,
+        (event,fields)=>{if(event==='pre_submit') reasons.push(String(fields?.reason))});
+      assert.deepEqual(reasons,['not_local_today']); assert.equal(bookReads,0);
+
     } finally { db.close() }
   })
   spawned[1].child.emit('close', 0)
@@ -497,7 +518,7 @@ test('watch lights distinguish current opportunities, blocked or uncertain state
     leadingBucket: closest.label, leadingAsk: closest.ask, closest }
   assert.deepEqual(marketWatchLight(watched, status, false), { color: 'green', label: '接近入场' })
   assert.equal(marketWatchLight({ ...watched, closest: null }, status, false).color, 'gray')
-  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, reason: 'above_threshold', ask: .93 } }, status, false).color, 'gray')
+  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, reason: 'above_threshold', ask: .93 } }, status, false).color, 'green')
   assert.equal(marketWatchLight({ ...watched, closest: { ...closest, minimum: .64 } }, status, false).color, 'yellow')
   assert.equal(marketWatchLight({ ...watched, closest: { ...closest, ask: null } }, status, false).color, 'yellow')
   assert.equal(marketWatchLight(watched, status, true).color, 'yellow')

@@ -27,12 +27,16 @@ export class OrderJournal {
       reserved REAL NOT NULL, status TEXT NOT NULL, order_id TEXT,
       updated_at TEXT NOT NULL, details TEXT
     );
+    CREATE TABLE IF NOT EXISTS weather_entry_ended (city_key TEXT PRIMARY KEY, reason TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_worker_status (
       singleton INTEGER PRIMARY KEY CHECK (singleton = 1), updated_at TEXT NOT NULL, payload TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS weather_entry_events (
       id INTEGER PRIMARY KEY, at TEXT NOT NULL, run_id TEXT NOT NULL, event TEXT NOT NULL, city_key TEXT, fields TEXT NOT NULL
     );
+    INSERT OR IGNORE INTO weather_entry_ended
+      SELECT city_key, 'price_at_100' FROM weather_entry_events
+      WHERE event = 'first_touch' AND json_extract(fields, '$.reason') = 'first_touch_at_100' AND city_key IS NOT NULL;
     CREATE INDEX IF NOT EXISTS weather_entry_event_city ON weather_entry_events(city_key, id);
     CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);
     CREATE TABLE IF NOT EXISTS weather_entry_price_wait (
@@ -43,7 +47,25 @@ export class OrderJournal {
       FROM weather_entry_events WHERE event = 'pre_submit'
       AND json_extract(fields, '$.reason') = 'ask_above_cap'
       AND city_key IS NOT NULL AND json_extract(fields, '$.token') IS NOT NULL
-      AND json_extract(fields, '$.conditionId') IS NOT NULL ORDER BY id DESC;`)
+      AND json_extract(fields, '$.conditionId') IS NOT NULL ORDER BY id DESC;
+    DELETE FROM weather_entry_claims
+      WHERE status = 'closed' AND order_id IS NULL
+      AND EXISTS (SELECT 1 FROM weather_entry_events e
+        WHERE e.city_key = weather_entry_claims.key AND e.event = 'order_not_sent'
+        AND json_extract(e.fields, '$.token') = weather_entry_claims.token);`)
+  }
+
+  endDay(key: string, reason: string) {
+    this.db.prepare('INSERT OR IGNORE INTO weather_entry_ended VALUES (?, ?)').run(key, reason)
+  }
+
+  isEnded(key: string) {
+    return Boolean(this.db.prepare('SELECT 1 FROM weather_entry_ended WHERE city_key = ?').get(key))
+  }
+
+  releaseNotSent(key: string) {
+    // Only the caller proving no dispatch may release a reservation. Unknown stays locked.
+    this.db.prepare("DELETE FROM weather_entry_claims WHERE key = ? AND order_id IS NULL AND status = 'claimed'").run(key)
   }
 
   findPriceWait(key: string, token?: string) {

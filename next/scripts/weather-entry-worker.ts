@@ -1,10 +1,11 @@
+import { currentEntrySignal } from '../weather-entry/current-entry'
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
 import { PriceHistoryCache, type HistoryFloorEvidence } from '../weather-entry/price-history'
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
 import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
-import { candidates, getAsk, getEvents, parseMarket, sameBuckets } from '../weather-entry/markets'
-import { cities, FLOOR, MarketWatch, type Signal } from '../weather-entry/strategy'
+import { candidates, getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from '../weather-entry/markets'
+import { cities, FLOOR, MarketWatch } from '../weather-entry/strategy'
 import { errorFields, handleSignal, reconcile, WARM_TIMEOUT_MS } from '../weather-entry/execution'
 import { warmPolymarketBuyExecution } from '../services/polymarket/fak-order-client'
 import { OrderJournal } from '../weather-entry/journal'
@@ -38,7 +39,7 @@ async function main() {
   const flow = { acceptedUpdates: 0, ignoredOlderUpdates: 0, tokenGaps: 0, observedCrossings: 0 }
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
-  const retryQuotes = new Map<string, { token: string; cap: number; expiresAt: number; nextCheckAt: number }>()
+  const nextEvaluation = new Map<string, number>()
   const decisionEvents = new Set(['recovery_evaluated', 'first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
     'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
     'reconcile_failed', 'reconcile_manual_review'])
@@ -49,13 +50,7 @@ async function main() {
     const watch = watches.get(key)
     if (!watch) return
     if (event === 'order_claim') watch.consumed = true
-    if (fields.retryablePreSubmit === true && typeof fields.token === 'string' && typeof fields.comparisonMaxPrice === 'number') {
-      const now = Date.now()
-      retryQuotes.set(key, { token: fields.token, cap: fields.comparisonMaxPrice, expiresAt: now + 5 * 60_000,
-        nextCheckAt: typeof fields.retryNotBefore === 'number' ? fields.retryNotBefore : now })
-    } else if (fields.reason === 'pre_submit_retry' || event === 'order_claim') {
-      retryQuotes.delete(key)
-    }
+    if (event === 'order_not_sent') watch.consumed = liveJournal.hasClaim(key)
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
     decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
       bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null,
@@ -64,6 +59,8 @@ async function main() {
         : undefined })
   }
   const inFlight = new Set<string>()
+  const bookChecks = new Map<string, {ask:number|null; bid:number|null; fetchedAt:number}>()
+  let checkingBooks = false
   const history = new PriceHistoryCache()
   let refreshingHistory = false
   const historyPrefetch = { loaded: 0, failed: 0 }
@@ -90,6 +87,7 @@ async function main() {
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
       const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now, FLOOR))
+        .map((bucket, index) => ({...bucket, bookCheck: bookChecks.get(watch.market.buckets[index].token)}))
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
         openingVerified: watch.openingVerified, outcome: outcomes.get(watch.market.key) ?? null,
@@ -99,7 +97,7 @@ async function main() {
     })
     liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
-      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpendUsd, markets })
+      subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpreadCents, maxSpendUsd, markets })
   }
 
   function syncSubscriptions() {
@@ -136,7 +134,7 @@ async function main() {
         if (valid.has(key)) continue
         summarize(watch, 'discovery_window_ended')
         watches.delete(key)
-        retryQuotes.delete(key)
+        nextEvaluation.delete(key)
         outcomes.delete(key)
         decisions.delete(key)
       }
@@ -163,12 +161,8 @@ async function main() {
               discovered++
               if (!previous) {
                 const watch = new MarketWatch(market)
-                watch.consumed = liveJournal.hasClaim(target.key)
+                watch.consumed = liveJournal.hasClaim(target.key) || liveJournal.isEnded(target.key)
                 watches.set(target.key, watch)
-                const now = Date.now()
-                const retry = liveJournal.findPreSubmitRetry(target.key, now)
-                if (retry) retryQuotes.set(target.key, { token: retry.token, cap: retry.cap,
-                  expiresAt: Date.parse(retry.at) + 5 * 60_000, nextCheckAt: retry.notBefore ?? now })
                 log('market_discovered', { cityId: target.city.id, day: target.day, slug: target.slug,
                   buckets: market.buckets.length, preopen: market.preopen, accepting: market.accepting })
               } else if (!sameBuckets(previous.market, market)) {
@@ -187,7 +181,7 @@ async function main() {
             } catch (error) {
               errors++
               const previous = watches.get(target.key)
-              if (previous) { previous.consumed = true; previous.gap() }
+              if (previous) { previous.market.accepting = false; previous.gap() }
               log('market_invalid', { cityDay: target.key, ...errorFields(error) })
             }
           }
@@ -217,6 +211,7 @@ async function main() {
     generation++
     snapshots.clear()
     sourceTimes.clear()
+    bookChecks.clear()
     for (const watch of Array.from(watches.values())) watch.gap(reason)
     log('market_stream_gap', { reason, markets: watches.size })
   }
@@ -256,99 +251,59 @@ async function main() {
     } finally { restoringQuotes = false }
   }
 
-  function historicalRecoverySignal(watch: MarketWatch, now: number): Signal | undefined {
-    const market = watch.market
-    const key = market.key
-    const finalized = watch.consumed || liveJournal.hasFinalSignal(key)
-    const after = finalized ? undefined : liveJournal.lastAmbiguousCrossAt(key)
-    const candidates = market.buckets.flatMap(bucket => {
-      const cross = finalized ? null : history.crossing(bucket.token, market.city.threshold, now, after)
-      const priceWait = liveJournal.findPriceWait(key, bucket.token)
-      if (priceWait) {
-        const ask = watch.currentAsk(bucket.token, now)
-        if (priceWait.conditionId !== bucket.conditionId || socket?.readyState !== WebSocket.OPEN ||
-            ask === null || ask < market.city.threshold || ask >= settings.maxPrice) return []
-      }
-      const prior = priceWait ?? liveJournal.findBudgetBlockedSignal(key, bucket.token, settings.maxSpendUsd) ??
-        liveJournal.findLegacyBlockedSignal(key, bucket.token)
-      // A documented pre-submit rejection proves the prior live trigger.
-      // Without it, require a recent below-to-above pair from price history.
-      const recovery: Signal['recovery'] = prior
-        ? { source: 'confirmed_not_sent', evidenceAt: Date.parse(prior.at) }
-        : cross ? { source: 'historical_cross', evidenceAt: cross.at,
-          previousPrice: cross.previousPrice, price: cross.price } : undefined
-      if (!recovery) return []
-      const historyAt = prior ? now : recovery.evidenceAt
-      const window = history.window(bucket.token, historyAt, now)
-      if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return []
-      return [{ bucket, recovery, historyAt, window }]
-    })
-    if (candidates.length !== 1) return
-    const { bucket, recovery, historyAt, window } = candidates[0]
-    return {
-      market, bucket, recovery, at: now, historyAt, historyFetchedAt: window.fetchedAt,
-      newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
-      openingVerified: watch.openingVerified, reason: 'qualified',
-    }
+  // Display-only REST snapshots: do not seed trading quotes or change eligibility.
+  async function refreshDisplayBooks() {
+    if (checkingBooks || stopping || socket?.readyState !== WebSocket.OPEN) return
+    checkingBooks = true
+    const currentGeneration = generation
+    try {
+      await Promise.all(Array.from(watches.values()).map(async watch => {
+        if (!watch.market.accepting || watch.consumed) return
+        const now = Date.now()
+        const candidate = displayCandidate(watch.progress(now, (token, at) => history.window(token, at, now)), watch.market.city.threshold, now)
+        const bucket = watch.market.buckets.find(b => b.label === candidate?.label)
+        if (!bucket) return
+        const revision = watch.tokenRevision(bucket.token)
+        try {
+          const book = await getAsk(bucket.token, 2_000)
+          if (stopping || generation !== currentGeneration || watches.get(watch.market.key) !== watch ||
+              watch.tokenRevision(bucket.token) !== revision) return
+          if (!Number.isSafeInteger(book.at) || book.at <= 0 || book.at > Date.now() + 1_000) return
+          bookChecks.set(bucket.token, {ask:book.best?.price ?? null, bid:book.bestBid, fetchedAt:Date.now()})
+        } catch { bookChecks.delete(bucket.token) }
+      }))
+    } finally { checkingBooks = false }
   }
 
-  async function recoverFromHistory(watch: MarketWatch, refreshForRetry = false) {
-    const market = watch.market
-    const key = market.key
-    const now = Date.now()
-    if (stopping || watches.get(key) !== watch || !market.accepting || inFlight.has(key) || !liveJournal.canRecover(key, now)) return
-    const retry = liveJournal.findPreSubmitRetry(key, now)
-    const waiting = watch.waitingCross
-    if ((retry || waiting) && socket?.readyState !== WebSocket.OPEN) return
-    let signal: Signal | undefined
-    if (retry) {
-      if (retry.notBefore !== null && now < retry.notBefore) return
-      const bucket = market.buckets.find(bucket => bucket.token === retry.token && bucket.conditionId === retry.conditionId)
-      const cap = settings.maxPrice
-      const ask = watch.currentAsk(retry.token, now)
-      if (!bucket || ask === null || ask < market.city.threshold || ask >= cap) return
-      const window = history.window(bucket.token, now, now)
-      const original = retry.historyAt === null ? window : history.window(bucket.token, retry.historyAt, now)
-      if (window.samples !== 60 || original.samples !== 60) {
-        if (!refreshForRetry || !history.shouldRefresh(bucket.token, now)) return
-        try { await history.refresh(bucket.token) }
-        catch (error) {
-          log('price_history_failed', { cityDay: key, bucket: bucket.label, stage: 'pre_submit_retry', ...errorFields(error) })
-          return
-        }
-        return recoverFromHistory(watch)
-      }
-      if (window.minimum === null || original.minimum === null || window.minimum < FLOOR || original.minimum < FLOOR) return
-      signal = { market, bucket, at: now, historyAt: now, historyFetchedAt: window.fetchedAt,
-        newestHistoryAt: window.newestAt, samples: window.samples, minimum: window.minimum,
-        openingVerified: watch.openingVerified, reason: 'qualified',
-        recovery: { source: 'pre_submit_retry', evidenceAt: Date.parse(retry.at), maxPrice: retry.cap } }
-    } else {
-      signal = waiting ? watch.qualifyWaiting(history.window(waiting.bucket.token, now, now), now) : historicalRecoverySignal(watch, now)
-    }
-    if (!signal?.bucket || !signal.recovery) return
-    const { bucket, recovery } = signal
-    const revision = watch.revision
-    const tokenRevision = watch.tokenRevision(bucket.token)
+  async function evaluateEntry(watch: MarketWatch) {
+    const market = watch.market, key = market.key, now = Date.now()
+    if (stopping || watches.get(key) !== watch || socket?.readyState !== WebSocket.OPEN ||
+        inFlight.has(key) || watch.consumed || liveJournal.hasClaim(key) || liveJournal.isEnded(key) ||
+        now < (nextEvaluation.get(key) ?? 0)) return
+    const signal = currentEntrySignal(watch, now, settings.maxPrice,
+      (token, at) => history.window(token, at, now))
+    if (!signal?.bucket) return
+    const bucket = signal.bucket, revision = watch.revision, tokenRevision = watch.tokenRevision(bucket.token)
+    nextEvaluation.set(key, now + 5_000)
     inFlight.add(key)
     try {
-      logDecision('recovery_evaluated', { cityDay: key, bucket: bucket.label, token: bucket.token, recovery, reason: recovery.source,
-        historySamples: signal.samples, historyMinimum: signal.minimum })
-      await handleSignal(signal, settings, (cap, bookAt) => {
-        if (stopping || watches.get(key) !== watch || !sameBuckets(watch.market, market) || !watch.market.accepting) return 'market_stream_changed'
-        if ((waiting || retry) && (socket?.readyState !== WebSocket.OPEN ||
-          watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision)) return 'market_stream_changed'
-        const streamed = sourceTimes.get(bucket.token)
-        if (!streamed || streamed.time <= bookAt) return
-        if (streamed.ask === null) return 'stream_ask_missing'
-        if (streamed.ask < market.city.threshold) return 'stream_ask_below_threshold'
-        if (streamed.ask > cap) return 'stream_ask_above_cap'
+      await handleSignal(signal, settings, (cap) => {
+        if (stopping || watches.get(key) !== watch || !watch.market.accepting ||
+            !isLocalMarketDay(market) || socket?.readyState !== WebSocket.OPEN ||
+            watch.revision !== revision || watch.tokenRevision(bucket.token) !== tokenRevision ||
+            !sameBuckets(watch.market, market)) return 'market_stream_changed'
+        const ask = watch.currentAsk(bucket.token, Date.now())
+        if (ask === null) return 'stream_ask_missing'
+        if (ask < market.city.threshold) return 'stream_ask_below_threshold'
+        if (ask > cap) return 'stream_ask_above_cap'
+        const window = history.window(bucket.token, Date.now())
+        if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return 'history_no_longer_qualified'
       }, logDecision)
     } finally { inFlight.delete(key) }
   }
 
-  function launchRecovery(watch: MarketWatch, refreshForRetry = false) {
-    void recoverFromHistory(watch, refreshForRetry).catch(error => {
+  function launchRecovery(watch: MarketWatch) {
+    void evaluateEntry(watch).catch(error => {
       log('execution_worker_failure', { cityDay: watch.market.key, ...errorFields(error) })
       stop('execution_worker_failure', 1)
     })
@@ -361,7 +316,7 @@ async function main() {
       const now = Date.now()
       const candidates = Array.from(assetWatches).flatMap(([token, watch]) => {
         if (!watch.market.accepting || !history.shouldRefresh(token, now) ||
-          (watch.consumed && !liveJournal.canRecover(watch.market.key))) return []
+          watch.consumed) return []
         if (watch.waitingCross?.bucket.token === token) return [{ token, watch, distance: 0 }]
         const ask = watch.currentAsk(token, now) ?? watch.recentSeenAsk(token, now) ??
           watch.market.buckets.find(bucket => bucket.token === token)?.indicativePrice ?? null
@@ -471,80 +426,13 @@ async function main() {
       }
     }
     for (const [watch, panel] of Array.from(changes)) {
-      const key = watch.market.key
-      const crossing = watch.update(panel, now, !inFlight.has(key))
-      if (!crossing) {
-        const priceWait = liveJournal.findPriceWait(key)
-        if (priceWait) {
-          const ask = watch.currentAsk(priceWait.token, now)
-          if (ask !== null && ask >= watch.market.city.threshold && ask < settings.maxPrice) {
-            launchRecovery(watch)
-          }
-        }
-        const retry = retryQuotes.get(key)
-        if (!retry) continue
-        if (now > retry.expiresAt) { retryQuotes.delete(key); continue }
-        const ask = panel.get(retry.token)
-        if (now >= retry.nextCheckAt && !inFlight.has(key) && ask != null &&
-          ask >= watch.market.city.threshold && ask <= Math.min(retry.cap, settings.maxPrice)) {
-          retry.nextCheckAt = now + 1_000
-          launchRecovery(watch, true)
-        }
-        continue
+      watch.update(panel, now, false)
+      if (Array.from(panel.values()).some(ask => ask === 1)) {
+        liveJournal.endDay(watch.market.key, 'price_at_100')
+        watch.consumed = true
+        outcomes.set(watch.market.key, 'first_touch_at_100')
       }
-      const signalGeneration = generation
-      const marketRevision = watch.revision
-      const token = crossing.bucket?.token
-      const tokenRevision = token ? watch.tokenRevision(token) : null
-      const historyAt = token ? Math.min(now, sourceTimes.get(token)?.time ?? now) : now
-      const continuous = () => !stopping && generation === signalGeneration && watch.revision === marketRevision &&
-        socket?.readyState === WebSocket.OPEN && watches.get(key) === watch &&
-        sameBuckets(watch.market, crossing.market) && outcomes.get(key) !== 'summarized' &&
-        (!token || watch.tokenRevision(token) === tokenRevision)
-      inFlight.add(key)
-      flow.observedCrossings++
-      log('cross_detected', { cityDay: key, bucket: crossing.bucket?.label, previousAsk: crossing.previousAsk,
-        triggerAsk: crossing.ask, sourceAgeMs: now - historyAt, ambiguous: Boolean(crossing.crossedTokens) })
-      void (async () => {
-        let signal = crossing
-        let historyReadMs = 0
-        let historyCacheHit = false
-        if (token && crossing.reason === 'history_pending') {
-          let evidence = history.window(token, historyAt, Date.now(), FLOOR)
-          historyCacheHit = evidence.samples === 60
-          if (!historyCacheHit) {
-            const startedAt = Date.now()
-            outcomes.set(key, 'history_pending')
-            try {
-              await history.refresh(token)
-              evidence = history.window(token, historyAt, Date.now(), FLOOR)
-            } catch (error) {
-              log('price_history_failed', { cityDay: key, bucket: crossing.bucket?.label, ...errorFields(error) })
-            }
-            historyReadMs = Date.now() - startedAt
-          }
-          if (!continuous()) {
-            logDecision('execution_skipped', { cityDay: key, bucket: crossing.bucket?.label,
-              token, conditionId: crossing.bucket?.conditionId, stage: 'price_history', historyReadMs, reason: 'market_stream_changed',
-              retryablePreSubmit: (evidence.minimum === null || evidence.minimum >= FLOOR) && crossing.ask !== undefined && crossing.ask < 1,
-              retryHistoryAt: historyAt,
-              comparisonMaxPrice: Math.min(crossing.ask ?? settings.maxPrice, settings.maxPrice) })
-            return
-          }
-          signal = watch.qualify(crossing, evidence, historyAt)
-        }
-        reasonCounts[signal.reason] = (reasonCounts[signal.reason] ?? 0) + 1
-        outcomes.set(key, signal.reason)
-        await handleSignal(signal, settings, maxPrice => {
-          if (!token || !continuous()) return 'market_stream_changed'
-          const ask = watch.currentAsk(token, Date.now())
-          if (ask === null) return 'stream_ask_missing'
-          if (ask > maxPrice) return 'stream_ask_above_cap'
-        }, (event, fields) => logDecision(event, event === 'first_touch' ? { ...fields, historyReadMs, historyCacheHit } : fields))
-      })().catch(error => {
-        log('execution_worker_failure', { cityDay: key, ...errorFields(error) })
-        stop('execution_worker_failure', 1)
-      }).finally(() => inFlight.delete(key))
+      launchRecovery(watch)
     }
   }
 
@@ -584,6 +472,8 @@ async function main() {
   }
 
   const timers = [
+    setInterval(() => void refreshDisplayBooks().catch(error => log('display_book_failed', errorFields(error))), 15_000),
+    setInterval(() => { for (const watch of Array.from(watches.values())) launchRecovery(watch) }, 5_000),
     setInterval(() => void prefetchHistory().catch(error => log('price_history_prefetch_failed', errorFields(error))), 10_000),
     setInterval(() => void restoreMissingQuotes().catch(error => log('quote_recovery_failed', errorFields(error))), 15_000),
     setInterval(() => {

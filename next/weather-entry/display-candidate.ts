@@ -50,15 +50,15 @@ export function marketWatchLight(market: WatchedCityDay | null, status: WorkerSt
   if (candidate.ask === null) return { color: 'yellow', label: '等待实时报价' }
   if (candidate.samples !== 60 || candidate.minimum === null) return { color: 'yellow', label: '历史价不足' }
   if (candidate.minimum < FLOOR) return { color: 'yellow', label: '历史价未达标' }
-  if (status.maxPrice !== null && Math.max(candidate.ask, market.threshold) > status.maxPrice) {
+  if (status.maxPrice !== null && Math.max(candidate.ask, market.threshold) >= status.maxPrice) {
     return { color: 'yellow', label: '买价超限' }
   }
   if (candidate.ask >= market.threshold && decision?.bucket === candidate.label &&
     (decision.event === 'execution_skipped' || (decision.event === 'pre_submit' && decision.reason !== 'ready'))) {
-    return { color: 'yellow', label: '入场受阻' }
+    return { color: 'yellow', label: decision.reason === 'bid_at_or_below_60' ? '等待买一恢复' : decision.reason === 'spread_above_cap' ? '等待价差收窄' : decision.reason === 'ask_above_cap' ? '等待价格回落' : '等待条件复查' }
   }
   if (candidate.reason === 'awaiting_cross' || candidate.reason === 'waiting_history_floor') {
     return { color: 'green', label: candidate.ask < market.threshold ? '接近入场' : '待入场复查' }
   }
-  return { color: 'gray', label: '等待新跨越' }
+  return { color: 'green', label: '等待条件复查' }
 }

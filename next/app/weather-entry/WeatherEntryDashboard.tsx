@@ -16,16 +16,16 @@ const labels: Record<string, string> = {
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
   pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
   recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号确认未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
-  cross_detected: '收到卖一跨越', first_touch: '跨越筛选', pre_submit: '下单前检查', execution_skipped: '跳过执行',
+  cross_detected: '收到卖一跨越', first_touch: '入场条件检查', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '城市日防重', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
   stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
   no_quote: '尚无报价或覆盖已重置', no_ask: '当前没有卖一', stale_quote: '卖一已过期',
-  above_threshold: '已在门槛上方，等回落后再跨越', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
+  above_threshold: '已达门槛，持续复查入场条件', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
   waiting_history_floor: '已跨门槛，等待前60分钟全部达到65¢', rolling_window: '跨越后滚动窗口达标',
   price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
-  below_floor: '窗口内卖一低于65¢', awaiting_cross: '历史达标，等跨越',
+  below_floor: '窗口内历史价低于65¢', awaiting_cross: '历史达标，等待价格达标',
   signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
   pre_submit_retry: '发单前失败后补查', execution_timeout: '等待执行超时',
   warm_queue_timeout: '预热排队超时', warm_execution_timeout: '预热执行超时',
@@ -398,7 +398,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
               <dd className="mt-0.5 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{sub}</dd>
             </div>)}
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 实时卖一跨越门槛 · FAK</p>
+          <p className="mt-3 text-xs text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 城市当地当天 · 五条件持续复查 · FAK</p>
         </div>
       </details>
     </header>

@@ -2,7 +2,7 @@ import {
   auditPolymarketOrder, auditPolymarketToken, placePolymarketFakOrder, reconcilePolymarketOrder, warmPolymarketBuyExecution,
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
-import { getAsk, getEvents, parseMarket, sameBuckets } from './markets'
+import { getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from './markets'
 import { FLOOR, type Signal } from './strategy'
 import { HISTORY_WINDOW_MS } from './price-history'
 import type { OrderJournal } from './journal'
@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
-type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold'
+type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold' | 'history_no_longer_qualified'
 
 const MAX_READ_MS = 1_750
 export const WARM_TIMEOUT_MS = 5_000
@@ -98,6 +98,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
+  if (!isLocalMarketDay(market)) { event('pre_submit', {reason:'not_local_today'}); return }
   const retryMaxPrice = signal.recovery?.maxPrice
   const comparisonMaxPrice = settings.maxPrice
   let stage = 'market_refresh'
@@ -147,10 +148,11 @@ export async function handleSignal(signal: Signal, settings: Settings,
       const aboveCap = book.best && book.best.price >= comparisonMaxPrice
       const maxPrice = Number(((Math.ceil(comparisonMaxPrice / book.tick - 1e-9) - 1) * book.tick).toFixed(8))
       const spreadCents = book.best && book.bestBid !== null ? (book.best.price - book.bestBid) * 100 : null
-      const decision = !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
+      const decision = !isLocalMarketDay(market) ? 'not_local_today'
+        : !latest || !sameBuckets(latest, market) || !latest.accepting ? 'market_not_accepting'
         : !book.best ? 'ask_missing'
         : !Number.isSafeInteger(book.at) || book.at <= 0 || bookAgeMs < -1_000 ? 'invalid_book_timestamp'
-        : signal.recovery && book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
+        : book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
         : book.bestBid === null ? 'bid_missing'
         : book.bestBid <= .60 ? 'bid_at_or_below_60'
         : spreadCents! < 0 ? 'crossed_book'
@@ -170,6 +172,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
       if (decision !== 'ready') return
       const deadlineMs = checkedAt + SUBMIT_WINDOW_MS
       const guard = () => {
+        if (!isLocalMarketDay(market)) throw new Error('not_local_today')
         if (Date.now() >= deadlineMs) throw new Error('submit_window_expired')
         const failure = checkMarket(maxPrice, book.at)
         if (failure) throw new Error(failure)
@@ -224,8 +227,9 @@ export async function handleSignal(signal: Signal, settings: Settings,
       marketReadMs: marketReadMs ?? failedAt - marketReadStart,
       executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
       queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorInfo }
+    if (claimed && outcome === 'order_not_sent') settings.journal.releaseNotSent(market.key)
+    else if (claimed) settings.journal.update(market.key, 'unknown', orderId, details)
     event(outcome, details)
-    if (claimed) settings.journal.update(market.key, outcome === 'order_not_sent' ? 'closed' : 'unknown', orderId, details)
   }
 }
 
