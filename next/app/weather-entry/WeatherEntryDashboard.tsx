@@ -170,7 +170,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: Mark
       <div className="flex shrink-0 items-center gap-2">
         <MarketLink row={row} className="min-h-11" />
         <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
-          className={marketLink + ' min-h-11 min-w-11 justify-center rounded-sm border border-teal-700/30 px-2 no-underline active:bg-surface-muted dark:border-teal-400/30'} onClick={onDiagnose}>诊断</button>
+          className={'inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'} onClick={onDiagnose}>诊断</button>
       </div>
     </div>
     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
@@ -400,11 +400,11 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:mb-0 lg:border-b lg:border-border-muted lg:bg-surface lg:px-3 lg:py-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em]">城市盯盘</h2>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <select aria-label="城市" className={control + ' min-h-11 min-w-0'} value={city} onChange={e => { setCity(e.target.value); setCursors([]) }}>
+          <select aria-label="城市" className={control + ' min-h-11 min-w-0 lg:h-8 lg:min-h-8 lg:px-2 lg:py-0.5 lg:text-xs'} value={city} onChange={e => { setCity(e.target.value); setCursors([]) }}>
             <option value="">全部城市</option>{cities.map(item => <option key={item.id} value={item.id}>{item.nameCn}</option>)}
           </select>
-          <input aria-label="当地市场日" className={control + ' min-h-11 w-full min-w-0 sm:w-auto'} type="date" value={day} onChange={e => { setDay(e.target.value); setCursors([]) }} />
-          {!day && <label className="col-span-2 inline-flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm text-muted-foreground"><input type="checkbox" checked={allDates} onChange={e => setAllDates(e.target.checked)} /> 显示其他日期</label>}
+          <input aria-label="当地市场日" className={control + ' min-h-11 w-full min-w-0 sm:w-auto lg:h-8 lg:min-h-8 lg:w-32 lg:px-2 lg:py-0.5 lg:text-xs'} type="date" value={day} onChange={e => { setDay(e.target.value); setCursors([]) }} />
+          {!day && <label className="col-span-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-[13px] text-muted-foreground lg:min-h-8 lg:text-xs"><input type="checkbox" checked={allDates} onChange={e => setAllDates(e.target.checked)} /> 显示其他日期</label>}
         </div>
       </div>
       <ul className={'space-y-2' + (mobile ? '' : ' lg:hidden')}>
@@ -425,7 +425,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                   <span>{item.nameCn}</span><time dateTime={localDay} className="font-mono text-[13px] font-normal tabular-nums text-muted-foreground">{localDay}</time>
                 </a>
                 : <>{item.nameCn} <time dateTime={localDay} className="text-muted-foreground">{localDay}</time></>}
-              <button type="button" aria-haspopup="dialog" className="ml-2 inline-flex min-h-8 items-center rounded-sm border border-teal-700/30 px-2 text-xs font-medium text-teal-700 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10"
+              <button type="button" aria-haspopup="dialog" className="ml-2 inline-flex min-h-7 items-center text-xs font-normal text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400"
                 onClick={() => diagnose(row)}>
                 查看诊断
               </button>
