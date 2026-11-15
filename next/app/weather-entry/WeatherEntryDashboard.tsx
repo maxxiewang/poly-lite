@@ -58,10 +58,10 @@ const cents = (value: unknown) => typeof value === 'number' ? Number((value * 10
 const usd = (value: unknown) => typeof value === 'number' ? '$' + value.toFixed(2) : '—'
 const time = (value: number | string | null | undefined) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—'
 const cityName = (key: string | null) => key ? cities.find(city => city.id === Number(key.split(':')[0]))?.nameCn ?? key : '全局'
-const panel = 'rounded-lg border border-border bg-surface p-4'
-const table = 'w-full whitespace-nowrap text-left text-sm [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tr]:border-b [&_tr]:border-border'
-const control = 'rounded border border-border bg-background px-2 py-1.5 text-sm disabled:opacity-40'
-const marketLink = 'inline-flex items-center text-xs font-medium text-teal-700 underline underline-offset-2 dark:text-teal-400'
+const panel = 'border border-border bg-surface p-3 sm:p-4'
+const table = 'w-full whitespace-nowrap text-left text-[13px] tabular-nums [&_thead]:bg-surface-muted [&_th]:px-3 [&_th]:py-2 [&_th]:font-mono [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wide [&_th]:text-subtle-foreground [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_tr]:border-b [&_tr]:border-border-muted [&_tbody_tr:last-child]:border-0 [&_tbody_tr:hover]:bg-surface-muted/50'
+const control = '[color-scheme:light] dark:[color-scheme:dark] min-h-9 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-40'
+const marketLink = 'inline-flex items-center text-[13px] font-medium text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400'
 
 type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string }
 type WatchLight = ReturnType<typeof marketWatchLight>
@@ -162,26 +162,26 @@ function MarketLink({ row, className }: { row: MarketRow; className: string }) {
 
 function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: MarketRow; light: WatchLight; onDiagnose: () => void; status: WorkerStatus | null; unavailable: boolean }) {
   const { item, market, localDay } = row
-  return <li className="min-w-0 rounded-lg border border-border bg-surface px-3 pb-2">
-    <div className="flex min-h-11 items-center justify-between gap-2">
-      <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-semibold">
-        {item.nameCn} <time dateTime={localDay} className="text-xs font-normal tabular-nums text-muted-foreground">{localDay}</time>
+  return <li className="min-w-0 border border-border bg-surface px-3 pb-3">
+    <div className="flex min-h-12 items-center justify-between gap-2">
+      <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-base font-semibold tracking-[-0.01em]">
+        {item.nameCn} <time dateTime={localDay} className="font-mono text-[13px] font-normal tabular-nums text-muted-foreground">{localDay}</time>
       </h3>
       <div className="flex shrink-0 items-center gap-2">
         <MarketLink row={row} className="min-h-11" />
         <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
-          className={marketLink + ' min-h-11 min-w-11 justify-center rounded active:bg-background'} onClick={onDiagnose}>诊断</button>
+          className={marketLink + ' min-h-11 min-w-11 justify-center rounded-sm border border-teal-700/30 px-2 no-underline active:bg-surface-muted dark:border-teal-400/30'} onClick={onDiagnose}>诊断</button>
       </div>
     </div>
-    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] gap-x-2 border-y border-border py-1.5 text-sm tabular-nums">
-      <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold">{cents(item.threshold)}</dd></div>
+    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
+      <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold text-foreground">{cents(item.threshold)}</dd></div>
       <div><dt className="text-xs text-muted-foreground">最高卖一</dt><dd className="font-semibold">
         {market?.leadingBucket && <span className="font-normal">{market.leadingBucket} · </span>}{cents(market?.leadingAsk)}
       </dd></div>
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
-    {market?.accepting && !market.consumed && <div className="mt-1.5 min-w-0 text-xs text-muted-foreground"><CandidateSummary market={market} compact /></div>}
-    <div className="mt-1 min-w-0 text-sm">
+    {market?.accepting && !market.consumed && <div className="mt-2 min-w-0 border-b border-border-muted pb-2 text-[13px] text-muted-foreground"><CandidateSummary market={market} compact /></div>}
+    <div className="mt-2 min-w-0 text-[13px] leading-5">
       <span className="sr-only">最新判定 / 执行</span>
       <EntryConditions market={market} status={status ?? null} unavailable={unavailable} />
       <LatestDecision market={market} light={light} />
@@ -363,13 +363,13 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
   ]
   const diagnose = ({ item, localDay }: MarketRow) => setDetail({ cityId: item.id, day: localDay, title: item.nameCn })
 
-  return <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-4 px-3 py-4 text-foreground md:px-6">
-    <header className="space-y-2">
+  return <div className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4 px-3 py-3 text-foreground sm:px-5 lg:px-8">
+    <header className="space-y-2 border-b border-border-muted pb-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h1 className="text-xl font-semibold md:text-2xl">{cities.length}城扫尾盘</h1>
+        <h1 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">{cities.length}城扫尾盘</h1>
         <span role="status" className="text-sm font-medium text-muted-foreground">实盘 · {statusLabel}</span>
       </div>
-      <details className="group rounded-lg border border-border bg-surface">
+      <details className="group border border-border bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
           <span className="font-medium">运行详情</span>
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
@@ -396,9 +396,9 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
         : '最后一条任务状态已超过20秒，以下数据为上次快照。'}
     </p>}
     {status?.reason && <p className="text-sm text-muted-foreground">{status.reason}</p>}
-    <section className={mobile ? 'min-w-0' : 'min-w-0 lg:rounded-lg lg:border lg:border-border lg:bg-surface lg:p-4'}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">城市盯盘</h2>
+    <section className={mobile ? 'min-w-0' : 'min-w-0 lg:border lg:border-border lg:bg-surface'}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:mb-0 lg:border-b lg:border-border-muted lg:bg-surface lg:px-3 lg:py-2">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">城市盯盘</h2>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <select aria-label="城市" className={control + ' min-h-11 min-w-0'} value={city} onChange={e => { setCity(e.target.value); setCursors([]) }}>
             <option value="">全部城市</option>{cities.map(item => <option key={item.id} value={item.id}>{item.nameCn}</option>)}
@@ -422,10 +422,10 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                   target="_blank" rel="noopener noreferrer"
                   aria-label={item.nameCn + ' ' + localDay + ' 在 Polymarket 查看市场'}
                   className="inline-flex items-baseline gap-1 rounded text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400">
-                  <span>{item.nameCn}</span><time dateTime={localDay} className="tabular-nums">{localDay}</time>
+                  <span>{item.nameCn}</span><time dateTime={localDay} className="font-mono text-[13px] font-normal tabular-nums text-muted-foreground">{localDay}</time>
                 </a>
                 : <>{item.nameCn} <time dateTime={localDay} className="text-muted-foreground">{localDay}</time></>}
-              <button type="button" aria-haspopup="dialog" className="ml-2 min-h-8 text-xs text-teal-700 underline dark:text-teal-400"
+              <button type="button" aria-haspopup="dialog" className="ml-2 inline-flex min-h-8 items-center rounded-sm border border-teal-700/30 px-2 text-xs font-medium text-teal-700 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10"
                 onClick={() => diagnose(row)}>
                 查看诊断
               </button>
@@ -433,9 +433,9 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             <td>{cents(item.threshold)}</td>
             <td>
               {market?.leadingBucket && market.leadingAsk != null
-                ? <span className="inline-flex items-baseline gap-2 tabular-nums">
+                ? <span className="inline-flex items-baseline gap-2 font-mono tabular-nums">
                   <span>{market.leadingBucket}</span>
-                  <span className="font-medium">{cents(market.leadingAsk)}</span>
+                  <span className="font-semibold text-teal-700 dark:text-teal-400">{cents(market.leadingAsk)}</span>
                 </span>
                 : <span className="text-muted-foreground">—</span>}
             </td>
