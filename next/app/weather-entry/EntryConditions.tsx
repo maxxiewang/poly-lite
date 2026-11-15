@@ -1,4 +1,5 @@
 import React from 'react'
+import { HoverDetails } from './HoverDetails'
 import { entryConditions } from '@/weather-entry/condition-status'
 import type { WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 const colors = {pass:'text-teal-700 dark:text-teal-400',fail:'text-amber-700 dark:text-amber-400',unknown:'text-muted-foreground'}
@@ -26,8 +27,7 @@ export function EntryConditions({market,status,unavailable=false,now=Date.now()}
       {c.name}：{c.detail} <span className="text-muted-foreground">· 要求 {c.rule}</span>
     </div>)}
     {low&&<div className="font-mono text-xs tabular-nums text-amber-700 dark:text-amber-400">最近低于65¢：{time(low.sourceAt)} · {cents(low.price)}</div>}
-    <details className="group">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current sm:min-h-8 focus-visible:outline focus-visible:outline-2 dark:text-teal-400">查看五条明细与时间</summary>
+    <HoverDetails label="查看五条明细与时间" className="min-h-11 sm:min-h-8">
       <dl className="my-1 space-y-2 border-l-2 border-border-muted bg-surface-muted px-3 py-2">
         {conditions.map(c=><div key={c.name}>
           <dt className="font-medium">{c.name} · {c.rule} <span className={colors[c.state]}>{words[c.state]}</span></dt>
@@ -43,6 +43,6 @@ export function EntryConditions({market,status,unavailable=false,now=Date.now()}
       <p className="text-muted-foreground">历史更新：{candidate.historyFetchedAt?time(candidate.historyFetchedAt):'待读取'}<br/>
         买一 / 价差复查：{candidate.bookCheck?time(candidate.bookCheck.fetchedAt):'待读取'}</p>
       <p className="text-muted-foreground">买一和价差每15秒复查；超过30秒显示待确认。实际下单前重新检查，不以页面状态代替执行结果。</p>
-    </details>
+    </HoverDetails>
   </div>
 }

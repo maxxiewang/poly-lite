@@ -1,5 +1,5 @@
-import WeatherDashboard from '../weather/WeatherDashboard'
+import WeatherEntryDashboard from '../weather-entry/WeatherEntryDashboard'
 
 export default function MobileHomePage() {
-  return <WeatherDashboard />
+  return <WeatherEntryDashboard mobile />
 }

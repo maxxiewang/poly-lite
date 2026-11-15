@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { HoverDetails } from './HoverDetails'
 import { EntryConditions } from './EntryConditions'
 import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
@@ -139,13 +140,21 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
 
 function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
   const decision = market?.decision
-  if (market?.endEvidence) {
-    const ended = market.endEvidence
-    return <div className="space-y-1 whitespace-normal text-xs leading-5">
-      <div className="font-medium text-rose-700 dark:text-rose-400">本日结束 · 盘口已接近终值</div>
-      <div className="font-mono tabular-nums">{ended.label} · 买一 {cents(ended.bid)} · {ended.ask === null ? '无卖盘' : '卖一 ' + cents(ended.ask)}</div>
-      <div className="text-muted-foreground">其余 {ended.otherBuckets} 档卖一均 ≤0.1¢ · 连续两次确认</div>
-      <div className="text-muted-foreground">确认时间：{time(ended.confirmedAt)} · 策略结束，非交易所结算</div>
+  if (market?.endEvidence || light.label === '本日结束') {
+    const ended = market?.endEvidence
+    return <div className="flex items-baseline gap-2 whitespace-nowrap text-xs leading-5">
+      <span className="inline-flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-400"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />本日结束</span>
+      <HoverDetails label="详情">
+        {ended ? <div className="space-y-1">
+          <p className="font-medium">盘口已接近终值</p>
+          <p className="font-mono tabular-nums">{ended.label} · 买一 {cents(ended.bid)} · {ended.ask === null ? '无卖盘' : '卖一 ' + cents(ended.ask)}</p>
+          <p className="text-muted-foreground">其余 {ended.otherBuckets} 档卖一均 ≤0.1¢ · 连续两次确认</p>
+          <p className="text-muted-foreground">确认时间：{time(ended.confirmedAt)} · 策略结束，非交易所结算</p>
+        </div> : <div className="space-y-1">
+          <p className="font-medium">{translate(decision?.reason ?? market?.outcome ?? 'summarized')}</p>
+          {decision && <><p>{decision.bucket ?? '—'} · {translate(decision.event)}</p><p className="text-muted-foreground">判断时间：{time(decision.at)}</p></>}
+        </div>}
+      </HoverDetails>
     </div>
   }
   return <>
