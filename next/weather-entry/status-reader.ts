@@ -4,7 +4,7 @@ import Database from 'better-sqlite3'
 import type { DashboardData, EntryEvent, EntryOrder, WorkerStatus } from './status-types'
 
 const empty = { asOf: null, status: null, orders: [], events: [], hasMoreEvents: false }
-type Query = { city?: number; event?: string; before?: number; day?: string; detail?: boolean }
+type Query = { city?: number; event?: string; before?: number; day?: string; detail?: boolean; download?: boolean }
 
 export function readDashboard(filename: string | undefined, filters: Query = {}): DashboardData {
   if (!filename || !isAbsolute(filename)) return { ...empty, state: 'unconfigured' }
@@ -26,7 +26,7 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
     if (filters.event) { conditions.push('event = ?'); values.push(filters.event) }
     if (filters.before) { conditions.push('id < ?'); values.push(filters.before) }
     const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : ''
-    const eventLimit = detailKey ? 20 : 100
+    const eventLimit = filters.download && detailKey ? 20000 : 100
     const rows = db.prepare(`SELECT id, at, run_id AS runId, event, city_key AS cityKey, fields
       FROM weather_entry_events ${where} ORDER BY id DESC LIMIT ?`).all(...values, eventLimit + 1) as
       (Omit<EntryEvent, 'fields'> & { fields: string })[]
@@ -49,7 +49,14 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
         for (const market of snapshot.markets) delete market.bucketProgress
       }
     }
-    return { state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
+    const coverage = detailKey ? db.prepare(`SELECT min(at) AS earliest,max(at) AS latest,count(*) AS count
+      FROM weather_entry_events WHERE city_key=?`).get(detailKey) as {earliest:string|null;latest:string|null;count:number} : undefined
+    const serviceRows = detailKey ? db.prepare(`SELECT id,at,run_id AS runId,event,city_key AS cityKey,fields
+      FROM weather_entry_events WHERE city_key IS NULL AND event IN
+      ('worker_started','worker_stopping','market_stream_gap','market_stream_connected','market_stream_error','status_write_failed','discovery_failed','startup_failed')
+      AND run_id IN (SELECT DISTINCT run_id FROM weather_entry_events WHERE city_key=?)
+      ORDER BY id DESC LIMIT 100`).all(detailKey) as (Omit<EntryEvent,'fields'> & {fields:string})[] : []
+    return { coverage, serviceEvents:serviceRows.map(row=>({...row,fields:JSON.parse(row.fields)})), state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
       status: snapshot,
       orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
       events: rows.slice(0, eventLimit).map(row => {

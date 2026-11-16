@@ -214,7 +214,7 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(first.events[0].fields.historyFloorEvidence, undefined)
     const detail = readDashboard(filename, { city: 49, day: '2026-10-19', detail: true })
     assert.deepEqual(detail.status?.markets.map(m => m.cityId), [49])
-    assert.equal(detail.events.length, 20)
+    assert.equal(detail.events.length, 100)
     assert.equal(detail.events.every(row => row.cityKey === '49:2026-10-19'), true)
     assert.deepEqual(detail.events[0].fields.historyFloorEvidence, historyFloorEvidence)
     assert.equal(detail.status?.markets[0].bucketProgress?.[0].samples, 60)

@@ -49,6 +49,8 @@ export type WatchedCityDay = {
 
 export type WorkerStatus = {
   runId: string
+  codeVersion?: string
+  diagnostics?: { pending: number; dropped: number; failed: number; available: boolean }
   historySource?: 'prices-history'
   phase: 'starting' | 'running' | 'stopped' | 'blocked'
   connected: boolean
@@ -89,4 +91,6 @@ export type DashboardData = {
   orders: EntryOrder[]
   events: EntryEvent[]
   hasMoreEvents: boolean
+  coverage?: { earliest: string | null; latest: string | null; count: number }
+  serviceEvents?: EntryEvent[]
 }

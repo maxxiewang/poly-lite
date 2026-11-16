@@ -44,3 +44,34 @@ test('waiting events record transitions and minute summaries',()=>{
  assert.equal(changes.observe('city','history_below_floor',60000)?.suppressedRepeats,1)
  assert.equal(changes.observe('city','qualified',60001)?.previousReason,'history_below_floor')
 })
+
+test('read-only diagnostics expose coverage, related service events and paginated city records',async()=>{
+ const {readDashboard}=await import('../weather-entry/status-reader')
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'entry-monitor-'));const filename=path.join(dir,'db.sqlite')
+ const db=new Database(filename);const journal=new OrderJournal(db)
+ try {
+  journal.recordEvent('2026-11-15T00:00:00Z','run','worker_started',{codeVersion:'abc'})
+  journal.recordEvent('2026-11-15T00:00:00Z','unrelated','worker_started',{})
+  for(let i=0;i<105;i++)journal.recordEvent('2026-11-15T12:00:00Z','run','entry_waiting',{cityId:49,day:'2026-11-15'})
+  const first=readDashboard(filename,{city:49,day:'2026-11-15',detail:true})
+  assert.equal(first.coverage?.count,105);assert.equal(first.events.length,100);assert.equal(first.hasMoreEvents,true)
+  assert.equal(first.serviceEvents?.length,1);assert.equal(first.serviceEvents?.[0].fields.codeVersion,'abc')
+  const second=readDashboard(filename,{city:49,day:'2026-11-15',detail:true,before:first.events.at(-1)!.id})
+  assert.equal(second.events.length,5);assert.equal(second.hasMoreEvents,false)
+  const downloaded=readDashboard(filename,{city:49,day:'2026-11-15',detail:true,download:true})
+  assert.equal(downloaded.events.length,105)
+  assert.equal((db.prepare('SELECT count(*) AS n FROM weather_entry_events').get() as {n:number}).n,107)
+ }finally{db.close();fs.rmSync(dir,{recursive:true,force:true})}
+})
+
+test('timeline correlates guard reason with attempt and groups repeat failures without mixing runs',async()=>{
+ const {diagnosticTimeline}=await import('../weather-entry/diagnostic-timeline')
+ const base={at:'2026-11-15T12:00:00Z',runId:'r',cityKey:'49:2026-11-15'}
+ const rows=[
+  {...base,id:4,event:'order_not_sent',fields:{attemptId:'b',errorCategory:'market_stream_changed'}},
+  {...base,id:3,event:'submission_guard_rejected',fields:{attemptId:'b',reason:'socket_disconnected'}},
+  {...base,id:2,event:'order_not_sent',fields:{attemptId:'a',errorCategory:'market_stream_changed'}},
+  {...base,id:1,event:'submission_guard_rejected',fields:{attemptId:'a',reason:'socket_disconnected'}}]
+ const timeline=diagnosticTimeline(rows)
+ assert.equal(timeline.length,1);assert.equal(timeline[0].count,2);assert.equal(timeline[0].row.fields.reason,'socket_disconnected')
+})

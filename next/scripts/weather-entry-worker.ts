@@ -21,6 +21,7 @@ function codeVersion() {
   try { return execFileSync('git', ['rev-parse', 'HEAD'], {timeout:1000,stdio:['ignore','pipe','ignore']}).toString().trim() } catch { return 'unknown' }
 }
 const runId = randomUUID()
+const buildVersion = codeVersion()
 let diagnostic: DiagnosticLog | undefined
 const log = (event: string, fields: Record<string, unknown> = {}) => {
   if (diagnostic) diagnostic.write(runId, event, fields)
@@ -109,7 +110,7 @@ async function main() {
         endEvidence: liveJournal.endEvidence(watch.market.key), consumed: watch.consumed, closest: displayCandidate(bucketProgress, watch.market.city.threshold, now), decision: decisions.get(watch.market.key), bucketProgress,
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
-    liveJournal.writeStatus({ runId, phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
+    liveJournal.writeStatus({ runId, codeVersion:buildVersion, diagnostics:diagnostic?.stats(), phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
       subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpreadCents, maxSpendUsd, markets })
   }
@@ -618,7 +619,7 @@ async function main() {
   process.once('SIGTERM', () => stop('SIGTERM'))
   try { publish('starting') } catch { log('status_write_failed') }
   log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
-    nodeVersion: process.version, codeVersion: codeVersion(), diagnosticRetentionDays:30 })
+    nodeVersion: process.version, codeVersion: buildVersion, diagnosticRetentionDays:30 })
   connect()
   await refresh()
 }

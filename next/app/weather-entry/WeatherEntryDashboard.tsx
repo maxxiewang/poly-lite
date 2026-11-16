@@ -9,52 +9,11 @@ import { marketWatchLight } from '@/weather-entry/display-candidate'
 import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
-const labels: Record<string, string> = {
-  near_terminal: '盘口已接近终值', city_day_ended: '本日结束', terminal_check_failed: '终值盘口复查失败', invalid_config: '启动配置缺失', startup_failed: '启动失败',
-  worker_started: '任务启动', worker_stopping: '任务停止', heartbeat: '心跳',
-  discovery_complete: '市场扫描完成', discovery_failed: '市场扫描失败', market_discovered: '发现市场',
-  market_stream_connected: '盘口已连接', market_stream_gap: '盘口断流', market_stream_error: '盘口连接失败',
-  stream_timestamp_rejected: '盘口时间戳异常',
-  subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
-  pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
-  recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号确认未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
-  cross_detected: '收到卖一跨越', first_touch: '入场条件检查', pre_submit: '下单前检查', execution_skipped: '跳过执行',
-  order_claim: '城市日防重', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
-  order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
-  reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
-  stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
-  no_quote: '尚无报价或覆盖已重置', no_ask: '当前没有卖一', stale_quote: '卖一已过期',
-  above_threshold: '已达门槛，持续复查入场条件', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
-  waiting_history_floor: '已跨门槛，等待前60分钟全部达到65¢', rolling_window: '跨越后滚动窗口达标',
-  price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
-  below_floor: '窗口内历史价低于65¢', awaiting_cross: '历史达标，等待价格达标',
-  signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',
-  pre_submit_retry: '发单前失败后补查', execution_timeout: '等待执行超时',
-  warm_queue_timeout: '预热排队超时', warm_execution_timeout: '预热执行超时',
-  stream_ask_missing: '下单前实时卖一缺失', stream_ask_above_cap: '下单前实时卖一涨过限价', stream_ask_below_threshold: '下单前实时卖一跌破门槛',
-  gamma_read: '市场状态查询', execution_warm: '下单进程预热', final_book_read: '订单簿查询',
-  price_history: '历史价格查询', durable_claim: '城市日防重记录', submit: '发单',
-  book_stale_after_warm: '执行预热后报价过期', request_failed: '请求失败',
-  invalid_price_tick: '价格不符合市场精度', market_constraints_missing: '缺少最小份额或价格精度',
-  manual_trading_block: '该档位已由手动交易接管', execution_not_warmed: '下单进程预热未完成',
-  qualified: '历史与卖一条件通过', opening_unverified: '开盘覆盖未确认', history_incomplete: '目标档历史价不足，继续盯盘',
-  history_below_floor: '历史最低价低于65¢', trigger_panel_incomplete: '触发时盘口不完整',
-  ambiguous_first_touch: '多个温度档同时触达', first_touch_at_100: '首次观测已到100¢',
-  budget_below_minimum_size: '单笔上限不足以买到市场最小份额', pilot_budget_exhausted: '旧版累计预算已用完',
-  duplicate_city_day: '该城市日已有执行记录', ask_above_cap: '卖一达到或超过上限',
-  bid_missing: '买一缺失', bid_at_or_below_60: '买一未超过60¢',
-  crossed_book: '买一高于卖一', spread_above_cap: '买卖价差超过上限',
-  book_timestamp_stale: '盘口快照已过期', invalid_book_timestamp: '盘口时间戳无效或超前',
-  market_not_accepting: '市场当前不接受下单',
-  network_timeout: '网络请求超时', ready: '下单检查通过', summarized: '已归档',
-  claimed: '已认领', acknowledged: '已收到回执', unknown: '结果待确认', closed: '已结束',
-  full: '全成交', partial: '部分成交', zero: '零成交', pending: '待核对',
-  starting: '正在启动', running: '运行中', stopped: '已停止', blocked: '配置阻塞',
-}
+import { translate } from './diagnostic-labels'
+import { CityDiagnostics } from './CityDiagnostics'
 const eventTypes = ['city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
   'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
-const translate = (value: unknown) => typeof value === 'string' ? labels[value] ?? value : '—'
 const cents = (value: unknown) => typeof value === 'number' ? Number((value * 100).toFixed(2)) + '¢' : '—'
 const usd = (value: unknown) => typeof value === 'number' ? '$' + value.toFixed(2) : '—'
 const time = (value: number | string | null | undefined) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—'
@@ -205,119 +164,6 @@ function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: Mark
       <LatestDecision market={market} light={light} />
     </div>
   </li>
-}
-
-function CityDiagnostics({ cityId, day, title, summary, onClose }: {
-  cityId: number; day: string; title: string; summary: WatchedCityDay | null; onClose: () => void
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    const previousOverflow = document.body.style.overflow
-    dialog.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      dialog.close()
-      document.body.style.overflow = previousOverflow
-    }
-  }, [])
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [error, setError] = useState(false)
-  useEffect(() => {
-    let disposed = false
-    let request: AbortController | null = null
-    async function refresh() {
-      if (request || document.hidden) return
-      const controller = new AbortController()
-      request = controller
-      const deadline = setTimeout(() => controller.abort(), 6_000)
-      try {
-        const query = new URLSearchParams({ city: String(cityId), day, detail: '1' })
-        const response = await fetch('/api/weather-entry/status?' + query, { signal: controller.signal, cache: 'no-store' })
-        if (!response.ok) throw new Error('detail unavailable')
-        const result = await response.json() as DashboardData
-        if (!disposed) { setData(result); setError(false) }
-      } catch { if (!disposed) setError(true) }
-      finally { clearTimeout(deadline); request = null }
-    }
-    void refresh()
-    const timer = setInterval(refresh, 15_000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      disposed = true
-      request?.abort()
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [cityId, day])
-
-  const market = data?.status?.markets[0]
-  const historicalSource = data?.status?.historySource === 'prices-history'
-  const order = data?.orders[0]
-  const decisionLog = data?.events.filter(row => eventTypes.includes(row.event) || ['pre_submit_read_retry', 'price_history_failed'].includes(row.event)) ?? []
-  const latest = decisionLog.find(row => !['city_day_summary', 'stream_timestamp_rejected'].includes(row.event))
-  const facts = [
-    ['失败阶段', 'stage'],
-    ['有效分钟', 'historySamples'], ['窗口最低价', 'historyMinimum'], ['跨越前卖一', 'previousAsk'], ['触发卖一', 'triggerAsk'],
-    ['复查买一', 'bestBid'], ['复查卖一', 'bestAsk'], ['价差（¢）', 'spreadCents'], ['价差上限（¢）', 'maxSpreadCents'],
-    ['最高买价', 'maxPrice'], ['单笔含费上限（USD）', 'maxSpendUsd'], ['最小份额名义金额（USD）', 'minimumNotionalAtCapUsd'], ['卖一份额', 'bestAskShares'], ['最小份额', 'minOrderSize'],
-    ['最终快照年龄（ms）', 'bookAgeMs'], ['首次快照年龄（ms）', 'initialBookAgeMs'], ['过期后重取', 'bookRefreshes'],
-    ['读取重试', 'readRetries'], ['重试等待（ms）', 'delayMs'], ['行情年龄（ms）', 'sourceAgeMs'], ['历史读取（ms）', 'historyReadMs'],
-    ['盘口复查（ms）', 'marketReadMs'], ['执行预热（ms）', 'executionWarmMs'], ['队列等待（ms）', 'queueWaitMs'], ['信号年龄（ms）', 'signalAgeMs'], ['HTTP 状态', 'httpStatus'],
-    ['成交份额', 'filledShares'], ['成交均价', 'averageFillPrice'], ['平台状态', 'platformStatus'], ['订单 ID', 'orderId'],
-  ]
-  const priceFields = new Set(['historyMinimum', 'previousAsk', 'triggerAsk', 'bestBid', 'bestAsk', 'maxPrice', 'averageFillPrice'])
-
-  return <dialog ref={dialogRef} aria-labelledby="weather-entry-diagnostics-title"
-    onCancel={event => { event.preventDefault(); onClose() }}
-    className="fixed inset-0 m-auto max-h-[90dvh] w-11/12 max-w-6xl overflow-y-auto overscroll-contain rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50">
-    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
-      <div><h3 id="weather-entry-diagnostics-title" className="font-semibold">{title} · {day} · 逐档诊断</h3>
-        <p className="text-xs text-muted-foreground">快照 {time(data?.asOf)} · 每15秒更新</p></div>
-      <button type="button" className={control + ' min-h-11'} onClick={onClose}>关闭</button>
-    </header>
-    <div className="space-y-4 p-3 md:p-4">
-      <div className="rounded border border-border bg-surface p-2 text-sm">
-        <CandidateSummary market={data?.status?.markets[0] ?? summary} />
-      </div>
-      {error && <p role="status">逐档详情读取失败或超过6秒，稍后重试。上方仍可查看最近摘要。</p>}
-      {!data && !error && <p role="status">正在读取逐档诊断和执行记录…</p>}
-      {data && <p className="text-sm">
-        {latest ? <>最近决策 {translate(latest.event)} · {translate(latest.fields.reason ?? latest.fields.errorCategory ?? latest.fields.fill ?? latest.fields.platformStatus)} · {time(latest.at)}</> : '尚无触发或执行记录。'}
-        {order && <> · 账本 {translate(order.details?.fill ?? order.status)}</>}
-      </p>}
-      {market?.bucketProgress ? <div className="overflow-x-auto"><table className={table}>
-        <thead><tr>{['温度档', '当前卖一', '距门槛', historicalSource ? '历史价有效分钟' : '卖一有效分钟', historicalSource ? '历史最低价' : '窗口最低卖一', '历史数据更新', '报价收到时间', '盘口断档', '进度'].map(x => <th key={x}>{x}</th>)}</tr></thead>
-        <tbody>{market.bucketProgress.map((bucket, index) => <tr key={index}>
-          <td>{bucket.label}</td><td>{cents(bucket.ask)}
-            {bucket.ask === null && bucket.lastSeenAsk !== undefined && <div className="text-xs text-muted-foreground">最近见 {cents(bucket.lastSeenAsk)} · {time(bucket.lastSeenAt)}</div>}
-          </td>
-          <td>{bucket.ask === null ? '—' : bucket.ask < market.threshold ? cents(market.threshold - bucket.ask) : '已达门槛'}</td>
-          <td>{bucket.samples}/60</td><td>{cents(bucket.minimum)}</td><td>{time(bucket.historyFetchedAt)}</td><td>{time(bucket.lastQuoteAt)}</td><td>{bucket.gapCount}{bucket.gapReason && <div className="text-xs text-muted-foreground">{translate(bucket.gapReason)}</div>}</td>
-          <td>{market.consumed ? '本日判断已结束' : !market.accepting ? '市场未开放' : translate(bucket.reason)}</td>
-        </tr>)}</tbody>
-      </table></div> : data && <p className="text-sm text-muted-foreground">暂无逐档快照。可能是市场已归档，或 worker 尚未部署新版。</p>}
-      <div>
-        <h4 className="mb-2 font-medium">近期触发与下单记录</h4>
-        <ul className="space-y-2">{decisionLog.slice(0, 20).map(row => <li key={row.id} className="rounded border border-border p-2 text-sm">
-          <div className="font-medium">{translate(row.event)} · {translate(row.fields.reason ?? row.fields.errorCategory ?? row.fields.fill ?? row.fields.platformStatus)}</div>
-          <div className="text-xs text-muted-foreground">{time(row.at)} {typeof row.fields.bucket === 'string' && ' · ' + row.fields.bucket}
-            {row.event === 'first_touch' && (row.fields.historySource === 'prices-history' ? ' · 价格历史' : ' · 旧版卖一窗口')}</div>
-          <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            {facts.map(([label, key]) => {
-              const value = row.fields[key]
-              if (typeof value !== 'string' && typeof value !== 'number') return null
-              return <div key={key} className="flex gap-1"><dt className="text-muted-foreground">{label}</dt>
-                <dd className="break-all tabular-nums">{priceFields.has(key) ? cents(value) : key === 'stage' ? translate(value) : typeof value === 'number' ? Number(value.toFixed(4)) : value}</dd></div>
-            })}
-          </dl>
-          <DecisionEvidence fields={row.fields} />
-          <Details value={row.fields} title="完整记录" />
-        </li>)}</ul>
-      </div>
-    </div>
-  </dialog>
 }
 
 export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boolean }) {
