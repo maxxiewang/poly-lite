@@ -31,7 +31,7 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 ## 执行与防重复
 
 合格后重新读取Gamma与REST盘口，核对市场开放、token身份、五条条件及交易所最小份数、tick。
-单笔默认5美元，配置项 `WEATHER_ENTRY_MAX_SPEND_USD`；价格上限 `WEATHER_ENTRY_MAX_PRICE_CENTS`；价差 `WEATHER_ENTRY_MAX_SPREAD_CENTS`。
+单笔默认7美元，配置项 `WEATHER_ENTRY_MAX_SPEND_USD`；价格上限 `WEATHER_ENTRY_MAX_PRICE_CENTS`；价差 `WEATHER_ENTRY_MAX_SPREAD_CENTS`。
 实际FAK限价取严格低于配置上限的最大合法tick，不绑定最初触发价。提交前再次检查当地日期、行情连续性及当前历史窗口。
 手动管理与止损执行锁继续有效。
 

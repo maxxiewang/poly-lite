@@ -9,11 +9,11 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle'
 export function Navigation() {
   const pathname = usePathname()
   const links = [
-    { href: '/', label: '天气市场' },
-    { href: '/weather-entry', label: '天气扫尾盘' },
+    { href: '/', label: '天气扫尾盘' },
+    { href: '/weather', label: '天气市场' },
     { href: '/sports-middle', label: '体育 Middle' },
   ]
-  const activeHref = links.find(link => pathname === link.href)?.href ?? null
+  const activeHref = pathname === '/weather-entry' ? '/' : links.find(link => pathname === link.href)?.href ?? null
 
   return (
     <nav className="fixed inset-x-0 top-0 z-50 border-b border-border bg-surface">

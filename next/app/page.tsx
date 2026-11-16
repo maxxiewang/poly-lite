@@ -1,6 +1,6 @@
 import { PCLayout } from '@/components/layout/PCLayout'
-import WeatherDashboard from './weather/WeatherDashboard'
+import WeatherEntryDashboard from './weather-entry/WeatherEntryDashboard'
 
 export default function HomePage() {
-  return <PCLayout><WeatherDashboard /></PCLayout>
+  return <PCLayout><WeatherEntryDashboard /></PCLayout>
 }

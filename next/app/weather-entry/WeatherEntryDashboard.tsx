@@ -10,6 +10,7 @@ import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 import { translate } from './diagnostic-labels'
+import { CityCurveButton } from './CityCurveButton'
 import { CityDiagnostics } from './CityDiagnostics'
 const eventTypes = ['city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
@@ -147,7 +148,8 @@ function MarketCard({ row, light, onDiagnose, status, unavailable }: { row: Mark
       <div className="flex shrink-0 items-center gap-2">
         <MarketLink row={row} className="min-h-11" />
         <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
-          className={'inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'} onClick={onDiagnose}>诊断</button>
+          className={'inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'} onClick={onDiagnose}>查看</button>
+        <CityCurveButton city={item} day={localDay}/>
       </div>
     </div>
     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
@@ -291,8 +293,9 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 : <>{item.nameCn} <time dateTime={localDay} className="text-muted-foreground">{localDay}</time></>}
               <button type="button" aria-haspopup="dialog" className="ml-2 inline-flex min-h-7 items-center text-xs font-normal text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400"
                 onClick={() => diagnose(row)}>
-                查看诊断
+                查看
               </button>
+              <CityCurveButton city={item} day={localDay}/>
             </td>
             <td>{cents(item.threshold)}</td>
             <td>

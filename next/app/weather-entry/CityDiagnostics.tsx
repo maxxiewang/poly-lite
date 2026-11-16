@@ -59,7 +59,11 @@ export function CityDiagnostics({cityId,day,title,onClose}:{cityId:number;day:st
  const rows=tab==='city'?events:data?.serviceEvents??[]
  const timeline=diagnosticTimeline(rows)
  const firstReady=events.filter(e=>e.event==='pre_submit'&&e.fields.reason==='ready').at(-1)
- return <dialog ref={dialog} onCancel={e=>{e.preventDefault();onClose()}} aria-labelledby="entry-diagnostic-title"
+ return <dialog ref={dialog} onClick={e=>{
+  if(e.target!==e.currentTarget)return
+  const r=e.currentTarget.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()
+ }} onCancel={e=>{e.preventDefault();onClose()}} aria-labelledby="entry-diagnostic-title"
   className="fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto border-0 bg-background p-0 text-foreground backdrop:bg-black/40 sm:left-auto sm:ml-auto sm:w-[min(900px,90vw)] sm:border-l sm:border-border">
   <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-surface p-4">
    <div><h2 id="entry-diagnostic-title" className="font-semibold">{title} · {day} · 下单诊断</h2><p className="mt-1 text-xs text-muted-foreground">城市当地时间 · {zone} · 每15秒刷新</p></div>
