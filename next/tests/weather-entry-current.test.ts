@@ -12,9 +12,9 @@ const history = (minimum=.65, samples=60) => ({minimum,samples,fetchedAt:at,newe
 function watch(ask: number, time=at) {
  const w = new MarketWatch(market); w.update(new Map([['1',ask]]),time,false); return w
 }
-test('all nine cities discover only their own local today, including date differences', () => {
+test('all eight cities discover only their own local today, including date differences', () => {
  const cs = candidates(new Date('2026-11-15T01:00:00Z'))
- assert.equal(cs.length,9)
+ assert.equal(cs.length,8)
  assert.equal(cs.find(c=>c.city.id===49)?.day,'2026-11-15')
  assert.equal(cs.find(c=>c.city.id===37)?.day,'2026-11-14')
  assert.equal(isLocalMarketDay(market,Date.parse('2026-11-15T16:00:00Z')),false)
