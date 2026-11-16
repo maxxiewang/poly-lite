@@ -1,3 +1,4 @@
+import { requestBackoffUntil } from '../weather-entry/request-backoff'
 import { entryContinuityChanged } from '../weather-entry/execution-continuity'
 import { TerminalConfirmation, readTerminalPanel } from '../weather-entry/terminal-market'
 import { currentEntrySignal } from '../weather-entry/current-entry'
@@ -41,7 +42,7 @@ async function main() {
   const flow = { acceptedUpdates: 0, ignoredOlderUpdates: 0, tokenGaps: 0, observedCrossings: 0 }
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
-  const nextEvaluation = new Map<string, number>()
+  const requestBackoff = new Map<string, number>()
   const decisionEvents = new Set(['recovery_evaluated', 'first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
     'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
     'reconcile_failed', 'reconcile_manual_review'])
@@ -51,6 +52,8 @@ async function main() {
     const key = typeof fields.cityDay === 'string' ? fields.cityDay : `${fields.cityId}:${fields.day}`
     const watch = watches.get(key)
     if (!watch) return
+    const retryAt = requestBackoffUntil(event, fields, Date.now())
+    if (retryAt !== undefined) requestBackoff.set(key, retryAt)
     if (event === 'order_claim') watch.consumed = true
     if (event === 'order_not_sent') watch.consumed = liveJournal.hasClaim(key)
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
@@ -61,6 +64,7 @@ async function main() {
         : undefined })
   }
   const inFlight = new Set<string>()
+  const pendingEvaluation = new Set<string>()
   const terminalConfirmation = new TerminalConfirmation()
   let checkingTerminal = false
   const bookChecks = new Map<string, {ask:number|null; bid:number|null; fetchedAt:number}>()
@@ -139,7 +143,8 @@ async function main() {
         summarize(watch, 'discovery_window_ended')
         watches.delete(key)
         terminalConfirmation.reset(key)
-        nextEvaluation.delete(key)
+        requestBackoff.delete(key)
+        pendingEvaluation.delete(key)
         outcomes.delete(key)
         decisions.delete(key)
       }
@@ -321,12 +326,11 @@ async function main() {
     const market = watch.market, key = market.key, now = Date.now()
     if (stopping || watches.get(key) !== watch || socket?.readyState !== WebSocket.OPEN ||
         inFlight.has(key) || watch.consumed || liveJournal.hasClaim(key) || liveJournal.isEnded(key) ||
-        now < (nextEvaluation.get(key) ?? 0)) return
+        now < (requestBackoff.get(key) ?? 0)) return
     const signal = currentEntrySignal(watch, now, settings.maxPrice,
       (token, at) => history.window(token, at, now))
     if (!signal?.bucket) return
     const bucket = signal.bucket, revision = watch.revision, tokenRevision = watch.tokenRevision(bucket.token)
-    nextEvaluation.set(key, now + 5_000)
     inFlight.add(key)
     try {
       await handleSignal(signal, settings, (cap) => {
@@ -345,9 +349,14 @@ async function main() {
   }
 
   function launchRecovery(watch: MarketWatch) {
+    const key = watch.market.key
+    // Coalesce updates arriving during an attempt, rather than losing them until the timer.
+    if (inFlight.has(key)) { pendingEvaluation.add(key); return }
     void evaluateEntry(watch).catch(error => {
       log('execution_worker_failure', { cityDay: watch.market.key, ...errorFields(error) })
       stop('execution_worker_failure', 1)
+    }).finally(() => {
+      if (pendingEvaluation.delete(key) && !stopping) queueMicrotask(() => launchRecovery(watch))
     })
   }
 
