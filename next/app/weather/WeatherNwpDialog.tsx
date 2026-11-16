@@ -212,7 +212,7 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
   </div>
 }
 
-export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () => void }) {
+export function WeatherNwpDialog({ card, onClose, metarStatus }: { card: Card; onClose: () => void; metarStatus?: 'loading'|'failed' }) {
   const { city, date } = card
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
@@ -329,6 +329,7 @@ export function WeatherNwpDialog({ card, onClose }: { card: Card; onClose: () =>
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
           {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报或历史快照</p> : null}
 
+          {metarStatus&&<p role="status" className="px-4 py-2 text-xs text-muted-foreground">{metarStatus==='loading'?'机场实况正在加载，模型曲线独立加载。':'机场实况暂时加载失败，模型曲线仍可查看。'}</p>}
           {!loading && (models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
