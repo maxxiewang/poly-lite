@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   auditPolymarketOrder, auditPolymarketToken, placePolymarketFakOrder, reconcilePolymarketOrder, warmPolymarketBuyExecution,
 } from '../services/polymarket/fak-order-client'
@@ -19,7 +20,7 @@ const SUBMIT_WINDOW_MS = 5_000
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
-  'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold',
+  'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold', 'history_no_longer_qualified',
   'warm_queue_timeout', 'warm_execution_timeout',
 ])
 const transportCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ERR_NETWORK',
@@ -87,7 +88,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
   const { market, bucket, ask } = signal
   const { maxSpendUsd } = settings
   const signalId = `weather-floor65:${market.key}`
-  const context = { signalId, cityId: market.city.id, city: market.city.nameCn, day: market.day, slug: market.slug,
+  const context = { attemptId: signal.attemptId ?? randomUUID(), signalId, cityId: market.city.id, city: market.city.nameCn, day: market.day, slug: market.slug,
     token: bucket?.token, bucket: bucket?.label, conditionId: bucket?.conditionId }
   const event = (name: string, fields?: Record<string, unknown>) => log(name, { ...context, ...fields })
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,

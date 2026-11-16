@@ -29,6 +29,7 @@ export type Market = {
   accepting: boolean
 }
 export type Signal = {
+  attemptId?: string
   market: Market
   bucket?: Bucket
   ask?: number

@@ -28,3 +28,12 @@ test('actual closure, disconnection, gaps, market replacement and midnight still
  const tokenGap=new MarketWatch(market);tokenGap.invalidateToken('1','stale');assert.equal(entryContinuityChanged(tokenGap,market,'1',0,0,state),true)
  const closed=new MarketWatch({...market,accepting:false});assert.equal(entryContinuityChanged(closed,market,'1',0,0,state),true)
 })
+
+test('diagnostic reasons distinguish disconnection, market gap and token gap', async()=>{
+ const {entryContinuityReason}=await import('../weather-entry/execution-continuity')
+ assert.equal(entryContinuityReason(new MarketWatch(market),market,'1',0,0,{...state,connected:false}),'socket_disconnected')
+ const w=new MarketWatch(market);w.gap()
+ assert.equal(entryContinuityReason(w,market,'1',0,0,state),'market_revision_changed')
+ const token=new MarketWatch(market);token.invalidateToken('1','stale')
+ assert.equal(entryContinuityReason(token,market,'1',0,0,state),'token_revision_changed')
+})

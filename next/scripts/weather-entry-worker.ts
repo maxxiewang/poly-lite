@@ -1,5 +1,8 @@
+import { DiagnosticLog, DiagnosticChanges } from '../weather-entry/diagnostic-log'
+import { getDatabasePath } from '../database/db'
+import { execFileSync } from 'node:child_process'
 import { requestBackoffUntil } from '../weather-entry/request-backoff'
-import { entryContinuityChanged } from '../weather-entry/execution-continuity'
+import { entryContinuityReason } from '../weather-entry/execution-continuity'
 import { TerminalConfirmation, readTerminalPanel } from '../weather-entry/terminal-market'
 import { currentEntrySignal } from '../weather-entry/current-entry'
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
@@ -14,12 +17,14 @@ import { warmPolymarketBuyExecution } from '../services/polymarket/fak-order-cli
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
 
+function codeVersion() {
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], {timeout:1000,stdio:['ignore','pipe','ignore']}).toString().trim() } catch { return 'unknown' }
+}
 const runId = randomUUID()
-let journal: OrderJournal | undefined
+let diagnostic: DiagnosticLog | undefined
 const log = (event: string, fields: Record<string, unknown> = {}) => {
-  const at = new Date().toISOString()
-  console.log(JSON.stringify({ at, service: 'weather-entry', runId, mode: 'live', event, ...fields }))
-  journal?.recordEvent(at, runId, event, fields)
+  if (diagnostic) diagnostic.write(runId, event, fields)
+  else { try { console.error(JSON.stringify({at:new Date().toISOString(),runId,event,...fields})) } catch {} }
 }
 
 async function main() {
@@ -30,7 +35,8 @@ async function main() {
     return
   }
   const liveJournal = new OrderJournal()
-  journal = liveJournal
+  diagnostic = new DiagnosticLog(getDatabasePath())
+  const diagnosticChanges = new DiagnosticChanges()
   const settings = { journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
@@ -324,20 +330,58 @@ async function main() {
 
   async function evaluateEntry(watch: MarketWatch) {
     const market = watch.market, key = market.key, now = Date.now()
-    if (stopping || watches.get(key) !== watch || socket?.readyState !== WebSocket.OPEN ||
-        inFlight.has(key) || watch.consumed || liveJournal.hasClaim(key) || liveJournal.isEnded(key) ||
-        now < (requestBackoff.get(key) ?? 0)) return
+    const blocked = stopping ? 'worker_stopping' : watches.get(key) !== watch ? 'watch_replaced'
+      : socket?.readyState !== WebSocket.OPEN ? 'socket_disconnected' : inFlight.has(key) ? 'execution_in_flight'
+      : watch.consumed ? 'watch_consumed' : liveJournal.hasClaim(key) ? 'existing_order_claim'
+      : liveJournal.isEnded(key) ? 'city_day_ended' : now < (requestBackoff.get(key) ?? 0) ? 'request_backoff' : undefined
+    if (blocked) {
+      try {
+        if (blocked !== 'execution_in_flight') {
+          const change=diagnosticChanges.observe(key,blocked,now)
+          if(change)log('entry_waiting',{cityId:market.city.id,day:market.day,reason:blocked,retryNotBefore:requestBackoff.get(key),...change})
+        }
+      } catch {}
+      return
+    }
     const signal = currentEntrySignal(watch, now, settings.maxPrice,
       (token, at) => history.window(token, at, now))
-    if (!signal?.bucket) return
+    if (!signal?.bucket) {
+      try {
+        const checks = watch.market.buckets.map(bucket => {
+          const ask = watch.currentAsk(bucket.token, now)
+          const window = ask !== null && ask >= market.city.threshold && ask < settings.maxPrice
+            ? history.window(bucket.token, now, now, FLOOR) : undefined
+          const reason = ask === null ? 'quote_missing_or_stale' : ask < market.city.threshold ? 'ask_below_threshold'
+            : ask >= settings.maxPrice ? 'ask_at_or_above_cap' : window?.samples !== 60 ? 'history_incomplete'
+            : window.minimum === null || window.minimum < FLOOR ? 'history_below_floor' : 'eligible'
+          return {token:bucket.token,bucket:bucket.label,ask,reason,historySamples:window?.samples,historyMinimum:window?.minimum,
+            historyFetchedAt:window?.fetchedAt,latestBelowFloor:window?.floorEvidence?.below.at(-1)}
+        })
+        const reason = !market.accepting ? 'market_not_accepting' : !isLocalMarketDay(market, now) ? 'not_local_today'
+          : checks.filter(c=>c.reason==='eligible').length > 1 ? 'multiple_eligible_buckets' : 'conditions_waiting'
+        const change = diagnosticChanges.observe(key, reason+':'+checks.map(c=>c.token+':'+c.reason).join(','), now)
+        if(change)log('entry_waiting',{cityId:market.city.id,day:market.day,reason,threshold:market.city.threshold,cap:settings.maxPrice,floor:FLOOR,checks,...change})
+      } catch { /* Diagnostic construction must never affect trading. */ }
+      return
+    }
+    try {
+      const change=diagnosticChanges.observe(key,'qualified',now)
+      if(change)log('entry_wait_resolved',{cityId:market.city.id,day:market.day,...change})
+    } catch {}
+    signal.attemptId = randomUUID()
     const bucket = signal.bucket, revision = watch.revision, tokenRevision = watch.tokenRevision(bucket.token)
     inFlight.add(key)
     try {
       await handleSignal(signal, settings, (cap) => {
-        if (entryContinuityChanged(watch, market, bucket.token, revision, tokenRevision, {
+        const continuityReason = entryContinuityReason(watch, market, bucket.token, revision, tokenRevision, {
           stopping, ended: liveJournal.isEnded(key), current: watches.get(key) === watch,
           connected: socket?.readyState === WebSocket.OPEN,
-        })) return 'market_stream_changed'
+        })
+        if (continuityReason) {
+          log('submission_guard_rejected', {attemptId:signal.attemptId,cityId:market.city.id,day:market.day,token:bucket.token,reason:continuityReason,
+            expectedRevision:revision,actualRevision:watch.revision,expectedTokenRevision:tokenRevision,actualTokenRevision:watch.tokenRevision(bucket.token)})
+          return 'market_stream_changed'
+        }
         const ask = watch.currentAsk(bucket.token, Date.now())
         if (ask === null) return 'stream_ask_missing'
         if (ask < market.city.threshold) return 'stream_ask_below_threshold'
@@ -532,8 +576,7 @@ async function main() {
     setInterval(() => void restoreMissingQuotes().catch(error => log('quote_recovery_failed', errorFields(error))), 15_000),
     setInterval(() => {
       try { publish() } catch {
-        console.error(JSON.stringify({ runId, event: 'status_write_failed' }))
-        process.exit(1)
+        log('status_write_failed')
       }
     }, 5_000),
     setInterval(() => void refresh().catch(error => log('discovery_worker_failed', errorFields(error))), 60_000),
@@ -546,8 +589,8 @@ async function main() {
       else if (socket.readyState === WebSocket.OPEN) lastMessage = Date.now()
     }, 8_000),
     setInterval(() => {
-      liveJournal.pruneEvents()
-      log('heartbeat', { markets: watches.size, assets: subscribed.size, inFlight: inFlight.size,
+
+      log('heartbeat', { diagnostics:diagnostic?.stats(), markets: watches.size, assets: subscribed.size, inFlight: inFlight.size,
         connected: socket?.readyState === WebSocket.OPEN, lastMessageAgeMs: Date.now() - lastMessage, lastRefresh,
         observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts, timestampRejects, timestampSamples, flow, historyPrefetch })
     }, 60_000),
@@ -562,7 +605,7 @@ async function main() {
   function stop(reason: string, exitCode = 0) {
     if (stopping) return
     stopping = true
-    publish('stopped')
+    try { publish('stopped') } catch { log('status_write_failed') }
     log('worker_stopping', { reason, inFlight: inFlight.size })
     timers.forEach(clearInterval)
     clearTimeout(reconnect)
@@ -573,9 +616,9 @@ async function main() {
 
   process.once('SIGINT', () => stop('SIGINT'))
   process.once('SIGTERM', () => stop('SIGTERM'))
-  publish('starting')
+  try { publish('starting') } catch { log('status_write_failed') }
   log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
-    nodeVersion: process.version })
+    nodeVersion: process.version, codeVersion: codeVersion(), diagnosticRetentionDays:30 })
   connect()
   await refresh()
 }
