@@ -49,7 +49,26 @@ export function historicalWindow(points: readonly HistoryPoint[], at: number, fe
       }
     }
   }
-  return { samples, minimum: samples ? minimum : null, fetchedAt, newestAt, ...(floorEvidence && { floorEvidence }) }
+  // Minute checkpoints measure coverage only. Every raw price inside the
+  // half-open window must also participate, including the final minute.
+  for (const point of points) {
+    const sourceAt = point.t * 1000
+    if (sourceAt < at - HISTORY_WINDOW_MS || sourceAt >= at) continue
+    minimum = Math.min(minimum, point.p)
+    newestAt = Math.max(newestAt ?? 0, sourceAt)
+    if (floorEvidence && floor !== undefined && point.p < floor &&
+        !floorEvidence.below.some(sample => sample.sourceAt === sourceAt)) {
+      floorEvidence.below.push({ sampleAt: sourceAt, sourceAt, price: point.p })
+    }
+  }
+  if (floorEvidence && floor !== undefined && floorEvidence.below.length) {
+    floorEvidence.below.sort((a, b) => a.sampleAt - b.sampleAt)
+    const lastLow = floorEvidence.below.at(-1)!
+    const recovered = points.find(point => point.t * 1000 > lastLow.sampleAt && point.t * 1000 < at && point.p >= floor)
+    if (recovered) floorEvidence.recovered = { sampleAt: recovered.t * 1000, sourceAt: recovered.t * 1000, price: recovered.p }
+    else delete floorEvidence.recovered
+  }
+  return { samples, minimum: Number.isFinite(minimum) ? minimum : null, fetchedAt, newestAt, ...(floorEvidence && { floorEvidence }) }
 }
 
 export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number, after?: number) {

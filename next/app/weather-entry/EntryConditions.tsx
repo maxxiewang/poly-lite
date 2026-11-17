@@ -35,9 +35,9 @@ export function EntryConditions({market,status,unavailable=false,now=Date.now()}
         </div>)}
       </dl>
       {candidate.belowFloorSamples?.length&&conditions[1].state==='fail'?<details>
-        <summary className="min-h-8 cursor-pointer py-1">查看全部 {candidate.belowFloorSamples.length} 个未达标历史检查点</summary>
+        <summary className="min-h-8 cursor-pointer py-1">查看全部 {candidate.belowFloorSamples.length} 条未达标历史记录</summary>
         <ul className="max-h-48 overflow-y-auto py-1 text-muted-foreground">
-          {candidate.belowFloorSamples.map(s=><li key={s.sampleAt}>检查点 {time(s.sampleAt)} · 原始价格 {time(s.sourceAt)} · {cents(s.price)}</li>)}
+          {candidate.belowFloorSamples.map(s=><li key={s.sampleAt}>原始价格时间 {time(s.sourceAt)} · {cents(s.price)}</li>)}
         </ul>
       </details>:null}
       <p className="text-muted-foreground">历史更新：{candidate.historyFetchedAt?time(candidate.historyFetchedAt):'待读取'}<br/>
