@@ -44,14 +44,14 @@ test('current price threshold, closed market, stale quote and next local day blo
  const tomorrow=Date.parse('2026-11-15T16:00:00Z')
  assert.equal(currentEntrySignal(watch(.95,tomorrow),tomorrow,.98,()=>history()),undefined)
 })
-test('no-send reservation can release, unknown/accepted remain blocked and 100 end survives restart', () => {
+test('no-send reservation can release, unknown/accepted remain blocked and legacy 100 end is removed on restart', () => {
  const db=new Database(':memory:');try {
  let j=new OrderJournal(db)
  j.claim(market.key,'sig','1',5);j.releaseNotSent(market.key);assert.equal(j.hasClaim(market.key),false)
  j.claim(market.key,'sig','1',5);j.update(market.key,'unknown',null,{});j.releaseNotSent(market.key)
  assert.equal(j.hasClaim(market.key),true)
  j.update(market.key,'acknowledged','order',{});j.releaseNotSent(market.key);assert.equal(j.hasClaim(market.key),true)
- j.endDay('other','price_at_100');j=new OrderJournal(db);assert.equal(j.isEnded('other'),true)
+ j.endDay('other','price_at_100');j=new OrderJournal(db);assert.equal(j.isEnded('other'),false)
  }finally{db.close()}
 })
 
@@ -67,4 +67,12 @@ test('startup releases only legacy closed reservations with explicit no-send evi
  assert.equal(j.hasClaim('unknown'),true)
  assert.equal(j.hasClaim('closed_without_evidence'),true)
  }finally{db.close()}
+})
+
+test('100 pauses entry and a later 95 resumes without another crossing',()=>{
+ const w=watch(1)
+ assert.equal(currentEntrySignal(w,at,.98,()=>history()),undefined)
+ assert.equal(w.consumed,false)
+ w.update(new Map([['1',.95]]),at+1000,false)
+ assert.ok(currentEntrySignal(w,at+1000,.98,()=>history()))
 })

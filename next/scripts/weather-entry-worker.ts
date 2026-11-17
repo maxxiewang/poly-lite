@@ -525,11 +525,6 @@ async function main() {
     }
     for (const [watch, panel] of Array.from(changes)) {
       watch.update(panel, now, false)
-      if (Array.from(panel.values()).some(ask => ask === 1)) {
-        liveJournal.endDay(watch.market.key, 'price_at_100')
-        watch.consumed = true
-        outcomes.set(watch.market.key, 'first_touch_at_100')
-      }
       launchRecovery(watch)
     }
   }

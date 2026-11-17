@@ -149,14 +149,13 @@ export class MarketWatch {
 
   qualify(signal: Signal, history: HistoryWindow, historyAt: number): Signal {
     const reason = history.samples !== 60 || history.minimum === null ? 'history_incomplete'
-      : signal.ask === 1 ? 'first_touch_at_100'
+      : signal.ask === 1 ? 'ask_above_cap'
       : history.minimum < FLOOR ? 'history_below_floor'
       : 'qualified'
     if (reason === 'history_below_floor' && signal.bucket) {
       const ask = this.quotes.get(signal.bucket.token)?.ask
       if (ask != null && ask >= this.market.city.threshold) this.waiting = { bucket: signal.bucket, at: signal.at }
     }
-    if (reason === 'first_touch_at_100') this.consumed = true
     return { ...signal, samples: history.samples, minimum: history.minimum, historyAt,
       historyFetchedAt: history.fetchedAt, newestHistoryAt: history.newestAt,
       historyFloorEvidence: reason === 'history_below_floor' ? history.floorEvidence : undefined, reason }

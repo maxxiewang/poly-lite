@@ -36,9 +36,7 @@ export class OrderJournal {
     CREATE TABLE IF NOT EXISTS weather_entry_events (
       id INTEGER PRIMARY KEY, at TEXT NOT NULL, run_id TEXT NOT NULL, event TEXT NOT NULL, city_key TEXT, fields TEXT NOT NULL
     );
-    INSERT OR IGNORE INTO weather_entry_ended
-      SELECT city_key, 'price_at_100' FROM weather_entry_events
-      WHERE event = 'first_touch' AND json_extract(fields, '$.reason') = 'first_touch_at_100' AND city_key IS NOT NULL;
+    DELETE FROM weather_entry_ended WHERE reason = 'price_at_100';
     CREATE INDEX IF NOT EXISTS weather_entry_event_city ON weather_entry_events(city_key, id);
     CREATE INDEX IF NOT EXISTS weather_entry_event_name ON weather_entry_events(event, id);
     CREATE TABLE IF NOT EXISTS weather_entry_price_wait (
@@ -130,7 +128,7 @@ export class OrderJournal {
   hasFinalSignal(key: string) {
     return Boolean(this.db.prepare(`SELECT 1 FROM weather_entry_events
       WHERE city_key = ? AND event = 'first_touch'
-      AND json_extract(fields, '$.reason') IN ('qualified', 'first_touch_at_100')
+      AND json_extract(fields, '$.reason') = 'qualified'
       LIMIT 1`).get(key))
   }
 

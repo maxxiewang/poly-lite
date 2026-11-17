@@ -164,10 +164,10 @@ test('weather entry requires no cumulative budget and ignores the legacy setting
   assert.deepEqual(readWeatherEntryConfig({ ...env, WEATHER_ENTRY_PILOT_BUDGET_USD: '0' }), config)
 })
 
-test('a full-window crossing to 100¢ consumes the day without a buy signal', () => {
+test('a full-window crossing to 100¢ pauses without consuming the day', () => {
   const watch = history()
-  assert.equal(crossing(watch, [['1', 1]], 60 * minute)?.reason, 'first_touch_at_100')
-  assert.equal(watch.update(new Map([['2', .92]]), 61 * minute), undefined)
+  assert.equal(crossing(watch, [['1', 1]], 60 * minute)?.reason, 'ask_above_cap')
+  assert.equal(watch.consumed, false)
 })
 
 test('status reader preserves order details and filters log history by local city day', async () => {
