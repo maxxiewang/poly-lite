@@ -1,4 +1,4 @@
-# 天气8城盘口扫尾任务
+# 天气7城盘口扫尾任务
 
 前端 `/weather-entry`（手机 `/m/weather-entry`）只读展示。worker 在 `next/` 下由 Node 24 运行：
 `node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。这是实盘入口，满足条件会提交 FAK。
@@ -7,7 +7,7 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 ## 统一规则
 
 全部城市使用同一流程，只处理该城市 IANA 时区的当地今天；每分钟刷新日期与市场，提交前再次检查日期。
-青岛、卡拉奇、重庆、休斯顿、亚特兰大、旧金山门槛90¢，开普敦93¢，巴拿马城91¢。
+青岛、重庆、休斯顿、亚特兰大、旧金山门槛90¢，开普敦93¢，巴拿马城91¢。
 
 未真实下单、未被其他结束规则关闭的城市日，持续复查：
 

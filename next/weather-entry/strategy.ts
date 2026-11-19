@@ -3,7 +3,7 @@ import type { BucketProgress } from './status-types'
 import { weatherCities } from '../app/weather/cities'
 
 const entries = new Map([
-  [49, 90], [51, 90], [6, 90],
+  [49, 90], [6, 90],
   [44, 93],
   [33, 90], [29, 90], [47, 91], [37, 90],
 ])
