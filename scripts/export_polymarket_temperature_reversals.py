@@ -163,7 +163,7 @@ def discover_city_events(client: ApiClient, city: str, start_date: date, end_dat
             params: dict[str, Any] = {
                 "title_search": f"Highest temperature in {label}",
                 "closed": "true",
-                "limit": 500,
+                "limit": 50,
                 "order": "endDate",
                 "ascending": "true",
                 "end_date_min": f"{(start_date - timedelta(days=2)).isoformat()}T00:00:00Z",

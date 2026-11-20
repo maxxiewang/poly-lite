@@ -1,0 +1,17 @@
+{
+  "city": "Qingdao",
+  "requested_market_date_range": {
+    "start": "2026-10-20",
+    "end": "2026-11-19"
+  },
+  "events_found": 31,
+  "fidelity_minutes": 1,
+  "markets_output": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/selected_9_high_price_stability/recent/polymarket_qingdao_temperature_markets_closed_time_full.csv",
+  "price_history_output": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/output/weather/selected_9_high_price_stability/recent/polymarket_qingdao_temperature_price_history_1m_closed_time_full.csv",
+  "events_with_missing_or_invalid_history": [],
+  "events_missing_actual_closed_time": [],
+  "price_history_stop_basis": "event.closedTime (actual settled-market close); event.endDate is retained only for audit.",
+  "price_definition": "CLOB prices-history p; not historical executable best ask, depth, or VWAP.",
+  "api_requests": 33,
+  "api_retries": 1
+}
