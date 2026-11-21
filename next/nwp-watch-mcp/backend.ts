@@ -74,10 +74,11 @@ export class NwpWatchBackend {
   constructor(baseUrl = process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000',
     private fetcher: typeof fetch = fetch, private clock = () => new Date()) {
     this.baseUrl = new URL(baseUrl)
-    if (this.baseUrl.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
+    if (this.baseUrl.protocol !== 'http:' || (!['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
+      && this.baseUrl.origin !== 'http://next-app:3000')
       || this.baseUrl.username || this.baseUrl.password || this.baseUrl.pathname !== '/'
       || this.baseUrl.search || this.baseUrl.hash) {
-      throw new Error('WEATHER_API_BASE_URL must be a loopback HTTP origin')
+      throw new Error('WEATHER_API_BASE_URL must be http://next-app:3000 or a loopback HTTP origin')
     }
   }
 

@@ -83,10 +83,11 @@ export class WeatherBackend {
   ) {
     this.baseUrl = new URL(baseUrl)
     // Only a local, read-only application bridge; tool arguments cannot choose URLs.
-    if (this.baseUrl.protocol !== 'http:' || !['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
+    if (this.baseUrl.protocol !== 'http:' || (!['127.0.0.1', '[::1]', 'localhost'].includes(this.baseUrl.hostname)
+      && this.baseUrl.origin !== 'http://next-app:3000')
       || this.baseUrl.username || this.baseUrl.password || this.baseUrl.pathname !== '/'
       || this.baseUrl.search || this.baseUrl.hash) {
-      throw new Error('WEATHER_API_BASE_URL must be a loopback HTTP origin, e.g. http://127.0.0.1:3000')
+      throw new Error('WEATHER_API_BASE_URL must be http://next-app:3000 or a loopback HTTP origin, e.g. http://127.0.0.1:3000')
     }
   }
 

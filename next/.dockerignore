@@ -1,0 +1,9 @@
+node_modules
+.next
+.env*
+*.tsbuildinfo
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.pem
+**/*.key

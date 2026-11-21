@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { weatherCities, type WeatherCity } from '../app/weather/cities'
 import { forecastArchiveSlot } from '../app/api/weather-dashboard/nwp/qweather-archive-schedule'
 import { claimTomorrowPoll, failTomorrowPoll, saveTomorrowPoll } from '../app/api/weather-dashboard/nwp/tomorrow-archive'
@@ -18,13 +19,13 @@ async function pollCity(city: WeatherCity, date: string, slotUtc: string) {
   }
 }
 
-async function runDue() {
+async function runDue(signal?: AbortSignal) {
   const now = new Date()
   const due = ELIGIBLE_CITIES.flatMap((city) => {
     const slot = forecastArchiveSlot(city, now)
     return slot ? [{ city, ...slot }] : []
   })
-  for (let index = 0; index < due.length; index += 3) {
+  for (let index = 0; index < due.length && !signal?.aborted; index += 3) {
     await Promise.all(due.slice(index, index + 3).map(({ city, date, slotUtc }) => pollCity(city, date, slotUtc)))
   }
 }
@@ -32,9 +33,17 @@ async function runDue() {
 async function main() {
   if (tomorrowAvailability() !== 'ready') throw new Error('Tomorrow.io hourly archive disabled: API keys are not configured')
   if (process.argv.includes('--once')) return runDue()
-  while (true) {
-    await runDue()
-    await new Promise((resolve) => setTimeout(resolve, 15_000))
+  const shutdown = new AbortController()
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => shutdown.abort())
+  }
+  while (!shutdown.signal.aborted) {
+    await runDue(shutdown.signal)
+    try {
+      await sleep(15_000, undefined, { signal: shutdown.signal })
+    } catch (error) {
+      if (!shutdown.signal.aborted) throw error
+    }
   }
 }
 

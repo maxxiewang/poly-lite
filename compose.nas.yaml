@@ -1,0 +1,49 @@
+x-app: &app
+  image: "${POLYLITE_IMAGE:?Set POLYLITE_IMAGE to the published GHCR image}"
+  pull_policy: always
+  init: true
+  restart: unless-stopped
+
+x-weather-runtime: &weather-runtime
+  <<: *app
+  env_file: "${POLYLITE_WEATHER_ENV_FILE:-./weather.env}"
+  environment:
+    DB_PATH: /data/poly_data.db
+    NODE_USE_ENV_PROXY: "1"
+  volumes:
+    - "${POLYLITE_DATA_DIR:?Set POLYLITE_DATA_DIR}:/data"
+    - "${POLYLITE_WEATHER_DIR:?Set POLYLITE_WEATHER_DIR}:/app/output/weather"
+
+services:
+  next-app:
+    <<: *weather-runtime
+    ports:
+      - "${POLYLITE_BIND_IP:-127.0.0.1}:${POLYLITE_WEB_PORT:-3000}:3000"
+    networks: [default, shared]
+
+  qweather-archive:
+    <<: *weather-runtime
+    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
+    stop_grace_period: 60s
+    command: ["node", "--import", "tsx", "scripts/qweather-archive.ts"]
+    networks: [default, shared]
+
+  tomorrow-hourly-archive:
+    <<: *weather-runtime
+    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
+    stop_grace_period: 60s
+    command: ["node", "--import", "tsx", "scripts/tomorrow-hourly-archive.ts"]
+    networks: [default, shared]
+
+  weather-mcp:
+    <<: *app
+    command: ["node", "--import", "tsx", "scripts/weather-mcp-http.ts"]
+    environment:
+      WEATHER_API_BASE_URL: http://next-app:3000
+      WEATHER_MCP_TOKEN: "${WEATHER_MCP_TOKEN:?Set WEATHER_MCP_TOKEN}"
+    networks: [default, shared]
+
+networks:
+  shared:
+    external: true
+    name: "${POLYLITE_DOCKER_NETWORK:?Set POLYLITE_DOCKER_NETWORK}"
