@@ -10,6 +10,7 @@ mcp_servers:
     timeout: 40
     tools:
       include:
+        - get_clob_order_book
         - get_trading_capabilities
         - get_current_positions
         - get_order

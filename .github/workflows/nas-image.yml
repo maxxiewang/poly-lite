@@ -47,5 +47,7 @@ jobs:
           context: ./next
           platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha,scope=polylite-nas
+          cache-to: type=gha,scope=polylite-nas,mode=max
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

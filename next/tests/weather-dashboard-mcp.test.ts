@@ -54,7 +54,8 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     }
     if (url.hostname === 'gamma-api.polymarket.com') {
       return Response.json([{ title: 'Test event', markets: [21, 22, 23, 24].map((n, i) => ({
-        id: String(n), groupItemTitle: `${n}°C`, outcomePrices: JSON.stringify([0.7 - i * 0.2, 0.3 + i * 0.2]),
+        id: String(n), groupItemTitle: `${n}°C`, outcomePrices: JSON.stringify([0.3 + i * 0.2, 0.7 - i * 0.2]),
+        outcomes: '["No","Yes"]', clobTokenIds: i === 0 ? '["123","456"]' : '["123","123"]',
         active: true, closed: false, acceptingOrders: true,
       })) }])
     }
@@ -67,6 +68,10 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     const card = first.cards.find((item: { city: { id: number } }) => item.city.id === 6)
     assert.equal(card.markets.length, 3)
     assert.equal(card.allMarkets.length, 4)
+    assert.equal(card.markets[0].yesPrice, .7)
+    assert.equal(card.markets[0].yesTokenId, '456')
+    assert.equal(card.markets[0].noTokenId, '123')
+    assert.equal(card.markets[1].yesTokenId, null)
     assert.ok(card.dataQuality.marketFetchedAt)
     assert.equal(card.dataQuality.metarStaleFallback, false)
     assert.equal(card.metarRows.length, 1)

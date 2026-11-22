@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import test from 'node:test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
+import { createMcpHttpServer } from '../mcp/http'
+import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { TradingBackend, TradingToolError } from '../trading-mcp/backend'
+import { createTradingServer } from '../trading-mcp/server'
 
-type Record = {
+type AuditRecord = {
   client_order_id: string
   action: 'FAK_BUY' | 'FAK_SELL' | 'GTD_BUY' | 'GTD_SELL'
   token_id: string
@@ -18,8 +24,8 @@ type Record = {
 }
 
 class MemoryAudit {
-  private readonly records = new Map<string, Record>()
-  claim(input: { clientOrderId: string; action: Record['action']; tokenId: string; parametersJson: string }) {
+  private readonly records = new Map<string, AuditRecord>()
+  claim(input: { clientOrderId: string; action: AuditRecord['action']; tokenId: string; parametersJson: string }) {
     const existing = this.records.get(input.clientOrderId)
     if (existing) {
       if (existing.action !== input.action || existing.token_id !== input.tokenId || existing.parameters_json !== input.parametersJson) {
@@ -28,7 +34,7 @@ class MemoryAudit {
       return { isNew: false, record: existing }
     }
     const now = new Date().toISOString()
-    const record: Record = {
+    const record: AuditRecord = {
       client_order_id: input.clientOrderId, action: input.action, token_id: input.tokenId, parameters_json: input.parametersJson,
       status: 'PENDING', order_id: null, response_json: null, error_code: null, error_message: null, created_at: now, updated_at: now,
     }
@@ -142,4 +148,93 @@ test('GTD chooses the requested side and enforces live risk limits and lifetime'
     backend.gtd({ clientOrderId: 'gtd-20260919-002', side: 'BUY', tokenId: 'asset-yes', price: .8, size: 20, expiration, postOnly: false }),
     (error: unknown) => error instanceof TradingToolError && error.code === 'ORDER_LIMIT_EXCEEDED',
   )
+})
+
+const bookNow = Date.UTC(2026, 10, 22, 1)
+const bookFixture = {
+  asset_id: '123', market: '0xmarket', timestamp: String(bookNow - 2_000),
+  bids: [{ price: '0.41', size: '20' }, { price: '0.45', size: '100' }],
+  asks: [{ price: '0.48', size: '15' }, { price: '0.46', size: '25' }],
+  min_order_size: '5', tick_size: '0.01',
+}
+
+test('CLOB book isolates the token and preserves empty, truncated and stale depth', async () => {
+  const fetcher: typeof fetch = async (url, options) => {
+    assert.equal(String(url), 'https://clob.polymarket.com/book?token_id=123')
+    assert.equal(options?.cache, 'no-store')
+    return Response.json(bookFixture)
+  }
+  const result = await fetchClobOrderBook('123', 1, fetcher, () => bookNow)
+  assert.deepEqual(result.bids, [{ price: .45, size: 100 }])
+  assert.deepEqual(result.bestAsk, { price: .46, size: 25 })
+  assert.equal(result.totalAskLevels, 2)
+  assert.equal(result.ageMs, 2_000)
+  assert.equal(result.freshness, 'recent')
+  assert.equal(result.minOrderSize, 5)
+
+  const empty = await fetchClobOrderBook('123', 3,
+    async () => Response.json({ ...bookFixture, asks: [], timestamp: String(bookNow / 1000 - 20) }), () => bookNow)
+  assert.equal(empty.bestAsk, null)
+  assert.equal(empty.freshness, 'stale')
+  await assert.rejects(fetchClobOrderBook('123', 3,
+    async () => Response.json({ ...bookFixture, asset_id: '456' }), () => bookNow), { code: 'CLOB_BOOK_INVALID' })
+  await assert.rejects(fetchClobOrderBook('123', 3,
+    async () => Response.json({ ...bookFixture, asks: [{ price: '0.44', size: '1' }] }), () => bookNow), { code: 'CLOB_BOOK_INVALID' })
+  await assert.rejects(fetchClobOrderBook('123', 3,
+    async () => new Response(null, { status: 404 })), { code: 'CLOB_BOOK_NOT_FOUND' })
+})
+
+test('authenticated HTTP MCP supports public depth and gates mutations, then preserves simulated order deduplication', async (t) => {
+  const token = 'offline-test-token-not-a-live-credential'
+  const environment = { ...enabledEnvironment(), HERMES_TRADING_ENABLED: 'false' }
+  const execution = fakeExecution()
+  let buyCount = 0
+  let cancelCount = 0
+  execution.placeFakBuy = async () => { buyCount++; return { orderId: 'simulated-1' } }
+  execution.cancelOrder = async () => { cancelCount++; return {} }
+  const backend = new TradingBackend(new MemoryAudit(), execution, environment, async () => [])
+  const http = createMcpHttpServer(token, new Map([['/mcp', () => createTradingServer(backend, {
+    requireLiveForCancellation: true,
+    readBook: (asset, limit) => fetchClobOrderBook(asset, limit, async () => Response.json(bookFixture), () => bookNow),
+  })]]))
+  http.listen(0, '127.0.0.1')
+  await once(http, 'listening')
+  const address = http.address()
+  assert(address && typeof address === 'object')
+  const url = new URL(`http://127.0.0.1:${address.port}/mcp`)
+  const headers = { Authorization: `Bearer ${token}` }
+  const client = new Client({ name: 'offline-test', version: '1' })
+  t.after(async () => {
+    await client.close()
+    await new Promise<void>((resolve, reject) => http.close(error => error ? reject(error) : resolve()))
+  })
+  assert.equal((await fetch(url)).status, 401)
+  assert.equal((await fetch(url, { headers: { ...headers, Origin: 'https://example.test' } })).status, 403)
+  await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }))
+  const { tools } = await client.listTools()
+  assert.equal(tools.length, 11)
+  assert.equal(tools.find(tool => tool.name === 'get_clob_order_book')?.annotations?.readOnlyHint, true)
+
+  async function call(name: string, args?: Record<string, unknown>) {
+    const result = await client.callTool({ name, arguments: args })
+    assert.ok(Array.isArray(result.content))
+    const content = result.content[0]
+    assert.equal(content.type, 'text')
+    return JSON.parse(content.text)
+  }
+  assert.equal((await call('get_trading_capabilities')).mode, 'disabled')
+  assert.deepEqual(await call('get_current_positions'), [])
+  assert.equal((await call('get_clob_order_book', { tokenId: '123' })).bestBid.price, .45)
+  const buy = { confirmation: 'PLACE_LIVE_ORDER', clientOrderId: 'offline-order-1',
+    tokenId: '123', amountUsd: 1, maxSpendUsd: 1, maxPrice: .46 }
+  assert.equal((await call('place_fak_buy', buy)).code, 'TRADING_DISABLED')
+  assert.equal((await call('cancel_order', { orderId: 'dummy', confirmation: 'CANCEL_LIVE_ORDER' })).code, 'TRADING_DISABLED')
+  assert.equal(buyCount, 0)
+  assert.equal(cancelCount, 0)
+
+  environment.HERMES_TRADING_ENABLED = 'true'
+  assert.equal((await call('place_fak_buy', buy)).orderId, 'simulated-1')
+  assert.equal((await call('place_fak_buy', buy)).replayed, true)
+  assert.equal((await call('reconcile_order', { orderId: 'simulated-1', tokenId: '123' })).terminal, true)
+  assert.equal(buyCount, 1)
 })

@@ -34,7 +34,7 @@ export function createWeatherServer(backend = new WeatherBackend()) {
     }, annotations,
   }, (args) => result(() => backend.candidates(args)))
   server.registerTool('get_market_snapshot', {
-    description: '读取今天该城市显示YES价格最高的前五档，可指定前三档或all。返回准确标签、获取时间和截断标记。价格单位美元/份（0..1）。没有真实bid/ask、深度或连续走势。',
+    description: '读取今天该城市显示YES价格最高的前五档，可指定前三档或all。返回准确标签、获取时间、截断标记及可核对的 yesTokenId/noTokenId。价格单位美元/份（0..1）。需要实时买卖价和深度时，按对应 token 调用 get_clob_order_book。',
     inputSchema: { cityId, limit: z.union([z.literal(3), z.literal(5), z.literal('all')]).default(5) }, annotations,
   }, ({ cityId, limit }) => result(() => backend.snapshot(cityId, limit)))
   server.registerTool('get_weather_reports', {

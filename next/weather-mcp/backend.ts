@@ -11,6 +11,7 @@ const isoTime = z.string().datetime({ offset: true })
 const price = z.number().min(0).max(1).nullable()
 const marketSchema = z.object({
   id: z.string(), label: z.string(), yesPrice: price, noPrice: price,
+  yesTokenId: z.string().nullable().optional(), noTokenId: z.string().nullable().optional(),
   volume: z.number().nullable(), liquidity: z.number().nullable(),
   acceptingOrders: z.boolean(), updatedAt: z.string().nullable(),
 })

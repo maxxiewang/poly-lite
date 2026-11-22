@@ -17,6 +17,7 @@ function fixture() {
       allMarkets: [21, 22, 23, 24].map((n, i) => ({
         id: String(n), label: i === 0 ? '21°C or below' : `${n}°C`,
         yesPrice: [0.66, 0.26, 0.07, 0.01][i], noPrice: null,
+        yesTokenId: String(100 + i), noTokenId: String(200 + i),
         volume: 1, liquidity: 1, acceptingOrders: true, updatedAt: null,
       })),
       metarRows: [{ observedAtUtc: '2026-09-17T07:00:00Z', observedAtLocal: '2026-09-17 15:00', tempC: 21, dewpointC: 18, rawText: 'METAR ZUCK 170700Z 21/18' }],
@@ -54,6 +55,8 @@ test('snapshot returns ALL bins and unmodified contract labels; never promises e
   assert.equal(snapshot.markets.length, 4)
   assert.equal(snapshot.markets[0].label, '21°C or below')
   assert.equal(snapshot.markets[0].yesPrice, 0.66)
+  assert.equal(snapshot.markets[0].yesTokenId, '100')
+  assert.equal(snapshot.markets[0].noTokenId, '200')
   assert.equal(snapshot.freshness, 'recent_fetch')
   assert.ok(snapshot.unavailableCapabilities.includes('continuous_price_history'))
 })

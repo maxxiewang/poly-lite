@@ -43,6 +43,26 @@ services:
       WEATHER_MCP_TOKEN: "${WEATHER_MCP_TOKEN:?Set WEATHER_MCP_TOKEN}"
     networks: [default, shared]
 
+  trading-mcp:
+    <<: *app
+    scale: ${POLYLITE_TRADING_REPLICAS:-0}
+    stop_grace_period: 60s
+    command: ["node", "--import", "tsx", "scripts/trading-mcp-http.ts"]
+    env_file:
+      - path: "${POLYLITE_TRADING_ENV_FILE:-./trading.env}"
+        required: false
+    environment:
+      DB_PATH: /data/poly_data.db
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: "${POLYLITE_TRADING_PROXY:-}"
+      HTTPS_PROXY: "${POLYLITE_TRADING_PROXY:-}"
+      NO_PROXY: localhost,127.0.0.1
+      TRADING_MCP_TOKEN: "${TRADING_MCP_TOKEN:-}"
+      HERMES_TRADING_ENABLED: "${POLYLITE_TRADING_ENABLED:-false}"
+    volumes:
+      - "${POLYLITE_DATA_DIR:?Set POLYLITE_DATA_DIR}:/data"
+    networks: [shared]
+
 networks:
   shared:
     external: true

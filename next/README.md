@@ -23,7 +23,7 @@ npm test
 仓库根目录的 `compose.nas.yaml` 用同一个镜像运行 Next.js、和风归档、
 Tomorrow.io 归档和只读 MCP。Docker 管理这些进程，归档时间仍由各 worker
 按原规则计算。归档容器收到停止信号后会等本批已开始的请求结束。
-天气入场、止损、体育和交易 MCP 暂由现有部署负责。
+天气入场、止损和体育 worker 暂由现有部署负责。
 日常发布在绿联的 Docker 项目页面完成，无需 SSH。
 
 ### 首次配置
@@ -104,3 +104,35 @@ mcp_servers:
 
 需要回滚代码时，在项目配置把镜像改成此前发布的
 `:sha-<完整提交ID>`，再重新部署。
+
+### Hermes 交易 MCP
+
+交易 MCP 可在同一 Compose 项目中独立运行。原有 stdio 入口由 Hermes
+在本机启动脚本，内网 HTTP 入口则由 Docker 托管，Hermes 调用
+`http://trading-mcp:3100/mcp`。该服务没有宿主机端口映射。
+
+首次验收在 NAS 设 `POLYLITE_TRADING_REPLICAS=1`，为
+`TRADING_MCP_TOKEN` 生成单独的随机令牌（至少 32 个字符），
+并将 `POLYLITE_TRADING_PROXY` 指向现有的 Mihomo HTTP 代理。
+`POLYLITE_TRADING_ENABLED` 默认是 `false`，HTTP 下单和撤单都会拒绝。
+将以下条目合并到 Hermes 已有的 `mcp_servers`，令牌使用同一个值。
+Hermes 若启用了全局代理，将 `trading-mcp` 加到现有 `NO_PROXY`。
+
+```yaml
+mcp_servers:
+  poly_trading:
+    url: http://trading-mcp:3100/mcp
+    headers:
+      Authorization: "Bearer 替换为交易 MCP 令牌"
+```
+
+先调用 `get_trading_capabilities` 确认返回 `disabled`，再从
+`poly_weather.get_market_snapshot` 读取选定温度档位的
+`yesTokenId` 或 `noTokenId`，用该 ID 调用 `get_clob_order_book`。
+它使用公开 CLOB 接口，返回买一、卖一、各档份额、盘口时间、
+最小订单量和价格步长。默认每侧返回最近 10 档，最多 50 档。
+超过 15 秒标记为 `stale`，空侧返回 `null`，总档数单独返回。
+
+钱包和 CLOB 凭据及现有单笔限额由 NAS 上单独的 `trading.env`
+提供。实盘切换前核对持仓、挂单、交易账本和授权，再显式设置
+`POLYLITE_TRADING_ENABLED=true`。SQLite 使用同一个持久化挂载。

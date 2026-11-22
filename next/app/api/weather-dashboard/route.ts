@@ -19,6 +19,8 @@ type GammaMarket = {
   question?: string
   slug?: string
   groupItemTitle?: string
+  outcomes?: string | unknown[]
+  clobTokenIds?: string | unknown[]
   outcomePrices?: string | unknown[]
   volume?: number | string
   volumeNum?: number
@@ -62,9 +64,31 @@ function eventDateSlug(date: Date, timezone: string) {
   return `${month}-${Number(parts.day)}-${parts.year}`
 }
 
-function parseOutcomePrices(value: GammaMarket['outcomePrices']) {
-  const raw = typeof value === 'string' ? (() => { try { return JSON.parse(value) } catch { return [] } })() : value
-  return Array.isArray(raw) ? { yesPrice: numberOrNull(raw[0]), noPrice: numberOrNull(raw[1]) } : { yesPrice: null, noPrice: null }
+function gammaArray(value: string | unknown[] | undefined): unknown[] {
+  try {
+    const raw: unknown = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+function marketPricesAndTokens(market: GammaMarket) {
+  const prices = gammaArray(market.outcomePrices)
+  const outcomes = gammaArray(market.outcomes).map(outcome =>
+    typeof outcome === 'string' ? outcome.trim().toLowerCase() : '')
+  const tokens = gammaArray(market.clobTokenIds)
+  const yes = outcomes.indexOf('yes')
+  const no = outcomes.indexOf('no')
+  const binary = outcomes.length === 2 && yes >= 0 && no >= 0
+  const validTokens = binary && tokens.length === 2 && tokens[0] !== tokens[1]
+    && tokens.every((token): token is string => typeof token === 'string' && /^[1-9][0-9]{0,77}$/.test(token))
+  return {
+    yesPrice: numberOrNull(prices[binary ? yes : 0]),
+    noPrice: numberOrNull(prices[binary ? no : 1]),
+    yesTokenId: validTokens ? tokens[yes] as string : null,
+    noTokenId: validTokens ? tokens[no] as string : null,
+  }
 }
 
 type WeatherCard = ReturnType<typeof makeCityCard>
@@ -245,7 +269,7 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
     .map((market, index) => ({
       id: market.id || `${city.id}-${index}`,
       label: market.groupItemTitle || market.question || '未命名档位',
-      ...parseOutcomePrices(market.outcomePrices),
+      ...marketPricesAndTokens(market),
       volume: numberOrNull(market.volumeNum ?? market.volume),
       liquidity: numberOrNull(market.liquidityNum ?? market.liquidity),
       acceptingOrders: Boolean(market.acceptingOrders),
