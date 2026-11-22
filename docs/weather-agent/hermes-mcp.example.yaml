@@ -1,12 +1,10 @@
-# Merge this entry into the existing mcp_servers mapping in ~/.hermes/config.yaml.
-# Do not replace the whole file (it contains your model and Telegram settings).
+# Merge this entry into the existing Hermes mcp_servers mapping.
+# Set WEATHER_MCP_TOKEN in the Hermes profile or use its corresponding Bearer value.
 mcp_servers:
   poly_weather:
-    command: /bin/bash
-    args:
-      - /var/www/next-app/poly-lite/next/scripts/weather-mcp.sh
-    env:
-      WEATHER_API_BASE_URL: http://127.0.0.1:3000
+    url: http://weather-mcp:3100/mcp
+    headers:
+      Authorization: "Bearer ${WEATHER_MCP_TOKEN}"
     timeout: 40
     tools:
       include:
@@ -14,6 +12,7 @@ mcp_servers:
         - get_market_snapshot
         - get_weather_reports
         - get_nwp_peak_outlook
+        - get_five_minute_review
         - get_backtest_overview
         - get_backtest_study
         - get_city_context

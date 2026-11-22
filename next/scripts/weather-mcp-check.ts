@@ -1,15 +1,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { fileURLToPath } from 'node:url'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
 async function main() {
   const client = new Client({ name: 'weather-mcp-check', version: '0.1.0' })
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: ['--import', 'tsx', fileURLToPath(new URL('./weather-mcp.ts', import.meta.url))],
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
-    env: { WEATHER_API_BASE_URL: process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000' },
-    stderr: 'inherit',
+  const token = process.env.WEATHER_MCP_TOKEN
+  if (!token) throw new Error('Set WEATHER_MCP_TOKEN before running this check.')
+  const url = new URL(process.env.WEATHER_MCP_URL ?? 'http://127.0.0.1:3100/mcp')
+  const transport = new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
   })
   try {
     await client.connect(transport)
@@ -38,6 +36,6 @@ async function main() {
   }
 }
 main().catch(() => {
-  console.error('MCP check failed; verify Node 24, installed dependencies and local Next.js availability.')
+  console.error('MCP check failed; verify WEATHER_MCP_TOKEN, weather-mcp and Next.js availability.')
   process.exitCode = 1
 })

@@ -11,4 +11,4 @@ const routes = new Map([
   ['/nwp/mcp', () => createNwpWatchServer(nwpBackend)],
 ])
 
-listenMcpHttp(createMcpHttpServer(process.env.WEATHER_MCP_TOKEN, routes), 3100)
+listenMcpHttp(createMcpHttpServer(process.env.WEATHER_MCP_TOKEN, routes), Number(process.env.WEATHER_MCP_PORT ?? 3100))

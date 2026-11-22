@@ -1,16 +1,14 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { fileURLToPath } from 'node:url'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { weatherCities } from '../app/weather/cities'
 
 async function main() {
   const client = new Client({ name: 'nwp-watch-check', version: '0.1.0' })
-  const transport = new StdioClientTransport({
-    command: '/bin/bash',
-    args: [fileURLToPath(new URL('./nwp-watch-mcp.sh', import.meta.url))],
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
-    env: { ...process.env, WEATHER_API_BASE_URL: process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000' },
-    stderr: 'inherit',
+  const token = process.env.WEATHER_MCP_TOKEN
+  if (!token) throw new Error('Set WEATHER_MCP_TOKEN before running this check.')
+  const url = new URL(process.env.NWP_WATCH_MCP_URL ?? 'http://127.0.0.1:3100/nwp/mcp')
+  const transport = new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
   })
   try {
     await client.connect(transport)

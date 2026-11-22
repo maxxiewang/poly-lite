@@ -4,7 +4,7 @@ import { createTradingServer } from '../trading-mcp/server'
 
 const backend = new TradingBackend()
 const routes = new Map([
-  ['/mcp', () => createTradingServer(backend, { requireLiveForCancellation: true })],
+  ['/mcp', () => createTradingServer(backend)],
 ])
 
 listenMcpHttp(createMcpHttpServer(process.env.TRADING_MCP_TOKEN, routes), 3100)

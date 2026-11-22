@@ -2,24 +2,22 @@
 
 ## 当前实现与边界
 
-一个 `poly-weather` MCP Server 提供七个工具。Hermes 通过 stdio 启动本地子进程；该进程只通过固定的本机 HTTP GET 路径访问 Next.js 天气接口，不直接连接 SQLite，不加载 `.env.production`，不提供任意 SQL、URL、文件路径、交易或写入工具。
+`poly-weather` 提供八个只读工具。Hermes 通过带 Bearer 鉴权的
+Streamable HTTP 连接 `weather-mcp`，后者通过固定的 HTTP GET 路径
+读取 Next.js 天气接口。
 
 ```text
-Hermes（保留现有 systemd 托管）
-  → 本地 stdio 天气 MCP（Hermes 管理其生命周期）
-  → http://127.0.0.1:3000/api/weather-dashboard
-  → http://127.0.0.1:3000/api/weather-dashboard/nwp?cityId=<cityId>
-  → http://127.0.0.1:3000/api/weather-backtests/<cityId>
+Hermes → http://weather-mcp:3100/mcp
+       → http://next-app:3000/api/weather-dashboard 等只读 API
 ```
-
-无需为 MCP 新建 PM2 或 systemd 服务，也无需开放公网端口。只读限制是这个 MCP 的能力边界，不会撤销 Hermes 本身已拥有的终端或文件工具权限。
 
 | 工具 | 内容 |
 | --- | --- |
 | `list_watch_candidates` | 配置中的城市、机场、当地时间、研究窗口、用户自评分、回测注册情况；按亚洲/欧洲/美洲分组，组内按分数排序。支持区域、最低评分和研究窗口筛选。实时市场状态明确为未查询。 |
-| `get_market_snapshot` | 默认显示价最高的前五档，可选 `limit: 3` 或 `limit: "all"`；返回实际档位总数和截断标记、准确合约标签、订单状态与获取时间。 |
+| `get_market_snapshot` | 默认显示价最高的前五档，可选 `limit: 3` 或 `limit: "all"`；返回实际档位总数和截断标记、准确合约标签、订单状态、YES/NO token ID 与获取时间。 |
 | `get_weather_reports` | METAR 原文、温度、provider reportTime、获取时间、旧缓存标记和预计出报分钟。 |
 | `get_nwp_peak_outlook` | 和风、Tomorrow.io 1 小时及 15 分钟的今日峰值和剩余时段峰值；美国城市另含 NOAA HRRR。返回模型覆盖时段、缺口和当地时间范围。 |
+| `get_five_minute_review` | Tomorrow.io 5 分钟预报归档及 METAR 复查。 |
 | `get_backtest_overview` | 整张回测字符热力图、各阈值/半小时区域的正负分布、样本信号范围、当前当地时点整列；保留原最优配置和审计信息。 |
 | `get_backtest_study` | 完整摘要和审计字段；可按城市当地 checkpoint 和价格阈值查询网格。默认不返回整个网格。 |
 | `get_city_context` | 用户经验原文、时区、机场信息；尚无今日观察计划或反馈存储。 |
@@ -40,40 +38,19 @@ Hermes（保留现有 systemd 托管）
 
 ## 部署与接入
 
-先把本次修改同步到服务器。普通 `bash deploy.sh` 会安装有变化的 Next.js 依赖并构建业务服务；不需要 `--start-hermes`，已有 Hermes systemd 保持原状。注意现有部署脚本还会重启原有业务 worker；本说明不自动执行部署。
+按 [NAS 部署说明](../../next/README.md#绿联-nas-部署)运行 `weather-mcp`。
+在 Hermes 的 `config.yaml` 中用 [HTTP 示例](./hermes-mcp.example.yaml)
+替换原来的 `poly_weather` 条目，Bearer 令牌使用 `WEATHER_MCP_TOKEN`。
+更新后重新加载 MCP 或重启 Hermes。
 
-如果代码已在服务器拉取完成，部署脚本可能因本次 `git pull` 没有新增依赖变化而跳过安装。这种情况下，在 `next` 目录先执行 `npm ci`，然后按原流程部署。使用 Node 24。
-
-验证 MCP 本地协议，不访问实时数据：
+在 `weather-mcp` 容器内可运行以下检查。第一条验证握手和本地工具。
+第二条额外查询重庆天气、行情和回测，检查结果中的 `errors` 和
+`freshness`。
 
 ```bash
-cd /var/www/next-app/poly-lite/next
-node --version
 node --import tsx scripts/weather-mcp-check.ts
-```
-
-验证 Next.js 天气接口（只读，默认重庆；会输出数据和新鲜度）：
-
-```bash
 node --import tsx scripts/weather-mcp-check.ts --live
 ```
-
-显示 `OK` 只代表调用成功；仍需阅读 `errors`、`freshness`、报告时间和市场数据是否存在。模拟数据测试不能替代服务器验收。
-
-将同目录 `hermes-mcp.example.yaml` 的 `poly_weather` 配置合并到 `~/.hermes/config.yaml` 的 `mcp_servers` 下，不要覆盖已有模型、Telegram 或其他 MCP 配置。Next.js 端口不是 3000 时修改 `WEATHER_API_BASE_URL`，仅支持本机 HTTP origin。当前 stdio 启动脚本从任何工作目录运行都会定位到仓库 `next` 目录。
-
-Hermes 的 systemd 环境须能找到 Node 24。如果 Node 通过 nvm 仅在交互 shell 中可见，应在 MCP 配置的 `env` 中设置包含其 bin 目录的完整 `PATH`（使用服务器 `command -v node` 确认，勿照抄其他机器路径）。
-
-配置完成、当前对话空闲时，重启现有用户服务一次以加载新工具：
-
-```bash
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
-systemctl --user restart hermes-gateway.service
-systemctl --user status hermes-gateway.service --no-pager
-```
-
-日常只更新 Next.js 页面不必重启 Hermes；修改 MCP 代码、工具定义或 Hermes MCP 配置后，需要重连 MCP 或在任务空闲时重启 Gateway 才能可靠加载新版本。不要另起第二个 Gateway。
 
 在 Telegram 验收：
 
@@ -81,7 +58,7 @@ systemctl --user status hermes-gateway.service --no-pager
 
 ## 尚未完成
 
-尚未接入真实 CLOB bid/ask 与深度、成交序列、持续采集的盘口历史、观察计划保存、模拟决策保存、反馈学习、定时监控、小时汇报和日报。本次没有伪造 `get_market_history` 或保存类工具；后续在真实数据和存储能力完成后添加。
+实时 CLOB 买卖档和深度由 `poly_trading.get_clob_order_book` 提供。天气观察工具尚未接入成交序列、持续采集的盘口历史、观察计划保存、模拟决策保存、反馈学习、定时监控、小时汇报和日报。本次没有伪造 `get_market_history` 或保存类工具；后续在真实数据和存储能力完成后添加。
 
 ## 离线验证
 
@@ -91,7 +68,7 @@ node --import tsx --test tests/weather-mcp.test.ts tests/weather-dashboard-mcp.t
 npm run typecheck
 ```
 
-测试覆盖真实 MCP 握手/工具发现、stdio 启动、输入拒绝、只读工具集合、时区与日期边界、完整档位、旧缓存回退、接口中断恢复、重庆本地回测审计字段及精确网格筛选。模拟接口不读取生产数据库、不发订单。
+测试覆盖真实 MCP 握手/工具发现、HTTP 启动、输入拒绝、只读工具集合、时区与日期边界、完整档位、旧缓存回退、接口中断恢复、重庆本地回测审计字段及精确网格筛选。模拟接口不读取生产数据库、不发订单。
 
 参考：[Hermes MCP 文档](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp)、[官方 TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/v1.x)。
 

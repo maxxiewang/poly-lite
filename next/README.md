@@ -107,9 +107,8 @@ mcp_servers:
 
 ### Hermes 交易 MCP
 
-交易 MCP 可在同一 Compose 项目中独立运行。原有 stdio 入口由 Hermes
-在本机启动脚本，内网 HTTP 入口则由 Docker 托管，Hermes 调用
-`http://trading-mcp:3100/mcp`。该服务没有宿主机端口映射。
+交易 MCP 在同一 Compose 项目中独立运行。Docker 托管内网 HTTP 入口，
+Hermes 调用 `http://trading-mcp:3100/mcp`。该服务没有宿主机端口映射。
 
 首次验收在 NAS 设 `POLYLITE_TRADING_REPLICAS=1`，为
 `TRADING_MCP_TOKEN` 生成单独的随机令牌（至少 32 个字符），

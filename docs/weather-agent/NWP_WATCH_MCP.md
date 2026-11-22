@@ -1,6 +1,6 @@
 # Hermes 新预报观察 MCP
 
-这个独立的 `poly_nwp_watch` MCP 通过本机 HTTP GET 读取 Next.js 天气接口。它提供评分至少 3 分的城市概览（按2026-10-28配置为21城），以及和风、Tomorrow.io 的逐次抓取和逐小时档位；新增 ECMWF、DWD 当前模型摘要。它不包含交易、下单、写入、通知或调度工具。旧 `poly_weather` 与 `poly_trading` 继续禁用。
+`poly_nwp_watch` 通过 `weather-mcp` 容器的 HTTP 入口读取 Next.js 天气接口。它提供评分至少 3 分的城市概览（按2026-10-28配置为21城），以及和风、Tomorrow.io 的逐次抓取和逐小时档位；新增 ECMWF、DWD 当前模型摘要。它不包含交易、下单、写入、通知或调度工具。
 
 | 工具 | 数据范围 |
 |---|---|
@@ -12,19 +12,16 @@
 
 ## 部署和启用
 
-将本次代码部署到与 Next.js 相同的主机，确认 `next/scripts/nwp-watch-mcp.sh` 存在且服务器使用 Node 24。将 [`hermes-nwp-watch-mcp.example.yaml`](./hermes-nwp-watch-mcp.example.yaml) 中的 `poly_nwp_watch` 条目合并进 `~/.hermes/config.yaml` 的现有 `mcp_servers`，不要覆盖其余配置。若 Next.js 不在 3000 端口，只调整 `WEATHER_API_BASE_URL` 为本机 HTTP 地址。
+在 Hermes 的 `config.yaml` 中用
+[HTTP 示例](./hermes-nwp-watch-mcp.example.yaml)替换原 `poly_nwp_watch`
+条目。地址为 `http://weather-mcp:3100/nwp/mcp`，与天气 MCP 使用同一个
+`WEATHER_MCP_TOKEN`。保存后重新加载 MCP 或重启 Hermes。
 
-检查配置后重启 Gateway，让新 MCP 生效：
+在 `weather-mcp` 容器中可运行：
 
 ```bash
-cd /var/www/next-app/poly-lite/next
 node --import tsx scripts/nwp-watch-mcp-check.ts
-systemctl --user restart hermes-gateway.service
-systemctl --user status hermes-gateway.service --no-pager
-hermes mcp list
 ```
-
-`poly_nwp_watch` 应为 enabled，且暴露上表三个只读工具。已有配置若设置了 `tools.include`，需将 `get_nwp_model_peaks` 加入允许列表（参见示例 YAML），然后重连 MCP 或重启 Gateway。原有交易与天气 MCP 保持 disabled。Gateway 重启会短暂中断 Telegram 会话，恢复后再发送验证消息。
 
 ## 发给 Hermes 的首次验证消息
 

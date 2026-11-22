@@ -1,12 +1,10 @@
-# Merge this entry into the existing mcp_servers mapping in ~/.hermes/config.yaml.
-# Keep poly_weather as a separate read-only server. The launcher loads
-# next/.env.production; process-manager environment variables override it. Do
-# not put wallet keys in this YAML.
+# Merge this entry into the existing Hermes mcp_servers mapping.
+# Set TRADING_MCP_TOKEN in the Hermes profile or use its corresponding Bearer value.
 mcp_servers:
   poly_trading:
-    command: /bin/bash
-    args:
-      - /var/www/next-app/poly-lite/next/scripts/trading-mcp.sh
+    url: http://trading-mcp:3100/mcp
+    headers:
+      Authorization: "Bearer ${TRADING_MCP_TOKEN}"
     timeout: 40
     tools:
       include:

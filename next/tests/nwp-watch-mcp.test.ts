@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 import { weatherCities } from '../app/weather/cities'
 import { NwpWatchBackend } from '../nwp-watch-mcp/backend'
@@ -149,23 +146,4 @@ test('backend rejects remote origins and incomplete overview responses', async (
   assert.throws(() => new NwpWatchBackend('http://127.0.0.1.evil.test'))
   const source = new NwpWatchBackend(undefined, async () => Response.json({ checkedAtUtc, cities: [] }))
   await assert.rejects(source.overview(), { code: 'INVALID_OVERVIEW' })
-})
-
-test('stdio launcher starts from another directory without loading production environment', async () => {
-  const client = new Client({ name: 'nwp-watch-stdio-test', version: '1.0.0' })
-  const transport = new StdioClientTransport({
-    command: '/bin/bash',
-    args: [fileURLToPath(new URL('../scripts/nwp-watch-mcp.sh', import.meta.url))],
-    cwd: '/tmp',
-    env: { PATH: `${dirname(process.execPath)}:${process.env.PATH || ''}` },
-    stderr: 'pipe',
-  })
-  try {
-    await client.connect(transport)
-    assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name).sort(),
-      ['get_nwp_city_history', 'get_nwp_model_peaks', 'get_nwp_watch_overview'])
-  } finally {
-    await client.close()
-    await transport.close()
-  }
 })

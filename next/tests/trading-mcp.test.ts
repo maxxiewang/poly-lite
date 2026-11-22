@@ -193,10 +193,9 @@ test('authenticated HTTP MCP supports public depth and gates mutations, then pre
   execution.placeFakBuy = async () => { buyCount++; return { orderId: 'simulated-1' } }
   execution.cancelOrder = async () => { cancelCount++; return {} }
   const backend = new TradingBackend(new MemoryAudit(), execution, environment, async () => [])
-  const http = createMcpHttpServer(token, new Map([['/mcp', () => createTradingServer(backend, {
-    requireLiveForCancellation: true,
-    readBook: (asset, limit) => fetchClobOrderBook(asset, limit, async () => Response.json(bookFixture), () => bookNow),
-  })]]))
+  const http = createMcpHttpServer(token, new Map([['/mcp', () => createTradingServer(backend,
+    (asset, limit) => fetchClobOrderBook(asset, limit, async () => Response.json(bookFixture), () => bookNow),
+  )]]))
   http.listen(0, '127.0.0.1')
   await once(http, 'listening')
   const address = http.address()

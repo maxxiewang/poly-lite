@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { WeatherBackend, cityClock } from '../weather-mcp/backend'
 import { createWeatherServer } from '../weather-mcp/server'
@@ -152,30 +157,48 @@ test('MCP protocol discovers exactly eight read-only tools and validates inputs 
   }
 })
 
-test('real stdio launcher works from a different cwd without loading production env', async () => {
-  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js')
-  const { fileURLToPath } = await import('node:url')
-  const { dirname } = await import('node:path')
-  const client = new Client({ name: 'stdio-test', version: '1.0.0' })
-  const transport = new StdioClientTransport({
-    command: '/bin/bash',
-    args: [fileURLToPath(new URL('../scripts/weather-mcp.sh', import.meta.url))],
-    cwd: '/tmp',
-    env: { PATH: `${dirname(process.execPath)}:${process.env.PATH || ''}` },
-    stderr: 'pipe',
+test('weather HTTP launcher serves both authenticated MCP endpoints', async (t) => {
+  const token = 'offline-weather-mcp-http-token-not-a-live-credential'
+  const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/weather-mcp-http.ts'], {
+    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    env: { NODE_ENV: 'test', PATH: process.env.PATH, WEATHER_MCP_TOKEN: token, WEATHER_MCP_PORT: '0' },
   })
-  try {
-    await client.connect(transport)
-    assert.equal((await client.listTools()).tools.length, 8)
-    const response = await client.callTool({ name: 'get_city_context', arguments: { cityId: 6 } })
-    assert.notEqual(response.isError, true)
-    assert.match(JSON.stringify(response.content), /重庆/)
-  } finally {
-    await client.close()
-    await transport.close()
+  const exited = once(child, 'exit')
+  t.after(async () => {
+    child.kill('SIGTERM')
+    assert.deepEqual(await exited, [0, null])
+  })
+
+  const stdout = createInterface({ input: child.stdout })
+  const [startup] = await once(stdout, 'line', { signal: AbortSignal.timeout(8_000) })
+  const port = String(startup).match(/^MCP listening on port (\d+)$/)?.[1]
+  assert.ok(port)
+  const origin = `http://127.0.0.1:${port}`
+
+  for (const route of ['/mcp', '/nwp/mcp']) {
+    const url = new URL(route, origin)
+    assert.equal((await fetch(url)).status, 401)
+    const client = new Client({ name: 'weather-http-test', version: '1.0.0' })
+    try {
+      await client.connect(new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      }))
+      const { tools } = await client.listTools()
+      if (route === '/mcp') {
+        assert.equal(tools.length, 8)
+        const result = await client.callTool({ name: 'get_city_context', arguments: { cityId: 6 } })
+        assert.notEqual(result.isError, true)
+        assert.match(JSON.stringify(result.content), /重庆/)
+      } else {
+        assert.deepEqual(tools.map(tool => tool.name).sort(), [
+          'get_nwp_city_history', 'get_nwp_model_peaks', 'get_nwp_watch_overview',
+        ])
+      }
+    } finally {
+      await client.close()
+    }
   }
 })
-
 
 test('snapshot defaults to five, permits three/all, and discloses omitted bins', async () => {
   const data = fixture()

@@ -45,5 +45,8 @@ export function listenMcpHttp(server: ReturnType<typeof createMcpHttpServer>, po
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => server.close(error => process.exit(error ? 1 : 0)))
   }
-  server.listen(port, '0.0.0.0', () => console.log(`MCP listening on port ${port}`))
+  server.listen(port, '0.0.0.0', () => {
+    const address = server.address()
+    if (address && typeof address === 'object') console.log(`MCP listening on port ${address.port}`)
+  })
 }
