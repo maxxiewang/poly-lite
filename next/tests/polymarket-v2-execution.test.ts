@@ -82,6 +82,45 @@ test('v2 credential preflight does not read market data or place an order', asyn
   assert.equal(clientCalls, 1)
 })
 
+test('v2 open orders sends both the asset and its condition, and propagates authenticated errors', async (context) => {
+  const market = '0x' + 'ab'.repeat(32)
+  const openOrder = { id: 'order', asset_id: '123', market }
+  let reject = false
+  context.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, 'https://clob.polymarket.com/markets-by-token/123')
+    return Response.json({ condition_id: market, primary_token_id: '456', secondary_token_id: '123' })
+  })
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => ({
+      getClobMarketInfo: async () => { throw new Error('unexpected warm-up') },
+      getVersion: async () => { throw new Error('unexpected version lookup') },
+      createAndPostMarketOrder: async () => { throw new Error('unexpected submission') },
+      getOpenOrders: async (params: unknown) => {
+        assert.deepEqual(params, { market, asset_id: '123' })
+        if (reject) throw new Error('upstream rejected')
+        return [openOrder]
+      },
+    }),
+  })
+  assert.deepEqual(await execution.getOpenOrders('123'), [openOrder])
+  reject = true
+  await assert.rejects(execution.getOpenOrders('123'), /upstream rejected/)
+})
+
+test('v2 open orders rejects invalid or mismatched market lookup results before asking for orders', async (context) => {
+  const market = '0x' + 'ab'.repeat(32)
+  const fetchMock = context.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ condition_id: market, primary_token_id: '456', secondary_token_id: '789' }))
+  const execution = createPriceCappedV2Execution({
+    createClient: async () => { throw new Error('unexpected authenticated request') },
+  })
+  await assert.rejects(execution.getOpenOrders('not-a-token'), /invalid_open_orders_token/)
+  assert.equal(fetchMock.mock.callCount(), 0)
+  await assert.rejects(execution.getOpenOrders('123'), /invalid_open_orders_market/)
+  fetchMock.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+  await assert.rejects(execution.getOpenOrders('123'), { message: 'open_orders_market_http_error', status: 503 })
+})
+
 test('v2 BUY FAK signs the strategy cap and keeps the all-in budget', async () => {
   const posted: unknown[] = []
   const execution = createPriceCappedV2Execution({

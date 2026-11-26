@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { generateKeyPairSync } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { NextRequest } from 'next/server'
@@ -99,6 +100,70 @@ test('card summary needs no archive database, keeps partial provider failures an
     assert.equal(result.sources.dwd_icon.capturedAtLocal, null)
     assert.equal(requests, 2)
   } finally { globalThis.fetch = originalFetch }
+})
+
+test('unified peaks read providers in Next.js and keep missing credentials and failure independent', async (context) => {
+  context.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-29T03:00:00Z') })
+  const directory = mkdtempSync(path.join(tmpdir(), 'model-peak-key-'))
+  const keyPath = path.join(directory, 'fixture.pem')
+  writeFileSync(keyPath, generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }))
+  const settings = {
+    QWEATHER_API_HOST: 'https://qweather.example.test', QWEATHER_DEVELOPER_ID: 'fixture-dev',
+    QWEATHER_PROJECT_ID: 'fixture-project', QWEATHER_KEY_ID: 'fixture-key', QWEATHER_PRIVATE_KEY_PATH: keyPath,
+    TOMORROW_IO_ENABLED: 'true', TOMORROW_IO_API_KEY: 'fixture-tomorrow',
+    TOMORROW_IO_API_KEY_2: '', TOMORROW_IO_API_KEY_3: '', TOMORROW_IO_API_KEY_4: '',
+  }
+  const previous = Object.fromEntries(Object.keys(settings).map((name) => [name, process.env[name]]))
+  let qweatherFails = true
+  let tomorrowRequests = 0
+  let qweatherRequests = 0
+  const fetcher = context.mock.method(globalThis, 'fetch', async (input: string | URL, options: RequestInit) => {
+    const url = new URL(input)
+    if (url.hostname === 'api.tomorrow.io') {
+      tomorrowRequests++
+      assert.equal(new Headers(options.headers).get('apikey'), settings.TOMORROW_IO_API_KEY)
+      return Response.json({ timelines: { hourly: [{ time: '2026-10-29T07:00:00Z', values: { temperature: 21 } }] } })
+    }
+    if (url.hostname === 'qweather.example.test') {
+      qweatherRequests++
+      assert.match(new Headers(options.headers).get('authorization') ?? '', /^Bearer /)
+      return qweatherFails ? new Response(null, { status: 503 }) : Response.json({
+        hours: [{ forecastTime: '2026-10-29T06:00:00Z', temperature: { value: 20, unit: 'C' } }],
+      })
+    }
+    assert.equal(url.hostname, 'api.open-meteo.com')
+    return Response.json(body())
+  })
+  const read = (query: string) => GET(new NextRequest('http://localhost/api/weather-dashboard/nwp/model-peaks?cityId=49' + query)).then(response => response.json())
+  try {
+    Object.assign(process.env, settings)
+    const card = await read('')
+    assert.deepEqual(Object.keys(card.sources), ['ecmwf_ifs', 'dwd_icon'])
+    assert.equal(fetcher.mock.callCount(), 2)
+    process.env.TOMORROW_IO_ENABLED = 'false'
+    const partial = await read('&providers=1')
+    assert.equal(partial.sources.qweather.status, 'failed')
+    assert.equal(partial.sources.tomorrow.status, 'unconfigured')
+    assert.equal(partial.sources.dwd_icon.status, 'available')
+    assert.equal(tomorrowRequests, 0)
+    process.env.TOMORROW_IO_ENABLED = 'true'
+    qweatherFails = false
+    context.mock.timers.setTime(Date.parse('2026-10-29T03:01:00Z'))
+    const ready = await read('&providers=1')
+    assert.equal(ready.sources.qweather.peak.firstLocal, '14:00')
+    assert.equal(ready.sources.tomorrow.peak.firstLocal, '15:00')
+    assert.equal(ready.sources.qweather.capturedAtLocal, '2026-10-29T11:01')
+    context.mock.timers.setTime(Date.parse('2026-10-29T03:02:00Z'))
+    assert.deepEqual((await read('&providers=1')).sources, ready.sources)
+    assert.equal(qweatherRequests, 2)
+    assert.equal(tomorrowRequests, 1)
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 test('curve and card share the same successful model fetches', async () => {

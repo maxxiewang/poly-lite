@@ -28,6 +28,8 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 每10秒最多预取4个距离门槛20¢以内的档位，同一token至少间隔30秒请求，缓存有效期120秒。
 每次检查以当前时间重算窗口，排除窗口截止时刻，不复用以前“已通过”的结论。
 
+从 `next/` 运行 `node --import tsx scripts/compare-weather-price-history.ts <YES-token-id> [Unix秒]` 可只读对照 CLOB 与 Data API v2 的 65¢ 判定。对照以分钟桶的最后一秒作为价格可用时间，单独列出可能包含结算价的精确点。实盘检查继续使用 CLOB 历史价。
+
 ## 执行与防重复
 
 合格后重新读取Gamma与REST盘口，核对市场开放、token身份、五条条件及交易所最小份数、tick。

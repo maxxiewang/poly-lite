@@ -26,15 +26,17 @@ async function requestTomorrow<T>(url: string | URL, options: RequestInit & { ne
   let lastError: Error = new Error('Tomorrow.io API Key 暂不可用')
   let attempted = false
   for (const key of keys) {
+    options.signal?.throwIfAborted()
     if ((keyCooldownUntil.get(key) ?? 0) > Date.now()) continue
     attempted = true
     try {
       const headers = new Headers(options.headers)
       headers.set('apikey', key)
+      const timeout = AbortSignal.timeout(10_000)
       const response = await fetch(url, {
         ...options,
         headers,
-        signal: AbortSignal.timeout(10_000),
+        signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
       })
       if (!response.ok) {
         if (response.status === 429) keyCooldownUntil.set(key, Date.now() + retryAfterMs(response.headers.get('retry-after')))
@@ -70,12 +72,12 @@ export function tomorrowAvailability() {
     ? 'ready' as const : 'unconfigured' as const
 }
 
-export async function fetchTomorrowHourly(city: WeatherCity, date: string, forceRefresh: boolean) {
+export async function fetchTomorrowHourly(city: WeatherCity, date: string, forceRefresh: boolean, signal?: AbortSignal) {
   const url = new URL('https://api.tomorrow.io/v4/weather/forecast')
   url.searchParams.set('location', `${city.latitude},${city.longitude}`)
   url.searchParams.set('timesteps', '1h')
   url.searchParams.set('units', 'metric')
-  return requestTomorrow(url, forceRefresh ? { cache: 'no-store' } : { next: { revalidate: 600 } }, (body) => {
+  return requestTomorrow(url, { signal, ...(forceRefresh ? { cache: 'no-store' } : { next: { revalidate: 600 } }) }, (body) => {
     const forecast = body as TomorrowResponse
     if (!Array.isArray(forecast.timelines?.hourly)) throw new Error('无有效逐小时温度')
     return { key: 'tomorrow', label: 'Tomorrow.io', points: parseTomorrowHours(forecast.timelines.hourly, city.timezone, date) }

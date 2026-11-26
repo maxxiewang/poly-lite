@@ -10,22 +10,21 @@ export const OPEN_METEO_MODELS = [
 ] as const
 
 type ModelKey = (typeof OPEN_METEO_MODELS)[number]['key']
-type Forecast = {
-  key: ModelKey; label: string; capturedAtUtc: string; capturedAtLocal: string
+type ForecastData = {
+  key: string; label: string
   points: Array<{ time: string; temperature: number }>
 }
+type Forecast = ForecastData & { capturedAtUtc: string; capturedAtLocal: string }
 const CACHE_MS = 10 * 60_000
 
 /** Cache the successful fetch timestamp with the data, never the time of a cache read. */
-export class OpenMeteoForecasts {
+export class ForecastCache {
   private cache = new Map<string, Forecast>()
   private inFlight = new Map<string, Promise<Forecast>>()
 
-  constructor(private fetcher: typeof fetch = (input, init) => fetch(input, init), private clock = () => new Date()) {}
+  constructor(private clock = () => new Date()) {}
 
-  async read(city: WeatherCity, date: string, key: ModelKey, force = false): Promise<Forecast> {
-    const model = OPEN_METEO_MODELS.find((item) => item.key === key)!
-    if ('usOnly' in model && city.country !== '美国') throw new Error('HRRR 仅支持美国城市')
+  async read(city: WeatherCity, date: string, key: string, load: () => Promise<ForecastData>, force = false): Promise<Forecast> {
     const cacheKey = `${city.id}:${date}:${key}`
     const now = this.clock().getTime()
     for (const [id, value] of Array.from(this.cache)) {
@@ -36,6 +35,28 @@ export class OpenMeteoForecasts {
     const pending = this.inFlight.get(cacheKey)
     if (pending) return pending
     const work = (async () => {
+      const data = await load()
+      const capturedAtUtc = this.clock().toISOString()
+      const value = { ...data, capturedAtUtc, capturedAtLocal: localForecastTime(capturedAtUtc, city.timezone)! }
+      this.cache.set(cacheKey, value)
+      return value
+    })()
+    this.inFlight.set(cacheKey, work)
+    try { return await work } finally { this.inFlight.delete(cacheKey) }
+  }
+}
+
+export class OpenMeteoForecasts {
+  private cache: ForecastCache
+
+  constructor(private fetcher: typeof fetch = (input, init) => fetch(input, init), clock = () => new Date()) {
+    this.cache = new ForecastCache(clock)
+  }
+
+  async read(city: WeatherCity, date: string, key: ModelKey, force = false): Promise<Forecast> {
+    const model = OPEN_METEO_MODELS.find((item) => item.key === key)!
+    if ('usOnly' in model && city.country !== '美国') throw new Error('HRRR 仅支持美国城市')
+    return this.cache.read(city, date, key, async () => {
       const params = new URLSearchParams({
         latitude: String(city.latitude), longitude: String(city.longitude), timezone: city.timezone,
         hourly: 'temperature_2m', start_date: date, end_date: date,
@@ -57,13 +78,8 @@ export class OpenMeteoForecasts {
           && typeof temperature === 'number' && Number.isFinite(temperature) ? [{ time, temperature }] : []
       }).sort((a, b) => a.time.localeCompare(b.time))
       if (!points.length) throw new Error(`${model.label}: 当天没有有效温度点`)
-      const capturedAtUtc = this.clock().toISOString()
-      const value: Forecast = { key, label: model.label, points, capturedAtUtc, capturedAtLocal: localForecastTime(capturedAtUtc, city.timezone)! }
-      this.cache.set(cacheKey, value)
-      return value
-    })()
-    this.inFlight.set(cacheKey, work)
-    try { return await work } finally { this.inFlight.delete(cacheKey) }
+      return { key, label: model.label, points }
+    }, force)
   }
 }
 

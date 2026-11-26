@@ -22,6 +22,7 @@ const knownErrors = new Set([
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
   'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold', 'history_no_longer_qualified',
   'warm_queue_timeout', 'warm_execution_timeout',
+  'invalid_open_orders_token', 'open_orders_market_http_error', 'invalid_open_orders_market',
 ])
 const transportCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ERR_NETWORK',
   'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET'])

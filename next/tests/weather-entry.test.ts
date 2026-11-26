@@ -491,6 +491,53 @@ test('history prefetch shares a single request per token and expires cached cove
   assert.equal(cache.window('123', end * 1000).samples, 0)
 })
 
+test('Data API history follows cursors and does not turn bucket starts or settlement into known prices', async context => {
+  const { fetchDataApiPriceHistory, historicalWindow } = await import('../weather-entry/price-history')
+  const end = 12_000
+  const signal = new AbortController().signal
+  const request = context.mock.method(globalThis, 'fetch', async (input: string, options: RequestInit) => {
+    const url = new URL(input)
+    assert.equal(url.origin + url.pathname, 'https://data-api.polymarket.com/v2/prices-history')
+    assert.equal(url.searchParams.get('token_id'), '123')
+    assert.equal(url.searchParams.get('start'), String(end - 3962))
+    assert.equal(url.searchParams.get('end'), String(end))
+    assert.equal(url.searchParams.get('bucket_seconds'), '60')
+    assert.equal(options.signal, signal)
+    const cursor = url.searchParams.get('cursor')
+    if (cursor === null) return Response.json({
+      data: [{ timestamp: end - 3660, price: .66, resolution_seconds: 60 }],
+      pagination: { next_cursor: 'page2' },
+    })
+    assert.equal(cursor, 'page2')
+    return Response.json({
+      data: [{ timestamp: end - 3600, price: .64, resolution_seconds: 60 },
+        { timestamp: end - 1, price: 0, resolution_seconds: 0 }],
+      pagination: { next_cursor: null },
+    })
+  })
+  const history = await fetchDataApiPriceHistory('123', end, signal)
+  assert.equal(request.mock.callCount(), 2)
+  assert.deepEqual(history, {
+    points: [{ t: end - 3601, p: .66 }, { t: end - 3541, p: .64 }],
+    exactPoints: [{ t: end - 1, p: 0 }],
+  })
+  assert.deepEqual(historicalWindow(history.points, end * 1000, end * 1000, .65).floorEvidence?.below[0],
+    { sampleAt: (end - 3540) * 1000, sourceAt: (end - 3541) * 1000, price: .64 })
+})
+
+test('Data API history rejects coarse buckets, bad prices, and a repeated cursor', async context => {
+  const { fetchDataApiPriceHistory } = await import('../weather-entry/price-history')
+  let data: unknown[] = [{ timestamp: 9000, price: .9, resolution_seconds: 300 }]
+  let cursor: string | null = null
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ data, pagination: { next_cursor: cursor } }))
+  await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
+  data = [{ timestamp: 9000, price: '0.9', resolution_seconds: 60 }]
+  await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
+  data = []
+  cursor = 'repeat'
+  await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
+})
+
 test('diagnostic candidate retains the last nearby ask across gaps without restoring a trading quote', async () => {
   const { displayCandidate } = await import('../weather-entry/display-candidate')
   const watch = new MarketWatch({ ...market, city: { ...market.city, threshold: .92 } })

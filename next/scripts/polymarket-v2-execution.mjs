@@ -276,7 +276,20 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return { shares: balance / 1_000_000 }
     },
     async getOrder(orderId) { return (await getClient()).getOrder(orderId) },
-    async getOpenOrders(tokenId) { return (await getClient()).getOpenOrders({ asset_id: tokenId }) },
+    /** @param {string} tokenId */
+    async getOpenOrders(tokenId) {
+      if (!/^\d+$/.test(tokenId)) throw new Error('invalid_open_orders_token')
+      // Use the same token-to-market endpoint as the CLOB SDK. It also
+      // resolves closed markets, where an order book may no longer exist.
+      const response = await fetch(`${CLOB_HOST}/markets-by-token/${tokenId}`, { signal: AbortSignal.timeout(2_000) })
+      if (!response.ok) throw Object.assign(new Error('open_orders_market_http_error'), { status: response.status })
+      const market = await response.json()
+      if (typeof market?.condition_id !== 'string' || !/^0x[0-9a-f]{64}$/i.test(market.condition_id) ||
+          (market.primary_token_id !== tokenId && market.secondary_token_id !== tokenId)) {
+        throw new Error('invalid_open_orders_market')
+      }
+      return (await getClient()).getOpenOrders({ market: market.condition_id, asset_id: tokenId })
+    },
     async getTrades(tokenId) { return (await getClient()).getTrades({ asset_id: tokenId }) },
     async cancelOrder(orderId) { return (await getClient()).cancelOrder({ orderID: orderId }) },
     async cancelTokenOrders(tokenId) { return (await getClient()).cancelMarketOrders({ asset_id: tokenId }) },

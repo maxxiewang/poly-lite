@@ -48,7 +48,7 @@ function backend() {
     const path = new URL(String(url)).pathname + new URL(String(url)).search
     if (path === '/api/weather-dashboard/nwp/opinions?overview=1') return Response.json(overview)
     if (path === '/api/weather-dashboard/nwp/opinions?cityId=49') return Response.json(history)
-    if (path === '/api/weather-dashboard/nwp/model-peaks?cityId=49') return Response.json(modelPeaks)
+    if (path === '/api/weather-dashboard/nwp/model-peaks?cityId=49&providers=1') return Response.json(modelPeaks)
     return Response.json({ error: 'unexpected path' }, { status: 404 })
   }, () => new Date(checkedAtUtc))
 }
@@ -65,8 +65,15 @@ test('read-only backend keeps a brief 12:00 peak even after returning to 13:00',
   await assert.rejects(source.cityHistory(999), { code: 'CITY_NOT_MONITORED' })
 })
 
-test('MCP exposes three read-only tools including current ECMWF/DWD peaks', async () => {
-  const server = createNwpWatchServer(backend())
+test('MCP exposes current peaks and individual provider states through one read-only tool', async () => {
+  const source = new NwpWatchBackend(undefined, async (input) => {
+    const url = new URL(String(input))
+    return url.pathname.endsWith('/model-peaks') ? Response.json({ ...modelPeaks, sources: {
+      ...modelPeaks.sources, qweather: modelPeaks.sources.ecmwf_ifs,
+      tomorrow: { status: 'unconfigured', capturedAtUtc: null, capturedAtLocal: null, peak: null },
+    } }) : Response.json(history)
+  }, () => new Date(checkedAtUtc))
+  const server = createNwpWatchServer(source)
   const client = new Client({ name: 'nwp-watch-test', version: '1.0.0' })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await server.connect(serverTransport)
@@ -83,6 +90,8 @@ test('MCP exposes three read-only tools including current ECMWF/DWD peaks', asyn
     assert.notEqual(models.isError, true)
     assert.match(JSON.stringify(models.content), /ECMWF/)
     assert.match(JSON.stringify(models.content), /DWD/)
+    assert.match(JSON.stringify(models.content), /和风天气/)
+    assert.match(JSON.stringify(models.content), /unconfigured/)
     const invalid = await client.callTool({ name: 'get_nwp_city_history', arguments: { cityId: 999 } })
     assert.equal(invalid.isError, true)
     const trade = await client.callTool({ name: 'place_order', arguments: {} })

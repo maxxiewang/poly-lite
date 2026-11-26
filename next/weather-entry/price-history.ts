@@ -88,6 +88,58 @@ export function recentHistoricalCross(points: readonly HistoryPoint[], threshold
 type HistoryEntry = { points: HistoryPoint[]; fetchedAt: number }
 const REFRESH_AFTER = 30_000
 const CACHE_LIFETIME = 120_000
+const LOOKBACK_SECONDS = 3962
+
+async function fetchHistoryJson(endpoint: URL, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(endpoint.toString(), { signal })
+  if (!response.ok) throw Object.assign(new Error('price_history_http_error'), { status: response.status })
+  return response.json()
+}
+
+export function fetchClobPriceHistory(token: string, end: number, signal = AbortSignal.timeout(1_500)) {
+  const url = new URL('https://clob.polymarket.com/prices-history')
+  url.search = new URLSearchParams({ market: token, startTs: String(end - LOOKBACK_SECONDS), endTs: String(end), fidelity: '1' }).toString()
+  return fetchHistoryJson(url, signal).then(parsePriceHistory)
+}
+
+type DataPricePoint = { timestamp: number; price: number; resolution_seconds: number }
+
+export async function fetchDataApiPriceHistory(token: string, end: number, signal = AbortSignal.timeout(10_000)) {
+  const url = new URL('https://data-api.polymarket.com/v2/prices-history')
+  const start = end - LOOKBACK_SECONDS
+  url.search = new URLSearchParams({ token_id: token, start: String(start), end: String(end), bucket_seconds: '60' }).toString()
+  const history: HistoryPoint[] = []
+  const exactPoints: HistoryPoint[] = []
+  const cursors = new Set<string>()
+  for (;;) {
+    const page = await fetchHistoryJson(url, signal) as {
+      data?: DataPricePoint[]; pagination?: { next_cursor?: unknown }
+    } | null
+    const cursor = page?.pagination?.next_cursor
+    if (!Array.isArray(page?.data) || (cursor !== null && (typeof cursor !== 'string' || !cursor))) {
+      throw new Error('invalid_price_history')
+    }
+    for (const point of page.data) {
+      if (!point || (point.resolution_seconds !== 0 && point.resolution_seconds !== 60)) {
+        throw new Error('invalid_price_history')
+      }
+      const { timestamp, price, resolution_seconds: resolution } = point
+      if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new Error('invalid_price_history')
+      // Treat the bucket price as known only at its last possible second.
+      // Exact points are reported separately: the API also uses this shape for synthetic settlement.
+      const rows = resolution === 0 ? exactPoints : history
+      rows.push({ t: resolution === 0 ? timestamp : timestamp + resolution - 1, p: price })
+    }
+    if (cursor === null) break
+    if (cursors.has(cursor)) throw new Error('invalid_price_history')
+    cursors.add(cursor)
+    url.searchParams.set('cursor', cursor)
+  }
+  return {
+    points: parsePriceHistory({ history }).filter(({ t }) => t >= start && t < end),
+    exactPoints: parsePriceHistory({ history: exactPoints }),
+  }
+}
 
 export class PriceHistoryCache {
   private readonly entries = new Map<string, HistoryEntry>()
@@ -126,14 +178,9 @@ export class PriceHistoryCache {
     const now = Date.now()
     this.attempts.set(token, now)
     const end = Math.ceil(now / 1000)
-    const query = new URLSearchParams({ market: token, startTs: String(end - 3962), endTs: String(end), fidelity: '1' })
-    const request = (async () => {
-      const response = await fetch('https://clob.polymarket.com/prices-history?' + query,
-        { signal: AbortSignal.timeout(1_500) })
-      if (!response.ok) throw Object.assign(new Error('price_history_http_error'), { status: response.status })
-      const points = parsePriceHistory(await response.json())
+    const request = fetchClobPriceHistory(token, end).then(points => {
       this.entries.set(token, { points, fetchedAt: Date.now() })
-    })().finally(() => this.pending.delete(token))
+    }).finally(() => this.pending.delete(token))
     this.pending.set(token, request)
     return request
   }
