@@ -4,16 +4,16 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { WEATHER_BACKTEST_FILES, parseWeatherBacktestStudy, type WeatherBacktestHighlight } from '@/app/weather/backtest-studies'
 import { weatherCities, type WeatherCity } from '@/app/weather/cities'
-import { parseMetarTemperature, type MetarRow } from '@/app/weather/metar-temperature'
+import { fetchMetarBatch, metarRowsForCity, localDate, localParts } from './metar/source'
+import { saveMetar } from './metar/archive'
+import type { MetarRow } from '@/app/weather/metar-temperature'
 import { readTafSnapshots } from './taf/archive'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 
-type AviationMetarRecord = { icaoId?: string; reportTime?: string; rawOb?: string; temp?: number | null; dewp?: number | null }
 type GammaMarket = {
   id?: string
   question?: string
@@ -41,21 +41,6 @@ function numberOrNull(value: unknown) {
     return Number.isFinite(parsed) ? parsed : null
   }
   return null
-}
-
-function localParts(date: Date, timezone: string) {
-  const values = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
-    }).formatToParts(date).map((part) => [part.type, part.value]),
-  )
-  return { year: values.year, month: values.month, day: values.day, hour: values.hour === '24' ? '00' : values.hour, minute: values.minute }
-}
-
-function localDate(date: Date, timezone: string) {
-  const parts = localParts(date, timezone)
-  return `${parts.year}-${parts.month}-${parts.day}`
 }
 
 function eventDateSlug(date: Date, timezone: string) {
@@ -118,52 +103,6 @@ function cacheValue<T>(entry: TimedCache<T> | undefined, maxAgeMs: number) {
   return entry && Date.now() - entry.fetchedAt <= maxAgeMs ? entry.value : null
 }
 
-function airportCode(record: AviationMetarRecord) {
-  return record.icaoId?.trim().toUpperCase()
-    || record.rawOb?.match(/^(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?([A-Z0-9]{4})\b/i)?.[1]?.toUpperCase()
-    || null
-}
-
-function metarRowsForCity(payload: AviationMetarRecord[], city: WeatherCity) {
-  const date = localDate(new Date(), city.timezone)
-  return payload
-    .filter((record) => airportCode(record) === city.airportCode)
-    .map((record) => {
-      const observedAt = new Date(record.reportTime || '')
-      if (Number.isNaN(observedAt.getTime()) || !record.rawOb) return null
-      const parts = localParts(observedAt, city.timezone)
-      return {
-        observedAtUtc: observedAt.toISOString(),
-        observedAtLocal: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`,
-        localDate: `${parts.year}-${parts.month}-${parts.day}`,
-        ...parseMetarTemperature(record.rawOb, record),
-        rawText: record.rawOb,
-      }
-    })
-    .filter((row): row is NonNullable<typeof row> => Boolean(row))
-    .filter((row) => row.localDate === date)
-    .sort((left, right) => right.observedAtUtc.localeCompare(left.observedAtUtc))
-    .map(({ localDate: _localDate, ...row }) => row)
-}
-
-async function fetchMetarBatch(cities: WeatherCity[]) {
-  let lastError: unknown = null
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const ids = cities.map((city) => city.airportCode).join(',')
-      const response = await fetch(`${AVIATION_METAR_URL}?ids=${encodeURIComponent(ids)}&format=json&hours=24`, {
-        cache: 'no-store', signal: AbortSignal.timeout(8_000),
-      })
-      if (!response.ok) throw new Error(`AviationWeather ${response.status}`)
-      return await response.json() as AviationMetarRecord[]
-    } catch (error) {
-      lastError = error
-      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350))
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('AviationWeather unavailable')
-}
-
 async function loadMetarRows() {
   const rows = new Map<number, MetarRow[]>()
   const errors = new Map<number, string>()
@@ -180,9 +119,13 @@ async function loadMetarRows() {
   const groups = Array.from({ length: Math.ceil(pending.length / METAR_BATCH_SIZE) }, (_, index) => pending.slice(index * METAR_BATCH_SIZE, (index + 1) * METAR_BATCH_SIZE))
   await Promise.all(groups.map(async (group) => {
     try {
+      const started = Date.now()
       const payload = await fetchMetarBatch(group)
       for (const city of group) {
-        const cityRows = metarRowsForCity(payload, city)
+        const date = localDate(new Date(started), city.timezone)
+        const cityRows = metarRowsForCity(payload, city, date)
+        try { saveMetar(city, date, cityRows, started) }
+        catch (error) { console.error('METAR archive write failed', city.airportCode, error) }
         metarCache.set(city.airportCode, { fetchedAt: Date.now(), value: cityRows })
         rows.set(city.id, cityRows)
         freshness.set(city.id, { fetchedAt: new Date(metarCache.get(city.airportCode)!.fetchedAt).toISOString(), staleFallback: false })

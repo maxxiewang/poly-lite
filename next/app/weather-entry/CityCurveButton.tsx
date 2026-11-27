@@ -1,28 +1,61 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
-import {WeatherNwpDialog} from '../weather/WeatherNwpDialog'
-import type {WeatherCity} from '../weather/cities'
-export function CityCurveButton({city,day,mobile=false}:{city:WeatherCity;day:string;mobile?:boolean}) {
- const [card,setCard]=useState<{city:WeatherCity;date:string;metarRows:{observedAtLocal:string;tempC:number|null}[]}|null>(null)
- const request=useRef<AbortController|null>(null)
- useEffect(()=>()=>request.current?.abort(),[])
- const [loading,setLoading]=useState(false),[error,setError]=useState(false)
- async function open(){
-  request.current?.abort()
-  const controller=new AbortController();request.current=controller
-  const timeout=setTimeout(()=>controller.abort(),10000)
-  setCard({city,date:day,metarRows:[]})
-  setLoading(true);setError(false)
-  try {
-   const response=await fetch('/api/weather-dashboard',{cache:'no-store',signal:controller.signal})
-   if(!response.ok)throw new Error('unavailable')
-   const data=await response.json()
-   if(!data.success)throw new Error('unavailable')
-   const match=data.cards?.find((c:{city:WeatherCity;date:string})=>c.city.id===city.id&&c.date===day)
-   if(request.current===controller)setCard(current=>current?{...current,metarRows:match?.metarRows??[]}:null)
-  }catch{if(request.current===controller)setError(true)}finally{clearTimeout(timeout);if(request.current===controller)setLoading(false)}
- }
- return <><button type="button" disabled={loading} onClick={()=>void open()} aria-label={city.nameCn+' '+day+' 曲线'} className={(mobile?'inline-flex min-h-11 min-w-11 justify-center':'ml-2 inline-flex min-h-7 font-normal')+' items-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'}>{loading?'加载中':error?'重试曲线':'曲线'}</button>
- {error&&<span role="status" className="sr-only">曲线数据加载失败，请重试</span>}
- {card&&<WeatherNwpDialog card={card} metarStatus={loading?'loading':error?'failed':undefined} onClose={()=>{request.current?.abort();request.current=null;setLoading(false);setCard(null)}}/>}</>
+
+import { useEffect, useState } from 'react'
+import { WeatherNwpDialog } from '../weather/WeatherNwpDialog'
+import type { WeatherCity } from '../weather/cities'
+import type { MetarRow } from '../weather/metar-temperature'
+
+type Snapshot = { rows: MetarRow[]; checked: number | null; needsRefresh?: boolean; refreshFailed?: boolean }
+
+export function CityCurveButton({ city, day, mobile = false }: { city: WeatherCity; day: string; mobile?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [snapshot, setSnapshot] = useState<{ key: string; data: Snapshot } | null>(null)
+  const [status, setStatus] = useState<'loading' | 'failed'>()
+  const key = `${city.id}:${day}`
+  const data = snapshot?.key === key ? snapshot.data : undefined
+
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    const url = `/api/weather-dashboard/metar?cityId=${city.id}&date=${day}`
+    let busy = false
+    async function read(endpoint: string) {
+      const response = await fetch(endpoint, { signal: controller.signal, cache: 'no-store' })
+      if (!response.ok) throw new Error('METAR unavailable')
+      const result: Snapshot = await response.json()
+      if (!controller.signal.aborted) setSnapshot({ key, data: result })
+      return result
+    }
+    async function update() {
+      if (busy || document.hidden) return
+      busy = true
+      try {
+        let result = await read(url)
+        if (result.needsRefresh && !controller.signal.aborted) {
+          setStatus('loading')
+          result = await read(url + '&refresh=1')
+        }
+        if (!controller.signal.aborted) setStatus(result.refreshFailed ? 'failed' : undefined)
+      } catch {
+        if (!controller.signal.aborted) setStatus('failed')
+      } finally {
+        busy = false
+      }
+    }
+    void update()
+    const timer = window.setInterval(update, 60_000)
+    return () => { controller.abort(); window.clearInterval(timer) }
+  }, [open, city.id, day, key])
+
+  const checked = data?.checked ? new Date(data.checked).toLocaleTimeString('zh-CN', {
+    timeZone: city.timezone, hour: '2-digit', minute: '2-digit',
+  }) : null
+  const latest = data?.rows[0]?.observedAtLocal.slice(11)
+  return <>
+    <button type="button" onClick={() => { setStatus('loading'); setOpen(true) }} aria-label={city.nameCn + ' ' + day + ' 曲线'}
+      className={(mobile ? 'inline-flex min-h-11 min-w-11 justify-center' : 'ml-2 inline-flex min-h-7 font-normal') + ' items-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'}>曲线</button>
+    {open && <WeatherNwpDialog card={{ city, date: day, metarRows: data?.rows ?? [] }} metarStatus={status}
+      metarNote={data ? `${latest ? '最新报文 ' + latest : '当天暂无归档报文'}${checked ? ' · 上次成功检查 ' + checked : ''}（当地时间）` : undefined}
+      onClose={() => setOpen(false)} />}
+  </>
 }
