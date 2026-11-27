@@ -13,18 +13,18 @@ const summary: NwpModelPeaks = {
   },
 }
 
-test('model card row shows actual capture time, partial failure and rejects yesterday summaries', () => {
+test('model dialog summary shows actual capture time, partial failure and rejects yesterday summaries', () => {
   // The standalone TSX test runner uses classic JSX; Next handles this through its JSX runtime.
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'React')
   Object.assign(globalThis, { React })
   try {
     const render = (date: string, data: NwpModelPeaks | null = summary, loadFailed = false) => renderToStaticMarkup(React.createElement(NwpModelPeakStatus, {
-      cityName: '青岛', date, summary: data, loadFailed, onOpen() {},
+      cityName: '青岛', date, summary: data, loadFailed,
     }))
     const html = render('2026-10-29')
     assert.match(html, /ECMWF 19\.6°C · 15:00（14:50 抓取）/)
     assert.match(html, /DWD 获取失败/)
-    assert.match(html, /aria-label="青岛 ECMWF与DWD预报曲线"/)
+    assert.match(html, /aria-label="青岛 ECMWF与DWD剩余预报峰值"/)
     assert.doesNotMatch(render('2026-10-30'), /19\.6|14:50/)
     assert.match(render('2026-10-29', null, true), /摘要读取失败/)
     assert.match(render('2026-10-29', summary, true), /摘要更新失败/)

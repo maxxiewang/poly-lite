@@ -1,4 +1,4 @@
-import { readFile } from 'fs/promises'
+import { readFile, stat } from 'fs/promises'
 import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -224,20 +224,30 @@ async function loadMarket(city: WeatherCity, signal: AbortSignal): Promise<Marke
   }
 }
 
+const highlightCache = new Map<string, { mtimeMs: number; size: number; highlight: WeatherBacktestHighlight }>()
+
 async function loadBacktestHighlights() {
   const highlights = new Map<number, WeatherBacktestHighlight>()
   await Promise.all(Object.entries(WEATHER_BACKTEST_FILES).map(async ([cityId, filename]) => {
     try {
       const reportPath = path.join(process.cwd(), '..', 'output', 'weather', filename)
+      const { mtimeMs, size } = await stat(reportPath)
+      const cached = highlightCache.get(reportPath)
+      if (cached && cached.mtimeMs === mtimeMs && cached.size === size) {
+        highlights.set(Number(cityId), cached.highlight)
+        return
+      }
       const study = parseWeatherBacktestStudy(JSON.parse(await readFile(reportPath, 'utf8')))
       if (!study) return
       const selected = study.selected_by_full_sample_stake_proxy_pnl
-      highlights.set(Number(cityId), {
+      const highlight = {
         checkpoint_local: selected.checkpoint_local,
         threshold_cents: selected.threshold_cents,
         hit_rate: selected.hit_rate,
         total_stake_proxy_pnl_usd: selected.total_stake_proxy_pnl_usd,
-      })
+      }
+      highlightCache.set(reportPath, { mtimeMs, size, highlight })
+      highlights.set(Number(cityId), highlight)
     } catch {
       // The live weather card remains available even if an optional study file is unavailable.
     }

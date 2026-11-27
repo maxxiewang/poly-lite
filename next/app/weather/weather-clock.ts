@@ -6,11 +6,18 @@
  * checkpoint 当作 UTC 或运行机器的本地时间。
  */
 
+const clockFormatters = new Map<string, Intl.DateTimeFormat>()
+
 /** 读取某个瞬间在指定时区的日历字段。 */
 export function zonedClockParts(timeZone: string, at: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(at)
+  let formatter = clockFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    })
+    clockFormatters.set(timeZone, formatter)
+  }
+  const parts = formatter.formatToParts(at)
   const value = (type: string) => Number(parts.find((part) => part.type === type)?.value)
   return { year: value('year'), month: value('month'), day: value('day'), hour: value('hour'), minute: value('minute'), second: value('second') }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogModelPeaks } from './NwpModelPeakStatus'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Info, RefreshCw, X } from 'lucide-react'
 
@@ -320,6 +321,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus }: { card: Card; o
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex lg:overflow-hidden">
           <div className="min-w-0 flex-1 lg:overflow-y-auto lg:overscroll-contain">
+            <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} />
           {!loading && !error && (city.experience.score ?? -1) >= 3 ? <>
             <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
             <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
