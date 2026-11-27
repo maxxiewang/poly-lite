@@ -1,3 +1,4 @@
+import { cities as entryCities } from '@/weather-entry/cities'
 import { readFile, stat } from 'fs/promises'
 import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
@@ -91,8 +92,6 @@ const MARKET_CONCURRENCY = 6
 const runtimeState = globalThis as typeof globalThis & {
   __weatherDashboardMetarCache?: Map<string, TimedCache<MetarRow[]>>
   __weatherDashboardMarketCache?: Map<string, TimedCache<MarketResult>>
-  __weatherDashboardSnapshot?: TimedCache<DashboardSnapshot>
-  __weatherDashboardInFlight?: Promise<DashboardSnapshot>
 }
 const metarCache = runtimeState.__weatherDashboardMetarCache ?? new Map<string, TimedCache<MetarRow[]>>()
 const marketCache = runtimeState.__weatherDashboardMarketCache ?? new Map<string, TimedCache<MarketResult>>()
@@ -103,12 +102,12 @@ function cacheValue<T>(entry: TimedCache<T> | undefined, maxAgeMs: number) {
   return entry && Date.now() - entry.fetchedAt <= maxAgeMs ? entry.value : null
 }
 
-async function loadMetarRows() {
+async function loadMetarRows(cities: WeatherCity[]) {
   const rows = new Map<number, MetarRow[]>()
   const errors = new Map<number, string>()
   const freshness = new Map<number, { fetchedAt: string | null; staleFallback: boolean }>()
   const pending: WeatherCity[] = []
-  for (const city of weatherCities) {
+  for (const city of cities) {
     const cached = cacheValue(metarCache.get(city.airportCode), METAR_FRESH_TTL_MS)
     if (cached) {
       rows.set(city.id, cached)
@@ -254,36 +253,45 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
   }
 }
 
-async function buildDashboard(): Promise<DashboardSnapshot> {
+async function buildDashboard(scope: string): Promise<DashboardSnapshot> {
+  const cities = scope === 'entry' ? entryCities : weatherCities
   const marketController = new AbortController()
   const marketTimeout = setTimeout(() => marketController.abort(), 10_000)
-  const metarTask = loadMetarRows()
-  const marketTask = mapWithConcurrency(weatherCities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
-  const backtestTask = loadBacktestHighlights()
-  const tafSnapshots = readTafSnapshots(weatherCities.map((city) => city.airportCode))
+  const metarTask = loadMetarRows(cities)
+  const marketTask = mapWithConcurrency(cities, MARKET_CONCURRENCY, (city) => loadMarket(city, marketController.signal))
+  const backtestTask = scope === 'full' ? loadBacktestHighlights() : new Map<number, WeatherBacktestHighlight>()
+  const tafSnapshots = readTafSnapshots(cities.map((city) => city.airportCode))
   const [{ rows, errors, freshness }, markets, backtestHighlights] = await Promise.all([metarTask, marketTask, backtestTask]).finally(() => clearTimeout(marketTimeout))
   return {
     success: true,
     generatedAt: new Date().toISOString(),
     source: { metar: 'AviationWeather.gov', markets: 'Polymarket Gamma API' },
-    cards: weatherCities.map((city, index) => ({
+    cards: cities.map((city, index) => ({
       ...makeCityCard(city, rows.get(city.id) ?? [], errors.get(city.id), markets[index], backtestHighlights.get(city.id) ?? null, freshness.get(city.id) ?? { fetchedAt: null, staleFallback: false }),
       taf: tafSnapshots.get(city.airportCode)!.summary,
     })),
   }
 }
 
+const snapshots = new Map<string, TimedCache<DashboardSnapshot>>()
+const pending = new Map<string, Promise<DashboardSnapshot>>()
+
 export async function GET(request: NextRequest) {
-  const forceRefresh = request.nextUrl.searchParams.get('refresh') === '1'
-  const cached = forceRefresh ? null : cacheValue(runtimeState.__weatherDashboardSnapshot, DASHBOARD_FRESH_TTL_MS)
-  if (cached) return NextResponse.json(cached)
-  if (!runtimeState.__weatherDashboardInFlight) {
-    runtimeState.__weatherDashboardInFlight = buildDashboard()
-      .then((snapshot) => {
-        runtimeState.__weatherDashboardSnapshot = { fetchedAt: Date.now(), value: snapshot }
-        return snapshot
-      })
-      .finally(() => { runtimeState.__weatherDashboardInFlight = undefined })
+  const started = performance.now()
+  const requested = request.nextUrl.searchParams.get('scope')
+  const scope = requested === 'entry' || requested === 'market' ? requested : 'full'
+  const cached = request.nextUrl.searchParams.get('refresh') === '1' ? null : cacheValue(snapshots.get(scope), DASHBOARD_FRESH_TTL_MS)
+  let snapshot = cached
+  if (!snapshot) {
+    let task = pending.get(scope)
+    if (!task) {
+      task = buildDashboard(scope).then(result => {
+        snapshots.set(scope, { fetchedAt: Date.now(), value: result })
+        return result
+      }).finally(() => pending.delete(scope))
+      pending.set(scope, task)
+    }
+    snapshot = await task
   }
-  return NextResponse.json(await runtimeState.__weatherDashboardInFlight)
+  return NextResponse.json(snapshot, { headers: { 'Server-Timing': `dashboard;dur=${(performance.now() - started).toFixed(1)}` } })
 }

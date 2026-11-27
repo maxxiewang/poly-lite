@@ -39,6 +39,8 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
   state.__weatherDashboardSnapshot = undefined
   let failMetar = false
   let tafRequests = 0
+  let marketRequests = 0
+  const airports: string[] = []
   globalThis.fetch = async (input) => {
     const url = new URL(String(input))
     if (url.hostname === 'aviationweather.gov') {
@@ -46,6 +48,7 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
         tafRequests++
         throw new Error('dashboard must never request upstream TAF')
       }
+      airports.push(...(url.searchParams.get('ids') ?? '').split(','))
       if (failMetar) throw new Error('simulated METAR outage')
       return Response.json((url.searchParams.get('ids') || '').split(',').map((icaoId) => ({
         icaoId, reportTime: new Date().toISOString(), temp: 21.4, dewp: 17.6,
@@ -53,6 +56,7 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
       })))
     }
     if (url.hostname === 'gamma-api.polymarket.com') {
+      marketRequests++
       return Response.json([{ title: 'Test event', markets: [21, 22, 23, 24].map((n, i) => ({
         id: String(n), groupItemTitle: `${n}°C`, outcomePrices: JSON.stringify([0.3 + i * 0.2, 0.7 - i * 0.2]),
         outcomes: '["No","Yes"]', clobTokenIds: i === 0 ? '["123","456"]' : '["123","123"]',
@@ -63,6 +67,11 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
   }
   try {
     const request = () => new NextRequest('http://localhost/api/weather-dashboard?refresh=1')
+    const entry = await (await GET(new NextRequest('http://localhost/api/weather-dashboard?scope=entry'))).json()
+    assert.deepEqual(entry.cards.map((card: {city: {id: number}}) => card.city.id).sort((a: number, b: number) => a-b), [6, 29, 33, 37, 44, 47, 49])
+    assert.equal(marketRequests, 7)
+    assert.equal(new Set(airports).size, 7)
+    assert.ok(entry.cards.every((card: {backtest: unknown}) => card.backtest === null))
     const first = await (await GET(request())).json()
     assert.equal(first.cards.length, weatherCities.length)
     const card = first.cards.find((item: { city: { id: number } }) => item.city.id === 6)

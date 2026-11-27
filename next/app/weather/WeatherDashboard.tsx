@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { cities as entryCities } from '@/weather-entry/cities'
 import dynamic from 'next/dynamic'
 import { AlertTriangle, BarChart3, LineChart, RefreshCw } from 'lucide-react'
 
@@ -158,12 +159,14 @@ function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpin
 }
 
 export default function WeatherDashboard() {
+  const [expanded, setExpanded] = useState(false)
+  const cityList = expanded ? weatherCities : entryCities
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => new Date())
   const [hiddenRegions, setHiddenRegions] = useState<WeatherCity['region'][]>([])
-  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>(null)
+  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>('all')
   const [reportDialog, setReportDialog] = useState<{ card: WeatherCard; tab: 'metar' | 'taf' } | null>(null)
   const [backtestDialog, setBacktestDialog] = useState<{ city: WeatherCity; topTierPriceCents: number | null } | null>(null)
   const [nwpDialog, setNwpDialog] = useState<{ card: WeatherCard } | null>(null)
@@ -172,7 +175,7 @@ export default function WeatherDashboard() {
   const [nwpOverviewError, setNwpOverviewError] = useState(false)
   const [nwpSeen, setNwpSeen] = useState<Record<string, string>>({})
   const [tafFallbacks, setTafFallbacks] = useState<Record<string, TafSummary>>({})
-  const refreshInFlightRef = useRef(false)
+  const refreshInFlightRef = useRef<AbortController | null>(null)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
   const regionsHydratedRef = useRef(false)
 
@@ -229,7 +232,7 @@ export default function WeatherDashboard() {
       if (inFlight) return
       inFlight = true
       try {
-        const response = await fetch('/api/weather-dashboard/nwp/opinions?overview=1', { cache: 'no-store', signal: controller.signal })
+        const response = await fetch(`/api/weather-dashboard/nwp/opinions?overview=1${expanded ? '' : '&scope=entry'}`, { cache: 'no-store', signal: controller.signal })
         if (!response.ok) throw new Error('预报摘要读取失败')
         const payload = await response.json() as { cities: NwpCityOverview[] }
         if (!Array.isArray(payload.cities)) throw new Error('预报摘要格式无效')
@@ -246,28 +249,30 @@ export default function WeatherDashboard() {
     void load()
     const interval = window.setInterval(() => { if (!document.hidden) void load() }, 60_000)
     return () => { controller.abort(); window.clearInterval(interval) }
-  }, [dashboardReady])
+  }, [dashboardReady, expanded])
 
   const refresh = useCallback(async (force = false) => {
-    if (refreshInFlightRef.current) return
-    refreshInFlightRef.current = true
+    refreshInFlightRef.current?.abort()
+    const controller = new AbortController()
+    refreshInFlightRef.current = controller
     setLoading(true)
     try {
-      const response = await fetch(`/api/weather-dashboard${force ? '?refresh=1' : ''}`, { cache: 'no-store' })
+      const response = await fetch(`/api/weather-dashboard?scope=${expanded ? 'market' : 'entry'}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal })
       const payload = await response.json() as DashboardResponse
       if (!response.ok || !payload.success) throw new Error('天气数据加载失败')
+      if (controller.signal.aborted) return
       setData(payload)
       setError(null)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '天气数据加载失败')
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '天气数据加载失败')
     } finally {
-      setLoading(false)
-      refreshInFlightRef.current = false
+      if (!controller.signal.aborted) setLoading(false)
     }
-  }, [])
+  }, [expanded])
 
   useEffect(() => {
     void refresh()
+    return () => refreshInFlightRef.current?.abort()
   }, [refresh])
   useEffect(() => {
     const ids = data?.cards.map((card) => card.city.id) ?? []
@@ -301,13 +306,13 @@ export default function WeatherDashboard() {
 
   // Rank cards by score within each region; keep the configured order for ties.
   const cards = useMemo(() => (data?.cards ?? []).map((card) => ({ ...card, taf: tafFallbacks[card.city.id] ?? card.taf })).sort((left, right) => (right.city.experience.score ?? -1) - (left.city.experience.score ?? -1) || left.city.displayOrder - right.city.displayOrder), [data, tafFallbacks])
-  const visibleCards = useMemo(() => cards.filter((card) => matchesScoreFilter(card.city.experience.score, scoreFilter)), [cards, scoreFilter])
+  const visibleCards = useMemo(() => cards.filter((card) => expanded ? matchesScoreFilter(card.city.experience.score, scoreFilter) : entryCities.some(city => city.id === card.city.id)), [cards, scoreFilter, expanded])
   const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
   const errorCount = visibleCards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
-  const regionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, weatherCities.filter((city) => city.region === key).length])) as Record<WeatherCity['region'], number>, [])
-  const filteredRegionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, weatherCities.filter((city) => city.region === key && matchesScoreFilter(city.experience.score, scoreFilter)).length])) as Record<WeatherCity['region'], number>, [scoreFilter])
-  const filteredCityCount = useMemo(() => weatherCities.filter((city) => matchesScoreFilter(city.experience.score, scoreFilter)).length, [scoreFilter])
+  const regionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key).length])) as Record<WeatherCity['region'], number>, [cityList])
+  const filteredRegionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key && (!expanded || matchesScoreFilter(city.experience.score, scoreFilter))).length])) as Record<WeatherCity['region'], number>, [cityList, expanded, scoreFilter])
+  const filteredCityCount = useMemo(() => cityList.filter((city) => !expanded || matchesScoreFilter(city.experience.score, scoreFilter)).length, [cityList, expanded, scoreFilter])
   const nwpUnread = (card: WeatherCard) => {
     const overview = nwpOverviews[card.city.id]
     const change = overview?.date === card.date ? latestNwpChange(overview) : null
@@ -335,8 +340,10 @@ export default function WeatherDashboard() {
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
           <span className="hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
           <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{nwpUnreadCount ? <> · <span className="text-amber-700 dark:text-amber-400">预报新变化 {nwpUnreadCount}</span></> : null}{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <div className="flex items-center rounded-sm border border-border" role="group" aria-label="评分筛选；默认显示 5、4、3 分">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : '扫尾七城 · 展开其他城市'}</button>
+            {expanded && <>
+            <div className="flex items-center rounded-sm border border-border" role="group" aria-label="展开其他城市后的评分筛选">
               <button type="button" onClick={() => setScoreFilter('all')} aria-pressed={scoreFilter === 'all'} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold ${scoreFilter === 'all' ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title="显示所有评分城市">全部</button>
               {SCORE_FILTER_OPTIONS.map((score) => {
                 const active = scoreFilter === score
@@ -349,6 +356,7 @@ export default function WeatherDashboard() {
                 return <button key={region.key} type="button" onClick={() => toggleRegion(region.key)} aria-pressed={!hidden} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold last:border-r-0 ${hidden ? 'text-subtle-foreground line-through hover:bg-surface-muted' : 'text-foreground hover:bg-surface-muted'}`}>{region.label}<span className="ml-1 font-mono text-[11px] tabular-nums text-subtle-foreground">{regionCounts[region.key]}</span></button>
               })}
             </div>
+            </>}
             <button type="button" onClick={() => void refresh(true)} disabled={loading} className="inline-flex items-center gap-1.5 rounded-sm border border-border px-2 py-0.5 text-[13px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground disabled:opacity-60"><RefreshCw size={12} className={loading ? 'animate-spin' : ''} />刷新</button>
           </div>
         </div>
@@ -358,7 +366,7 @@ export default function WeatherDashboard() {
         {error ? <ConsoleMessage tone="danger" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
         {!data && loading ? <ConsoleMessage text="正在加载天气市场…" /> : null}
         <div className="space-y-5">{REGION_OPTIONS.map((region) => {
-          if (hiddenRegions.includes(region.key)) return null
+          if (expanded && hiddenRegions.includes(region.key)) return null
           const regionCards = visibleCards.filter((card) => card.city.region === region.key)
           if (!regionCards.length && !filteredRegionCounts[region.key]) return null
           return (

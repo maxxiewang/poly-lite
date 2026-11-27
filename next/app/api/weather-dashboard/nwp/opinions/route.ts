@@ -1,3 +1,4 @@
+import { cities as entryCities } from '@/weather-entry/cities'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { weatherCities } from '@/app/weather/cities'
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     const now = new Date()
     return NextResponse.json({
       checkedAtUtc: now.toISOString(),
-      cities: monitoredCities.map((city) => {
+      cities: monitoredCities.filter(city => request.nextUrl.searchParams.get('scope') !== 'entry' || entryCities.some(entry => entry.id === city.id)).map((city) => {
         const localNow = localForecastTime(now.toISOString(), city.timezone)
         const today = localNow?.slice(0, 10) ?? null
         const date = requestedDate ?? today
