@@ -131,7 +131,7 @@ test('local Chongqing summary preserves audit gaps and exact-grid filtering', as
   await assert.rejects(source.backtest(52), { code: 'BACKTEST_NOT_REGISTERED' })
 })
 
-test('MCP protocol discovers exactly eight read-only tools and validates inputs and error results', async () => {
+test('MCP protocol discovers exactly seven read-only tools and validates inputs and error results', async () => {
   const server = createWeatherServer(backend())
   const client = new Client({ name: 'offline-test', version: '1.0.0' })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -140,7 +140,7 @@ test('MCP protocol discovers exactly eight read-only tools and validates inputs 
   try {
     const { tools } = await client.listTools()
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
-      'get_backtest_overview', 'get_backtest_study', 'get_city_context', 'get_five_minute_review', 'get_market_snapshot', 'get_nwp_peak_outlook', 'get_weather_reports', 'list_watch_candidates',
+      'get_backtest_overview', 'get_backtest_study', 'get_city_context', 'get_market_snapshot', 'get_nwp_peak_outlook', 'get_weather_reports', 'list_watch_candidates',
     ])
     assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint === true))
     const good = await client.callTool({ name: 'get_market_snapshot', arguments: { cityId: 6 } })
@@ -185,7 +185,7 @@ test('weather HTTP launcher serves both authenticated MCP endpoints', async (t) 
       }))
       const { tools } = await client.listTools()
       if (route === '/mcp') {
-        assert.equal(tools.length, 8)
+        assert.equal(tools.length, 7)
         const result = await client.callTool({ name: 'get_city_context', arguments: { cityId: 6 } })
         assert.notEqual(result.isError, true)
         assert.match(JSON.stringify(result.content), /重庆/)

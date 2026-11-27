@@ -104,24 +104,3 @@ export async function fetchTomorrowQuarterHourly(city: WeatherCity, date: string
     return { key: 'tomorrow_15m', label: 'Tomorrow.io 15 分钟', points: parseTomorrowQuarterHours(intervals, city.timezone, date) }
   })
 }
-
-/** Uncached five-minute forecast; retain UTC and the raw response for honest replay. */
-export async function fetchTomorrowFiveMinute(city: WeatherCity) {
-  return requestTomorrow('https://api.tomorrow.io/v4/timelines', {
-    method: 'POST', cache: 'no-store',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ location: `${city.latitude},${city.longitude}`, fields: ['temperature'], units: 'metric', timesteps: ['5m'], startTime: 'now', endTime: 'nowPlus6h' }),
-  }, (body) => {
-    const forecast = body as TomorrowTimelineResponse
-    const intervals = forecast.data?.timelines?.find((item) => item.timestep === '5m')?.intervals
-    if (!Array.isArray(intervals)) throw new Error('无有效 5 分钟温度')
-    const points = intervals.flatMap((item) => {
-      const temperature = item.values?.temperature
-      const time = Date.parse(item.startTime ?? '')
-      return Number.isFinite(time) && typeof temperature === 'number' && Number.isFinite(temperature)
-        ? [{ time: new Date(time).toISOString(), temperature }] : []
-    }).sort((a, b) => a.time.localeCompare(b.time))
-    if (!points.length) throw new Error('无有效 5 分钟温度')
-    return { points, raw: body }
-  })
-}

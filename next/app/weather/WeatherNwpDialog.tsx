@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Info, RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
-import { TomorrowFineCurve } from './TomorrowFineCurve'
 import { formatNwpPeak, type NwpHistory, type NwpSourceHistory } from './nwp-opinion-types'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot, type QWeatherSnapshotSlot } from './qweather-snapshot-slots'
 
@@ -350,7 +349,6 @@ export function WeatherNwpDialog({ card, onClose, metarStatus }: { card: Card; o
               return <span key={`tomorrow-${hour}`} style={{ color: snapshotColor(hour, 'tomorrow') }}>Tomorrow.io {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value)} · ${peak.time}` : '暂无当日数据'}</span>
             })}
           </div> : null}
-          <TomorrowFineCurve key={`${city.id}-${date}`} city={city} date={date} refreshKey={refreshKey} />
           </div>
           {(city.experience.score ?? -1) >= 3 ? <aside aria-label="逐小时预报观察" className="border-t border-border px-3 py-3 lg:w-[250px] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
             <h2 className="mb-3 text-[12px] font-semibold text-foreground">逐小时预报观察</h2>

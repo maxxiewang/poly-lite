@@ -86,6 +86,15 @@ test('MCP exposes current peaks and individual provider states through one read-
     const result = await client.callTool({ name: 'get_nwp_city_history', arguments: { cityId: 49 } })
     assert.notEqual(result.isError, true)
     assert.match(JSON.stringify(result.content), /12:00/)
+    const recent = await client.callTool({ name: 'get_nwp_city_history', arguments: { cityId: 49, view: 'recent' } })
+    const block = (recent.content as { type: string; text: string }[])[0]
+    const compact = JSON.parse(block.text)
+    for (const source of [compact.sources.qweather, compact.sources.tomorrow]) {
+      assert.equal(source.captureCount, 3)
+      assert.equal(source.latestCapture.peak.firstLocal, '13:00')
+      assert.equal(source.previousCapture.peak.firstLocal, '12:00')
+      assert.equal('captures' in source || 'hourly' in source, false)
+    }
     const models = await client.callTool({ name: 'get_nwp_model_peaks', arguments: { cityId: 49 } })
     assert.notEqual(models.isError, true)
     assert.match(JSON.stringify(models.content), /ECMWF/)

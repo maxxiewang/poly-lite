@@ -2,7 +2,7 @@
 
 ## 当前实现与边界
 
-`poly-weather` 提供八个只读工具。Hermes 通过带 Bearer 鉴权的
+`poly-weather` 提供七个只读工具。Hermes 通过带 Bearer 鉴权的
 Streamable HTTP 连接 `weather-mcp`，后者通过固定的 HTTP GET 路径
 读取 Next.js 天气接口。
 
@@ -17,7 +17,6 @@ Hermes → http://weather-mcp:3100/mcp
 | `get_market_snapshot` | 默认显示价最高的前五档，可选 `limit: 3` 或 `limit: "all"`；返回实际档位总数和截断标记、准确合约标签、订单状态、YES/NO token ID 与获取时间。 |
 | `get_weather_reports` | METAR 原文、温度、provider reportTime、获取时间、旧缓存标记和预计出报分钟。 |
 | `get_nwp_peak_outlook` | 和风、Tomorrow.io 1 小时及 15 分钟的今日峰值和剩余时段峰值；美国城市另含 NOAA HRRR。返回模型覆盖时段、缺口和当地时间范围。 |
-| `get_five_minute_review` | Tomorrow.io 5 分钟预报归档及 METAR 复查。 |
 | `get_backtest_overview` | 整张回测字符热力图、各阈值/半小时区域的正负分布、样本信号范围、当前当地时点整列；保留原最优配置和审计信息。 |
 | `get_backtest_study` | 完整摘要和审计字段；可按城市当地 checkpoint 和价格阈值查询网格。默认不返回整个网格。 |
 | `get_city_context` | 用户经验原文、时区、机场信息；尚无今日观察计划或反馈存储。 |

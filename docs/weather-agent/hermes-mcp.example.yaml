@@ -12,7 +12,6 @@ mcp_servers:
         - get_market_snapshot
         - get_weather_reports
         - get_nwp_peak_outlook
-        - get_five_minute_review
         - get_backtest_overview
         - get_backtest_study
         - get_city_context
