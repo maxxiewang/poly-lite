@@ -1,22 +1,24 @@
-# Poly Lite Next App
+# Poly Lite 网页与服务
 
-This is the active Next.js application for Polymarket weather research and the
-Hermes trading bridge.
+## 页面和数据来源
 
-## Active areas
+| 页面或服务 | 当前实现 |
+| --- | --- |
+| 天气市场 | 桌面和手机默认请求七城范围，仅在展开其他城市时读取全城。回测网格从城市的「回测」入口打开。 |
+| 温度曲线 | METAR 为机场报文，模型线为预报。Tomorrow.io 提供小时预报和约未来六小时的 15 分钟预报。小时归档保留历次成功抓取；原 5 分钟采集与回看工具已移除。 |
+| 天气扫尾盘 | 页面读取当前数据库的 worker 状态和近期执行事件。曲线按机场与当地日期读取 METAR 归档。策略与诊断见[七城扫尾](weather-entry/README.md)。 |
+| Hermes | `weather-mcp` 承载 `poly_weather` 与 `poly_nwp_watch`。独立的 `trading-mcp` 提供盘口、账户和经配置启用的交易工具。 |
 
-- `app/weather` and `weather-mcp`: weather research dashboard and read-only MCP.
-- `trading-mcp`: explicitly enabled, risk-limited Hermes CLOB v2 trading MCP.
-- `app/api/polymarket/*` and `services/polymarket`: shared positions and CLOB execution support.
+## 开发与验证
 
-## Commands
+使用 Node.js 24，在 `next/` 下运行：
 
-```bash
+```sh
+npm ci
 npm run dev
-npm run typecheck
-npm run build
-npm test
 ```
+
+`npm run typecheck` 检查类型，`npm test` 运行测试，`npm run build` 构建生产网页。
 
 ## 绿联 NAS 部署
 
@@ -88,7 +90,9 @@ mcp_servers:
       Authorization: "Bearer 替换为NAS上的令牌"
 ```
 
-从 Hermes 容器验证两组工具能发现和调用，再安排天气归档交接。
+若 NAS 仅用于查看，小时归档只覆盖本机数据库已有的记录；云端后来新增的记录不会自动同步。可用青岛验证：调用 `poly_nwp_watch.get_nwp_city_history`，传 `{"cityId":49,"view":"recent"}`，核对抓取时间和次数。实时供应商状态与历史归档覆盖分别检查。
+
+仅在计划把小时采集从云端迁到 NAS 时执行交接。
 停掉云端两个归档 worker 后，用最终一致性快照迁移数据库。替换 NAS
 数据库前先在项目页停止 NAS 上的服务。将 `POLYLITE_ARCHIVE_REPLICAS`
 改为 1。如果用的是直接填写的 Compose 配置，将两个归档的 `scale`
@@ -99,7 +103,7 @@ mcp_servers:
 推送代码后，等 GitHub Actions 发布 `:nas` 镜像。打开绿联
 **Docker → 项目 → poly-lite**，使用该项目的镜像更新提示，或者在项目
 里重新部署。Compose 的 `pull_policy: always` 会在重新部署时检查并
-拉取该标签的镜像。四个服务用同一版本，数据库和归档继续使用 NAS 上的
+拉取该标签的镜像。各服务使用同一镜像版本，数据库和归档继续使用 NAS 上的
 挂载目录。项目页显示的按钮名称可能随 UGOS 版本变化。
 
 需要回滚代码时，在项目配置把镜像改成此前发布的
