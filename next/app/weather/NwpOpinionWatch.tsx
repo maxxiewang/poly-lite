@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Eye, LineChart, X } from 'lucide-react'
+import { AlertTriangle, LineChart, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import { formatNwpPeak, type NwpCityOverview, type NwpHistory, type NwpOpinion, type NwpPeak, type NwpSourceHistory } from './nwp-opinion-types'
@@ -20,12 +20,11 @@ function isLate(city: WeatherCity, now: Date, capturedAtUtc: string | undefined)
   return hour >= 6 && hour <= 20 && (!capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000)
 }
 
-export function NwpOpinionStatus({ city, date, now, overview, unread, loadFailed, onOpen }: {
+export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen }: {
   city: WeatherCity
   date: string
   now: Date
   overview: NwpCityOverview | null
-  unread: boolean
   loadFailed: boolean
   onOpen: () => void
 }) {
@@ -36,7 +35,6 @@ export function NwpOpinionStatus({ city, date, now, overview, unread, loadFailed
     {sources ? <>
       <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
       <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
-      {unread ? <span title="与上次成功抓取相比，峰值时间变化或最高温变化至少 0.5°C；仅为预报变化提示" className="rounded-sm bg-amber-100 px-1 font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">有新变化</span> : null}
       {missing ? <span className="text-amber-700 dark:text-amber-400">小时档缺口</span> : null}
       {late ? <span className="text-amber-700 dark:text-amber-400">抓取滞后</span> : null}
       {loadFailed ? <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span> : null}
@@ -158,11 +156,9 @@ function CaptureTable({ source }: { source: NwpSourceHistory }) {
   </details>
 }
 
-export function NwpOpinionDialog({ city, date, unread, onMarkSeen, onOpenCurve, onClose }: {
+export function NwpOpinionDialog({ city, date, onOpenCurve, onClose }: {
   city: WeatherCity
   date: string
-  unread: boolean
-  onMarkSeen: () => void
   onOpenCurve: () => void
   onClose: () => void
 }) {
@@ -202,7 +198,6 @@ export function NwpOpinionDialog({ city, date, unread, onMarkSeen, onOpenCurve, 
       <header className="flex items-start justify-between gap-3 border-b border-border px-3 py-3 sm:px-5">
         <div><h2 className="text-sm font-semibold text-foreground sm:text-base">逐小时预报观察</h2><p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p></div>
         <div className="flex items-center gap-2">
-          {unread ? <button type="button" onClick={onMarkSeen} className="inline-flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-[12px] hover:bg-surface-muted"><Eye size={12} />标记已看</button> : null}
           <button type="button" onClick={onOpenCurve} className="inline-flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-[12px] hover:bg-surface-muted"><LineChart size={12} />打开曲线</button>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="关闭预报观察" className="rounded-sm border border-border p-1 hover:bg-surface-muted"><X size={15} /></button>
         </div>

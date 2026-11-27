@@ -46,16 +46,6 @@ const TIER_COLUMNS = 'grid-cols-[minmax(0,1fr)_58px_58px]'
  * 时可以安全地换键而不去解析旧格式。
  */
 const HIDDEN_REGIONS_STORAGE_KEY = 'weather-dashboard.hidden-regions.v1'
-const NWP_SEEN_STORAGE_KEY = 'weather-dashboard.nwp-opinion-seen.v1'
-
-function latestNwpChange(overview: NwpCityOverview | undefined) {
-  if (overview?.status !== 'available' || !overview.sources) return null
-  const latest = [overview.sources.qweather, overview.sources.tomorrow]
-    .flatMap((source) => source.notableChanges.map((change) => change.capturedAtUtc))
-    .sort().at(-1)
-  return latest ?? null
-}
-
 function isRegion(value: unknown): value is WeatherCity['region'] {
   return value === 'asia' || value === 'europe' || value === 'america'
 }
@@ -101,7 +91,7 @@ function summarizeMetar(rows: MetarRow[]) {
   return { high }
 }
 
-function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpUnread: boolean; nwpLoadFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
+function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpLoadFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
   const { city } = card
   const metar = summarizeMetar(card.metarRows)
   const latestReport = card.metarRows[0]
@@ -134,7 +124,7 @@ function CityCard({ card, now, nwpOverview, nwpUnread, nwpLoadFailed, onOpenOpin
         </div>
       </header>
 
-      {(city.experience.score ?? -1) >= 3 ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} unread={nwpUnread} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} /> : null}
+      {(city.experience.score ?? -1) >= 3 ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} /> : null}
 
 
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
@@ -173,7 +163,6 @@ export default function WeatherDashboard() {
   const [opinionDialog, setOpinionDialog] = useState<{ card: WeatherCard } | null>(null)
   const [nwpOverviews, setNwpOverviews] = useState<Record<number, NwpCityOverview>>({})
   const [nwpOverviewError, setNwpOverviewError] = useState(false)
-  const [nwpSeen, setNwpSeen] = useState<Record<string, string>>({})
   const [tafFallbacks, setTafFallbacks] = useState<Record<string, TafSummary>>({})
   const refreshInFlightRef = useRef<AbortController | null>(null)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
@@ -208,20 +197,6 @@ export default function WeatherDashboard() {
       // 写入失败不影响筛选本身。
     }
   }, [hiddenRegions])
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(NWP_SEEN_STORAGE_KEY)
-      if (stored) {
-        const parsed: unknown = JSON.parse(stored)
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          setNwpSeen(Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string')))
-        }
-      }
-    } catch {
-      // A damaged browser preference must not hide fresh observations.
-    }
-  }, [])
 
   const dashboardReady = data !== null
   useEffect(() => {
@@ -313,21 +288,6 @@ export default function WeatherDashboard() {
   const regionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key).length])) as Record<WeatherCity['region'], number>, [cityList])
   const filteredRegionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key && (!expanded || matchesScoreFilter(city.experience.score, scoreFilter))).length])) as Record<WeatherCity['region'], number>, [cityList, expanded, scoreFilter])
   const filteredCityCount = useMemo(() => cityList.filter((city) => !expanded || matchesScoreFilter(city.experience.score, scoreFilter)).length, [cityList, expanded, scoreFilter])
-  const nwpUnread = (card: WeatherCard) => {
-    const overview = nwpOverviews[card.city.id]
-    const change = overview?.date === card.date ? latestNwpChange(overview) : null
-    return Boolean(change && change > (nwpSeen[`${card.city.id}:${card.date}`] ?? ''))
-  }
-  const nwpUnreadCount = visibleCards.filter(nwpUnread).length
-
-  function markNwpSeen(card: WeatherCard) {
-    const change = latestNwpChange(nwpOverviews[card.city.id])
-    if (!change) return
-    const next = { ...nwpSeen, [`${card.city.id}:${card.date}`]: change }
-    setNwpSeen(next)
-    try { window.localStorage.setItem(NWP_SEEN_STORAGE_KEY, JSON.stringify(next)) } catch { /* Display state still updates. */ }
-  }
-
   function toggleRegion(region: WeatherCity['region']) {
     setHiddenRegions((current) => current.includes(region) ? current.filter((item) => item !== region) : [...current, region])
   }
@@ -339,7 +299,7 @@ export default function WeatherDashboard() {
           <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
           <span className="hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
-          <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{nwpUnreadCount ? <> · <span className="text-amber-700 dark:text-amber-400">预报新变化 {nwpUnreadCount}</span></> : null}{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
+          <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : '扫尾七城 · 展开其他城市'}</button>
             {expanded && <>
@@ -373,7 +333,7 @@ export default function WeatherDashboard() {
             <section key={region.key}>
               <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpUnread={nwpUnread(card)} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>
@@ -383,7 +343,7 @@ export default function WeatherDashboard() {
       {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab={reportDialog.tab} onClose={() => setReportDialog(null)} /> : null}
       {backtestDialog ? <WeatherBacktestDialog city={backtestDialog.city} topTierPriceCents={backtestDialog.topTierPriceCents} onClose={() => setBacktestDialog(null)} /> : null}
       {nwpDialog ? <WeatherNwpDialog key={`${nwpDialog.card.city.id}-${nwpDialog.card.date}`} card={nwpDialog.card} onClose={() => setNwpDialog(null)} /> : null}
-      {opinionDialog ? <NwpOpinionDialog key={`${opinionDialog.card.city.id}-${opinionDialog.card.date}`} city={opinionDialog.card.city} date={opinionDialog.card.date} unread={nwpUnread(opinionDialog.card)} onMarkSeen={() => markNwpSeen(opinionDialog.card)} onOpenCurve={() => { setOpinionDialog(null); setNwpDialog(opinionDialog) }} onClose={() => setOpinionDialog(null)} /> : null}
+      {opinionDialog ? <NwpOpinionDialog key={`${opinionDialog.card.city.id}-${opinionDialog.card.date}`} city={opinionDialog.card.city} date={opinionDialog.card.date} onOpenCurve={() => { setOpinionDialog(null); setNwpDialog(opinionDialog) }} onClose={() => setOpinionDialog(null)} /> : null}
     </div>
   )
 }
