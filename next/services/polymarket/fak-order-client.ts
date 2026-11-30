@@ -9,6 +9,11 @@ type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string
 type UserWsCredentialsRequest = { action: 'user-ws-credentials' }
 type SellFakOrderRequest = { singlePost?: boolean; mode: 'market'; side: 'SELL'; tokenId: string; shares: number; minPrice: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
+type WeatherEntryPairRequest = Omit<FakOrderRequest, 'orderType'> & {
+  action: 'weather-entry-pair'; gtd: { price: number; shares: number; expiresAt: number }
+}
+type EntryLegResult = { orderId: string; status?: string } | { error: 'rejected' | 'unknown' }
+type EntryPairResult = { fak: EntryLegResult; gtd: EntryLegResult }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
 type FetchOrderRequest = { action: 'fetch'; orderId: string }
@@ -16,7 +21,7 @@ type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: st
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
 type TokenBalanceRequest = { action: 'token-balance'; tokenId: string }
 type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
-type DaemonOrderRequest = FakOrderRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | FetchOrderRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest | TokenBalanceRequest
+type DaemonOrderRequest = FakOrderRequest | WeatherEntryPairRequest | WarmV2ExecutionRequest | UserWsCredentialsRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | FetchOrderRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest | TokenBalanceRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; beforeSubmit?: () => void; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -61,12 +66,16 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
+  placeEntryPair(input: WeatherEntryPairRequest, beforeSubmit: () => void) {
+    return this.enqueue(input, 15_000, beforeSubmit) as Promise<EntryPairResult>
+  }
+
   placeSellFak(input: Omit<SellFakOrderRequest, 'mode' | 'side' | 'orderType'>) {
     return this.enqueue({ mode: 'market', side: 'SELL', orderType: 'FAK', ...input }, input.singlePost ? 30_000 : undefined)
   }
 
   cancel(input: CancelOrderRequest) {
-    return this.enqueue(input)
+    return this.enqueue(input, 10_000)
   }
 
   cancelTokenOrders(input: CancelTokenOrdersRequest) {
@@ -91,12 +100,12 @@ class PolymarketFakOrderClient {
 
   balance(input: TokenBalanceRequest) { return this.enqueue(input, 10_000) }
 
-  private enqueue(input: DaemonOrderRequest, warmTimeoutMs?: number) {
+  private enqueue(input: DaemonOrderRequest, warmTimeoutMs?: number, beforeSubmit?: () => void) {
     if (warmTimeoutMs === undefined && 'action' in input && ['audit-token','audit-order','reconcile','fetch'].includes(input.action)) warmTimeoutMs = 15_000
     return new Promise<unknown>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined
       const pending: PendingOrder = {
-        id: this.nextId++, input,
+        id: this.nextId++, input, beforeSubmit,
         resolve: value => { clearTimeout(timer); resolve(value) },
         reject: error => { clearTimeout(timer); reject(error) },
       }
@@ -230,6 +239,21 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
   return tokenOrder(input.tokenId, () => fakOrderClient.place(input, guard))
 }
 
+export async function placeWeatherEntryPair(input: Omit<WeatherEntryPairRequest, 'action' | 'deadlineMs' | 'conditionId'>,
+  guard: BuyGuard, record: (result: EntryPairResult) => void) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) await blocked
+  guard.beforeSubmit()
+  return tokenOrder(input.tokenId, async () => {
+    const result = await fakOrderClient.placeEntryPair({
+      action: 'weather-entry-pair', ...input, deadlineMs: guard.deadlineMs, conditionId: guard.conditionId,
+    }, guard.beforeSubmit)
+    record(result)
+    return result
+  }, undefined, result =>
+    [result.fak, result.gtd].every(leg => 'orderId' in leg || leg.error === 'rejected'))
+}
+
 /**
  * Best-effort prewarm only. It never submits an order and is intentionally
  * separate from the durable signal claim path.
@@ -305,7 +329,7 @@ export function auditPolymarketToken(input: { tokenId: string }) {
 }
 
 /** Shared cross-process gate: no other automated order may race a managed exit. */
-async function tokenOrder<T>(token: string, perform: () => Promise<T>, attempt?: string): Promise<T> {
+async function tokenOrder<T>(token: string, perform: () => Promise<T>, attempt?: string, safeToRelease: (result: T) => boolean = () => true): Promise<T> {
   const store = stopStore(), wallet = executionWallet()
   // Once the fixed cohort exists, unrelated strategies retain their existing execution behavior.
   if (!attempt && !store.get(wallet, token) && (store.initialized(wallet) || process.env.WEATHER_STOP_LOSS_ENABLED === 'false')) return perform()
@@ -315,7 +339,7 @@ async function tokenOrder<T>(token: string, perform: () => Promise<T>, attempt?:
   try {
     const result = await perform()
     // Stop locks survive acceptance until the stop journal has reconciled the order.
-    if (!attempt) store.release(wallet, token, id)
+    if (!attempt && safeToRelease(result)) store.release(wallet, token, id)
     return result
   } catch (error) {
     // An explicit exchange rejection proves no order was accepted. Transport failures do not.

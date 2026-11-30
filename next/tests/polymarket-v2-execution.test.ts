@@ -7,6 +7,7 @@ import {
   normalizeV2OrderResponse,
   resolveV2UserWsCredentials,
   signatureTypeFromEnv,
+  submitWeatherEntryPair,
 } from '../scripts/polymarket-v2-execution.mjs'
 
 test('v2 credential provisioning derives an existing L2 key before attempting creation', async () => {
@@ -220,6 +221,46 @@ test('guarded hold BUY requires warm metadata, rechecks deadline after signing, 
       assert.equal(signs, scenario === 'cold' || scenario === 'expired' ? 0 : 1)
     })
   }
+})
+
+test('paired entry sends FAK and passive GTD independently with one POST each', async t => {
+  const now = 10_000_000
+  t.mock.method(Date, 'now', () => now)
+  const posted: string[] = []
+  let releaseFak!: () => void
+  const fakWaiting = new Promise<void>(resolve => { releaseFak = resolve })
+  const expiresAt = now / 1000 + 1800
+  const execution = createPriceCappedV2Execution({ createClient: async () => ({
+    getClobMarketInfo: async () => ({}), getVersion: async () => 2,
+    createAndPostMarketOrder: async () => assert.fail('implicit FAK retry'),
+    createAndPostOrder: async () => assert.fail('implicit GTD retry'),
+    createMarketOrder: async (input: any) => {
+      assert.equal(input.userUSDCBalance, 5)
+      return input
+    },
+    createOrder: async (input: any) => {
+      assert.deepEqual(input, { tokenID: '1', side: 'BUY', price: .89, size: 5, expiration: expiresAt + 60 })
+      return input
+    },
+    postOrder: async (_signed: unknown, type: string, postOnly: boolean) => {
+      posted.push(type)
+      if (type === 'FAK') {
+        assert.equal(postOnly, false)
+        await fakWaiting
+        return { success: true, orderID: 'fak-id', status: 'matched' }
+      }
+      try {
+        assert.equal(type, 'GTD')
+        assert.equal(postOnly, true)
+        return { success: false, status: 400, errorMsg: 'post only would match' }
+      } finally { releaseFak() }
+    },
+  }) })
+  await execution.warm({ conditionId: 'market' })
+  const result = await submitWeatherEntryPair(execution, { tokenId: '1', conditionId: 'market', deadlineMs: now + 5000,
+    amount: 5, maxSpend: 5, maxPrice: .979, gtd: { price: .89, shares: 5, expiresAt } })
+  assert.deepEqual(posted.sort(), ['FAK', 'GTD'])
+  assert.deepEqual(result, { fak: { orderId: 'fak-id', status: 'matched' }, gtd: { error: 'rejected' } })
 })
 
 test('durable stop SELL signs once and posts once, with no convenience retry', async () => {

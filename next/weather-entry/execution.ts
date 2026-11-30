@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
-  auditPolymarketOrder, auditPolymarketToken, placePolymarketFakOrder, reconcilePolymarketOrder, warmPolymarketBuyExecution,
+  auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder, placePolymarketFakOrder, placeWeatherEntryPair,
+  reconcilePolymarketOrder, warmPolymarketBuyExecution,
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from './markets'
@@ -10,12 +11,21 @@ import type { OrderJournal } from './journal'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
-type Settings = { maxSpendUsd: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
+type Settings = { maxSpendUsd: number; gtdShares?: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
 type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold' | 'history_no_longer_qualified'
 
 const MAX_READ_MS = 1_750
 export const WARM_TIMEOUT_MS = 5_000
 const SUBMIT_WINDOW_MS = 5_000
+
+export function weatherEntryGtdPrice(bid: number, ask: number, tick: number, cap: number) {
+  const bidTicks = Math.floor(bid / tick + 1e-8)
+  const belowAsk = Math.ceil(ask / tick - 1e-8) - 1
+  const improvement = Math.max(1, Math.floor((ask - bid) / (3 * tick) + 1e-8))
+  const ticks = Math.min(bidTicks + improvement, belowAsk, Math.floor((bid + .05) / tick + 1e-8),
+    Math.floor(cap / tick + 1e-8))
+  return ticks > bidTicks ? Number((ticks * tick).toFixed(8)) : null
+}
 
 const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
@@ -187,7 +197,11 @@ export async function handleSignal(signal: Signal, settings: Settings,
       }
       guard()
       stage = 'durable_claim'
-      const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd)
+      const gtdPrice = settings.gtdShares !== undefined && settings.gtdShares >= book.minSize && book.best && book.bestBid !== null
+        ? weatherEntryGtdPrice(book.bestBid, book.best.price, book.tick, maxPrice) : null
+      const gtd = gtdPrice !== null && settings.gtdShares !== undefined
+        ? { price: gtdPrice, shares: settings.gtdShares, expiresAt: Math.floor(checkedAt / 1000) + 30 * 60 } : undefined
+      const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, gtd)
       event('order_claim', { reason: claim })
       if (claim !== 'claimed') return
       claimed = true
@@ -195,14 +209,32 @@ export async function handleSignal(signal: Signal, settings: Settings,
       const queued = Date.now()
       queuedAt = queued
       event('order_queued', { maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
-      const submission = placePolymarketFakOrder(
-        { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice },
-        { deadlineMs, conditionId: bucket.conditionId, beforeSubmit: () => {
+      const input = { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice }
+      const submissionGuard = { deadlineMs, conditionId: bucket.conditionId, beforeSubmit: () => {
           guard()
           guardPasses++
           if (guardPasses === 2) dispatchAt = Date.now()
-        } },
-      ).then(result => {
+      } }
+      if (gtd) {
+        event('gtd_queued', { ...gtd, bestBid: book.bestBid, bestAsk: book.best?.price })
+        await placeWeatherEntryPair({ ...input, gtd }, submissionGuard, result => {
+          const gtdId = 'orderId' in result.gtd ? result.gtd.orderId : null
+          const gtdStatus = 'error' in result.gtd ? result.gtd.error : 'acknowledged'
+          settings.journal.updateGtd(market.key, gtdStatus, gtdId, result.gtd)
+          event('gtd_submission', { ...gtd, orderId: gtdId, status: gtdStatus })
+          if ('error' in result.fak) {
+            settings.journal.update(market.key, result.fak.error === 'rejected' ? 'closed' : 'unknown', null, result.fak)
+            event(result.fak.error === 'rejected' ? 'order_rejected' : 'order_result_unknown', result.fak)
+            return
+          }
+          orderId = result.fak.orderId
+          settings.journal.update(market.key, 'acknowledged', orderId, { status: result.fak.status })
+          event('order_acknowledged', { orderId, platformStatus: result.fak.status, elapsedMs: Date.now() - queued,
+            queueWaitMs: dispatchAt === undefined ? null : dispatchAt - queued, signalAgeMs: Date.now() - signal.at })
+        })
+        return
+      }
+      const submission = placePolymarketFakOrder(input, submissionGuard).then(result => {
         const response = result as { orderId?: string; status?: string }
         if (typeof response?.orderId !== 'string' || !response.orderId) throw new Error('missing_order_id')
         orderId = response.orderId
@@ -230,12 +262,48 @@ export async function handleSignal(signal: Signal, settings: Settings,
       executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
       queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorInfo }
     if (claimed && outcome === 'order_not_sent') settings.journal.releaseNotSent(market.key)
-    else if (claimed) settings.journal.update(market.key, 'unknown', orderId, details)
+    else if (claimed) {
+      settings.journal.update(market.key, 'unknown', orderId, details)
+      settings.journal.updateGtd(market.key, 'unknown', null, details)
+    }
     event(outcome, details)
   }
 }
 
+export async function reconcileEntryGtd(journal: OrderJournal, log: Logger, inFlight: ReadonlySet<string>,
+  gtdOrders = journal.pendingGtd(), orders = { reconcile: reconcilePolymarketOrder, cancel: cancelPolymarketOrder }) {
+  for (const claim of gtdOrders) {
+    if (inFlight.has(claim.key)) continue
+    const { key: cityDay, token, orderId, expiresAt, shares } = claim
+    const context = { cityDay, token, orderId, expiresAt }
+    if (!orderId) {
+      log('gtd_manual_review', context)
+      continue
+    }
+    try {
+      const state = await bounded(orders.reconcile({ tokenId: token, orderId, requestedShares: shares }), 8_000) as {
+        terminal?: boolean; isOpen?: boolean; filledShares?: number | null; status?: string
+      }
+      if (state.isOpen && Date.now() >= expiresAt * 1000) {
+        await bounded(orders.cancel({ orderId }), 8_000)
+        log('gtd_expiry_cancel_requested', context)
+      }
+      if (state.terminal && state.isOpen === false && typeof state.filledShares === 'number' &&
+          state.filledShares >= 0 && state.filledShares <= shares + 1e-6) {
+        const details = { ...context, platformStatus: state.status, filledShares: state.filledShares }
+        journal.updateGtd(cityDay, 'closed', orderId, details)
+        log('gtd_reconciled', details)
+      }
+    } catch (error) {
+      log('gtd_reconcile_failed', { ...context, ...errorFields(error) })
+    }
+  }
+}
+
 export async function reconcile(journal: OrderJournal, log: Logger, inFlight: ReadonlySet<string>) {
+  const gtdOrders = journal.pendingGtd()
+  const gtdByCityDay = new Map(gtdOrders.map(claim => [claim.key, claim.orderId]))
+  await reconcileEntryGtd(journal, log, inFlight, gtdOrders)
   for (const claim of journal.pending()) {
     if (inFlight.has(claim.key)) continue
     const context = { signalId: claim.signal_id, cityDay: claim.key, token: claim.token, orderId: claim.order_id }
@@ -250,7 +318,11 @@ export async function reconcile(journal: OrderJournal, log: Logger, inFlight: Re
         terminal?: boolean; filledShares?: number | null; status?: string; order?: { original_size?: string }
       }
       const audit = await bounded(auditPolymarketOrder({ orderId, tokenId: claim.token }), 8_000) as OrderRecoveryAudit
-      const evidence = orderRecoveryEvidence(audit, orderId)
+      const sibling = gtdByCityDay.get(claim.key)
+      const evidence = orderRecoveryEvidence(sibling ? { ...audit, openOrders: audit.openOrders.filter(order => {
+        const value = order as { id?: string; order_id?: string; orderId?: string } | null
+        return (value?.id ?? value?.order_id ?? value?.orderId) !== sibling
+      }) } : audit, orderId)
       const shares = evidence.filledShares
       const matched = state.filledShares
       const confirmed = state.terminal === true && !evidence.hasOpenOrder &&

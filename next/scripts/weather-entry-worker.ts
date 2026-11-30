@@ -29,7 +29,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
+  const { maxSpendUsd, gtdShares, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -38,7 +38,7 @@ async function main() {
   const liveJournal = new OrderJournal()
   diagnostic = new DiagnosticLog(getDatabasePath())
   const diagnosticChanges = new DiagnosticChanges()
-  const settings = { journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
+  const settings = { journal: liveJournal, maxSpendUsd, gtdShares, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()

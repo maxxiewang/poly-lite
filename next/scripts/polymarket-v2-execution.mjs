@@ -113,6 +113,27 @@ function normalizeV2ExecutionResponse(response, fields = {}) {
   return { orderId: response.orderID, status: response.status ?? null, executionAdapter: 'clob-client-v2', ...fields, raw: response }
 }
 
+export async function submitWeatherEntryPair(execution, { tokenId, deadlineMs, conditionId, amount, maxSpend, maxPrice, gtd }) {
+  if (!Number.isFinite(deadlineMs) || typeof conditionId !== 'string' || !conditionId) {
+    throw Object.assign(new Error('weather_entry_pair_requires_guard'), { name: 'OrderNotSentError' })
+  }
+  async function outcome(submit) {
+    try {
+      const { orderId, status } = await submit()
+      return { orderId, status }
+    } catch (error) {
+      return { error: ['OrderNotSentError', 'RequestRejectedError'].includes(error?.name) ? 'rejected' : 'unknown' }
+    }
+  }
+  const [fak, limit] = await Promise.all([
+    outcome(() => execution.placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId })),
+    outcome(() => execution.placeLimit({ tokenId, side: 'BUY', price: gtd.price, size: gtd.shares,
+      // The venue expires GTD one minute before the submitted timestamp.
+      expiration: gtd.expiresAt + 60, postOnly: true, deadlineMs, conditionId })),
+  ])
+  return { fak, gtd: limit }
+}
+
 /** @returns {Promise<V2ExecutionClient>} */
 function createV2ClientOptions(environment = process.env) {
   const rpcUrl = environment.POLYGON_RPC_URL?.trim()
@@ -258,13 +279,30 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2ExecutionResponse(response, { requestedShares: shares, minPrice })
     },
 
-    async placeLimit({ tokenId, side, price, size, expiration, postOnly = false }) {
+    async placeLimit({ tokenId, side, price, size, expiration, postOnly = false, deadlineMs, conditionId }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(price) || price <= 0 || price >= 1) throw new Error('price must be between 0 and 1')
       if (!Number.isFinite(size) || size <= 0) throw new Error('size must be positive')
       if (!Number.isInteger(expiration) || expiration <= Math.floor(Date.now() / 1000) + 180) throw new Error('expiration must be at least 3 minutes in the future')
       const client = await getClient()
-      const response = await client.createAndPostOrder({ tokenID: tokenId, side: side === 'SELL' ? Side.SELL : Side.BUY, price, size, expiration }, undefined, OrderType.GTD, postOnly)
+      const request = { tokenID: tokenId, side: side === 'SELL' ? Side.SELL : Side.BUY, price, size, expiration }
+      let response
+      if (deadlineMs === undefined) response = await client.createAndPostOrder(request, undefined, OrderType.GTD, postOnly)
+      else {
+        let signed
+        try {
+          if (Date.now() >= deadlineMs || !warmedConditions.has(conditionId)) throw new Error('GTD submission window expired or market not warmed')
+          signed = await client.createOrder(request, { version: warmedConditions.get(conditionId) })
+          if (Date.now() >= deadlineMs) throw new Error('GTD submission window ended during signing')
+        } catch (error) {
+          throw Object.assign(error instanceof Error ? error : new Error('gtd_signing_failed'), { name: 'OrderNotSentError' })
+        }
+        try { response = await client.postOrder(signed, OrderType.GTD, postOnly, false) }
+        catch (error) {
+          if (error?.name === 'ApiError' && [400,401,403,404,422,429].includes(error.status)) error.name = 'RequestRejectedError'
+          throw error
+        }
+      }
       return normalizeV2ExecutionResponse(response, { requestedShares: size, signedPrice: price })
     },
 

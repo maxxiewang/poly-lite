@@ -11,6 +11,15 @@ export type Claim = {
   order_id: string | null
 }
 
+type GtdPlan = { price: number; shares: number; expiresAt: number }
+export type GtdClaim = GtdPlan & { key: string; token: string; orderId: string | null; status: 'claimed' | 'unknown' | 'acknowledged' | 'rejected' | 'closed' }
+
+export function entryGtdOrderIds(db: Database.Database, token: string) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'weather_entry_gtd'").get()) return []
+  return db.prepare("SELECT order_id FROM weather_entry_gtd WHERE token = ? AND status = 'acknowledged' AND order_id IS NOT NULL")
+    .pluck().all(token) as string[]
+}
+
 const legacyRejection = `(
   (event = 'pre_submit' AND json_extract(fields, '$.reason') = 'ask_above_cap'
     AND json_extract(fields, '$.comparisonMaxPrice') < json_extract(fields, '$.globalMaxPrice'))
@@ -27,6 +36,10 @@ export class OrderJournal {
       key TEXT PRIMARY KEY, signal_id TEXT NOT NULL, token TEXT NOT NULL,
       reserved REAL NOT NULL, status TEXT NOT NULL, order_id TEXT,
       updated_at TEXT NOT NULL, details TEXT
+    );
+    CREATE TABLE IF NOT EXISTS weather_entry_gtd (
+      key TEXT PRIMARY KEY, token TEXT NOT NULL, price REAL NOT NULL, shares REAL NOT NULL,
+      expires_at INTEGER NOT NULL, status TEXT NOT NULL, order_id TEXT, details TEXT
     );
     CREATE TABLE IF NOT EXISTS weather_entry_ended (city_key TEXT PRIMARY KEY, reason TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_end_evidence (city_key TEXT PRIMARY KEY, payload TEXT NOT NULL);
@@ -50,6 +63,7 @@ export class OrderJournal {
       AND json_extract(fields, '$.conditionId') IS NOT NULL ORDER BY id DESC;
     DELETE FROM weather_entry_claims
       WHERE status = 'closed' AND order_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM weather_entry_gtd g WHERE g.key = weather_entry_claims.key)
       AND EXISTS (SELECT 1 FROM weather_entry_events e
         WHERE e.city_key = weather_entry_claims.key AND e.event = 'order_not_sent'
         AND json_extract(e.fields, '$.token') = weather_entry_claims.token);`)
@@ -73,7 +87,10 @@ export class OrderJournal {
 
   releaseNotSent(key: string) {
     // Only the caller proving no dispatch may release a reservation. Unknown stays locked.
-    this.db.prepare("DELETE FROM weather_entry_claims WHERE key = ? AND order_id IS NULL AND status = 'claimed'").run(key)
+    this.db.transaction(() => {
+      const removed = this.db.prepare("DELETE FROM weather_entry_claims WHERE key = ? AND order_id IS NULL AND status = 'claimed'").run(key)
+      if (removed.changes) this.db.prepare("DELETE FROM weather_entry_gtd WHERE key = ? AND status = 'claimed'").run(key)
+    })()
   }
 
   findPriceWait(key: string, token?: string) {
@@ -149,11 +166,27 @@ export class OrderJournal {
       ORDER BY id DESC LIMIT 1`).get(key, token, maxSpend, maxSpend) as { at: string } | undefined
   }
 
-  claim(key: string, signalId: string, token: string, maxSpendUsd: number) {
-    const result = this.db.prepare(`INSERT INTO weather_entry_claims (key, signal_id, token, reserved, status, updated_at)
-      VALUES (?, ?, ?, ?, 'claimed', ?) ON CONFLICT(key) DO NOTHING`)
-      .run(key, signalId, token, maxSpendUsd, new Date().toISOString())
-    return result.changes ? 'claimed' : 'duplicate_city_day'
+  claim(key: string, signalId: string, token: string, maxSpendUsd: number, gtd?: GtdPlan) {
+    return this.db.transaction(() => {
+      const result = this.db.prepare(`INSERT INTO weather_entry_claims (key, signal_id, token, reserved, status, updated_at)
+        VALUES (?, ?, ?, ?, 'claimed', ?) ON CONFLICT(key) DO NOTHING`)
+        .run(key, signalId, token, maxSpendUsd, new Date().toISOString())
+      if (!result.changes) return 'duplicate_city_day'
+      if (gtd) this.db.prepare(`INSERT INTO weather_entry_gtd (key, token, price, shares, expires_at, status)
+        VALUES (?, ?, ?, ?, ?, 'claimed')`).run(key, token, gtd.price, gtd.shares, gtd.expiresAt)
+      return 'claimed'
+    })()
+  }
+
+  updateGtd(key: string, status: GtdClaim['status'], orderId: string | null, details: Record<string, unknown>) {
+    this.db.prepare(`UPDATE weather_entry_gtd SET status = ?, order_id = ?, details = ? WHERE key = ?
+      AND status NOT IN ('closed', 'rejected') AND (? != 'unknown' OR order_id IS NULL)`)
+      .run(status, orderId, JSON.stringify(details), key, status)
+  }
+
+  pendingGtd() {
+    return this.db.prepare(`SELECT key, token, price, shares, expires_at AS expiresAt, status, order_id AS orderId
+      FROM weather_entry_gtd WHERE status NOT IN ('closed', 'rejected')`).all() as GtdClaim[]
   }
 
   update(key: string, status: Claim['status'], orderId: string | null, details: Record<string, unknown>) {

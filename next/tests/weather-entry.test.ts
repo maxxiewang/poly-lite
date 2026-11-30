@@ -161,7 +161,81 @@ test('weather entry requires no cumulative budget and ignores the legacy setting
   const config = readWeatherEntryConfig(env)
   assert.deepEqual(config.invalid, [])
   assert.equal(config.maxSpendUsd, 5)
+  assert.equal(config.gtdShares, 5)
+  assert.equal(readWeatherEntryConfig({ ...env, WEATHER_ENTRY_GTD_SHARES: '8' }).gtdShares, 8)
+  assert.deepEqual(readWeatherEntryConfig({ ...env, WEATHER_ENTRY_GTD_SHARES: '0' }).invalid, ['WEATHER_ENTRY_GTD_SHARES'])
   assert.deepEqual(readWeatherEntryConfig({ ...env, WEATHER_ENTRY_PILOT_BUDGET_USD: '0' }), config)
+})
+
+test('passive GTD improves the bid by one-third of the spread within tick and cap limits', async () => {
+  const { weatherEntryGtdPrice } = await import('../weather-entry/execution')
+  assert.equal(weatherEntryGtdPrice(.89, .892, .001, .979), .891)
+  assert.equal(weatherEntryGtdPrice(.88, .91, .001, .979), .89)
+  assert.equal(weatherEntryGtdPrice(.70, .94, .001, .979), .75)
+  assert.equal(weatherEntryGtdPrice(.89, .891, .001, .979), null)
+  assert.equal(weatherEntryGtdPrice(.94, .98, .01, .95), .95)
+  assert.equal(weatherEntryGtdPrice(.95, .98, .01, .95), null)
+})
+
+test('paired entry reserves both legs together and retains the GTD id across restart', async () => {
+  const { entryGtdOrderIds } = await import('../weather-entry/journal')
+  const db = new Database(':memory:')
+  try {
+    const first = new OrderJournal(db)
+    const plan = { price: .89, shares: 5, expiresAt: 1_800_000_000 }
+    assert.equal(first.claim('1:day', 'a', '101', 5, plan), 'claimed')
+    first.releaseNotSent('1:day')
+    assert.deepEqual(first.pendingGtd(), [])
+    assert.equal(first.claim('1:day', 'b', '101', 5, plan), 'claimed')
+    first.update('1:day', 'acknowledged', 'fak', {})
+    first.updateGtd('1:day', 'acknowledged', 'gtd', {})
+    const reopened = new OrderJournal(db)
+    assert.equal(reopened.claim('1:day', 'c', '101', 5, plan), 'duplicate_city_day')
+    assert.equal(reopened.pending()[0].order_id, 'fak')
+    assert.deepEqual(reopened.pendingGtd(), [{ ...plan, key: '1:day', token: '101', orderId: 'gtd', status: 'acknowledged' }])
+    assert.deepEqual(entryGtdOrderIds(db, '101'), ['gtd'])
+    assert.deepEqual(entryGtdOrderIds(db, '102'), [])
+    reopened.updateGtd('1:day', 'closed', 'gtd', { filledShares: 2 })
+    assert.deepEqual(reopened.pendingGtd(), [])
+    assert.equal(reopened.pending()[0].order_id, 'fak')
+  } finally { db.close() }
+})
+
+test('GTD reconciliation cancels only at expiry and records partial terminal fills', async (context) => {
+  const { reconcileEntryGtd } = await import('../weather-entry/execution')
+  const db = new Database(':memory:')
+  const expiresAt = 1_800_000_000
+  let now = (expiresAt - 1) * 1000
+  context.mock.method(Date, 'now', () => now)
+  try {
+    const journal = new OrderJournal(db)
+    journal.claim('1:day', 'paired', '101', 5, { price: .89, shares: 5, expiresAt })
+    journal.updateGtd('1:day', 'acknowledged', 'gtd-id', {})
+    journal.claim('2:day', 'unknown', '102', 5, { price: .90, shares: 5, expiresAt })
+    const events: string[] = []
+    const cancellations: string[] = []
+    const orders = {
+      reconcile: async ({ orderId }: { orderId: string }) => {
+        assert.equal(orderId, 'gtd-id')
+        return { terminal: cancellations.length > 0, isOpen: cancellations.length === 0, filledShares: 2, status: 'test' }
+      },
+      cancel: async ({ orderId }: { orderId: string }) => { cancellations.push(orderId) },
+    }
+    const run = () => reconcileEntryGtd(journal, (event, fields) => {
+      events.push(event)
+      if (event === 'gtd_reconciled') assert.equal(fields?.filledShares, 2)
+    }, new Set(), journal.pendingGtd(), orders)
+    await run()
+    assert.deepEqual(cancellations, [])
+    now = expiresAt * 1000
+    await run()
+    assert.deepEqual(cancellations, ['gtd-id'])
+    assert.equal(journal.pendingGtd().length, 2)
+    await run()
+    assert.ok(events.includes('gtd_manual_review'))
+    assert.ok(events.includes('gtd_reconciled'))
+    assert.deepEqual(journal.pendingGtd().map(claim => claim.key), ['2:day'])
+  } finally { db.close() }
 })
 
 test('a full-window crossing to 100¢ pauses without consuming the day', () => {

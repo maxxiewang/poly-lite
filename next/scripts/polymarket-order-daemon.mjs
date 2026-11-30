@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline'
 import { reconcileOrderState } from './polymarket-order-utils.mjs'
-import { createPriceCappedV2Execution } from './polymarket-v2-execution.mjs'
+import { createPriceCappedV2Execution, submitWeatherEntryPair } from './polymarket-v2-execution.mjs'
 
 let v2ExecutionPromise = null
 
@@ -123,7 +123,9 @@ rl.on('line', async (line) => {
 
   try {
     const input = message.input ?? message
-    const response = input.action === 'token-balance'
+    const response = input.action === 'weather-entry-pair'
+      ? await submitWeatherEntryPair(await getV2Execution(), input)
+      : input.action === 'token-balance'
       ? await (await getV2Execution()).getTokenBalance(input.tokenId)
       : input.action === 'cancel'
       ? await cancelOrder(input)

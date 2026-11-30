@@ -5,7 +5,8 @@ import { stopConfig } from '../weather-stop-loss/config'
 import { parseBook } from '../weather-stop-loss/logic'
 import { discoverStopPositions, DiscoveryFailure, publicDiscovery } from '../weather-stop-loss/discovery'
 import { stopErrorDetails } from '../weather-stop-loss/diagnostics'
-import { auditPolymarketToken, fetchPolymarketTokenBalance, placeWeatherStopSell, reconcilePolymarketOrder } from '../services/polymarket/fak-order-client'
+import { auditPolymarketToken, cancelPolymarketOrder, fetchPolymarketTokenBalance, placeWeatherStopSell, reconcilePolymarketOrder } from '../services/polymarket/fak-order-client'
+import { entryGtdOrderIds } from '../weather-entry/journal'
 import { manualTradingControlRepository } from '../database/repositories/manual-trading-control-repository'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve,ms))
@@ -51,9 +52,19 @@ async function main() {
       return r.shares
     },
     openOrders: async token => {
-      const r = await auditPolymarketToken({ tokenId: token }) as { openOrders?: unknown[] }
-      if (!Array.isArray(r.openOrders)) throw new Error('invalid_open_orders')
-      return r.openOrders
+      const read = async () => {
+        const r = await auditPolymarketToken({ tokenId: token }) as { openOrders?: Array<{ id?: string }> }
+        if (!Array.isArray(r.openOrders)) throw new Error('invalid_open_orders')
+        return r.openOrders
+      }
+      const orders = await read()
+      const owned = entryGtdOrderIds(store.db, token).filter(id => orders.some(order => order?.id === id))
+      if (!owned.length) return orders
+      for (const orderId of owned) {
+        await cancelPolymarketOrder({ orderId })
+        log('entry_gtd_cancel_requested', { token, orderId })
+      }
+      return read()
     },
     sell: (tokenId,shares,minPrice,attempt) => placeWeatherStopSell({ tokenId,shares,minPrice },attempt),
     reconcile: async (tokenId,orderId,requestedShares) => {
