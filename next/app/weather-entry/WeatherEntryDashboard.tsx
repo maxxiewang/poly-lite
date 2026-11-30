@@ -100,9 +100,13 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
   </>
 }
 
+function showsDayEnded(market: WatchedCityDay | null, light: WatchLight) {
+  return Boolean(market?.endEvidence) || light.label === '本日结束'
+}
+
 function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
   const decision = market?.decision
-  if (market?.endEvidence || light.label === '本日结束') {
+  if (showsDayEnded(market, light)) {
     const ended = market?.endEvidence
     return <div className="flex items-baseline gap-2 whitespace-nowrap text-xs leading-5">
       <span className="inline-flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-400"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />本日结束</span>
@@ -162,7 +166,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
     {localDay === row.today && <div className="-mx-3 border-b border-border-muted bg-surface-muted/40 px-3 py-2">
-      <CityWeatherSummary city={item} date={localDay} weather={weather} />
+      <CityWeatherSummary city={item} date={localDay} weather={weather} ended={showsDayEnded(market, light)} />
     </div>}
     {market?.accepting && !market.consumed && <div className="mt-2 min-w-0 border-b border-border-muted pb-2 text-[13px] text-muted-foreground"><CandidateSummary market={market} compact /></div>}
     <div className="mt-2 min-w-0 text-[13px] leading-5">
@@ -297,6 +301,8 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
         <thead><tr>{['城市 / 当地时间', '实测', '预报', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 执行状态'].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead>
         {marketRows.map(row => {
           const { item, market, localDay } = row
+          const light = marketWatchLight(market, status, snapshotUnavailable)
+          const ended = showsDayEnded(market, light)
           return <tbody key={item.id + ':' + localDay} className="border-b border-border-muted last:border-b-0">
           <tr className="!border-b-0">
             <td>
@@ -319,7 +325,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
               <CityCurveButton city={item} day={localDay}/>
               </div>
             </td>
-            {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} table /> : <><td>—</td><td>—</td></>}
+            {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} ended={ended} table /> : <><td>—</td><td>{ended ? '已结束' : '—'}</td></>}
             <td>{cents(item.threshold)}</td>
             <td>
               {market?.endEvidence
@@ -332,7 +338,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 : <span className="text-muted-foreground">—</span>}
             </td>
             <td className="align-top"><CandidateSummary market={market} /></td>
-            <td><EntryConditions market={market} status={status ?? null} unavailable={snapshotUnavailable} /><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
+            <td><EntryConditions market={market} status={status ?? null} unavailable={snapshotUnavailable} /><LatestDecision market={market} light={light} /></td>
           </tr>
           </tbody>
         })}

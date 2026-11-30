@@ -12,7 +12,7 @@ import { localForecastTime } from '../api/weather-dashboard/nwp/forecast-time'
 const AirportReportsDialog = dynamic(() => import('../weather/AirportReportsDialog').then(module => module.AirportReportsDialog))
 const tafCityIds = cities.map(city => city.id).join(',')
 const valueStyle = 'font-mono font-semibold tabular-nums text-foreground'
-const linkStyle = 'inline-flex min-h-11 items-center underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 min-w-6 justify-center lg:min-h-6'
+const linkStyle = 'relative inline-flex min-w-6 items-baseline justify-center underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[""] lg:before:hidden'
 
 type AirportSummary = {
   cityId: number; date: string; metarRows: MetarRow[]; metarError: boolean; metarStale: boolean; taf?: TafSummary
@@ -60,8 +60,8 @@ export function useEntryWeather() {
   return { airports, nwp, taf, failures }
 }
 
-export function CityWeatherSummary({ city, date, weather, table = false }: {
-  city: WeatherCity; date: string; weather: ReturnType<typeof useEntryWeather>; table?: boolean
+export function CityWeatherSummary({ city, date, weather, ended, table = false }: {
+  city: WeatherCity; date: string; weather: ReturnType<typeof useEntryWeather>; ended: boolean; table?: boolean
 }) {
   const [report, setReport] = useState<'metar' | 'taf' | null>(null)
   const airport = weather.airports[city.id]?.date === date ? weather.airports[city.id] : undefined
@@ -83,7 +83,7 @@ export function CityWeatherSummary({ city, date, weather, table = false }: {
   const sharedCapture = sources[0].current?.peak && sources[1].current?.peak &&
     sources[0].current.capturedAtLocal === sources[1].current.capturedAtLocal ? sources[0].current.capturedAtLocal.slice(11, 16) : null
   const localHour = Number(local?.slice(11, 13))
-  const weatherGrid = 'grid grid-cols-[max-content_max-content_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 text-xs leading-5 text-muted-foreground'
+  const weatherGrid = 'grid auto-rows-[minmax(1.375rem,auto)] grid-cols-[max-content_max-content_minmax(0,1fr)] items-baseline gap-x-1.5 text-xs leading-5 text-muted-foreground lg:gap-x-2'
   const observation = (label: string, row: MetarRow | undefined) => <>
     <span>{label}</span>
     <strong className={valueStyle}>{row ? formatMetarTemperature(row.tempC) : '—'}</strong>
@@ -101,7 +101,7 @@ export function CityWeatherSummary({ city, date, weather, table = false }: {
     {(weather.failures.airports || airport?.metarError && !reports.length) &&
       <span className="col-span-3 text-amber-700 dark:text-amber-400">实测更新失败</span>}
   </div>
-  const forecasts = <div className={weatherGrid}>
+  const forecasts = ended ? <span className="text-xs leading-5 text-muted-foreground">已结束</span> : <div className={weatherGrid}>
     {tafMaxima.length > 0 ? tafMaxima.map((maximum, index) => <Fragment key={maximum.token}>
       {index === 0 ? <button type="button" className={linkStyle + ' justify-self-start'} onClick={() => setReport('taf')}
         aria-label={`${city.nameCn} TAF 预报最高`}>TAF 最高</button> : <span />}
@@ -125,12 +125,13 @@ export function CityWeatherSummary({ city, date, weather, table = false }: {
     {sharedCapture && <span className="col-span-3 text-[11px]">模型抓取 <span className="font-mono tabular-nums">{sharedCapture}</span></span>}
     {weather.failures.nwp && forecast?.status === 'available' && <span className="col-span-3 text-amber-700 dark:text-amber-400">预报更新失败</span>}
   </div>
-  const dialog = report && <AirportReportsDialog city={city} metarRows={reports} initialTab={report} onClose={() => setReport(null)} />
+  const dialog = report && (report === 'metar' || !ended) &&
+    <AirportReportsDialog city={city} metarRows={reports} initialTab={report} onClose={() => setReport(null)} />
   return table ? <>
     <td>{observations}{dialog}</td>
     <td>{forecasts}</td>
-  </> : <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] divide-x divide-border-muted">
-    <div className="min-w-0 pr-2">{observations}{dialog}</div>
-    <div className="min-w-0 pl-2">{forecasts}</div>
+  </> : <div className="grid divide-y divide-border-muted min-[360px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[360px]:divide-x min-[360px]:divide-y-0">
+    <div className="min-w-0 pb-1 min-[360px]:pb-0 min-[360px]:pr-2">{observations}{dialog}</div>
+    <div className="min-w-0 pt-1 min-[360px]:pl-2 min-[360px]:pt-0">{forecasts}</div>
   </div>
 }
