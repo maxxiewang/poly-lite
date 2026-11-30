@@ -1,18 +1,18 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { cities } from '@/weather-entry/strategy'
 import type { WeatherCity } from '../weather/cities'
 import { formatMetarTemperature, highestMetarReport, type MetarRow } from '../weather/metar-temperature'
 import type { NwpCityOverview } from '../weather/nwp-opinion-types'
-import { tafMaximumLocalLabel, type TafSummary } from '../weather/taf'
+import type { TafSummary } from '../weather/taf'
 import { localForecastTime } from '../api/weather-dashboard/nwp/forecast-time'
 
 const AirportReportsDialog = dynamic(() => import('../weather/AirportReportsDialog').then(module => module.AirportReportsDialog))
 const tafCityIds = cities.map(city => city.id).join(',')
 const valueStyle = 'font-mono font-semibold tabular-nums text-foreground'
-const linkStyle = 'inline-flex min-h-11 items-center underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 lg:min-h-6'
+const linkStyle = 'inline-flex min-h-11 items-center underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 min-w-6 justify-center lg:min-h-6'
 
 type AirportSummary = {
   cityId: number; date: string; metarRows: MetarRow[]; metarError: boolean; metarStale: boolean; taf?: TafSummary
@@ -60,8 +60,8 @@ export function useEntryWeather() {
   return { airports, nwp, taf, failures }
 }
 
-export function CityWeatherSummary({ city, date, weather }: {
-  city: WeatherCity; date: string; weather: ReturnType<typeof useEntryWeather>
+export function CityWeatherSummary({ city, date, weather, table = false }: {
+  city: WeatherCity; date: string; weather: ReturnType<typeof useEntryWeather>; table?: boolean
 }) {
   const [report, setReport] = useState<'metar' | 'taf' | null>(null)
   const airport = weather.airports[city.id]?.date === date ? weather.airports[city.id] : undefined
@@ -74,10 +74,8 @@ export function CityWeatherSummary({ city, date, weather }: {
   const high = highestMetarReport(reports)
   const now = new Date()
   const local = localForecastTime(now.toISOString(), city.timezone)
-  const clock = local ? local.slice(5, 10).replace('-', '/') + ' ' + local.slice(11, 16) : '—'
   const tafMaxima = taf?.status === 'available' ? taf.maxima.filter(maximum =>
     localForecastTime(maximum.atUtc, city.timezone)?.startsWith(date + 'T')) : []
-  const schedule = city.metarReportMinutes.map(minute => String(minute).padStart(2, '0')).join('/')
   const sources = [
     { label: '和风', current: forecast?.sources?.qweather.current },
     { label: 'Tomorrow.io', current: forecast?.sources?.tomorrow.current },
@@ -85,41 +83,54 @@ export function CityWeatherSummary({ city, date, weather }: {
   const sharedCapture = sources[0].current?.peak && sources[1].current?.peak &&
     sources[0].current.capturedAtLocal === sources[1].current.capturedAtLocal ? sources[0].current.capturedAtLocal.slice(11, 16) : null
   const localHour = Number(local?.slice(11, 13))
-  const observation = (label: string, row: MetarRow | undefined) => <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
-    {label} <strong className={valueStyle}>{row ? formatMetarTemperature(row.tempC) : '—'}</strong>
-    {row && <span className="font-mono tabular-nums">{row.observedAtLocal.slice(11, 16)}</span>}
-  </span>
-  return <div className="min-w-0 whitespace-normal text-[12px] leading-5 text-muted-foreground">
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-      <span className="font-mono tabular-nums" title={city.timezone}>{clock}{schedule && <span className="ml-2" title="METAR 标称发布时间的分钟数">报时 {schedule}</span>}</span>
-      {observation('最近实测', latest)}
-      {observation('当日高点', high)}
-      {reports.length > 0 && <button type="button" className={linkStyle} onClick={() => setReport('metar')}>METAR 记录 <strong className={'ml-1 ' + valueStyle}>{reports.length}</strong></button>}
-      {airport?.metarStale && <span className="text-amber-700 dark:text-amber-400">实测旧缓存</span>}
-      {(weather.failures.airports || airport?.metarError && !reports.length) && <span className="text-amber-700 dark:text-amber-400">实测更新失败</span>}
-    </div>
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 border-t border-border-muted pt-1">
-      <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
-        {tafMaxima.length > 0
-          ? <><button type="button" className={linkStyle} onClick={() => setReport('taf')}>TAF 预报最高</button>
-            {tafMaxima.map(maximum => <span key={maximum.token} className="inline-flex items-baseline gap-x-1.5">
-              <strong className={valueStyle}>{formatMetarTemperature(maximum.tempC)}</strong>
-              <span className="font-mono">{tafMaximumLocalLabel(maximum, city.timezone)}</span>
-            </span>)}{taf?.staleFallback && <span className="text-amber-700 dark:text-amber-400">旧缓存</span>}</>
-          : <>TAF <span>{taf?.status === 'failed' ? '读取失败' : !taf && !weather.failures.airports ? '读取中' : '暂无高温预报'}</span></>}
-      </span>
-      {sources.map(({ label, current }) => <span key={label} className="inline-flex flex-wrap items-baseline gap-x-1.5">
-        {label} {current?.peak ? <>
-          <strong className={valueStyle}>{formatMetarTemperature(current.peak.temperatureC)}</strong>
-          <span className="font-mono">{current.peak.firstLocal}{current.peak.lastLocal !== current.peak.firstLocal ? '–' + current.peak.lastLocal : ''}</span>
-          {!sharedCapture && <span>（{current.capturedAtLocal.slice(11, 16)} 抓取）</span>}
-          {localHour >= 6 && localHour <= 20 && now.getTime() - Date.parse(current.capturedAtUtc) > 45 * 60_000 &&
-            <span className="text-amber-700 dark:text-amber-400">抓取滞后</span>}
-        </> : <span>{current ? '暂无剩余预报' : forecast?.status === 'available' ? '暂无归档' : weather.failures.nwp || forecast?.status === 'unavailable' ? '归档暂不可读' : '读取中'}</span>}
-      </span>)}
-      {sharedCapture && <span>{sharedCapture} 抓取</span>}
-      {weather.failures.nwp && forecast?.status === 'available' && <span className="text-amber-700 dark:text-amber-400">预报更新失败</span>}
-    </div>
-    {report && <AirportReportsDialog city={city} metarRows={reports} initialTab={report} onClose={() => setReport(null)} />}
+  const weatherGrid = 'grid grid-cols-[max-content_max-content_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 text-xs leading-5 text-muted-foreground'
+  const observation = (label: string, row: MetarRow | undefined) => <>
+    <span>{label}</span>
+    <strong className={valueStyle}>{row ? formatMetarTemperature(row.tempC) : '—'}</strong>
+    <span className="font-mono tabular-nums">{row?.observedAtLocal.slice(11, 16)}</span>
+  </>
+  const observations = <div className={weatherGrid}>
+    {observation('最近实测', latest)}
+    {observation('当日高点', high)}
+    {reports.length > 0 && <>
+      <span>METAR 记录</span>
+      <button type="button" className={linkStyle + ' justify-self-start ' + valueStyle}
+        aria-label={`${city.nameCn} METAR 记录 ${reports.length}`} onClick={() => setReport('metar')}>{reports.length}</button>
+    </>}
+    {airport?.metarStale && <span className="col-span-3 text-amber-700 dark:text-amber-400">实测旧缓存</span>}
+    {(weather.failures.airports || airport?.metarError && !reports.length) &&
+      <span className="col-span-3 text-amber-700 dark:text-amber-400">实测更新失败</span>}
+  </div>
+  const forecasts = <div className={weatherGrid}>
+    {tafMaxima.length > 0 ? tafMaxima.map((maximum, index) => <Fragment key={maximum.token}>
+      {index === 0 ? <button type="button" className={linkStyle + ' justify-self-start'} onClick={() => setReport('taf')}
+        aria-label={`${city.nameCn} TAF 预报最高`}>TAF 最高</button> : <span />}
+      <strong className={valueStyle}>{formatMetarTemperature(maximum.tempC)}</strong>
+      <span className="font-mono tabular-nums">{localForecastTime(maximum.atUtc, city.timezone)?.slice(11, 16)}</span>
+    </Fragment>) : <>
+      <span>TAF 最高</span>
+      <span className="col-span-2">{taf?.status === 'failed' ? '读取失败' : !taf && !weather.failures.airports ? '读取中' : '暂无预报'}</span>
+    </>}
+    {tafMaxima.length > 0 && taf?.staleFallback && <span className="col-span-3 text-amber-700 dark:text-amber-400">TAF 旧缓存</span>}
+    {sources.map(({ label, current }) => <Fragment key={label}>
+      <span>{label}</span>
+      {current?.peak ? <>
+        <strong className={valueStyle}>{formatMetarTemperature(current.peak.temperatureC)}</strong>
+        <span className="font-mono tabular-nums">{current.peak.firstLocal}{current.peak.lastLocal !== current.peak.firstLocal ? '–' + current.peak.lastLocal : ''}</span>
+        {!sharedCapture && <span className="col-span-2 col-start-2 text-[11px]">{current.capturedAtLocal.slice(11, 16)} 抓取</span>}
+        {localHour >= 6 && localHour <= 20 && now.getTime() - Date.parse(current.capturedAtUtc) > 45 * 60_000 &&
+          <span className="col-span-2 col-start-2 text-amber-700 dark:text-amber-400">抓取滞后</span>}
+      </> : <span className="col-span-2">{current ? '暂无剩余预报' : forecast?.status === 'available' ? '暂无归档' : weather.failures.nwp || forecast?.status === 'unavailable' ? '归档暂不可读' : '读取中'}</span>}
+    </Fragment>)}
+    {sharedCapture && <span className="col-span-3 text-[11px]">模型抓取 <span className="font-mono tabular-nums">{sharedCapture}</span></span>}
+    {weather.failures.nwp && forecast?.status === 'available' && <span className="col-span-3 text-amber-700 dark:text-amber-400">预报更新失败</span>}
+  </div>
+  const dialog = report && <AirportReportsDialog city={city} metarRows={reports} initialTab={report} onClose={() => setReport(null)} />
+  return table ? <>
+    <td>{observations}{dialog}</td>
+    <td>{forecasts}</td>
+  </> : <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] divide-x divide-border-muted">
+    <div className="min-w-0 pr-2">{observations}{dialog}</div>
+    <div className="min-w-0 pl-2">{forecasts}</div>
   </div>
 }

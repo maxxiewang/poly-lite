@@ -13,6 +13,7 @@ import { translate } from './diagnostic-labels'
 import { CityCurveButton } from './CityCurveButton'
 import { CityDiagnostics } from './CityDiagnostics'
 import { CityWeatherSummary, useEntryWeather } from './CityWeatherSummary'
+import { localForecastTime } from '../api/weather-dashboard/nwp/forecast-time'
 const eventTypes = ['city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
   'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
@@ -25,7 +26,7 @@ const table = 'w-full whitespace-nowrap text-left text-[13px] tabular-nums [&_th
 const control = '[color-scheme:light] dark:[color-scheme:dark] min-h-9 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-40'
 const marketLink = 'inline-flex items-center text-[13px] font-medium text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400'
 
-type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string }
+type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string; clock: string }
 type WatchLight = ReturnType<typeof marketWatchLight>
 const lightColors: Record<WatchLight['color'], string> = {
   green: 'text-emerald-700 dark:text-emerald-400',
@@ -144,7 +145,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
   return <li className="min-w-0 border border-border bg-surface px-3 pb-3">
     <div className="flex min-h-12 items-center justify-between gap-2">
       <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-base font-semibold tracking-[-0.01em]">
-        {item.nameCn} <time dateTime={localDay} className="font-mono text-[13px] font-normal tabular-nums text-muted-foreground">{localDay}</time>
+        {item.nameCn} <CityDate row={row} />
       </h3>
       <div className="flex shrink-0 items-center gap-2">
         <MarketLink row={row} className="min-h-11" />
@@ -170,6 +171,14 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
       <LatestDecision market={market} light={light} />
     </div>
   </li>
+}
+
+function CityDate({ row }: { row: MarketRow }) {
+  const showClock = row.localDay === row.today && row.clock
+  return <time dateTime={showClock ? `${row.localDay}T${row.clock}` : row.localDay} title={row.item.timezone}
+    suppressHydrationWarning className="whitespace-nowrap font-mono text-xs font-normal tabular-nums text-muted-foreground">
+    {row.localDay}{showClock && ' ' + row.clock}
+  </time>
 }
 
 export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boolean }) {
@@ -216,14 +225,15 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
     : status.phase === 'stopped' || status.phase === 'blocked' ? translate(status.phase)
     : stale ? '心跳超时' : translate(status.phase)
   const markets = status?.markets ?? []
+  const now = new Date()
   const marketRows = cities.filter(item => !city || String(item.id) === city).flatMap<MarketRow>(item => {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: item.timezone,
-      year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
-    const localDay = ['year', 'month', 'day'].map(field => parts.find(part => part.type === field)?.value).join('-')
+    const local = localForecastTime(now.toISOString(), item.timezone)!
+    const localDay = local.slice(0, 10)
+    const clock = local.slice(11, 16)
     const rows = markets.filter(market => market.cityId === item.id &&
       (day ? market.day === day : allDates || market.day === localDay)).sort((a, b) => a.day.localeCompare(b.day))
-    return rows.length ? rows.map(market => ({ item, market, localDay: market.day, today: localDay }))
-      : [{ item, market: null, localDay: day || localDay, today: localDay }]
+    return rows.length ? rows.map(market => ({ item, market, localDay: market.day, today: localDay, clock }))
+      : [{ item, market: null, localDay: day || localDay, today: localDay, clock }]
   })
   const connectionLabel = stale ? '行情状态已过期' : status?.connected ? '行情已连接' : status ? '行情未连接' : '行情待确认'
   const runDetails = [
@@ -283,8 +293,8 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
         {marketRows.map(row => <MarketCard key={row.item.id + ':' + row.localDay} row={row} weather={weather}
           status={status ?? null} unavailable={snapshotUnavailable} light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
       </ul>
-      {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table}>
-        <thead><tr>{['城市 / 当地日', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 执行状态'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+      {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table + ' !whitespace-normal'}>
+        <thead><tr>{['城市 / 当地时间', '实测', '预报', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 执行状态'].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead>
         {marketRows.map(row => {
           const { item, market, localDay } = row
           return <tbody key={item.id + ':' + localDay} className="border-b border-border-muted last:border-b-0">
@@ -299,14 +309,17 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                   <span className="font-semibold">{item.nameCn}</span>
                 </a>
                 : <span className="font-semibold">{item.nameCn}</span>}
-              <time dateTime={localDay} className="font-mono text-xs tabular-nums text-muted-foreground">{localDay}</time>
-              <button type="button" aria-haspopup="dialog" className="ml-2 inline-flex min-h-7 items-center text-xs font-normal text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400"
+              <CityDate row={row} />
+              </div>
+              <div className="flex flex-wrap items-baseline">
+              <button type="button" aria-haspopup="dialog" className="inline-flex min-h-7 items-center text-xs font-normal text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400"
                 onClick={() => diagnose(row)}>
                 查看
               </button>
               <CityCurveButton city={item} day={localDay}/>
               </div>
             </td>
+            {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} table /> : <><td>—</td><td>—</td></>}
             <td>{cents(item.threshold)}</td>
             <td>
               {market?.endEvidence
@@ -321,11 +334,6 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             <td className="align-top"><CandidateSummary market={market} /></td>
             <td><EntryConditions market={market} status={status ?? null} unavailable={snapshotUnavailable} /><LatestDecision market={market} light={marketWatchLight(market, status, snapshotUnavailable)} /></td>
           </tr>
-          {localDay === row.today && <tr>
-            <td colSpan={5} className="bg-surface-muted/40 !py-1.5">
-              <CityWeatherSummary city={item} date={localDay} weather={weather} />
-            </td>
-          </tr>}
           </tbody>
         })}
       </table></div>}
