@@ -10,6 +10,11 @@ export type MetarRow = {
   dewpointCSource?: MetarTemperatureSource | null
 }
 
+export function highestMetarReport(rows: readonly MetarRow[]) {
+  return rows.reduce<MetarRow | undefined>((highest, row) =>
+    row.tempC != null && (highest?.tempC == null || row.tempC > highest.tempC) ? row : highest, undefined)
+}
+
 /** Prefer the explicit 0.1°C remark, then decoded provider values, then the whole-degree body. */
 export function parseMetarTemperature(rawText: string, decoded: { temp?: unknown; dewp?: unknown } = {}) {
   const [body, remarks = ''] = rawText.trim().toUpperCase().split(/\s+RMK\s+/, 2)

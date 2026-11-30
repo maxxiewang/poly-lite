@@ -11,7 +11,7 @@ import type { NwpCityOverview } from './nwp-opinion-types'
 import { hasWeatherBacktest } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
-import { formatMetarTemperature, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
+import { formatMetarTemperature, highestMetarReport, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
 
 const WeatherBacktestDialog = dynamic(() => import('./WeatherBacktestDialog').then((module) => module.WeatherBacktestDialog))
 
@@ -86,16 +86,11 @@ function topTierPriceCents(card: WeatherCard) {
   return price == null ? null : Math.round(price * 100)
 }
 
-function summarizeMetar(rows: MetarRow[]) {
-  const high = rows.reduce<MetarRow | undefined>((current, row) => row.tempC != null && (current?.tempC == null || row.tempC > current.tempC) ? row : current, undefined)
-  return { high }
-}
-
 function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpLoadFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
   const { city } = card
-  const metar = summarizeMetar(card.metarRows)
+  const high = highestMetarReport(card.metarRows)
   const latestReport = card.metarRows[0]
-  const highTemperature = formatTemperature(metar.high?.tempC ?? null)
+  const highTemperature = formatTemperature(high?.tempC ?? null)
   const tafMaxima = card.taf?.status === 'available' ? card.taf.maxima : []
   return (
     <article className={`border border-border bg-surface ${card.errors.length ? 'border-amber-300 dark:border-amber-500/40' : ''}`}>
@@ -114,7 +109,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">报时 {formatMetarReportSchedule(city)}</span>
             <span className="whitespace-nowrap">最近实测 <span title={metarTemperatureSourceLabel(latestReport?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{formatTemperature(latestReport?.tempC ?? null)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{latestReport?.observedAtLocal.slice(11) ?? '--'}</span></span>
-            <span className="whitespace-nowrap">当日高点 <span title={metarTemperatureSourceLabel(metar.high?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{metar.high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
+            <span className="whitespace-nowrap">当日高点 <span title={metarTemperatureSourceLabel(high?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
             {tafMaxima.length > 0 ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-[13px] text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf?.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
               <span className="whitespace-nowrap">TAF 预报最高</span>
               {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}

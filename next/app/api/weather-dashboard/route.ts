@@ -279,6 +279,19 @@ const pending = new Map<string, Promise<DashboardSnapshot>>()
 export async function GET(request: NextRequest) {
   const started = performance.now()
   const requested = request.nextUrl.searchParams.get('scope')
+  if (requested === 'entry' && request.nextUrl.searchParams.get('view') === 'airport') {
+    const { rows, errors, freshness } = await loadMetarRows(entryCities)
+    const taf = readTafSnapshots(entryCities.map(city => city.airportCode))
+    const now = new Date()
+    return NextResponse.json({ success: true, cards: entryCities.map(city => {
+      const date = localDate(now, city.timezone)
+      return {
+        cityId: city.id, date, metarRows: (rows.get(city.id) ?? []).filter(row => row.observedAtLocal.slice(0, 10) === date),
+        metarError: errors.has(city.id), metarStale: freshness.get(city.id)?.staleFallback ?? false,
+        taf: taf.get(city.airportCode)?.summary,
+      }
+    }) })
+  }
   const scope = requested === 'entry' || requested === 'market' ? requested : 'full'
   const cached = request.nextUrl.searchParams.get('refresh') === '1' ? null : cacheValue(snapshots.get(scope), DASHBOARD_FRESH_TTL_MS)
   let snapshot = cached
