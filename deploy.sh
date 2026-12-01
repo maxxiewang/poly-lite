@@ -152,9 +152,19 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
   exit 1
 fi
 
-OLD_REV="$(git rev-parse HEAD)"
+# Bash has already evaluated the functions and service lists above. If the pull
+# replaces this script, restart it before using those definitions. Preserve the
+# original revision so the new script still installs any updated dependencies.
+OLD_REV="${POLYLITE_DEPLOY_FROM_REV:-$(git rev-parse HEAD)}"
+SCRIPT_REV="$(git rev-parse HEAD)"
 git pull --ff-only origin main
 NEW_REV="$(git rev-parse HEAD)"
+if ! git diff --quiet "$SCRIPT_REV" "$NEW_REV" -- deploy.sh; then
+  echo "🔄 部署脚本已更新，重新加载服务清单..."
+  export POLYLITE_DEPLOY_FROM_REV="$OLD_REV"
+  exec bash "$REPO_DIR/deploy.sh"
+fi
+unset POLYLITE_DEPLOY_FROM_REV
 
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \
@@ -216,7 +226,7 @@ stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
 # only the services declared above may be started by this script.
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --only "$(IFS=,; echo "${ACTIVE_PM2_APPS[*]}")" --update-env
 verify_pm2_apps
-echo "✅ Next.js、体育 Middle、天气归档和天气扫尾盘实盘 Worker 已启动"
+echo "✅ 已验证 PM2 服务在线：${ACTIVE_PM2_APPS[*]}"
 
 pm2 save
 
