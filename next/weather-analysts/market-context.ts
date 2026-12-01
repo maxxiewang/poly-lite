@@ -141,6 +141,26 @@ function platform(points: readonly HistoryPoint[], at: number, timezone: string)
   }
 }
 
+// 用同一批 8 小时显示价序列还原领先档切换，回答“今天盘面发生了什么”。
+function leaderTimeline(series: { label: string; points: readonly HistoryPoint[] }[], at: number, timezone: string) {
+  const available = series.filter((item) => item.points.length > 0)
+  if (!available.length) return null
+  const segments: { label: string; from: string; to: string }[] = []
+  for (let time = at - PLATFORM_LOOKBACK_SECONDS * 1000; time <= at; time += 10 * 60_000) {
+    let leader: { label: string; price: number } | null = null
+    for (const item of available) {
+      const point = pointBefore(item.points, time)
+      if (point && (leader === null || point.p > leader.price)) leader = { label: item.label, price: point.p }
+    }
+    if (!leader) continue
+    const stamp = localTime(timezone, time)
+    const last = segments.at(-1)
+    if (last && last.label === leader.label) last.to = stamp
+    else segments.push({ label: leader.label, from: stamp, to: stamp })
+  }
+  return segments.length ? segments.slice(-12) : null
+}
+
 function bookSummary(book: Awaited<ReturnType<BookReader>>) {
   const levels = (rows: { price: number; size: number }[]) =>
     rows.slice(0, 3).map((row) => ({ priceCents: cents(row.price), size: row.size }))
@@ -182,6 +202,7 @@ export async function buildMarketContext(input: {
       || (right.volume ?? -1) - (left.volume ?? -1)
       || (right.liquidity ?? -1) - (left.liquidity ?? -1))
     .slice(0, TOP_BUCKETS)
+  const series: { label: string; points: HistoryPoint[] }[] = []
   const buckets = await mapLimit(ranked, 3, async (market, index) => {
     const base = {
       label: market.label,
@@ -196,19 +217,15 @@ export async function buildMarketContext(input: {
       return { ...base, book: null, history60m: null, platform8h: null }
     }
     const end = Math.ceil(now / 1000)
-    const [book, history, longHistory] = await Promise.all([
+    const [book, history] = await Promise.all([
       captured(fetchBook(token, BOOK_DEPTH)),
-      captured(fetchHistory(token, end, AbortSignal.timeout(6000))),
-      index === 0 ? captured(fetchHistory(token, end, AbortSignal.timeout(8000), PLATFORM_LOOKBACK_SECONDS)) : Promise.resolve(null),
+      captured(fetchHistory(token, end, AbortSignal.timeout(8000), PLATFORM_LOOKBACK_SECONDS)),
     ])
     if ('error' in book) gaps.push({ priority: 'P0', text: `${market.label}：真实买一/卖一不可用（${book.error}）` })
-    if ('error' in history) gaps.push({ priority: 'P0', text: `${market.label}：60分钟历史不可用（${history.error}）` })
-    if (index === 0 && longHistory && 'error' in longHistory) {
-      gaps.push({ priority: 'P2', text: `${market.label}：${PLATFORM_LOOKBACK_SECONDS / 3600}小时平台历史不可用（${longHistory.error}）` })
-    }
+    if ('error' in history) gaps.push({ priority: 'P0', text: `${market.label}：历史不可用（${history.error}）` })
     const bookValue = 'value' in book ? book.value : null
     const historyValue = 'value' in history ? history.value : null
-    const longValue = longHistory && 'value' in longHistory ? longHistory.value : null
+    if (historyValue) series[index] = { label: market.label, points: historyValue }
     const historyWindow = historyValue ? historicalWindow(historyValue, now, now, FLOOR) : null
     if (historyWindow && historyWindow.samples !== 60) {
       gaps.push({ priority: 'P0', text: `${market.label}：60分钟历史仅 ${historyWindow.samples}/60 个分钟检查点` })
@@ -230,7 +247,7 @@ export async function buildMarketContext(input: {
           : null,
         trajectory: trajectory(historyValue, now, input.timezone),
       } : null,
-      platform8h: longValue ? platform(longValue, now, input.timezone) : null,
+      platform8h: historyValue ? platform(historyValue, now, input.timezone) : null,
     }
   })
   return {
@@ -239,7 +256,8 @@ export async function buildMarketContext(input: {
     thresholdCents: cents(input.threshold),
     floorCents: cents(FLOOR),
     ranking: `按 Gamma 显示 YES 价降序，最多 ${TOP_BUCKETS} 档`,
-    priceBasis: '显示价只用于排序和轨迹；可成交盘口只来自 CLOB /book；60分钟历史是 prices-history 显示价代理，不是可成交价。',
+    priceBasis: '显示价只用于排序、轨迹和领先档还原；可成交盘口只来自 CLOB /book；历史是 prices-history 显示价代理，不是可成交价。',
+    leaderTimeline: leaderTimeline(series.filter((item): item is { label: string; points: HistoryPoint[] } => Boolean(item)), now, input.timezone),
     buckets,
     gaps,
   }
@@ -307,6 +325,8 @@ export async function readStandardGate(input: {
     asOf: data.asOf ?? null,
     state: data.state,
     thresholdCents: cents(market.threshold),
+    maxPriceCents: cap === null ? null : cents(cap),
+    spreadCapCents: spreadCap ?? null,
     candidate: market.closest?.label ?? null,
     conditions,
     passed: conditions.every((condition: EntryCondition) => condition.state === 'pass'),

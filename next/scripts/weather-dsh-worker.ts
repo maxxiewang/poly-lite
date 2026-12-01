@@ -12,6 +12,7 @@ import { buildMarketContext, readStandardGate } from '../weather-analysts/market
 
 type City = (typeof cities)[number]
 type Run = CityDayRecord['analysts']['dsh'][number]
+type StandardGate = Awaited<ReturnType<typeof readStandardGate>>
 type Card = {
   city: { id: number }
   date: string
@@ -39,10 +40,37 @@ let stopping = false
 async function save(day: CityDayRecord) {
   await atomicJson(dayFile(day.cityId, day.marketDate), cityDayRecord.parse(day))
 }
+function clockState(city: City, now = new Date()) {
+  const clock = cityClock(city.timezone, now)
+  return { timezone: clock.timezone, localDate: clock.localDate, localTime: clock.localTime, utc: now.toISOString() }
+}
+// 直接回答“现在还有没有落在原策略价格带里的档位”，不引入任何时间窗口。
+function opportunityState(standard: StandardGate) {
+  if (!standard.available) return { state: 'unknown' as const, note: standard.note }
+  const threshold = standard.thresholdCents
+  const cap = standard.maxPriceCents
+  const sorted = [...standard.buckets].sort((left, right) => (right.askCents ?? -1) - (left.askCents ?? -1))
+  const withAsk = sorted.filter((bucket): bucket is typeof bucket & { askCents: number } => bucket.askCents !== null)
+  const eligible = threshold !== null && cap !== null
+    ? withAsk.filter((bucket) => bucket.askCents >= threshold && bucket.askCents < cap)
+    : []
+  const best = sorted[0] ?? null
+  return {
+    state: 'ready' as const,
+    thresholdCents: threshold,
+    maxPriceCents: cap,
+    bestAsk: best ? { label: best.label, askCents: best.askCents, reason: best.reason } : null,
+    bestAskAtOrAboveCap: best && best.askCents !== null && cap !== null ? best.askCents >= cap : null,
+    eligibleBuckets: eligible.map((bucket) => ({ label: bucket.label, askCents: bucket.askCents, minimumCents: bucket.minimumCents, samples: bucket.samples })),
+    allBucketsWithAskAtOrAboveCap: withAsk.length > 0 && cap !== null && withAsk.every((bucket) => bucket.askCents >= cap),
+  }
+}
 // 报文时刻与到达时刻不是同一概念：这里只显式给出可核对的老化程度和预计出报日程。
 function metarState(card: Card, city: City) {
   const newest = card.metarRows[0]
   const reported = newest ? Date.parse(newest.observedAtUtc) : NaN
+  const measured = card.metarRows.filter((row): row is typeof row & { tempC: number } => typeof row.tempC === 'number')
+  const highest = measured.reduce<(typeof measured)[number] | null>((best, row) => best === null || row.tempC > best.tempC ? row : best, null)
   return {
     expectedReportMinutesUtc: city.metarReportMinutes,
     scheduleNote: '预计出报时刻只表示日程，不保证发布或到达；定时复看只能作为兜底。',
@@ -50,6 +78,9 @@ function metarState(card: Card, city: City) {
     newestObservedAtLocal: newest?.observedAtLocal ?? null,
     newestTempC: newest?.tempC ?? null,
     newestAgeSeconds: Number.isFinite(reported) ? Math.max(0, Math.round((Date.now() - reported) / 1000)) : null,
+    highestObservedC: highest?.tempC ?? null,
+    highestObservedAtLocal: highest?.observedAtLocal ?? null,
+    samples: card.metarRows.length,
     timeBasisNote: 'observedAtUtc 目前沿用上游 reportTime；观测时间与发布时间尚未分开提供。',
   }
 }
@@ -150,11 +181,19 @@ async function review(city: City, card: Card) {
         gaps: [{ priority: 'P0', text: `真实盘口与历史证据构建失败（${marketResult.error}）` }],
       }
       : marketResult
+    const configuredCap = Number(process.env.WEATHER_ENTRY_MAX_PRICE_CENTS)
     const input = {
       card,
       nwp,
       metar: metarState(card, city),
+      clock: clockState(city),
+      entryBand: {
+        floorCents: 65,
+        thresholdCents: Number((city.threshold * 100).toFixed(2)),
+        maxPriceCents: Number.isFinite(configuredCap) && configuredCap > 0 ? configuredCap : null,
+      },
       standard,
+      opportunity: opportunityState(standard),
       market,
       prior: priorCognition(runs),
       at: iso(),
@@ -176,7 +215,8 @@ async function review(city: City, card: Card) {
         fact,
       })),
       nextAction: d.nextAction,
-      nextReview: {
+      // 盘面已无机会时不再预约下一轮；结算审计仍会独立触发。
+      nextReview: d.stopDailyReview ? null : {
         purpose: d.nextAction,
         dueAt: new Date(Date.parse(finishedAt) + d.minutes * 60000).toISOString(),
         wakeEarlierIf: d.wakeOn,
