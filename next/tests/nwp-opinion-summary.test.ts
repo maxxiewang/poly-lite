@@ -21,7 +21,7 @@ test('summary preserves a one-capture peak-time reversal after the current view 
     capture('07:50', '13:00', 28),
     capture('08:10', '12:00', 29),
     capture('08:20', '13:00', 28),
-  ], date)
+  ], date, 'Asia/Shanghai')
   const summary = summarizeNwpSource({ ...opinions, missingHourlyCohorts: ['09:00'] })
   assert.equal(summary.current?.peak?.firstLocal, '13:00')
   assert.equal(summary.briefPeakTimeShifts.length, 1)

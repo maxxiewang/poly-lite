@@ -85,9 +85,10 @@ export class OpenMeteoForecasts {
 
 export function modelPeakSummary(forecast: Forecast, date: string): NwpModelPeakSource {
   const points = forecast.capturedAtLocal.startsWith(`${date}T`) ? forecast.points.filter((point) =>
-    point.time >= forecast.capturedAtLocal && point.time.slice(11, 16) >= '06:00' && point.time.slice(11, 16) <= '21:00') : []
+    point.time.startsWith(`${date}T`)) : []
   const highest = points.length ? Math.max(...points.map((point) => point.temperature)) : null
-  const tiedHoursLocal = points.filter((point) => point.temperature === highest).map((point) => point.time.slice(11, 16))
+  const tiedHoursLocal = Array.from(new Set(points.filter((point) => point.temperature === highest)
+    .map((point) => point.time.slice(11, 16)))).sort()
   return {
     status: highest === null ? 'no_today' : 'available',
     capturedAtUtc: forecast.capturedAtUtc, capturedAtLocal: forecast.capturedAtLocal,

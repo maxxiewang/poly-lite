@@ -16,18 +16,18 @@ test('NWP opinion API reads separate QWeather and Tomorrow.io archives including
     const date = '2026-09-30'
     const cityId = 49
     const captures = [
-      { utc: '2026-09-29T23:50:00.000Z', peakQ: '13:00', peakT: '14:00' },
+      { utc: '2026-09-29T15:50:00.000Z', peakQ: '23:00', peakT: '14:00' },
       { utc: '2026-09-30T00:10:00.000Z', peakQ: '12:00', peakT: '14:00' },
     ]
     for (const { utc, peakQ, peakT } of captures) {
       assert.equal(claimQWeatherPoll(cityId, date, utc), true)
-      assert.equal(saveQWeatherPoll(cityId, date, utc, ['08:00', '12:00', '13:00', '14:00', '21:00'].map((hour) => ({
+      assert.equal(saveQWeatherPoll(cityId, date, utc, ['00:00', '08:00', '12:00', '23:00', '14:00'].map((hour) => ({
         time: `${date}T${hour}`,
         temperature: hour === peakQ ? 29 : 25,
         forecastAtUtc: new Date(`${date}T${hour}:00+08:00`).toISOString(),
       }))), 'saved')
       assert.equal(claimTomorrowPoll(cityId, date, utc), true)
-      assert.equal(saveTomorrowPoll(cityId, date, utc, ['08:00', '12:00', '13:00', '14:00', '21:00'].map((hour) => ({
+      assert.equal(saveTomorrowPoll(cityId, date, utc, ['00:00', '08:00', '12:00', '23:00', '14:00'].map((hour) => ({
         time: `${date}T${hour}`, temperature: hour === peakT ? 28 : 24,
       }))), utc === captures[0].utc ? 'saved' : 'unchanged')
       const db = getDatabase()
@@ -40,9 +40,9 @@ test('NWP opinion API reads separate QWeather and Tomorrow.io archives including
     const body = await response.json()
     assert.equal(body.timezone, 'Asia/Shanghai')
     assert.equal(body.sources.qweather.captureCount, 2)
-    assert.deepEqual(body.sources.qweather.captures.map((item: { peak: { firstLocal: string } }) => item.peak.firstLocal), ['13:00', '12:00'])
-    assert.equal(body.sources.qweather.hourly[0].hourLocal, '08:00')
-    assert.equal(body.sources.qweather.hourly[0].peak.firstLocal, '13:00')
+    assert.deepEqual(body.sources.qweather.captures.map((item: { peak: { firstLocal: string } }) => item.peak.firstLocal), ['23:00', '12:00'])
+    assert.equal(body.sources.qweather.hourly[0].hourLocal, '00:00')
+    assert.equal(body.sources.qweather.hourly[0].peak.firstLocal, '23:00')
     assert.equal(body.sources.tomorrow.hourly[0].peak.firstLocal, '14:00')
     assert.ok(body.sources.qweather.missingHourlyCohorts.includes('10:00'))
     const overviewResponse = await GET(new NextRequest(`http://localhost/api/weather-dashboard/nwp/opinions?overview=1&date=${date}`))

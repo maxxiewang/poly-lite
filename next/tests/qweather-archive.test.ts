@@ -12,7 +12,8 @@ test('archive schedule follows the city clock and includes a pre-06:00 capture',
   })
   assert.equal(qweatherArchiveSlot(qingdao, new Date('2026-09-30T03:30:00Z')), null)
   assert.ok(qweatherArchiveSlot(qingdao, new Date('2026-09-30T12:50:00Z')))
-  assert.equal(qweatherArchiveSlot(qingdao, new Date('2026-09-30T13:10:00Z')), null)
+  assert.ok(qweatherArchiveSlot(qingdao, new Date('2026-09-30T13:10:00Z')))
+  assert.equal(qweatherArchiveSlot(qingdao, new Date('2026-09-30T15:50:00Z'))?.date, '2026-10-01')
 })
 
 test('an elapsed hour uses the last forecast captured before that hour', () => {

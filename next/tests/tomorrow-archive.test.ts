@@ -18,7 +18,7 @@ test('Tomorrow.io keeps each hourly capture and selects the last complete foreca
     { checked_at_utc: '2026-09-30T01:20:00.000Z', points_json: JSON.stringify(earlier) },
   ], '2026-09-30', 'Asia/Shanghai')
   assert.equal(snapshots.length, 2)
-  const slots = hourlyForecastSnapshotSlots(snapshots, '2026-09-30')
+  const slots = hourlyForecastSnapshotSlots(snapshots, '2026-09-30', 'Asia/Shanghai')
   assert.equal(slots.length, 1)
   assert.equal(slots[0].hour, 10)
   assert.equal(slots[0].snapshot.capturedAtLocal, '2026-09-30T09:50')

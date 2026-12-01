@@ -14,7 +14,7 @@ const city = weatherCities.find((item) => item.id === 49)!
 const date = '2026-10-29'
 const body = () => ({ hourly: {
   time: ['13:00', '15:00', '16:00', '21:00', '22:00'].map((time) => `${date}T${time}`),
-  temperature_2m: [30, 19.6, 19.6, 18, 31],
+  temperature_2m: [31, 19.6, 19.6, 18, 31],
 } })
 
 test('shared forecasts coalesce reads and preserve the real capture time until expiry or refresh', async () => {
@@ -45,13 +45,13 @@ test('shared forecasts coalesce reads and preserve the real capture time until e
   assert.equal(requests, 3)
 })
 
-test('model peaks use remaining city-local hours, preserve tied peaks and report empty coverage', async () => {
+test('model peaks use all available city-local hours, preserve tied peaks and report empty coverage', async () => {
   const forecasts = new OpenMeteoForecasts(async () => Response.json(body()), () => new Date('2026-10-29T06:50:00Z'))
   const forecast = await forecasts.read(city, date, 'dwd_icon')
   const summary = modelPeakSummary(forecast, date)
   assert.equal(summary.status, 'available')
-  assert.deepEqual(summary.peak, { temperatureC: 19.6, firstLocal: '15:00', lastLocal: '16:00', tiedHoursLocal: ['15:00', '16:00'] })
-  assert.equal(modelPeakSummary({ ...forecast, capturedAtLocal: `${date}T21:01` }, date).status, 'no_today')
+  assert.deepEqual(summary.peak, { temperatureC: 31, firstLocal: '13:00', lastLocal: '22:00', tiedHoursLocal: ['13:00', '22:00'] })
+  assert.equal(modelPeakSummary({ ...forecast, capturedAtLocal: `${date}T23:59` }, date).status, 'available')
   assert.equal(modelPeakSummary({ ...forecast, capturedAtLocal: '2026-10-30T00:00' }, date).peak, null)
   assert.equal(modelPeakSummary(forecast, '2026-10-30').peak, null)
 })

@@ -23,7 +23,7 @@ export function analyzeNwpPeaks(input: {
   const models = selected.map((key) => {
     const model = input.models.find((item) => item.key === key)
     const points = (model?.points ?? []).filter((point) => point.time.startsWith(`${input.date}T`)
-      && Number.isFinite(point.temperature) && minuteOfDay(point.time) >= 360 && minuteOfDay(point.time) <= 1260)
+      && Number.isFinite(point.temperature) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(point.time.slice(11)))
       .sort((a, b) => a.time.localeCompare(b.time))
     const future = points.filter((point) => minuteOfDay(point.time) >= nowMinute)
     const peak = (rows: NwpPoint[]) => {

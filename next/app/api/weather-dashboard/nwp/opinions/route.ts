@@ -19,11 +19,11 @@ function validDate(value: string) {
 }
 
 function readOpinions(cityId: number, date: string, timezone: string, now: Date, coverageClock: string) {
-  const qweatherOpinions = forecastOpinions(readQWeatherSnapshots(cityId, date, timezone, now), date)
-  const tomorrowOpinions = forecastOpinions(readTomorrowSnapshots(cityId, date, timezone, now), date)
+  const qweatherOpinions = forecastOpinions(readQWeatherSnapshots(cityId, date, timezone, now), date, timezone)
+  const tomorrowOpinions = forecastOpinions(readTomorrowSnapshots(cityId, date, timezone, now), date, timezone)
   return {
-    qweather: { ...qweatherOpinions, missingHourlyCohorts: missingHourlyCohorts(qweatherOpinions.hourly, coverageClock) },
-    tomorrow: { ...tomorrowOpinions, missingHourlyCohorts: missingHourlyCohorts(tomorrowOpinions.hourly, coverageClock) },
+    qweather: { ...qweatherOpinions, missingHourlyCohorts: missingHourlyCohorts(qweatherOpinions.hourly, coverageClock, timezone) },
+    tomorrow: { ...tomorrowOpinions, missingHourlyCohorts: missingHourlyCohorts(tomorrowOpinions.hourly, coverageClock, timezone) },
   }
 }
 
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
         const date = requestedDate ?? today
         if (!localNow || !date || !today || date > today) return { cityId: city.id, date, status: 'unavailable' as const }
         try {
-          const sources = readOpinions(city.id, date, city.timezone, now, date === today ? localNow : `${date}T21:00`)
+          const sources = readOpinions(city.id, date, city.timezone, now, date === today ? localNow : `${date}T23:59`)
           return { cityId: city.id, date, status: 'available' as const, sources: {
             qweather: summarizeNwpSource(sources.qweather),
             tomorrow: summarizeNwpSource(sources.tomorrow),
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   const today = localNow.slice(0, 10)
   if (requestedDate !== null && (!validDate(requestedDate) || requestedDate > today)) return NextResponse.json({ error: 'date 必须是城市当地的今天或过去日期' }, { status: 400 })
   const date = requestedDate ?? today
-  const coverageClock = date === today ? localNow : `${date}T21:00`
+  const coverageClock = date === today ? localNow : `${date}T23:59`
   try {
     const sources = readOpinions(city.id, date, city.timezone, now, coverageClock)
     return NextResponse.json({
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       timezone: city.timezone,
       date,
       checkedAtUtc: now.toISOString(),
-      scope: '归档中每次成功抓取的 06:00–21:00 当地预报；峰值只代表该次抓取实际覆盖的剩余时段。hourly 与网站历史档位口径一致。',
+      scope: '归档中每次成功抓取的目标城市当地自然日预报；峰值只代表该次抓取在目标日期实际覆盖的时段。hourly 与网站历史档位口径一致。',
       sources,
     })
   } catch {

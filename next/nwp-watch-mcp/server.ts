@@ -25,7 +25,7 @@ export function createNwpWatchServer(backend = new NwpWatchBackend()) {
     inputSchema: {}, annotations,
   }, () => result(() => backend.overview()))
   server.registerTool('get_nwp_city_history', {
-    description: '按城市读取和风、Tomorrow.io 历次成功抓取与逐小时档位的峰值。保留小时内短暂变化；预报最高只针对该次抓取实际覆盖的剩余时段。cityId 从概览取得。',
+    description: '按城市读取和风、Tomorrow.io 历次成功抓取与逐小时档位的峰值。保留小时内短暂变化；预报最高只针对该次抓取实际覆盖的当日时段。cityId 从概览取得。',
     inputSchema: {
       cityId: z.number().int().positive(),
       view: z.enum(['recent', 'full']).optional().describe('recent仅返回最近两版、当天总数和小时缺档；默认full保留全天历史。'),
@@ -46,7 +46,7 @@ export function createNwpWatchServer(backend = new NwpWatchBackend()) {
     }
   }))
   server.registerTool('get_nwp_model_peaks', {
-    description: '读取评分≥3城市的ECMWF、DWD、和风与Tomorrow.io小时预报的剩余时段峰值、抓取时间、新鲜度和各来源状态。Next.js负责向供应商取数，缓存缺失或过期时可能请求新预报。结果为当前预报摘要。cityId从概览取得。',
+    description: '读取评分≥3城市的ECMWF、DWD、和风与Tomorrow.io小时预报的当日时段峰值、抓取时间、新鲜度和各来源状态。Next.js负责向供应商取数，缓存缺失或过期时可能请求新预报。结果为当前预报摘要。cityId从概览取得。',
     inputSchema: { cityId: z.number().int().positive() }, annotations: { ...annotations, openWorldHint: true },
   }, ({ cityId }) => result(() => backend.modelPeaks(cityId)))
   return server

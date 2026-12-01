@@ -73,7 +73,6 @@ export function CityWeatherSummary({ city, date, weather, ended, table = false }
   const latest = reports.find(row => row.tempC !== null)
   const high = highestMetarReport(reports)
   const now = new Date()
-  const local = localForecastTime(now.toISOString(), city.timezone)
   const tafMaxima = taf?.status === 'available' ? taf.maxima.filter(maximum =>
     localForecastTime(maximum.atUtc, city.timezone)?.startsWith(date + 'T')) : []
   const sources = [
@@ -82,7 +81,6 @@ export function CityWeatherSummary({ city, date, weather, ended, table = false }
   ]
   const sharedCapture = sources[0].current?.peak && sources[1].current?.peak &&
     sources[0].current.capturedAtLocal === sources[1].current.capturedAtLocal ? sources[0].current.capturedAtLocal.slice(11, 16) : null
-  const localHour = Number(local?.slice(11, 13))
   const weatherGrid = 'grid auto-rows-[minmax(1.375rem,auto)] grid-cols-[max-content_max-content_minmax(0,1fr)] items-baseline gap-x-1.5 text-xs leading-5 text-muted-foreground lg:gap-x-2'
   const observation = (label: string, row: MetarRow | undefined) => <>
     <span>{label}</span>
@@ -118,9 +116,9 @@ export function CityWeatherSummary({ city, date, weather, ended, table = false }
         <strong className={valueStyle}>{formatMetarTemperature(current.peak.temperatureC)}</strong>
         <span className="font-mono tabular-nums">{current.peak.firstLocal}{current.peak.lastLocal !== current.peak.firstLocal ? '–' + current.peak.lastLocal : ''}</span>
         {!sharedCapture && <span className="col-span-2 col-start-2 text-[11px]">{current.capturedAtLocal.slice(11, 16)} 抓取</span>}
-        {localHour >= 6 && localHour <= 20 && now.getTime() - Date.parse(current.capturedAtUtc) > 45 * 60_000 &&
+        {now.getTime() - Date.parse(current.capturedAtUtc) > 45 * 60_000 &&
           <span className="col-span-2 col-start-2 text-amber-700 dark:text-amber-400">抓取滞后</span>}
-      </> : <span className="col-span-2">{current ? '暂无剩余预报' : forecast?.status === 'available' ? '暂无归档' : weather.failures.nwp || forecast?.status === 'unavailable' ? '归档暂不可读' : '读取中'}</span>}
+      </> : <span className="col-span-2">{current ? '暂无当日预报' : forecast?.status === 'available' ? '暂无归档' : weather.failures.nwp || forecast?.status === 'unavailable' ? '归档暂不可读' : '读取中'}</span>}
     </Fragment>)}
     {sharedCapture && <span className="col-span-3 text-[11px]">模型抓取 <span className="font-mono tabular-nums">{sharedCapture}</span></span>}
     {weather.failures.nwp && forecast?.status === 'available' && <span className="col-span-3 text-amber-700 dark:text-amber-400">预报更新失败</span>}

@@ -58,8 +58,7 @@ export function parseTomorrowHours(hours: TomorrowHour[] | undefined, timezone: 
     const value = hour.values?.temperature
     const time = hour.time && localForecastTime(hour.time, timezone)
     if (typeof value !== 'number' || !Number.isFinite(value) || !time?.startsWith(`${date}T`)) return []
-    const localTime = time.slice(11, 16)
-    return localTime >= '06:00' && localTime <= '21:00' ? [{ time, temperature: value }] : []
+    return [{ time, temperature: value }]
   }).sort((left, right) => left.time.localeCompare(right.time))
 }
 

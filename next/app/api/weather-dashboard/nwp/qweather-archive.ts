@@ -55,7 +55,7 @@ export function failQWeatherPoll(cityId: number, slotUtc: string, error: string)
 
 export function saveQWeatherPoll(cityId: number, date: string, slotUtc: string, points: QWeatherPoint[]) {
   const db = database()
-  const normalized = points.filter((point) => point.time.startsWith(`${date}T`) && Number(point.time.slice(11, 13)) >= 6 && Number(point.time.slice(11, 13)) <= 21)
+  const normalized = points.filter((point) => point.time.startsWith(`${date}T`))
     .sort((a, b) => a.forecastAtUtc.localeCompare(b.forecastAtUtc))
   if (!normalized.length) {
     db.prepare(`UPDATE qweather_forecast_polls SET status = 'empty' WHERE city_id = ? AND slot_utc = ?`).run(cityId, slotUtc)

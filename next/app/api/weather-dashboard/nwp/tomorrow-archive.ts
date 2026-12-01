@@ -54,7 +54,6 @@ export function failTomorrowPoll(cityId: number, slotUtc: string, error: string)
 export function saveTomorrowPoll(cityId: number, date: string, slotUtc: string, points: TomorrowPoint[]) {
   const db = database()
   const normalized = points.filter((point) => point.time.startsWith(`${date}T`)
-    && point.time.slice(11, 16) >= '06:00' && point.time.slice(11, 16) <= '21:00'
     && Number.isFinite(point.temperature)).sort((a, b) => a.time.localeCompare(b.time))
   if (!normalized.length) {
     db.prepare(`UPDATE tomorrow_hourly_forecast_polls SET status = 'empty' WHERE city_id = ? AND slot_utc = ?`).run(cityId, slotUtc)

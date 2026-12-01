@@ -15,9 +15,8 @@ function sourceText(source: NonNullable<NwpCityOverview['sources']>['qweather'])
   return source.current ? `${formatNwpPeak(source.current.peak)}（${source.current.capturedAtLocal.slice(11, 16)} 抓取）` : '暂无归档'
 }
 
-function isLate(city: WeatherCity, now: Date, capturedAtUtc: string | undefined) {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: city.timezone, hour: '2-digit', hourCycle: 'h23' }).format(now))
-  return hour >= 6 && hour <= 20 && (!capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000)
+function isLate(now: Date, capturedAtUtc: string | undefined) {
+  return !capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000
 }
 
 export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen }: {
@@ -30,7 +29,7 @@ export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen
 }) {
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
   const missing = sources && SOURCES.some(({ key }) => sources[key].captureCount > 0 && sources[key].missingHourlyCohorts.length > 0)
-  const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(city, now, sources[key].current.capturedAtUtc))
+  const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
   return <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-left text-[12px] hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
     {sources ? <>
       <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
@@ -203,7 +202,7 @@ export function NwpOpinionDialog({ city, date, onOpenCurve, onClose }: {
         </div>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 sm:px-5">
-        <p className="text-[12px] text-subtle-foreground">热力矩阵使用每个小时档自己的完整曲线；下方可展开峰值前后的精确温度及小时内每次成功抓取。预测最高只代表该次预报实际覆盖的剩余时段，并非实测或交易信号。</p>
+        <p className="text-[12px] text-subtle-foreground">热力矩阵使用每个小时档自己的完整曲线；下方可展开峰值前后的精确温度及小时内每次成功抓取。预测最高只代表该次预报在当地当天实际覆盖的时段，并非实测或交易信号。</p>
         {error ? <p className="flex items-center gap-2 text-[12px] text-amber-700 dark:text-amber-400"><AlertTriangle size={13} />{error}</p> : null}
         {!history && !error ? <p className="text-[12px] text-subtle-foreground">正在读取预报历史…</p> : null}
         {history ? SOURCES.map(({ key, label }) => {

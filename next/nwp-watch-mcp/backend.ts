@@ -117,12 +117,11 @@ export class NwpWatchBackend {
       if (source.peak) {
         const times = source.peak.tiedHoursLocal
         const publicModel = key === 'ecmwf_ifs' || key === 'dwd_icon'
-        if (!times.length || times.some((time) => !/^(?:0[6-9]|1\d|2[01]):[0-5]\d$/.test(time) || time > '21:00'
-          || (publicModel && !time.endsWith(':00'))
-          || `${today}T${time}` < source.capturedAtLocal!)
+        if (!times.length || times.some((time) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)
+          || (publicModel && !time.endsWith(':00')))
           || times.some((time, index) => index > 0 && time <= times[index - 1])
           || source.peak.firstLocal !== times[0] || source.peak.lastLocal !== times.at(-1)) {
-          throw new NwpWatchError('INVALID_MODEL_PEAKS', '模型峰值时段无效或早于当次抓取时间。')
+          throw new NwpWatchError('INVALID_MODEL_PEAKS', '模型峰值时段无效。')
         }
       }
     }
@@ -139,11 +138,11 @@ export class NwpWatchBackend {
       timezone: city.timezone, score: city.experience.score, date: parsed.data.date,
       mode: 'current_forecast_snapshot', historyAvailable: false, mayFetchOnCacheMiss: true,
       cacheMaxAgeMinutes: 10, sourceIssueTime: null,
-      peakMeaning: '当次抓取覆盖的城市当地剩余06:00–21:00有效小时点中的最高温；不是实测或创新高概率。',
+      peakMeaning: '当次抓取覆盖的城市当地自然日有效小时点中的最高温；不是实测或创新高概率。',
       notes: [
         '抓取时间是Next.js成功获取预报的时间；缓存有效期10分钟。',
         '和风及Tomorrow.io的历史记录由get_nwp_city_history提供；ECMWF和DWD只有当前摘要。',
-        '缓存缺失或过期时Next.js可能请求新预报；失败或没有剩余点不表示模型一致或没有升温风险。',
+        '缓存缺失或过期时Next.js可能请求新预报；失败或没有有效点不表示模型一致或没有升温风险。',
       ],
       sources: {
         ecmwf_ifs: describe(ecmwf_ifs, 'ECMWF', 'Open-Meteo'),
@@ -200,7 +199,7 @@ export class NwpWatchBackend {
     return {
       cityId, cityName: city.nameCn, score: city.experience.score,
       date: parsed.data.date, timezone: parsed.data.timezone, checkedAtUtc: parsed.data.checkedAtUtc,
-      peakMeaning: '每次抓取实际覆盖的当日剩余时段内的最高温；抓取时间不是模型发布时间。',
+      peakMeaning: '每次抓取实际覆盖的当日时段内的最高温；抓取时间不是模型发布时间。',
       sources: Object.fromEntries((['qweather', 'tomorrow'] as const).map((name) => {
         const source = parsed.data.sources[name]
         return [name, {

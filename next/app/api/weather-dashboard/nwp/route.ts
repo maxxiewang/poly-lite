@@ -49,10 +49,7 @@ export async function GET(request: NextRequest) {
     catch { tomorrowArchiveError = true }
   }
   const qweatherChartPoints = qweatherResult.status === 'fulfilled'
-    ? qweatherResult.model.points.filter((point) => {
-      const hour = Number(point.time.slice(11, 13))
-      return hour >= 6 && hour <= 21 && point.forecastAtUtc > now.toISOString()
-    }) : []
+    ? qweatherResult.model.points : []
   if (qweatherResult.status === 'fulfilled' && qweatherChartPoints.length) {
     models.push({ ...qweatherResult.model, points: qweatherChartPoints })
   }

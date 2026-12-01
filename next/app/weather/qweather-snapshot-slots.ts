@@ -1,3 +1,5 @@
+import { nextForecastHour } from '../api/weather-dashboard/nwp/forecast-time'
+
 export type QWeatherSnapshot = {
   capturedAtUtc: string
   capturedAtLocal: string
@@ -7,14 +9,12 @@ export type QWeatherSnapshot = {
 export type QWeatherSnapshotSlot = { hour: number; snapshot: QWeatherSnapshot }
 
 /** A 09:50 capture belongs to the 10:00 forecast cohort; use its last successful capture. */
-export function hourlyForecastSnapshotSlots(snapshots: QWeatherSnapshot[], date: string): QWeatherSnapshotSlot[] {
+export function hourlyForecastSnapshotSlots(snapshots: QWeatherSnapshot[], date: string, timezone: string): QWeatherSnapshotSlot[] {
   const latest = new Map<number, QWeatherSnapshot>()
   for (const snapshot of snapshots) {
-    if (!snapshot.capturedAtLocal.startsWith(`${date}T`)) continue
-    const hour = Number(snapshot.capturedAtLocal.slice(11, 13)) + 1
-    if (!Number.isInteger(hour) || hour < 6 || hour > 21) continue
-    const firstHour = `${date}T${String(hour).padStart(2, '0')}:00`
-    if (!snapshot.points.some((point) => point.time === firstHour)) continue
+    const firstHour = nextForecastHour(snapshot.capturedAtUtc, snapshot.capturedAtLocal, timezone)
+    if (!firstHour?.startsWith(`${date}T`) || !snapshot.points.some((point) => point.time === firstHour)) continue
+    const hour = Number(firstHour.slice(11, 13))
     const previous = latest.get(hour)
     if (!previous || snapshot.capturedAtUtc > previous.capturedAtUtc) latest.set(hour, snapshot)
   }

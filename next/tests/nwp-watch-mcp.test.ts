@@ -146,7 +146,7 @@ test('model summary rejects malformed, wrong-city, wrong-day, inconsistent and f
     { status: 'available', peak: null },
     { capturedAtLocal: `${date}T02:50` },
     { capturedAtUtc: '2026-10-12T03:02:00.000Z', capturedAtLocal: `${date}T11:02` },
-    { peak: peak('09:00') },
+    { peak: peak('24:00') },
     { peak: { ...peak('13:00'), firstLocal: '12:00' } },
   ]) {
     await assert.rejects(run({ ...modelPeaks, sources: { ...modelPeaks.sources,

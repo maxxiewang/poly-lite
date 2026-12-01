@@ -51,7 +51,7 @@ export async function fetchMetarBatch(cities: WeatherCity[]) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const ids = cities.map((city) => city.airportCode).join(',')
-      const response = await fetch(`${AVIATION_METAR_URL}?ids=${encodeURIComponent(ids)}&format=json&hours=24`, {
+      const response = await fetch(`${AVIATION_METAR_URL}?ids=${encodeURIComponent(ids)}&format=json&hours=25`, {
         cache: 'no-store', signal: AbortSignal.timeout(8_000),
       })
       if (!response.ok) throw new Error(`AviationWeather ${response.status}`)
