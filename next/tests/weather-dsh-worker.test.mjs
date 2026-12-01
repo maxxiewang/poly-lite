@@ -64,7 +64,8 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
             gaps: ['模拟数据缺口'],
             nextAction: '复看',
             minutes: 10,
-            wakeOn: ['METAR'],
+            stopDailyReview: modelCalls === 3,
+            wakeOn: modelCalls === 3 ? [] : ['METAR'],
             cognition: {
               phase: '观察',
               summary: '模拟认知',
@@ -131,7 +132,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
   }
   let proc = start()
   try {
-    for (let n = 1; n <= 2; n++) {
+    for (let n = 1; n <= 3; n++) {
       let success = false
       for (let i = 0; i < 200; i++) {
         await sleep(200)
@@ -145,7 +146,9 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : 'weather')
-            assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            if (n === 2) assert.equal(last.outcome.nextReview, null)
+            else assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            if (n === 3) assert.equal(last.previousPlanRunId, null)
             if (n === 2) assert.equal(last.previousPlanRunId, analysts.dsh[0].id)
             success = true
             break
@@ -157,7 +160,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
       if (!success) throw Error('review did not complete')
       proc.kill('SIGKILL')
       await once(proc, 'exit')
-      if (n === 1) proc = start()
+      if (n < 3) proc = start()
     }
   } finally {
     if (proc.exitCode === null && !proc.signalCode) proc.kill('SIGKILL')

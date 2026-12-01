@@ -185,17 +185,19 @@ async function review(city: City, card: Card) {
       reason = '预约到时'
     } else {
       const prior = await jsonFile(snapshotFile(last.id))
+      // A parked market has no timer. New evidence can invalidate the reason it was parked.
+      const watches = previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
       if (
-        previous?.wakeEarlierIf.includes('METAR') &&
+        watches.includes('METAR') &&
         card.metarRows[0]?.observedAtUtc &&
-        card.metarRows[0].observedAtUtc !== prior?.card.metarRows[0]?.observedAtUtc
+        Date.parse(card.metarRows[0].observedAtUtc) > Date.parse(prior?.card?.metarRows?.[0]?.observedAtUtc ?? '')
       ) {
         trigger = 'weather'
         reason = '新机场报文'
       } else if (
-        previous?.wakeEarlierIf.includes('LEADER') &&
+        watches.includes('LEADER') &&
         card.allMarkets[0]?.label &&
-        card.allMarkets[0].label !== prior?.card.allMarkets[0]?.label
+        prior?.card?.allMarkets?.[0]?.label && card.allMarkets[0].label !== prior.card.allMarkets[0].label
       ) {
         trigger = 'market'
         reason = '领先档发生变化'

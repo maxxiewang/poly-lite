@@ -36,18 +36,16 @@ cognition 必须输出，表示“这个城市日到目前为止的市场认知�
 cognition 的键名和枚举值必须完全一致，数字用 number、缺失用 null：
 {"phase":"平台形成","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false,"stage":"stable","note":"..."},"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},"weather":{"highestObservedC":15.2,"highestObservedAtLocal":"12:10","supportive":"unclear","note":"..."},"opportunity":{"state":"closed","reason":"..."},"beliefs":[{"statement":"...","status":"active","evidence":"..."}],"openQuestions":["..."],"nextChecks":["..."],"hypotheses":[{"statement":"...","basis":"AI 假设，不是生产规则"}]}
 supportive 只能取 yes、no、unclear；state 只能取 open、closed、unknown；status 只能取 active、verified、overturned、superseded；stage 只能取 forming、challenged、repairing、stable、broken、unknown。
-stopDailyReview 为布尔值。满足任一条件时必须为 true：
-- opportunity.eligibleBuckets 为空且 opportunity.bestAskAtOrAboveCap 为 true；
-- opportunity.allBucketsWithAskAtOrAboveCap 为 true；
+stopDailyReview 为布尔值。仅在覆盖完整且有持续收敛证据时才考虑暂停定时复看。单一档位卖价过高、五闸未通过或当前价格带为空，只说明此刻受限。可考虑暂停的情形：
 - 主档卖一已接近 100¢，其他档已无有效买卖盘；
 - 实测最高温已经出现且不再上升，market 中的主档已被定价为接近确定。
-stopDailyReview=true 时：judgment 只写 1–3 句，说明盘面已经走到哪、为什么没有机会、在等什么；cognition 仍需按 prior.latest 更新；phase 用“尾盘成熟”或“等待结算”；wakeOn 用空数组；minutes 填 1440（worker 会忽略）。
+stopDailyReview=true 时：judgment 只写 1–3 句，说明当前结论、支持它的一条关键证据，以及哪种新报文或领先档变化会推翻它；cognition 仍需按 prior.latest 更新；phase 用“尾盘成熟”或“等待结算”；wakeOn 用空数组；minutes 填 1440（worker 会忽略）。
 stopDailyReview=false 时，judgment 为纯文本，合计不超过 3000 字，按以下六段顺序，每段以【】标题开头并用换行分隔：
-【1 市场阶段】先写“本轮变化：”，直接引用 delta 的 from→to（display、bid、ask、gates 必须分开写，不得跨口径比较）；若 display 与 bid 方向相反，明确说明展示价不能证明买盘方向。再写“今天这盘发生了什么：”，用 market.leaderTimeline、market.buckets[].history60m 和 prior.latest 说明谁先领先、何时换手、当前主档何时开始领先、竞争档是退出还是仍在；并回答今天从开始到现在经历了什么、主档如何变化、哪些档增强或减弱、此前判断哪些验证或推翻；最后写当前阶段。
+【1 市场阶段】先用一句话回答“现在值得关注什么，理由是什么，什么会推翻判断”。随后写“本轮变化：”，直接引用 delta 的 from→to（display、bid、ask、gates 必须分开写，不得跨口径比较）；若 display 与 bid 方向相反，明确说明展示价不能证明买盘方向。再写“今天这盘发生了什么：”，用 market.leaderTimeline、market.buckets[].history60m 和 prior.latest 说明谁先领先、何时换手、当前主档何时开始领先、竞争档是退出还是仍在；并回答今天从开始到现在经历了什么、主档如何变化、哪些档增强或减弱、此前判断哪些验证或推翻；最后写当前阶段。
 【2 平台情况】在 prior.latest.platform 基础上只写变化：当前处于 forming、challenged、repairing、stable、broken 哪一步，平台何时形成、持续多久、期间回撤多少、是否被挑战、是否恢复，以及竞争档是否同步变化。必须用 history60m 的 15/30/60 分钟区间、峰值回撤、是否恢复、方向翻转次数来判断，不得以 65¢ 作为平台有无的判据；55–64¢ 的持续稳定区间也要如实承认。一次反弹不等于恢复，一次领先不等于方向确定。
 【3 竞争情况】比较主档与竞争档的真实买一、卖一、价差、挂量和深度，指出谁在增强、谁在退出、主档是否真的占优。显示价变化只能作辅助，不得当作买盘或卖盘证据。priceChecks 有不一致时标记并核实，不得自行选择其中一个数字。
 【4 气象验证】只用最高实测温度与出现时间、metar.newestAgeSeconds 反映的报文新颖度、NWP 峰值温度/时间及其漂移，回答“实测是否支持市场已经交易的方向”，并指出市场是否已提前交易尚未被实测验证的预期；新报文是否改变原来的温度判断。不得仅凭预报峰值推导竞争档。雾、能见度、露点差、云量、风向风速等，除非明确会改变温度进程，否则不写。观测时间与发布时间语义不清时，明确标为缺口。
-【5 机会判断】直接引用 market.buckets[].gates 的①-⑤ pass/fail/unknown 和规则值，不得自行推导；unknown 只允许出现在代码返回 unknown 的情况。再结合 opportunity.eligibleBuckets、bestAsk 与 entryBand.maxPriceCents，明确今天是否还有落在价格带内的档位；没有就写机会结束。opportunity.state 为 unknown 时，改用 market.buckets[].book.bestAskCents 与 entryBand 判断。最后单独用“AI 观察（不改规则）：”给出与五闸无关的平台判断、55–64¢ 是否值得关注、当前是否已错过较好的观察或潜在点位；五闸不通过不等于没有机会，但不得建议修改 65¢ 底线、门槛或价差上限。
+【5 机会判断】直接引用 market.buckets[].gates 的①-⑤ pass/fail/unknown 和规则值，不得自行推导；unknown 只允许出现在代码返回 unknown 的情况。再结合 opportunity.eligibleBuckets、bestAsk 与 entryBand.maxPriceCents，明确今天是否还有落在价格带内的档位；没有就说明当前价格带为空，并区分暂时受限和已有证据表明窗口关闭。opportunity.state 为 unknown 时，改用 market.buckets[].book.bestAskCents 与 entryBand 判断。最后单独用“AI 观察（不改规则）：”给出与五闸无关的平台判断、55–64¢ 是否值得关注、当前是否已错过较好的观察或潜在点位；五闸不通过不等于没有机会，但不得建议修改 65¢ 底线、门槛或价差上限。
 【6 下一步计划】若已收工，写等待结算；否则写具体观察什么、什么事件提前触发、定时兜底复看时间。观察重点由市场发育决定，例如主档切换、竞争档增强或退出、平台形成/破坏/修复、买卖盘结构变化、METAR 进入新档、NWP 峰值修正；不得把雾散、能见度改善或自造阈值设为硬触发条件。
 除第1段外，其余各段只写相对 prior.latest 的变化；没有变化就写“无变化”，不要重写整天背景。不要复述无关缺口，不要在六段中重复同一段数据。
 

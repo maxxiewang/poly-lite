@@ -87,6 +87,15 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
       second: '2-digit',
       hour12: false,
     }).format(new Date(utc))
+  const result = last?.outcome
+  const plan = result?.status === 'completed' ? result.nextReview : null
+  const triggers = plan?.wakeEarlierIf.map(key => key === 'METAR' ? '新机场报文' : key === 'LEADER' ? '领先档变化' : key)
+  let waiting = '等待首轮记录'
+  if (last?.trigger === 'settlement' && result?.status === 'completed') waiting = '已结算归档'
+  else if (result?.status === 'running' && last) waiting = time(last.wokeAt) + ' 开始 · 尚未写入结果'
+  else if (result?.status === 'failed') waiting = time(new Date(Date.parse(result.finishedAt) + 300000).toISOString()) + ' 起可重试'
+  else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
+  else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新机场报文、领先档变化或结算'
   const status = error
     ? { text: '状态读取失败', tone: 'danger' as const }
     : !data
@@ -106,6 +115,9 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
         <span role="status" aria-live="polite">
           <StatusPill tone={status.tone}>{status.text}</StatusPill>
         </span>
+        {data && <span className="basis-full text-[12px] text-muted-foreground">
+          {last && <>最近记录 {time(last.wokeAt)} · </>}{waiting}
+        </span>}
       </summary>
       <div className="px-3 pb-2">
         {!last && data && <p className="py-2 text-[13px] text-muted-foreground">当天尚无分析记录</p>}
@@ -125,7 +137,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
               ) : run.outcome.status === 'failed' ? (
                 <p className="text-[13px] leading-5 text-rose-700 dark:text-rose-400">{run.outcome.error}</p>
               ) : (
-                <CompletedRun outcome={run.outcome} time={time} />
+                <CompletedRun outcome={run.outcome} time={time} current={run.id === last?.id} />
               )}
             </div>
           </details>
@@ -135,9 +147,9 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   )
 }
 
-function CompletedRun({ outcome, time }: { outcome: Completed; time: (utc: string) => string }) {
+function CompletedRun({ outcome, time, current }: { current: boolean; outcome: Completed; time: (utc: string) => string }) {
   const sections = splitSections(outcome.judgment)
-  const overdue = outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
+  const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
       {sections ? (
