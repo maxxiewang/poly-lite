@@ -26,6 +26,7 @@ test('DSH accepts an explicit end-of-day stop', () => {
       platform: {
         label: '17°C', formedAtLocal: '11:20', durationMinutes: 180,
         lowestCents: 70, drawdownCents: 2, recovered: true, challenged: false,
+        stage: 'stable', note: '平台稳定',
       },
       competition: { leader: '17°C', leaderSinceLocal: '11:20', strengthening: [], weakening: ['16°C'] },
       weather: {
@@ -71,6 +72,7 @@ test('DSH keeps a structured city-day cognition with hypotheses marked as AI-onl
       platform: {
         label: '16°C', formedAtLocal: null, durationMinutes: null,
         lowestCents: 39, drawdownCents: 7, recovered: true, challenged: true,
+        stage: 'challenged', note: '反复但未稳定',
       },
       competition: {
         leader: '17°C', leaderSinceLocal: '11:20',

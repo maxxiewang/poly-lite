@@ -71,6 +71,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
               platform: {
                 label: null, formedAtLocal: null, durationMinutes: null,
                 lowestCents: null, drawdownCents: null, recovered: null, challenged: null,
+                stage: 'unknown', note: '模拟',
               },
               competition: { leader: null, leaderSinceLocal: null, strengthening: [], weakening: [] },
               weather: {

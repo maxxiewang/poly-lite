@@ -243,6 +243,22 @@ async function review(city: City, card: Card) {
         .then((body) => JSON.parse(body) as Snapshot)
         .catch(() => null)
       : null
+    const marketBuckets = 'buckets' in market ? market.buckets : null
+    const priceChecks = standard.available && marketBuckets
+      ? {
+          method: '同一档位的生产快照卖一与 CLOB bestAsk 对比；仅用于发现矛盾，不用于选择价格。',
+          mismatches: standard.buckets.flatMap((bucket) => {
+            if (bucket.askCents === null) return []
+            const clob = marketBuckets.find((item) => item.label === bucket.label)
+            const other = clob?.book?.bestAskCents ?? null
+            if (other === null) return []
+            const deltaCents = Number((other - bucket.askCents).toFixed(2))
+            return Math.abs(deltaCents) > 1
+              ? [{ label: bucket.label, productionAskCents: bucket.askCents, clobAskCents: other, deltaCents }]
+              : []
+          }),
+        }
+      : null
     const input = {
       card,
       nwp,
@@ -261,6 +277,7 @@ async function review(city: City, card: Card) {
       },
       standard,
       opportunity,
+      priceChecks,
       market,
       delta: 'error' in market ? null : snapshotDelta(lastCompleted?.id ?? null, previousSnapshot, { clock, market, metar, opportunity }),
       prior: priorCognition(runs),
