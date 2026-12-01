@@ -5,13 +5,17 @@ import { rm } from 'node:fs/promises'
 import { mkdtemp } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-test('DSH worker restores the same city-day session and handles a new METAR after process loss', async () => {
+test('DSH restores its session, handles METAR and wakes a parked city on a same-leader quote change', async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-init-'))
   const { createServer } = await import('node:http')
   const { writeFile } = await import('node:fs/promises')
   let modelCalls = 0
+  let marketFrame = null
+  let lastReport
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/api/weather-dashboard?')) {
+      if (marketFrame === null) lastReport = new Date().toISOString()
+      else marketFrame++
       const date = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Africa/Johannesburg',
         month: '2-digit',
@@ -26,13 +30,26 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
               date,
               eventId: '12345',
               eventClosed: false,
-              metarRows: [{ observedAtUtc: new Date().toISOString() }],
-              allMarkets: [{ label: '23°C', yesPrice: 0.6 }],
+              metarRows: [{ observedAtUtc: lastReport }],
+              allMarkets: marketFrame === null ? [{ label: '23°C', yesPrice: 0.6 }] : [
+                { label: '23°C', yesPrice: 0.6, yesTokenId: '101', acceptingOrders: true },
+                { label: '24°C', yesPrice: 0.25, yesTokenId: '102', acceptingOrders: true },
+              ],
             },
           ],
         }),
       )
     }
+    if (req.url.startsWith('/book?')) {
+      const token = new URL(req.url, 'http://fixture').searchParams.get('token_id')
+      const strong = marketFrame === 1
+      return res.end(JSON.stringify({
+        asset_id: token, market: 'fixture', timestamp: String(Date.now()), min_order_size: '5', tick_size: '0.01',
+        bids: [{ price: token === '101' ? (strong ? '0.70' : '0.58') : '0.25', size: strong ? '200' : '54' }],
+        asks: [{ price: token === '101' ? (strong ? '0.72' : '0.60') : '0.27', size: '126' }],
+      }))
+    }
+    if (req.url.startsWith('/prices-history?')) return res.end(JSON.stringify({ history: [] }))
     if (req.url.startsWith('/api/weather-dashboard/nwp')) return res.end('{}')
     if (req.url.startsWith('/api/weather-entry/status')) return res.end(JSON.stringify({ state: 'unconfigured' }))
     for await (const chunk of req) {
@@ -60,12 +77,16 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
           text: modelCalls === 1 ? '{"phase":' : JSON.stringify({
             phase: '观察',
             judgment: '证据不足',
-            facts: [],
+            facts: modelCalls === 5 ? ['CLOB：23°C 双边报价下移 12¢'] : [],
             gaps: ['模拟数据缺口'],
             nextAction: '复看',
             minutes: 10,
-            stopDailyReview: modelCalls === 3,
-            wakeOn: modelCalls === 3 ? [] : ['METAR'],
+            stopDailyReview: modelCalls >= 3,
+            wakeOn: modelCalls >= 3 ? [] : ['METAR'],
+            ...(modelCalls === 5 ? {
+              attention: { before: '23°C 走势平稳', evidence: 'CLOB 23°C 双边报价下移 12¢', focus: '关注 23°C 报价能否恢复' },
+              marketWatches: [{ leader: '23°C', challenger: '24°C', side: 'bid', maxGapCents: 4, holdSeconds: 30, windowMinutes: 10 }],
+            } : {}),
             cognition: {
               phase: '观察',
               summary: '模拟认知',
@@ -116,7 +137,19 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
     path.join(dir, 'readonly.yml'),
     (await readFile('weather-analysts/readonly.yml', 'utf8')) + '\n' + (await readFile(patch, 'utf8')),
   )
-  const args = ['--import', import.meta.resolve('tsx'), path.resolve('scripts/weather-dsh-worker.ts')]
+  const publicFixture = path.join(home, 'public-fixture.mjs')
+  await writeFile(publicFixture, `
+    const realFetch = globalThis.fetch
+    globalThis.fetch = (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input)
+      if (url.hostname === 'clob.polymarket.com') {
+        return realFetch(new URL(url.pathname + url.search, process.env.WEATHER_API_BASE_URL), init)
+      }
+      if (url.hostname !== '127.0.0.1') throw Error('Unexpected online request in offline fixture')
+      return realFetch(input, init)
+    }
+  `)
+  const args = ['--import', publicFixture, '--import', import.meta.resolve('tsx'), path.resolve('scripts/weather-dsh-worker.ts')]
   function start() {
     const proc = spawn(process.execPath, args, {
       cwd: home,
@@ -132,9 +165,9 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
   }
   let proc = start()
   try {
-    for (let n = 1; n <= 3; n++) {
+    for (let n = 1; n <= 4; n++) {
       let success = false
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < (n === 4 ? 520 : 200); i++) {
         await sleep(200)
         if (proc.exitCode !== null) throw Error('worker exited ' + proc.exitCode)
         try {
@@ -145,11 +178,20 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
           if (last.outcome.status === 'failed') throw Error('turn failure')
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
             assert.equal(modelCalls, n + 1)
-            assert.equal(last.trigger, n === 1 ? 'start' : 'weather')
-            if (n === 2) assert.equal(last.outcome.nextReview, null)
-            else assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
-            if (n === 3) assert.equal(last.previousPlanRunId, null)
+            assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')
+            if (n === 1) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            else assert.equal(last.outcome.nextReview, null)
+            if (n >= 3) assert.equal(last.previousPlanRunId, null)
             if (n === 2) assert.equal(last.previousPlanRunId, analysts.dsh[0].id)
+            if (n === 4) {
+              assert.match(last.reason, /23°C 热门档急跌/)
+              assert.deepEqual(last.marketAlerts[0].quotes.map(q => [q.bid, q.ask, q.bidSize]), [[70, 72, 200], [58, 60, 54]])
+              assert.equal(last.outcome.attention.focus, '关注 23°C 报价能否恢复')
+              assert.equal(last.outcome.marketWatches[0].challengerToken, '102')
+              const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
+              assert.deepEqual(snapshot.marketAlerts, last.marketAlerts)
+              assert.equal(snapshot.card.allMarkets[0].yesPrice, 0.6)
+            }
             success = true
             break
           }
@@ -158,9 +200,13 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
         }
       }
       if (!success) throw Error('review did not complete')
-      proc.kill('SIGKILL')
-      await once(proc, 'exit')
-      if (n < 3) proc = start()
+      if (n === 3) {
+        marketFrame = 0
+      } else {
+        proc.kill('SIGKILL')
+        await once(proc, 'exit')
+        if (n < 3) proc = start()
+      }
     }
   } finally {
     if (proc.exitCode === null && !proc.signalCode) proc.kill('SIGKILL')

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { weatherCities } from '../app/weather/cities'
+import { attentionChange, marketAlert, marketWatchPlan } from './market-signals'
 
 const text = z.string().trim().min(1)
 const utc = z.iso.datetime()
@@ -66,6 +67,8 @@ const outcome = z.discriminatedUnion('status', [
     phase: text, judgment: text, evidence: z.array(evidence),
     gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
     cognition: cognitionSchema.optional(),
+    marketWatches: z.array(marketWatchPlan).max(3).optional(),
+    attention: attentionChange.optional(),
   }),
 ])
 
@@ -76,6 +79,7 @@ const run = z.strictObject({
   reason: text,
   // ID of the successful run which made the appointment consumed by this wake.
   previousPlanRunId: text.nullable(),
+  marketAlerts: z.array(marketAlert).optional(),
   outcome,
 })
 type Run = z.infer<typeof run>

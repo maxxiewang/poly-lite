@@ -20,6 +20,8 @@ type GammaMarket = {
   question?: string
   slug?: string
   groupItemTitle?: string
+  description?: string
+  resolutionSource?: string
   outcomes?: string | unknown[]
   clobTokenIds?: string | unknown[]
   outcomePrices?: string | unknown[]
@@ -222,6 +224,8 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
       id: market.id || `${city.id}-${index}`,
       label: market.groupItemTitle || market.question || '未命名档位',
       ...marketPricesAndTokens(market),
+      description: market.description ?? null,
+      resolutionSource: market.resolutionSource ?? null,
       volume: numberOrNull(market.volumeNum ?? market.volume),
       liquidity: numberOrNull(market.liquidityNum ?? market.liquidity),
       acceptingOrders: Boolean(market.acceptingOrders),
@@ -237,7 +241,8 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
       || (right.liquidity ?? -1) - (left.liquidity ?? -1)
       || left.index - right.index,
     )
-    .map(({ index: _index, ...market }) => market)
+    .map(({ index: _index, description, resolutionSource, ...market }, rank) => rank === 0 &&
+      entryCities.some(entry => entry.id === city.id) ? { ...market, description, resolutionSource } : market)
 
   return {
     city, date, eventHref, eventId: event?.id ?? null, eventClosed: event?.closed ?? false, eventTitle: event?.title || null, metarRows,

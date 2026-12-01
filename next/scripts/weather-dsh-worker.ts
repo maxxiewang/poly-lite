@@ -10,6 +10,8 @@ import { cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
 import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
 import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
+import { MarketWatch, resolveWatchPlans, sampleMarket, type WatchMarket } from '../weather-analysts/market-watch'
+import { weatherConflict } from '../weather-analysts/weather-conflict'
 
 type City = (typeof cities)[number]
 type Run = CityDayRecord['analysts']['dsh'][number]
@@ -19,18 +21,15 @@ type Card = {
   date: string
   eventId: string | null
   eventClosed: boolean
-  allMarkets: {
+  allMarkets: ({
     id?: string
-    label: string
     yesPrice: number | null
-    yesTokenId?: string | null
     volume?: number | null
     liquidity?: number | null
-    acceptingOrders?: boolean
-  }[]
+  } & WatchMarket)[]
   metarRows: { observedAtUtc: string; observedAtLocal?: string; tempC?: number | null; rawText?: string }[]
   taf: unknown
-  dataQuality: unknown
+  dataQuality?: { marketFetchedAt?: string | null; metarStaleFallback?: boolean }
   errors: string[]
 }
 const backend = new WeatherBackend()
@@ -143,7 +142,7 @@ function priorCognition(runs: Run[]) {
     recent: completed.slice(-3).map(({ at, phase, judgment, nextAction }) => ({ at, phase, judgment, nextAction })),
   }
 }
-async function review(city: City, card: Card) {
+async function review(city: City, card: Card, watch?: MarketWatch) {
   if (
     !card.eventId ||
     !/^\d+$/.test(card.eventId) ||
@@ -171,16 +170,27 @@ async function review(city: City, card: Card) {
     return
   }
   const previous = outcome?.status === 'completed' ? outcome.nextReview : null
+  const now = Date.now()
+  const ready = watch?.alerts(now, last?.id) ?? []
+  const pending = watch?.alerts(now, last?.id, true) ?? []
+  const urgent = pending.some(alert => alert.kind === '同站实测越过热门档上界')
   const snapshotFile = (id: string) => path.join(root, 'inputs', day.eventId, id + '.json')
+  let alerts = pending
   let trigger: Run['trigger'] = 'start'
   let reason = '新市场日'
   if (last && outcome) {
     if (last.trigger === 'settlement' && outcome.status === 'completed') return
     if (outcome.status === 'failed') {
-      if (Date.now() - Date.parse(outcome.finishedAt) < 300000) return
+      if (now - Date.parse(outcome.finishedAt) < 300000) return
+      alerts = [...(last.marketAlerts ?? []), ...pending]
       trigger = 'recovery'
       reason = '失败后重试'
-    } else if (previous && Date.parse(previous.dueAt) <= Date.now()) {
+    } else if (ready.length || urgent) {
+      trigger = 'market'
+      reason = alerts.map(alert => alert.label + ' ' + alert.kind).join('、')
+    } else if (pending.length) {
+      return
+    } else if (previous?.booking.status === 'confirmed' && Date.parse(previous.dueAt) <= now) {
       trigger = 'timer'
       reason = '预约到时'
     } else {
@@ -209,11 +219,13 @@ async function review(city: City, card: Card) {
     wokeAt: iso(),
     reason,
     trigger,
-    previousPlanRunId: previous ? last!.id : null,
+    previousPlanRunId: previous && last ? last.id : null,
+    ...(alerts.length ? { marketAlerts: alerts } : {}),
     outcome: { status: 'running' },
   }
   runs.push(run)
   await save(day)
+  watch?.acknowledge(pending)
   try {
     const trading = readWeatherEntryConfig()
     const maxPrice = trading.invalid.includes('WEATHER_ENTRY_MAX_PRICE_CENTS') ? null : trading.maxPrice
@@ -263,6 +275,7 @@ async function review(city: City, card: Card) {
       : null
     const input = {
       card,
+      marketAlerts: alerts,
       nwp,
       metar,
       clock,
@@ -289,12 +302,14 @@ async function review(city: City, card: Card) {
     await atomicJson(snapshotFile(run.id), input)
     const d = await analyze(day.eventId, input)
     const finishedAt = iso()
+    const conditions = d.marketWatches ?? []
+    const marketWatches = resolveWatchPlans(conditions, card.allMarkets, Date.parse(finishedAt))
     run.outcome = {
       status: 'completed',
       finishedAt,
       phase: d.phase,
       judgment: d.judgment,
-      gaps: d.gaps,
+      gaps: marketWatches.length === conditions.length ? d.gaps : [...d.gaps, 'P1 部分 DSH 监控条件无法匹配两个唯一、开放的 YES 档位'],
       evidence: d.facts.map((fact) => ({
         source: '城市快照',
         reference: run.id,
@@ -303,7 +318,9 @@ async function review(city: City, card: Card) {
       })),
       nextAction: d.nextAction,
       cognition: d.cognition,
-      // 盘面已无机会时不再预约下一轮；结算审计仍会独立触发。
+      marketWatches,
+      attention: lastCompleted && d.phase !== '数据不足' && d.facts.length > 0 ? d.attention ?? undefined : undefined,
+      // Pausing the timer still leaves independent events and explicit watches active.
       nextReview: d.stopDailyReview ? null : {
         purpose: d.nextAction,
         dueAt: new Date(Date.parse(finishedAt) + d.minutes * 60000).toISOString(),
@@ -320,6 +337,47 @@ async function review(city: City, card: Card) {
     console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
+}
+async function sampleCity(city: City, card: Card, watch: MarketWatch) {
+  const day = await readDay(city.id, card.date)
+  const last = day?.eventId === card.eventId ? day?.analysts.dsh.at(-1) : undefined
+  if (last?.trigger === 'settlement' && last.outcome.status === 'completed') return
+  const plans = last?.outcome.status === 'completed'
+    ? (last.outcome.marketWatches ?? []).filter(plan => plan.expiresAt > Date.now()).map(plan => ({ ...plan, runId: last.id }))
+    : []
+  const rankAt = Date.parse(card.dataQuality?.marketFetchedAt ?? '')
+  if (card.dataQuality && (!Number.isFinite(rankAt) || Math.abs(Date.now() - rankAt) > 90_000)) {
+    watch.resetContinuity()
+    return
+  }
+  const [books, standard] = await Promise.all([
+    sampleMarket(card.allMarkets, plans),
+    readStandardGate({ cityId: city.id, date: card.date, origin }),
+  ])
+  const trading = readWeatherEntryConfig()
+  const now = Date.now()
+  const standardAt = Date.parse(standard.available ? standard.asOf ?? '' : '')
+  const useStandardBand = standard.available && standardAt >= now - 45_000 && standardAt <= now + 1000
+  const leader = watch.sample(card.allMarkets, books, now, {
+    priceBand: {
+      threshold: useStandardBand ? standard.thresholdCents : Number((city.threshold * 100).toFixed(2)),
+      cap: useStandardBand ? standard.maxPriceCents
+        : trading.invalid.includes('WEATHER_ENTRY_MAX_PRICE_CENTS') ? null : Number((trading.maxPrice * 100).toFixed(2)),
+    },
+    standard,
+    plans,
+  })
+  if (!leader || leader.bid === null || card.dataQuality?.metarStaleFallback) return
+  const conflict = weatherConflict({
+    market: card.allMarkets[0], airport: city.airportCode, timezone: city.timezone,
+    date: card.date, reports: card.metarRows, now,
+  })
+  if (!conflict || day?.analysts.dsh.some(run => run.marketAlerts?.some(alert =>
+    alert.kind === '同站实测越过热门档上界' && alert.quotes[0]?.token === leader.token && alert.detail === conflict.detail))) return
+  watch.report({
+    kind: '同站实测越过热门档上界', label: leader.label, detectedAt: now,
+    quotes: [leader], detail: conflict.detail,
+  }, leader.token + '/' + conflict.key, Infinity)
 }
 async function settle(city: City, date: string) {
   const day = await readDay(city.id, date)
@@ -373,6 +431,7 @@ async function main() {
     stopping = true
   })
   const audited = new Map<number, number>()
+  const watches = new Map<number, { date: string; eventId: string; watch: MarketWatch }>()
   let cursor = 0
   while (!stopping) {
     let error: string | null = null
@@ -382,7 +441,26 @@ async function main() {
       })
       if (!response.ok) throw new Error('天气接口不可用')
       const data = (await response.json()) as { cards: Card[] }
-      const ordered = [...cities.slice(cursor), ...cities.slice(0, cursor)]
+      // Sample even while both model slots are occupied.
+      await Promise.all(cities.map(async city => {
+        const card = data.cards.find(c => c.city.id === city.id)
+        const active = watches.get(city.id)
+        const today = cityClock(city.timezone, new Date()).localDate
+        if (!card?.eventId || !/^\d+$/.test(card.eventId) || card.date !== today || card.eventClosed) {
+          if (card?.eventClosed || (active && active.date !== today)) watches.delete(city.id)
+          else active?.watch.resetContinuity()
+          return
+        }
+        const watch = active?.date === card.date && active.eventId === card.eventId ? active.watch : new MarketWatch()
+        watches.set(city.id, { date: card.date, eventId: card.eventId, watch })
+        await sampleCity(city, card, watch).catch(error => {
+          watch.resetContinuity()
+          console.error('DSH market sampling failed', city.id, error instanceof Error ? error.name : 'unknown')
+        })
+      }))
+      const now = Date.now()
+      const priority = (city: City) => watches.get(city.id)?.watch.priority(now) ?? 0
+      const ordered = [...cities.slice(cursor), ...cities.slice(0, cursor)].sort((a, b) => priority(b) - priority(a))
       for (const city of ordered) {
         if (busy.size >= 2) break
         if (busy.has(city.id)) continue
@@ -406,12 +484,13 @@ async function main() {
             }
             audited.set(city.id, Date.now())
           }
-          await review(city, card)
+          await review(city, card, watches.get(city.id)?.watch)
         })()
           .catch((e) => console.error('DSH city', city.id, e.message))
           .finally(() => busy.delete(city.id))
       }
     } catch {
+      for (const { watch } of Array.from(watches.values())) watch.resetContinuity()
       error = '天气接口不可用'
     }
     await atomicJson(path.join(root, 'heartbeat.json'), { at: iso(), error })

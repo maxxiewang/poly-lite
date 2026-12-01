@@ -328,6 +328,8 @@ type StandardStatus = {
   state?: string
   asOf?: string | null
   status?: {
+    phase?: string
+    connected?: boolean
     maxPrice?: number | null
     maxSpreadCents?: number
     markets?: Array<{
@@ -383,6 +385,8 @@ export async function readStandardGate(input: {
     available: true as const,
     asOf: data.asOf ?? null,
     state: data.state,
+    accepting: market.accepting,
+    connected: data.status.phase === 'running' && data.status.connected === true,
     thresholdCents: cents(market.threshold),
     maxPriceCents: cap === null ? null : cents(cap),
     spreadCapCents: spreadCap ?? null,

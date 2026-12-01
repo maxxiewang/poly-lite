@@ -4,12 +4,13 @@ import path from 'node:path'
 import { z } from 'zod'
 import { root, atomicJson, jsonFile } from './files'
 import { cognitionSchema } from './record'
+import { attentionChange, watchCondition } from './market-signals'
 
 const INSTRUCTION = `依据本次资料、market、opportunity、standard 和 prior，输出一份单城市日盘面判断。只返回一个 JSON 对象，不要代码围栏，不要额外解释。
 你要接替人工看盘：先还原今天这盘发生了什么，再回答现在还有没有机会。没有机会就明确收工，不要为了写报告而继续分析。
 核心任务是理解这个城市今天的市场生命周期，识别更好的扫尾盘机会、观察窗口和潜在布局点位；不是天气研究，也不是盘口播报。
 分析优先级：1 盘口价格演变与真实买卖盘；2 前序平台的形成、挑战、回撤、修复与稳定；3 各档竞争、领先和淘汰；4 METAR 实测与 NWP 峰值变化；5 扫尾盘机会、观察窗口和潜在点位。气象只作辅助证据。
-字段：phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition。
+字段：phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition、marketWatches、attention。
 
 phase 只能取以下之一：初始定价、竞争发育、平台形成、方向收敛、气象验证、尾盘成熟、等待结算、数据不足。
 判断必须分成三层，不能混用：
@@ -39,7 +40,7 @@ supportive 只能取 yes、no、unclear；state 只能取 open、closed、unknow
 stopDailyReview 为布尔值。仅在覆盖完整且有持续收敛证据时才考虑暂停定时复看。单一档位卖价过高、五闸未通过或当前价格带为空，只说明此刻受限。可考虑暂停的情形：
 - 主档卖一已接近 100¢，其他档已无有效买卖盘；
 - 实测最高温已经出现且不再上升，market 中的主档已被定价为接近确定。
-stopDailyReview=true 时：judgment 只写 1–3 句，说明当前结论、支持它的一条关键证据，以及哪种新报文或领先档变化会推翻它；cognition 仍需按 prior.latest 更新；phase 用“尾盘成熟”或“等待结算”；wakeOn 用空数组；minutes 填 1440（worker 会忽略）。
+stopDailyReview=true 时：judgment 只写 1–3 句，说明当前结论、支持它的一条关键证据，以及哪种新盘口证据或报文会推翻它；cognition 仍需按 prior.latest 更新；phase 用“尾盘成熟”或“等待结算”；wakeOn 用空数组；minutes 填 1440（worker 会忽略）。
 stopDailyReview=false 时，judgment 为纯文本，合计不超过 3000 字，按以下六段顺序，每段以【】标题开头并用换行分隔：
 【1 市场阶段】先用一句话回答“现在值得关注什么，理由是什么，什么会推翻判断”。随后写“本轮变化：”，直接引用 delta 的 from→to（display、bid、ask、gates 必须分开写，不得跨口径比较）；若 display 与 bid 方向相反，明确说明展示价不能证明买盘方向。再写“今天这盘发生了什么：”，用 market.leaderTimeline、market.buckets[].history60m 和 prior.latest 说明谁先领先、何时换手、当前主档何时开始领先、竞争档是退出还是仍在；并回答今天从开始到现在经历了什么、主档如何变化、哪些档增强或减弱、此前判断哪些验证或推翻；最后写当前阶段。
 【2 平台情况】在 prior.latest.platform 基础上只写变化：当前处于 forming、challenged、repairing、stable、broken 哪一步，平台何时形成、持续多久、期间回撤多少、是否被挑战、是否恢复，以及竞争档是否同步变化。必须用 history60m 的 15/30/60 分钟区间、峰值回撤、是否恢复、方向翻转次数来判断，不得以 65¢ 作为平台有无的判据；55–64¢ 的持续稳定区间也要如实承认。一次反弹不等于恢复，一次领先不等于方向确定。
@@ -52,6 +53,9 @@ stopDailyReview=false 时，judgment 为纯文本，合计不超过 3000 字，�
 facts：最多 10 条，每条格式为“来源：事实（数值）”，必须是输入中可核对的证据。
 gaps：最多 5 条，每条以 P0、P1 或 P2 开头，只列会影响本轮结论或下一步的缺口；无关紧要的缺口不要列。
 minutes：1–1440 的整数，表示定时兜底复看的分钟数。
+marketAlerts 是后台合并的复看证据，可能来自 CLOB 报价、生产五闸或同站实测。quotes.at 是盘口 UTC 毫秒，bid、ask 单位为美分，bidSize、askSize 单位为份。解释触发时与当前情况是否一致；当前报价 freshness 不是 recent 时，明确报告缺口。报价变化不能证明实际成交。同站实测与热门档冲突时，核对站点、报文类型、单位、当地日期和规则结算源，未经核实不得宣称已确定结算。
+marketWatches 可为 []，最多 3 项。把有明确依据且可由报价检验的竞争假设转成条件，亦须在 cognition.hypotheses 标为“AI 假设，不是生产规则”。格式 {"leader":"17°C","challenger":"18°C","side":"bid","maxGapCents":4,"holdSeconds":60,"windowMinutes":20}。使用 card.allMarkets 的两个原始且不同的档位名。side 只能是 bid 或 ask，比较 leader 减 challenger，差值连续不大于 maxGapCents 才触发。holdSeconds 为 30–900 的整数，小于观察窗口。windowMinutes 为 1–120 的整数，从本轮分析完成开始计。条件只用于复看，可与暂停定时复看同时使用。字段不要写成自由文本。
+attention 缺省或填 null。仅当 prior.recent 中存在上一轮分析且可核对的新证据实质改变判断、需要用户关注时才填。格式 {"before":"原判断","evidence":"新的可核对证据和对应变化，说明是否仍成立","focus":"现在具体要关注什么"}。报价恢复且判断维持、仅有一次跳价或证据不足时留空。
 wakeOn：只可包含 METAR、LEADER。预计有新报文时优先由 METAR 事件唤醒，minutes 只作兜底。
 不可违反：不修改五闸及生产下单策略；不把 65¢ 变成平台质量标准；不把五闸不通过等同于没有机会；不把天气研究当主体；不把展示价当真实盘口；不自行发明硬性价格、温度或气象阈值；不确定的信息明确标注；AI 只负责分析、观察计划和提醒，不负责下单。`
 
@@ -66,6 +70,8 @@ const decisionBase = {
   minutes: z.number().int().min(1).max(1440),
   wakeOn: z.array(z.enum(['METAR', 'LEADER'])),
   stopDailyReview: z.boolean().optional(),
+  marketWatches: z.array(watchCondition).max(3).optional(),
+  attention: attentionChange.nullable().optional(),
 }
 const decision = z.object({ ...decisionBase, cognition: cognitionSchema }).refine(hasEvidence)
 const decisionWithoutCognition = z.object(decisionBase).refine(hasEvidence)
@@ -160,7 +166,7 @@ export async function analyze(eventId: string, inputs: unknown) {
         const firstRaw = await saveRaw('reply', result.finalResponse)
         const repair = session.run(
           error.message + '。使用刚才同一份资料，只修正报错字段，简短重发一个完整 JSON 对象。' +
-          '键为 phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition。文字字段 phase、judgment、nextAction 均为非空字符串；' +
+          '键为 phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition。marketWatches、attention 可省略，若提供则沿用最初的字段约束。文字字段 phase、judgment、nextAction 均为非空字符串；' +
           'cognition 的键名和枚举值必须完全一致：' +
           '{"phase":"平台形成","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false,"stage":"stable","note":"..."},' +
           '"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},' +

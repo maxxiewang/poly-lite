@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { ChevronRight, Clock } from 'lucide-react'
+import { toast } from 'sonner'
+import { weatherCities } from './cities'
 import type { CityDayRecord } from '@/weather-analysts/record'
 import { StatusPill } from './weather-ui'
 
@@ -50,6 +52,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   useEffect(() => {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
+    let lastCompletedId: string | null | undefined
     setData(null)
     setError(false)
     async function refresh() {
@@ -59,8 +62,18 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
           cache: 'no-store',
         })
         if (!response.ok) throw new Error()
-        const next = await response.json()
+        const next: Data = await response.json()
         if (!controller.signal.aborted) {
+          const latest = next.record?.analysts.dsh.findLast(run => run.outcome.status === 'completed')
+          if (lastCompletedId !== undefined && latest && latest.id !== lastCompletedId
+              && latest.outcome.status === 'completed' && latest.outcome.attention) {
+            const city = weatherCities.find(item => item.id === cityId)?.nameCn
+            toast.warning(city ? city + ' · DSH 提醒' : 'DSH 提醒', {
+              id: 'dsh-' + latest.id,
+              description: latest.outcome.attention.focus,
+            })
+          }
+          lastCompletedId = latest?.id ?? null
           setData(next)
           setError(false)
         }
@@ -89,13 +102,16 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
     }).format(new Date(utc))
   const result = last?.outcome
   const plan = result?.status === 'completed' ? result.nextReview : null
+  const latestCompleted = runs.findLast(run => run.outcome.status === 'completed')?.outcome
+  const attention = latestCompleted?.status === 'completed' ? latestCompleted.attention : undefined
+  const activeWatches = result?.status === 'completed' ? result.marketWatches?.filter(item => item.expiresAt > Date.now()).length : 0
   const triggers = plan?.wakeEarlierIf.map(key => key === 'METAR' ? '新机场报文' : key === 'LEADER' ? '领先档变化' : key)
   let waiting = '等待首轮记录'
   if (last?.trigger === 'settlement' && result?.status === 'completed') waiting = '已结算归档'
   else if (result?.status === 'running' && last) waiting = time(last.wokeAt) + ' 开始 · 尚未写入结果'
   else if (result?.status === 'failed') waiting = time(new Date(Date.parse(result.finishedAt) + 300000).toISOString()) + ' 起可重试'
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
-  else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新机场报文、领先档变化或结算'
+  else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新盘口事件、机场报文、领先档变化或结算'
   const status = error
     ? { text: '状态读取失败', tone: 'danger' as const }
     : !data
@@ -112,11 +128,12 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
           <ChevronRight size={13} className="shrink-0 text-subtle-foreground transition-transform group-open/panel:rotate-90" />
           <span className="font-semibold text-teal-700 dark:text-teal-400">分析对照</span>
         </span>
-        <span role="status" aria-live="polite">
+        <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
           <StatusPill tone={status.tone}>{status.text}</StatusPill>
+          {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
-          {last && <>最近记录 {time(last.wokeAt)} · </>}{waiting}
+          {last && <>最近记录 {time(last.wokeAt)} · </>}{waiting}{!!activeWatches && ` · ${activeWatches} 项盘口监控`}
         </span>}
       </summary>
       <div className="px-3 pb-2">
@@ -132,6 +149,26 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
               </span>
             </summary>
             <div className="border-t border-border-muted bg-surface-muted/30 px-2.5 py-2">
+              {run.marketAlerts?.length ? (
+                <details className="mb-2 text-[12px] leading-5 text-muted-foreground">
+                  <summary className="cursor-pointer font-semibold text-foreground">唤醒证据</summary>
+                  <ul className="mt-1 space-y-2">
+                    {run.marketAlerts.map((alert, index) => (
+                      <li key={index} className="break-words border-l-2 border-border-muted pl-2">
+                        <p>{time(new Date(alert.detectedAt).toISOString())} · {alert.label} · {alert.kind}</p>
+                        {alert.detail && <p>{alert.detail}</p>}
+                        {alert.quotes.map((quote, quoteIndex) => (
+                          <p key={quoteIndex}>
+                            {time(new Date(quote.at).toISOString())} · {quote.label}
+                            {' · 买一 '}{quote.bid === null ? '无报价' : `${quote.bid}¢（${quote.bidSize} 份）`}
+                            {' · 卖一 '}{quote.ask === null ? '无报价' : `${quote.ask}¢（${quote.askSize} 份）`}
+                          </p>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
               {run.outcome.status === 'running' ? (
                 <p className="text-[13px] text-muted-foreground">执行中</p>
               ) : run.outcome.status === 'failed' ? (
@@ -152,6 +189,13 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
   const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
+      {outcome.attention && (
+        <dl className="mb-2 space-y-1 rounded-sm border border-border-muted bg-surface p-2.5 text-[13px] leading-5">
+          <div><dt className="inline font-semibold">原判断 </dt><dd className="inline">{outcome.attention.before}</dd></div>
+          <div><dt className="inline font-semibold">新证据 </dt><dd className="inline">{outcome.attention.evidence}</dd></div>
+          <div><dt className="inline font-semibold">现在关注 </dt><dd className="inline">{outcome.attention.focus}</dd></div>
+        </dl>
+      )}
       {sections ? (
         <div className="space-y-1.5">
           {sections.map((section, index) => (
@@ -201,6 +245,16 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-teal-700 dark:text-teal-400">下一步</p>
         <p className="text-[13px] leading-5 text-foreground">{outcome.nextAction}</p>
       </div>
+      {!!outcome.marketWatches?.length && (
+        <ul className="mt-1.5 space-y-1 text-[12px] leading-5 text-muted-foreground">
+          {outcome.marketWatches.map(({ condition, expiresAt }, index) => (
+            <li key={index}>
+              {condition.leader} − {condition.challenger} 的{condition.side === 'bid' ? '买一' : '卖一'}差
+              {' ≤ '}{condition.maxGapCents}¢，持续 {condition.holdSeconds} 秒 · {time(new Date(expiresAt).toISOString())} 到期
+            </li>
+          ))}
+        </ul>
+      )}
       {outcome.nextReview && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
           <Clock size={12} className="text-subtle-foreground" />
