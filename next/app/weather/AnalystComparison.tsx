@@ -111,6 +111,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   else if (result?.status === 'running' && last) waiting = time(last.wokeAt) + ' 开始 · 尚未写入结果'
   else if (result?.status === 'failed') waiting = time(new Date(Date.parse(result.finishedAt) + 300000).toISOString()) + ' 起可重试'
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
+  else if (result?.status === 'completed' && result.phase === '等待结算') waiting = '等待结算 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
   else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新盘口事件、机场报文、领先档变化或结算'
   const status = error
     ? { text: '状态读取失败', tone: 'danger' as const }

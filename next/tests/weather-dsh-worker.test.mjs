@@ -5,17 +5,21 @@ import { rm } from 'node:fs/promises'
 import { mkdtemp } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-test('DSH restores its session, handles METAR and wakes a parked city on a same-leader quote change', async () => {
+import { pathToFileURL } from 'node:url'
+test('DSH restores its session, reviews on METAR, then waits quietly for material evidence', async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-init-'))
   const { createServer } = await import('node:http')
   const { writeFile } = await import('node:fs/promises')
   let modelCalls = 0
   let marketFrame = null
+  let parkedPolls = 0
+  let waitingForSettlement = false
   let lastReport
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/api/weather-dashboard?')) {
       if (marketFrame === null) lastReport = new Date().toISOString()
       else marketFrame++
+      if (waitingForSettlement) parkedPolls++
       const date = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Africa/Johannesburg',
         month: '2-digit',
@@ -75,7 +79,7 @@ test('DSH restores its session, handles METAR and wakes a parked city on a same-
         delta: {
           type: 'text_delta',
           text: modelCalls === 1 ? '{"phase":' : JSON.stringify({
-            phase: '观察',
+            phase: modelCalls === 4 ? '等待结算' : '观察',
             judgment: '证据不足',
             facts: modelCalls === 5 ? ['CLOB：23°C 双边报价下移 12¢'] : [],
             gaps: ['模拟数据缺口'],
@@ -149,7 +153,7 @@ test('DSH restores its session, handles METAR and wakes a parked city on a same-
       return realFetch(input, init)
     }
   `)
-  const args = ['--import', publicFixture, '--import', import.meta.resolve('tsx'), path.resolve('scripts/weather-dsh-worker.ts')]
+  const args = ['--import', pathToFileURL(publicFixture).href, '--import', import.meta.resolve('tsx'), path.resolve('scripts/weather-dsh-worker.ts')]
   function start() {
     const proc = spawn(process.execPath, args, {
       cwd: home,
@@ -201,6 +205,12 @@ test('DSH restores its session, handles METAR and wakes a parked city on a same-
       }
       if (!success) throw Error('review did not complete')
       if (n === 3) {
+        waitingForSettlement = true
+        // The next dashboard poll brings a fresh METAR. Let that poll finish before changing the book.
+        for (let i = 0; !parkedPolls && proc.exitCode === null && i < 175; i++) await sleep(200)
+        assert.ok(parkedPolls > 0, 'worker received a later report while waiting for settlement')
+        await sleep(1000)
+        assert.equal(modelCalls, 4)
         marketFrame = 0
       } else {
         proc.kill('SIGKILL')

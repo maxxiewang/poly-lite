@@ -44,27 +44,6 @@ function clockState(city: City, now = new Date()) {
   const clock = cityClock(city.timezone, now)
   return { timezone: clock.timezone, localDate: clock.localDate, localTime: clock.localTime, utc: now.toISOString() }
 }
-// 直接回答“现在还有没有落在原策略价格带里的档位”，不引入任何时间窗口。
-function opportunityState(standard: StandardGate) {
-  if (!standard.available) return { state: 'unknown' as const, note: standard.note }
-  const threshold = standard.thresholdCents
-  const cap = standard.maxPriceCents
-  const sorted = [...standard.buckets].sort((left, right) => (right.askCents ?? -1) - (left.askCents ?? -1))
-  const withAsk = sorted.filter((bucket): bucket is typeof bucket & { askCents: number } => bucket.askCents !== null)
-  const eligible = threshold !== null && cap !== null
-    ? withAsk.filter((bucket) => bucket.askCents >= threshold && bucket.askCents < cap)
-    : []
-  const best = sorted[0] ?? null
-  return {
-    state: 'ready' as const,
-    thresholdCents: threshold,
-    maxPriceCents: cap,
-    bestAsk: best ? { label: best.label, askCents: best.askCents, reason: best.reason } : null,
-    bestAskAtOrAboveCap: best && best.askCents !== null && cap !== null ? best.askCents >= cap : null,
-    eligibleBuckets: eligible.map((bucket) => ({ label: bucket.label, askCents: bucket.askCents, minimumCents: bucket.minimumCents, samples: bucket.samples })),
-    allBucketsWithAskAtOrAboveCap: withAsk.length > 0 && cap !== null && withAsk.every((bucket) => bucket.askCents >= cap),
-  }
-}
 // 报文时刻与到达时刻不是同一概念：这里只显式给出可核对的老化程度和预计出报日程。
 function metarState(card: Card, city: City) {
   const newest = card.metarRows[0]
@@ -89,20 +68,17 @@ type SnapshotBucket = {
   label: string
   displayYesPriceCents: number | null
   book: { bestBidCents: number | null; bestAskCents: number | null } | null
-  gates: { name: string; state: string }[] | null
 }
 type Snapshot = {
   clock?: { localTime?: string }
   market?: { buckets?: SnapshotBucket[] }
-  metar?: { highestObservedC?: number | null }
-  opportunity?: { state?: string }
+  metar?: { highestObservedC?: number | null; newestObservedAtUtc?: string | null }
 }
 // 由代码计算上一轮快照到本轮的变化，避免模型自己拿两次快照做跨口径比较。
 function snapshotDelta(previousId: string | null, previous: Snapshot | null, current: {
   clock: ReturnType<typeof clockState>
   market: { buckets: SnapshotBucket[] }
   metar: ReturnType<typeof metarState>
-  opportunity: ReturnType<typeof opportunityState>
 }) {
   if (!previousId || !previous) return null
   const before = new Map((previous.market?.buckets ?? []).map((bucket) => [bucket.label, bucket]))
@@ -111,7 +87,7 @@ function snapshotDelta(previousId: string | null, previous: Snapshot | null, cur
     sinceLocalTime: previous.clock?.localTime ?? null,
     leader: { from: previous.market?.buckets?.[0]?.label ?? null, to: current.market.buckets[0]?.label ?? null },
     highestObservedC: { from: previous.metar?.highestObservedC ?? null, to: current.metar.highestObservedC },
-    opportunity: { from: previous.opportunity?.state ?? null, to: current.opportunity.state },
+    latestMetar: { from: previous.metar?.newestObservedAtUtc ?? null, to: current.metar.newestObservedAtUtc },
     buckets: current.market.buckets.map((bucket) => {
       const old = before.get(bucket.label)
       return {
@@ -119,7 +95,6 @@ function snapshotDelta(previousId: string | null, previous: Snapshot | null, cur
         displayCents: { from: old?.displayYesPriceCents ?? null, to: bucket.displayYesPriceCents },
         bidCents: { from: old?.book?.bestBidCents ?? null, to: bucket.book?.bestBidCents ?? null },
         askCents: { from: old?.book?.bestAskCents ?? null, to: bucket.book?.bestAskCents ?? null },
-        gates: { from: old?.gates?.map((gate) => gate.state) ?? null, to: bucket.gates?.map((gate) => gate.state) ?? null },
       }
     }),
     note: 'display、bid、ask 分开比较，不得跨口径；display 变化不能证明买盘方向。',
@@ -170,9 +145,10 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     return
   }
   const previous = outcome?.status === 'completed' ? outcome.nextReview : null
+  const waitingForSettlement = outcome?.status === 'completed' && outcome.phase === '等待结算' && !previous
   const now = Date.now()
-  const ready = watch?.alerts(now, last?.id) ?? []
-  const pending = watch?.alerts(now, last?.id, true) ?? []
+  const ready = watch?.alerts(now, last?.id, false, waitingForSettlement) ?? []
+  const pending = watch?.alerts(now, last?.id, true, waitingForSettlement) ?? []
   const urgent = pending.some(alert => alert.kind === '同站实测越过热门档上界')
   const snapshotFile = (id: string) => path.join(root, 'inputs', day.eventId, id + '.json')
   let alerts = pending
@@ -194,13 +170,16 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       trigger = 'timer'
       reason = '预约到时'
     } else {
+      if (waitingForSettlement) return
       const prior = await jsonFile(snapshotFile(last.id))
       // A parked market has no timer. New evidence can invalidate the reason it was parked.
       const watches = previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
       if (
         watches.includes('METAR') &&
+        !card.dataQuality?.metarStaleFallback &&
+        prior &&
         card.metarRows[0]?.observedAtUtc &&
-        Date.parse(card.metarRows[0].observedAtUtc) > Date.parse(prior?.card?.metarRows?.[0]?.observedAtUtc ?? '')
+        Date.parse(card.metarRows[0].observedAtUtc) > (Date.parse(prior.card?.metarRows?.[0]?.observedAtUtc ?? '') || 0)
       ) {
         trigger = 'weather'
         reason = '新机场报文'
@@ -227,17 +206,12 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
   await save(day)
   watch?.acknowledge(pending)
   try {
-    const trading = readWeatherEntryConfig()
-    const maxPrice = trading.invalid.includes('WEATHER_ENTRY_MAX_PRICE_CENTS') ? null : trading.maxPrice
     const [nwp, standard, marketResult] = await Promise.all([
       backend.nwpPeaks(city.id).catch(() => ({ error: '预报数据不可用' })),
       readStandardGate({ cityId: city.id, date: card.date, origin }),
       buildMarketContext({
         markets: card.allMarkets,
         timezone: city.timezone,
-        threshold: city.threshold,
-        maxPrice,
-        maxSpreadCents: trading.maxSpreadCents,
       }).catch((error: unknown) => ({
         error: error instanceof Error ? error.message : '市场证据构建失败',
       })),
@@ -250,7 +224,6 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       : marketResult
     const metar = metarState(card, city)
     const clock = clockState(city)
-    const opportunity = opportunityState(standard)
     const lastCompleted = [...runs].reverse().find((item) => item.id !== run.id && item.outcome.status === 'completed')
     const previousSnapshot = lastCompleted
       ? await readFile(path.join(root, 'inputs', day.eventId, lastCompleted.id + '.json'), 'utf8')
@@ -274,7 +247,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         }
       : null
     const input = {
-      card,
+      card: { allMarkets: card.allMarkets, metarRows: card.metarRows, dataQuality: card.dataQuality },
       marketAlerts: alerts,
       nwp,
       metar,
@@ -285,16 +258,10 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         ask: 'CLOB bestAskCents：判断可成交价/卖方强度的唯一价格。',
         rule: 'display 与 bid/ask 不能混算；display 下跌不等于买方撤退。',
       },
-      entryBand: {
-        floorCents: 65,
-        thresholdCents: Number((city.threshold * 100).toFixed(2)),
-        maxPriceCents: maxPrice === null ? null : Number((maxPrice * 100).toFixed(2)),
-      },
       standard,
-      opportunity,
       priceChecks,
       market,
-      delta: 'error' in market ? null : snapshotDelta(lastCompleted?.id ?? null, previousSnapshot, { clock, market, metar, opportunity }),
+      delta: 'error' in market ? null : snapshotDelta(lastCompleted?.id ?? null, previousSnapshot, { clock, market, metar }),
       prior: priorCognition(runs),
       at: iso(),
       reason,

@@ -1,7 +1,6 @@
 import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { entryConditions, type EntryCondition } from '../weather-entry/condition-status'
-import { fetchClobPriceHistory, historicalWindow, type HistoryPoint } from '../weather-entry/price-history'
-import { FLOOR } from '../weather-entry/strategy'
+import { fetchClobPriceHistory, type HistoryPoint } from '../weather-entry/price-history'
 import type { BucketProgress } from '../weather-entry/status-types'
 
 export type ContextMarket = {
@@ -113,7 +112,6 @@ function trajectory(points: readonly HistoryPoint[], at: number, timezone: strin
     samples: within.length,
     minimumCents: cents(Math.min(...prices)),
     maximumCents: cents(Math.max(...prices)),
-    belowFloorPointCount: within.filter((point) => point.p < FLOOR).length,
     medianCents: cents(median),
     peakCents: cents(peak),
     drawdownFromPeakCents: cents(Math.max(0, peak - last.p)),
@@ -129,56 +127,27 @@ function trajectory(points: readonly HistoryPoint[], at: number, timezone: strin
   }
 }
 
-// 原五闸口径的“连续 ≥65¢ 区间”：只服务第二闸，不是平台质量定义。
-// 分钟数据允许 5 分钟空档；超出空档或跌破底线即视为本段结束。
-function platform(points: readonly HistoryPoint[], at: number, timezone: string) {
-  const from = at - PLATFORM_LOOKBACK_SECONDS * 1000
-  const within = points.filter((point) => point.t * 1000 >= from && point.t * 1000 < at)
-  if (!within.length) return null
-  const newest = within[within.length - 1]
-  const stale = at - newest.t * 1000 > MAX_AGE_MS
-  let lastDip = -1
-  for (let i = within.length - 1; i >= 0; i--) {
-    if (within[i].p < FLOOR) {
-      lastDip = i
-      break
-    }
-  }
-  // 从最新点向前回溯：跌破底线或间隔超过5分钟即视为本段平台结束。
-  let start = within.length - 1
-  while (start > 0) {
-    const previous = within[start - 1]
-    const current = within[start]
-    if (current.p < FLOOR || previous.p < FLOOR) break
-    if (current.t * 1000 - previous.t * 1000 > MAX_AGE_MS) break
-    start--
-  }
-  const run = within[start].p < FLOOR ? [] : within.slice(start)
-  const prices = within.map((point) => point.p)
+// Five-minute ranges retain brief pullbacks that endpoint sampling would hide.
+function precedingPath(points: readonly HistoryPoint[], at: number, timezone: string) {
+  const slices = Array.from({ length: 24 }, (_, index) => {
+    const start = at - (24 - index) * 5 * 60_000
+    const prices = points.filter(({ t }) => t * 1000 >= start && t * 1000 < start + 5 * 60_000)
+      .map(point => point.p)
+    return prices.length ? [
+      cents(Math.min(...prices)),
+      cents(Math.max(...prices)),
+      cents(prices.at(-1)!),
+      prices.length,
+    ] : null
+  })
   return {
-    lookbackHours: PLATFORM_LOOKBACK_SECONDS / 3600,
-    samples: within.length,
-    lowestCents: cents(Math.min(...prices)),
-    belowFloorPointCount: prices.filter((price) => price < FLOOR).length,
-    lastDipBelowFloor: lastDip < 0 ? null : {
-      priceCents: cents(within[lastDip].p),
-      at: localTime(timezone, within[lastDip].t * 1000),
-    },
-    currentRun: run.length === 0 ? null : {
-      startedAt: localTime(timezone, run[0].t * 1000),
-      durationMinutes: Math.max(0, Math.round((at - run[0].t * 1000) / 60_000)),
-      coversWholeLookback: start === 0,
-      recoveredAfterDip: lastDip >= 0,
-      samples: run.length,
-      lowestCents: cents(Math.min(...run.map((point) => point.p))),
-      stale,
-    },
-    currentPriceCents: cents(newest.p),
-    currentObservedAt: localTime(timezone, newest.t * 1000),
+    fromLocal: localTime(timezone, at - 120 * 60_000),
+    intervalMinutes: 5,
+    basis: '显示价代理：[最低¢, 最高¢, 最后¢, 观测数]；null 表示该段缺样',
+    slices,
   }
 }
 
-// 用同一批 8 小时显示价序列还原领先档切换，回答“今天盘面发生了什么”。
 function leaderTimeline(series: { label: string; points: readonly HistoryPoint[] }[], at: number, timezone: string) {
   const available = series.filter((item) => item.points.length > 0)
   if (!available.length) return null
@@ -223,9 +192,6 @@ function bookSummary(book: Awaited<ReturnType<BookReader>>) {
 export async function buildMarketContext(input: {
   markets: readonly ContextMarket[]
   timezone: string
-  threshold: number
-  maxPrice?: number | null
-  maxSpreadCents?: number
   now?: number
   fetchBook?: BookReader
   fetchHistory?: HistoryReader
@@ -253,7 +219,7 @@ export async function buildMarketContext(input: {
     const token = market.yesTokenId ?? null
     if (!token) {
       gaps.push({ priority: 'P1', text: `${market.label}：缺少 YES CLOB token，无法读取真实盘口` })
-      return { ...base, book: null, history60m: null, gates: null, aboveFloorRun8h: null }
+      return { ...base, book: null, history60m: null, precedingPath: null }
     }
     const end = Math.ceil(now / 1000)
     const [book, history] = await Promise.all([
@@ -264,56 +230,21 @@ export async function buildMarketContext(input: {
     if ('error' in history) gaps.push({ priority: 'P0', text: `${market.label}：历史不可用（${history.error}）` })
     const bookValue = 'value' in book ? book.value : null
     const historyValue = 'value' in history ? history.value : null
-    if (historyValue) series[index] = { label: market.label, points: historyValue }
-    const historyWindow = historyValue ? historicalWindow(historyValue, now, now, FLOOR) : null
-    if (historyWindow && historyWindow.samples !== 60) {
-      gaps.push({ priority: 'P0', text: `${market.label}：60分钟历史仅 ${historyWindow.samples}/60 个分钟检查点` })
-    }
-    // 五闸在这里按原程序规则确定性计算，AI 只引用结果，不再自行推导。
-    const candidate: BucketProgress = {
-      label: market.label,
-      ask: bookValue?.bestAsk?.price ?? null,
-      samples: historyWindow?.samples ?? 0,
-      minimum: historyWindow?.minimum ?? null,
-      historyFetchedAt: historyWindow ? now : null,
-      newestHistoryAt: historyWindow?.newestAt ?? null,
-      lastQuoteAt: bookValue ? now : null,
-      gapCount: 0,
-      reason: 'awaiting_cross',
-      bookCheck: bookValue
-        ? { ask: bookValue.bestAsk?.price ?? null, bid: bookValue.bestBid?.price ?? null, fetchedAt: now }
-        : undefined,
-    }
-    const gates = entryConditions(candidate, input.threshold, input.maxPrice ?? null, input.maxSpreadCents, now)
-    const floorRun = historyValue ? platform(historyValue, now, input.timezone) : null
+    if (historyValue?.length) series[index] = { label: market.label, points: historyValue }
+    else if (historyValue) gaps.push({ priority: 'P1', text: `${market.label}：没有历史显示价样本` })
     return {
       ...base,
       book: bookValue ? bookSummary(bookValue) : null,
-      history60m: historyWindow && historyValue ? {
-        source: 'Polymarket CLOB prices-history（显示价代理，非可成交）',
-        samples: historyWindow.samples,
-        minimumCents: historyWindow.minimum === null ? null : cents(historyWindow.minimum),
-        floorCents: cents(FLOOR),
-        belowFloorPointCount: historyWindow.floorEvidence?.below.length ?? 0,
-        lastBelowFloor: historyWindow.floorEvidence?.below.length
-          ? {
-            priceCents: cents(historyWindow.floorEvidence.below.at(-1)!.price),
-            at: localTime(input.timezone, historyWindow.floorEvidence.below.at(-1)!.sourceAt),
-          }
-          : null,
+      history60m: historyValue?.length ? {
+        source: 'Polymarket CLOB prices-history（显示价代理）',
         trajectory: trajectory(historyValue, now, input.timezone),
       } : null,
-      gates,
-      aboveFloorRun8h: floorRun
-        ? { definition: '连续位于 65¢ 以上的区间，仅服务原五闸第二闸，不代表平台质量。', ...floorRun }
-        : null,
+      precedingPath: historyValue?.length ? precedingPath(historyValue, now, input.timezone) : null,
     }
   })
   return {
     generatedAt: new Date(now).toISOString(),
     cityLocalTime: localTime(input.timezone, now),
-    thresholdCents: cents(input.threshold),
-    floorCents: cents(FLOOR),
     ranking: `按 Gamma 显示 YES 价降序，最多 ${TOP_BUCKETS} 档`,
     priceBasis: '显示价只用于排序、轨迹和领先档还原；可成交盘口只来自 CLOB /book；历史是 prices-history 显示价代理，不是可成交价。',
     leaderTimeline: leaderTimeline(series.filter((item): item is { label: string; points: HistoryPoint[] } => Boolean(item)), now, input.timezone),

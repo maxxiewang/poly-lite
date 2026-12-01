@@ -18,6 +18,20 @@ function frame(watch: MarketWatch, sec: number, quotes: WatchQuote[], options: P
   watch.sample(markets, new Map(quotes.map(q => [q.token, q])), at(sec), options)
 }
 
+test('等待结算忽略流动性下降和卖一越过上限，仍可由竞争或同站实测唤醒', () => {
+  const watch = new MarketWatch()
+  const report = (kind: Parameters<MarketWatch['report']>[0]['kind'], sec: number) =>
+    watch.report({ kind, label: leader.label, detectedAt: at(sec), quotes: [] }, kind, 0)
+  report('盘口流动性下降', 0)
+  report('卖一越过原价格上限', 0)
+  assert.deepEqual(watch.alerts(at(60), undefined, false, true), [])
+  report('竞争档持续逼近', 60)
+  report('同站实测越过热门档上界', 61)
+  assert.deepEqual(watch.alerts(at(61), undefined, true, true).map(alert => alert.kind), [
+    '竞争档持续逼近', '同站实测越过热门档上界',
+  ])
+})
+
 test('same leader reprices on both sides, and rapid drop and sustained narrowing share a batch', () => {
   const watch = new MarketWatch()
   frame(watch, 0, [quote(leader, 0, 73, 75), quote(second, 0, 55, 58)])

@@ -33,6 +33,10 @@ const maxQuoteAgeMs = 15_000
 const continuityMs = 45_000
 const mergeMs = 45_000
 const alertLifetimeMs = 10 * 60_000
+const settlementWakeEvents = new Set<MarketAlert['kind']>([
+  '热门档急跌', '竞争档持续逼近', '平台报价下破', '卖一进入原价格带',
+  '原五闸由四闸通过转为全通过', '同站实测越过热门档上界', 'DSH 监控条件满足',
+])
 
 function fresh(quote: WatchQuote | null | undefined, now: number): quote is WatchQuote {
   return !!quote && Number.isFinite(quote.at) && now - quote.at <= maxQuoteAgeMs && quote.at <= now + 1000
@@ -299,9 +303,10 @@ export class MarketWatch {
     return pending.some(alert => now - alert.detectedAt >= mergeMs) ? 1 : 0
   }
 
-  alerts(now: number, planRunId?: string, includeRecent = false) {
+  alerts(now: number, planRunId?: string, includeRecent = false, waitingForSettlement = false) {
     for (const [key, alert] of Array.from(this.pending)) {
-      if (now - alert.detectedAt > alertLifetimeMs || (alert.planRunId && alert.planRunId !== planRunId)) this.pending.delete(key)
+      if (now - alert.detectedAt > alertLifetimeMs || (alert.planRunId && alert.planRunId !== planRunId)
+        || (waitingForSettlement && !settlementWakeEvents.has(alert.kind))) this.pending.delete(key)
     }
     const pending = Array.from(this.pending.values())
     return includeRecent || pending.some(alert => now - alert.detectedAt >= mergeMs) ? pending : []
