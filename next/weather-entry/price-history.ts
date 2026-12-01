@@ -96,9 +96,9 @@ async function fetchHistoryJson(endpoint: URL, signal: AbortSignal): Promise<unk
   return response.json()
 }
 
-export function fetchClobPriceHistory(token: string, end: number, signal = AbortSignal.timeout(1_500)) {
+export function fetchClobPriceHistory(token: string, end: number, signal = AbortSignal.timeout(1_500), lookbackSeconds = LOOKBACK_SECONDS) {
   const url = new URL('https://clob.polymarket.com/prices-history')
-  url.search = new URLSearchParams({ market: token, startTs: String(end - LOOKBACK_SECONDS), endTs: String(end), fidelity: '1' }).toString()
+  url.search = new URLSearchParams({ market: token, startTs: String(end - lookbackSeconds), endTs: String(end), fidelity: '1' }).toString()
   return fetchHistoryJson(url, signal).then(parsePriceHistory)
 }
 

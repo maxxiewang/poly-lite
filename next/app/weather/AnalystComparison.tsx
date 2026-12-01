@@ -82,7 +82,7 @@ export function AnalystComparison({
               ) : (
                 <>
                   <strong>{r.outcome.phase}</strong>
-                  <p>{r.outcome.judgment}</p>
+                  <p className="whitespace-pre-line">{r.outcome.judgment}</p>
                   {r.outcome.evidence.map((e, j) => (
                     <p key={j}>{e.fact}</p>
                   ))}

@@ -7,7 +7,8 @@ import { cities } from '../weather-entry/cities'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
 import { cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
 import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
-import { analyze } from '../weather-analysts/model'
+import { analyze, AnalystReplyError } from '../weather-analysts/model'
+import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
 
 type City = (typeof cities)[number]
 type Run = CityDayRecord['analysts']['dsh'][number]
@@ -16,8 +17,16 @@ type Card = {
   date: string
   eventId: string | null
   eventClosed: boolean
-  allMarkets: { label: string; yesPrice: number | null }[]
-  metarRows: { observedAtUtc: string }[]
+  allMarkets: {
+    id?: string
+    label: string
+    yesPrice: number | null
+    yesTokenId?: string | null
+    volume?: number | null
+    liquidity?: number | null
+    acceptingOrders?: boolean
+  }[]
+  metarRows: { observedAtUtc: string; observedAtLocal?: string; tempC?: number | null; rawText?: string }[]
   taf: unknown
   dataQuality: unknown
   errors: string[]
@@ -29,6 +38,30 @@ const busy = new Set<number>()
 let stopping = false
 async function save(day: CityDayRecord) {
   await atomicJson(dayFile(day.cityId, day.marketDate), cityDayRecord.parse(day))
+}
+// 报文时刻与到达时刻不是同一概念：这里只显式给出可核对的老化程度和预计出报日程。
+function metarState(card: Card, city: City) {
+  const newest = card.metarRows[0]
+  const reported = newest ? Date.parse(newest.observedAtUtc) : NaN
+  return {
+    expectedReportMinutesUtc: city.metarReportMinutes,
+    scheduleNote: '预计出报时刻只表示日程，不保证发布或到达；定时复看只能作为兜底。',
+    newestObservedAtUtc: newest?.observedAtUtc ?? null,
+    newestObservedAtLocal: newest?.observedAtLocal ?? null,
+    newestTempC: newest?.tempC ?? null,
+    newestAgeSeconds: Number.isFinite(reported) ? Math.max(0, Math.round((Date.now() - reported) / 1000)) : null,
+    timeBasisNote: 'observedAtUtc 目前沿用上游 reportTime；观测时间与发布时间尚未分开提供。',
+  }
+}
+// 同一城市日的既有判断必须被继承和验证，而不是每轮另起一篇总结。
+function priorCognition(runs: Run[]) {
+  const completed = runs.flatMap((run) => run.outcome.status === 'completed'
+    ? [{ at: run.wokeAt, phase: run.outcome.phase, judgment: run.outcome.judgment, nextAction: run.outcome.nextAction }]
+    : [])
+  return {
+    rule: '这是同一城市日此前的判断；本轮必须说明继承、验证或推翻其中哪一条，不能重写一篇互不相关的总结。',
+    recent: completed.slice(-3),
+  }
 }
 async function review(city: City, card: Card) {
   if (
@@ -100,13 +133,32 @@ async function review(city: City, card: Card) {
   runs.push(run)
   await save(day)
   try {
-    const nwp = await backend.nwpPeaks(city.id).catch(() => ({ error: '预报数据不可用' }))
+    const [nwp, standard, marketResult] = await Promise.all([
+      backend.nwpPeaks(city.id).catch(() => ({ error: '预报数据不可用' })),
+      readStandardGate({ cityId: city.id, date: card.date, origin }),
+      buildMarketContext({
+        markets: card.allMarkets,
+        timezone: city.timezone,
+        threshold: city.threshold,
+      }).catch((error: unknown) => ({
+        error: error instanceof Error ? error.message : '市场证据构建失败',
+      })),
+    ])
+    const market = 'error' in marketResult
+      ? {
+        error: marketResult.error,
+        gaps: [{ priority: 'P0', text: `真实盘口与历史证据构建失败（${marketResult.error}）` }],
+      }
+      : marketResult
     const input = {
       card,
       nwp,
+      metar: metarState(card, city),
+      standard,
+      market,
+      prior: priorCognition(runs),
       at: iso(),
       reason,
-      history: runs.slice(-25, -1).map((r) => ({ at: r.wokeAt, outcome: r.outcome })),
     }
     await atomicJson(snapshotFile(run.id), input)
     const d = await analyze(day.eventId, input)
@@ -135,9 +187,9 @@ async function review(city: City, card: Card) {
     run.outcome = {
       status: 'failed',
       finishedAt: iso(),
-      error: e instanceof Error ? e.name + '：模型或数据处理失败' : '执行失败',
+      error: e instanceof AnalystReplyError ? e.message : e instanceof Error ? e.name + '：模型或数据处理失败' : '执行失败',
     }
-    console.error('DSH review failed', city.id, run.id, e instanceof Error ? e.name : 'error')
+    console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
 }

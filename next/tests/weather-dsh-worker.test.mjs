@@ -9,6 +9,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-init-'))
   const { createServer } = await import('node:http')
   const { writeFile } = await import('node:fs/promises')
+  let modelCalls = 0
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/api/weather-dashboard?')) {
       const date = new Intl.DateTimeFormat('en-CA', {
@@ -33,8 +34,10 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
       )
     }
     if (req.url.startsWith('/api/weather-dashboard/nwp')) return res.end('{}')
+    if (req.url.startsWith('/api/weather-entry/status')) return res.end(JSON.stringify({ state: 'unconfigured' }))
     for await (const chunk of req) {
     }
+    modelCalls++
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     const parts = [
       {
@@ -54,7 +57,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
         index: 0,
         delta: {
           type: 'text_delta',
-          text: JSON.stringify({
+          text: modelCalls === 1 ? '{"phase":' : JSON.stringify({
             phase: '观察',
             judgment: '证据不足',
             facts: [],
@@ -121,6 +124,7 @@ test('DSH worker restores the same city-day session and handles a new METAR afte
           const last = analysts.dsh.at(-1)
           if (last.outcome.status === 'failed') throw Error('turn failure')
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
+            assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : 'weather')
             assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
             if (n === 2) assert.equal(last.previousPlanRunId, analysts.dsh[0].id)
