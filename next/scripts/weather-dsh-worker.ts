@@ -67,7 +67,7 @@ function metarState(card: Card, city: City) {
 type SnapshotBucket = {
   label: string
   displayYesPriceCents: number | null
-  book: { bestBidCents: number | null; bestAskCents: number | null } | null
+  book: { bestBidCents: number | null; bestAskCents: number | null; spreadCents?: number | null } | null
 }
 type Snapshot = {
   clock?: { localTime?: string }
@@ -95,6 +95,7 @@ function snapshotDelta(previousId: string | null, previous: Snapshot | null, cur
         displayCents: { from: old?.displayYesPriceCents ?? null, to: bucket.displayYesPriceCents },
         bidCents: { from: old?.book?.bestBidCents ?? null, to: bucket.book?.bestBidCents ?? null },
         askCents: { from: old?.book?.bestAskCents ?? null, to: bucket.book?.bestAskCents ?? null },
+        spreadCents: { from: old?.book?.spreadCents ?? null, to: bucket.book?.spreadCents ?? null },
       }
     }),
     note: 'display、bid、ask 分开比较，不得跨口径；display 变化不能证明买盘方向。',
@@ -193,6 +194,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       } else return
     }
   }
+  const leaderBidQueue = watch?.recentLeaderBids(card.allMarkets[0]?.yesTokenId, now) ?? null
   const run: Run = {
     id: randomUUID(),
     wokeAt: iso(),
@@ -247,8 +249,13 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         }
       : null
     const input = {
-      card: { allMarkets: card.allMarkets, metarRows: card.metarRows, dataQuality: card.dataQuality },
+      card: {
+        allMarkets: card.allMarkets.map(({ label, yesPrice, acceptingOrders }) => ({ label, yesPrice, acceptingOrders })),
+        metarRows: card.metarRows,
+        dataQuality: card.dataQuality,
+      },
       marketAlerts: alerts,
+      leaderBidQueue,
       nwp,
       metar,
       clock,

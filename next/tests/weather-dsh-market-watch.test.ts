@@ -18,6 +18,22 @@ function frame(watch: MarketWatch, sec: number, quotes: WatchQuote[], options: P
   watch.sample(markets, new Map(quotes.map(q => [q.token, q])), at(sec), options)
 }
 
+test('普通挂量变化不触发，保留连续的新鲜主档买一排队供分析', () => {
+  const watch = new MarketWatch()
+  for (const [sec, size] of [[0, 200], [30, 30], [60, 150], [90, 20]]) {
+    frame(watch, sec, [quote(leader, sec, 49, 51, size)])
+  }
+  assert.equal(watch.priority(at(150)), 0)
+  assert.deepEqual(watch.alerts(at(150), undefined, true), [])
+  assert.deepEqual(watch.recentLeaderBids(leader.yesTokenId, at(90))?.samples.map(sample => sample.size),
+    [200, 30, 150, 20])
+  assert.equal(watch.recentLeaderBids(second.yesTokenId, at(90)), null)
+  assert.equal(watch.recentLeaderBids(leader.yesTokenId, at(106)), null)
+  frame(watch, 120, [quote(leader, 120, null, 51)])
+  frame(watch, 150, [quote(leader, 150, 49, 51, 180)])
+  assert.deepEqual(watch.recentLeaderBids(leader.yesTokenId, at(150))?.samples.map(sample => sample.size), [180])
+})
+
 test('等待结算忽略流动性下降和卖一越过上限，仍可由竞争或同站实测唤醒', () => {
   const watch = new MarketWatch()
   const report = (kind: Parameters<MarketWatch['report']>[0]['kind'], sec: number) =>
@@ -90,7 +106,7 @@ test('confirmed platform break and repair use the prior band as the reference th
   assert.deepEqual(repair?.quotes.map(q => q.at), [at(0), at(300), at(420), at(510), at(570)])
 })
 
-test('price window, one-sided book and original gate state produce independent evidence', () => {
+test('price window and original gate state trigger independently, a missing quote does not', () => {
   const watch = new MarketWatch()
   const gates = (fourPass: boolean): EntryCondition[] => Array.from({ length: 5 }, (_, i) => ({
     name: `闸 ${i + 1}`, rule: '原规则', state: i === 4 && fourPass ? 'fail' : 'pass', detail: '原生产结果',
@@ -103,10 +119,9 @@ test('price window, one-sided book and original gate state produce independent e
   }
   const alerts = watch.alerts(at(90), undefined, true)
   assert.deepEqual(alerts.map(alert => alert.kind), [
-    '卖一进入原价格带', '原五闸由四闸通过转为全通过', '卖一越过原价格上限', '盘口流动性下降',
+    '卖一进入原价格带', '原五闸由四闸通过转为全通过', '卖一越过原价格上限',
   ])
   assert.match(alerts[1].detail!, /闸 5 fail.*→.*闸 5 pass/)
-  assert.equal(alerts[3].quotes.at(-1)?.bid, null)
 })
 
 test('DSH uses chosen quote side and actual continuity for named tokens outside the top two', () => {

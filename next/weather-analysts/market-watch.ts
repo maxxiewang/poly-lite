@@ -113,10 +113,9 @@ export class MarketWatch {
       return
     }
     if (last.at === q.at) return
-    const liquid = (p: WatchQuote) => p.bid !== null && p.ask !== null
     if (twoSided(q)) {
       // Compare only within a contiguous stretch of full books.
-      const recent = this.track.slice(this.track.findLastIndex(p => !liquid(p)) + 1)
+      const recent = this.track.slice(this.track.findLastIndex(p => !twoSided(p)) + 1)
         .filter(p => q.at - p.at <= 120_000).filter(twoSided)
       for (const sign of [1, -1]) {
         const base = recent.find(p => sign * difference(q.bid, p.bid) >= 8 && sign * difference(q.ask, p.ask) >= 8)
@@ -132,11 +131,19 @@ export class MarketWatch {
       if (!inside(last.ask) && inside(q.ask)) this.quoteAlert('卖一进入原价格带', [last, q], now, `卖一 ≥ ${threshold}¢ 且 < ${cap}¢`)
       if (last.ask < cap && q.ask >= cap) this.quoteAlert('卖一越过原价格上限', [last, q], now, `原价格上限 ${cap}¢`)
     }
-    if (twoSided(last) && (!twoSided(q) || (difference(q.ask, q.bid) >= 6 && difference(difference(q.ask, q.bid), difference(last.ask, last.bid)) >= 4) ||
-      (q.bid === last.bid && q.bidSize !== null && last.bidSize !== null && q.bidSize <= last.bidSize / 5))) {
-      this.quoteAlert('盘口流动性下降', [last, q], now)
-    }
     this.track = [...this.track.filter(p => q.at - p.at <= 15 * 60_000), q]
+  }
+
+  recentLeaderBids(token: string | null | undefined, now: number) {
+    const latest = this.track.at(-1)
+    if (!fresh(latest, now) || latest.token !== token) return null
+    const recent = this.track.slice(this.track.findLastIndex(quote => quote.bid === null || quote.bidSize === null) + 1)
+      .filter(quote => quote.at >= now - 120_000)
+      .slice(-6)
+    return recent.length ? {
+      label: latest.label,
+      samples: recent.map(({ at, bid, bidSize }) => ({ at, bidCents: bid, size: bidSize })),
+    } : null
   }
 
   private sampleBand(q: WatchQuote & { bid: number; ask: number }, now: number) {

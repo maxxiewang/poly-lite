@@ -21,7 +21,6 @@ type HistoryReader = typeof fetchClobPriceHistory
 const MAX_AGE_MS = 5 * 60_000
 const PLATFORM_LOOKBACK_SECONDS = 8 * 3600
 const TOP_BUCKETS = 5
-const BOOK_DEPTH = 5
 
 const cents = (value: number) => Number((value * 100).toFixed(2))
 
@@ -168,8 +167,6 @@ function leaderTimeline(series: { label: string; points: readonly HistoryPoint[]
 }
 
 function bookSummary(book: Awaited<ReturnType<BookReader>>) {
-  const levels = (rows: { price: number; size: number }[]) =>
-    rows.slice(0, 3).map((row) => ({ priceCents: cents(row.price), size: row.size }))
   return {
     source: book.source,
     bookTimestampUtc: book.bookTimestampUtc,
@@ -179,11 +176,6 @@ function bookSummary(book: Awaited<ReturnType<BookReader>>) {
     bestAskCents: book.bestAsk ? cents(book.bestAsk.price) : null,
     spreadCents: book.bestBid && book.bestAsk ? cents(book.bestAsk.price - book.bestBid.price) : null,
     bestBidSize: book.bestBid?.size ?? null,
-    bestAskSize: book.bestAsk?.size ?? null,
-    bidLevels: levels(book.bids),
-    askLevels: levels(book.asks),
-    totalBidLevels: book.totalBidLevels,
-    totalAskLevels: book.totalAskLevels,
     priceUnit: '美分/份（可成交报价）',
     sizeUnit: '份',
   }
@@ -212,8 +204,6 @@ export async function buildMarketContext(input: {
     const base = {
       label: market.label,
       displayYesPriceCents: market.yesPrice === null ? null : cents(market.yesPrice),
-      volume: market.volume ?? null,
-      liquidity: market.liquidity ?? null,
       acceptingOrders: market.acceptingOrders ?? null,
     }
     const token = market.yesTokenId ?? null
@@ -223,7 +213,7 @@ export async function buildMarketContext(input: {
     }
     const end = Math.ceil(now / 1000)
     const [book, history] = await Promise.all([
-      captured(fetchBook(token, BOOK_DEPTH)),
+      captured(fetchBook(token, 1)),
       captured(fetchHistory(token, end, AbortSignal.timeout(8000), PLATFORM_LOOKBACK_SECONDS)),
     ])
     if ('error' in book) gaps.push({ priority: 'P0', text: `${market.label}：真实买一/卖一不可用（${book.error}）` })
