@@ -1,0 +1,3378 @@
+{
+  "summary": {
+    "observations": 130,
+    "replacements": 31,
+    "timerFires": 97,
+    "dshDeliveries": 97,
+    "routine": 24,
+    "special": 2,
+    "missingPanels": 2,
+    "winner": "23°C",
+    "closed": "01, 00:21:48"
+  },
+  "rows": [
+    {
+      "time": "30, 00:00:00",
+      "t": 1795989600000,
+      "snapshot": {
+        "fresh": 0,
+        "top": [],
+        "temperature": null,
+        "high": null,
+        "forecast": "TAF FACT 291600Z 2918/3024 18010KT 9999 FEW025 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK"
+      },
+      "reasons": [
+        "open day"
+      ],
+      "minutes": 5,
+      "why": "incomplete panel",
+      "next": "30, 00:05:00"
+    },
+    {
+      "time": "30, 00:05:00",
+      "t": 1795989900000,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.38
+          }
+        ],
+        "temperature": null,
+        "high": null,
+        "forecast": "TAF FACT 291600Z 2918/3024 18010KT 9999 FEW025 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 00:20:00"
+    },
+    {
+      "time": "30, 00:05:18",
+      "t": 1795989918141,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.38
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 291600Z 2918/3024 18010KT 9999 FEW025 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 00:20:18"
+    },
+    {
+      "time": "30, 00:10:17",
+      "t": 1795990217815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.38
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "TAF"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 00:25:17"
+    },
+    {
+      "time": "30, 00:25:17",
+      "t": 1795991117815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.555
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 00:40:17"
+    },
+    {
+      "time": "30, 00:40:17",
+      "t": 1795992017815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.485
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 00:45:17"
+    },
+    {
+      "time": "30, 00:45:17",
+      "t": 1795992317815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.495
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 00:50:17"
+    },
+    {
+      "time": "30, 00:50:17",
+      "t": 1795992617815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.495
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 00:55:17"
+    },
+    {
+      "time": "30, 00:55:17",
+      "t": 1795992917815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.515
+          },
+          {
+            "label": "24°C",
+            "p": 0.385
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:00:17"
+    },
+    {
+      "time": "30, 01:00:17",
+      "t": 1795993217815,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.515
+          },
+          {
+            "label": "24°C",
+            "p": 0.395
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:05:17"
+    },
+    {
+      "time": "30, 01:05:14",
+      "t": 1795993514941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:10:14"
+    },
+    {
+      "time": "30, 01:10:14",
+      "t": 1795993814941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:15:14"
+    },
+    {
+      "time": "30, 01:15:14",
+      "t": 1795994114941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.405
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:20:14"
+    },
+    {
+      "time": "30, 01:20:14",
+      "t": 1795994414941,
+      "snapshot": {
+        "fresh": 5,
+        "top": [],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "incomplete panel",
+      "next": "30, 01:25:14"
+    },
+    {
+      "time": "30, 01:25:14",
+      "t": 1795994714941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:30:14"
+    },
+    {
+      "time": "30, 01:30:14",
+      "t": 1795995014941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:35:14"
+    },
+    {
+      "time": "30, 01:35:14",
+      "t": 1795995314941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:40:14"
+    },
+    {
+      "time": "30, 01:40:14",
+      "t": 1795995614941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:45:14"
+    },
+    {
+      "time": "30, 01:45:14",
+      "t": 1795995914941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:50:14"
+    },
+    {
+      "time": "30, 01:50:14",
+      "t": 1795996214941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.505
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 01:55:14"
+    },
+    {
+      "time": "30, 01:55:14",
+      "t": 1795996514941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.5
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:00:14"
+    },
+    {
+      "time": "30, 02:00:14",
+      "t": 1795996814941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.51
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:05:14"
+    },
+    {
+      "time": "30, 02:05:14",
+      "t": 1795997114941,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.57
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 02:20:14"
+    },
+    {
+      "time": "30, 02:05:25",
+      "t": 1795997125582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.57
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 02:20:25"
+    },
+    {
+      "time": "30, 02:20:25",
+      "t": 1795998025582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.56
+          },
+          {
+            "label": "24°C",
+            "p": 0.4
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 02:35:25"
+    },
+    {
+      "time": "30, 02:35:25",
+      "t": 1795998925582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:40:25"
+    },
+    {
+      "time": "30, 02:40:25",
+      "t": 1795999225582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.455
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:45:25"
+    },
+    {
+      "time": "30, 02:45:25",
+      "t": 1795999525582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:50:25"
+    },
+    {
+      "time": "30, 02:50:25",
+      "t": 1795999825582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.445
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 02:55:25"
+    },
+    {
+      "time": "30, 02:55:25",
+      "t": 1796000125582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.445
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:00:25"
+    },
+    {
+      "time": "30, 03:00:25",
+      "t": 1796000425582,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.555
+          },
+          {
+            "label": "24°C",
+            "p": 0.43
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:05:25"
+    },
+    {
+      "time": "30, 03:05:24",
+      "t": 1796000724023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.555
+          },
+          {
+            "label": "24°C",
+            "p": 0.425
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:10:24"
+    },
+    {
+      "time": "30, 03:10:24",
+      "t": 1796001024023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:15:24"
+    },
+    {
+      "time": "30, 03:15:24",
+      "t": 1796001324023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:20:24"
+    },
+    {
+      "time": "30, 03:20:24",
+      "t": 1796001624023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:25:24"
+    },
+    {
+      "time": "30, 03:25:24",
+      "t": 1796001924023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.555
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:30:24"
+    },
+    {
+      "time": "30, 03:30:24",
+      "t": 1796002224023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.56
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:35:24"
+    },
+    {
+      "time": "30, 03:35:24",
+      "t": 1796002524023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:40:24"
+    },
+    {
+      "time": "30, 03:40:24",
+      "t": 1796002824023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:45:24"
+    },
+    {
+      "time": "30, 03:45:24",
+      "t": 1796003124023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:50:24"
+    },
+    {
+      "time": "30, 03:50:24",
+      "t": 1796003424023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 03:55:24"
+    },
+    {
+      "time": "30, 03:55:24",
+      "t": 1796003724023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.56
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:00:24"
+    },
+    {
+      "time": "30, 04:00:24",
+      "t": 1796004024023,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:05:24"
+    },
+    {
+      "time": "30, 04:05:06",
+      "t": 1796004306063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.405
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 04:20:06"
+    },
+    {
+      "time": "30, 04:20:06",
+      "t": 1796005206063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.445
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:25:06"
+    },
+    {
+      "time": "30, 04:25:06",
+      "t": 1796005506063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.44
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:30:06"
+    },
+    {
+      "time": "30, 04:30:06",
+      "t": 1796005806063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.535
+          },
+          {
+            "label": "24°C",
+            "p": 0.41
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:35:06"
+    },
+    {
+      "time": "30, 04:35:06",
+      "t": 1796006106063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.395
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 04:40:06"
+    },
+    {
+      "time": "30, 04:40:06",
+      "t": 1796006406063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.395
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 04:55:06"
+    },
+    {
+      "time": "30, 04:55:06",
+      "t": 1796007306063,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.575
+          },
+          {
+            "label": "24°C",
+            "p": 0.345
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 05:10:06"
+    },
+    {
+      "time": "30, 05:05:16",
+      "t": 1796007916204,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.58
+          },
+          {
+            "label": "24°C",
+            "p": 0.35
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 05:20:16"
+    },
+    {
+      "time": "30, 05:20:16",
+      "t": 1796008816204,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.58
+          },
+          {
+            "label": "24°C",
+            "p": 0.35
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 05:35:16"
+    },
+    {
+      "time": "30, 05:35:16",
+      "t": 1796009716204,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.58
+          },
+          {
+            "label": "24°C",
+            "p": 0.35
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 05:50:16"
+    },
+    {
+      "time": "30, 05:50:16",
+      "t": 1796010616204,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.58
+          },
+          {
+            "label": "24°C",
+            "p": 0.345
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:05:16"
+    },
+    {
+      "time": "30, 06:05:16",
+      "t": 1796011516204,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.36
+          }
+        ],
+        "temperature": 16,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:20:16"
+    },
+    {
+      "time": "30, 06:05:19",
+      "t": 1796011519139,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.36
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 292200Z 3000/0106 18010KT 9999 FEW035 TX24/3012Z TN14/3005Z FM300600 18015KT CAVOK FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:20:19"
+    },
+    {
+      "time": "30, 06:10:28",
+      "t": 1796011828854,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.36
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "TAF"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:25:28"
+    },
+    {
+      "time": "30, 06:25:28",
+      "t": 1796012728854,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:40:28"
+    },
+    {
+      "time": "30, 06:40:28",
+      "t": 1796013628854,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 06:55:28"
+    },
+    {
+      "time": "30, 06:55:28",
+      "t": 1796014528854,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 17,
+        "high": 17,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 07:10:28"
+    },
+    {
+      "time": "30, 07:05:07",
+      "t": 1796015107283,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 18,
+        "high": 18,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 07:20:07"
+    },
+    {
+      "time": "30, 07:20:07",
+      "t": 1796016007283,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.565
+          },
+          {
+            "label": "24°C",
+            "p": 0.365
+          }
+        ],
+        "temperature": 18,
+        "high": 18,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 07:35:07"
+    },
+    {
+      "time": "30, 07:35:07",
+      "t": 1796016907283,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.56
+          },
+          {
+            "label": "24°C",
+            "p": 0.36
+          }
+        ],
+        "temperature": 18,
+        "high": 18,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 07:50:07"
+    },
+    {
+      "time": "30, 07:50:07",
+      "t": 1796017807283,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.385
+          }
+        ],
+        "temperature": 18,
+        "high": 18,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 08:05:07"
+    },
+    {
+      "time": "30, 08:05:07",
+      "t": 1796018707283,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.52
+          },
+          {
+            "label": "24°C",
+            "p": 0.385
+          }
+        ],
+        "temperature": 18,
+        "high": 18,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 08:10:07"
+    },
+    {
+      "time": "30, 08:05:14",
+      "t": 1796018714104,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.52
+          },
+          {
+            "label": "24°C",
+            "p": 0.385
+          }
+        ],
+        "temperature": 20,
+        "high": 20,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 08:10:14"
+    },
+    {
+      "time": "30, 08:10:14",
+      "t": 1796019014104,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.525
+          },
+          {
+            "label": "24°C",
+            "p": 0.375
+          }
+        ],
+        "temperature": 20,
+        "high": 20,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 08:25:14"
+    },
+    {
+      "time": "30, 08:25:14",
+      "t": 1796019914104,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.545
+          },
+          {
+            "label": "24°C",
+            "p": 0.37
+          }
+        ],
+        "temperature": 20,
+        "high": 20,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 08:40:14"
+    },
+    {
+      "time": "30, 08:40:14",
+      "t": 1796020814104,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.37
+          }
+        ],
+        "temperature": 20,
+        "high": 20,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 08:55:14"
+    },
+    {
+      "time": "30, 08:55:14",
+      "t": 1796021714104,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.54
+          },
+          {
+            "label": "24°C",
+            "p": 0.365
+          }
+        ],
+        "temperature": 20,
+        "high": 20,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 09:10:14"
+    },
+    {
+      "time": "30, 09:05:13",
+      "t": 1796022313426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.43
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:10:13"
+    },
+    {
+      "time": "30, 09:10:13",
+      "t": 1796022613426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.56
+          },
+          {
+            "label": "24°C",
+            "p": 0.43
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:15:13"
+    },
+    {
+      "time": "30, 09:15:13",
+      "t": 1796022913426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.42
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:20:13"
+    },
+    {
+      "time": "30, 09:20:13",
+      "t": 1796023213426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.4
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 09:35:13"
+    },
+    {
+      "time": "30, 09:35:13",
+      "t": 1796024113426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.525
+          },
+          {
+            "label": "24°C",
+            "p": 0.4
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:40:13"
+    },
+    {
+      "time": "30, 09:40:13",
+      "t": 1796024413426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.52
+          },
+          {
+            "label": "24°C",
+            "p": 0.4
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:45:13"
+    },
+    {
+      "time": "30, 09:45:13",
+      "t": 1796024713426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.4
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:50:13"
+    },
+    {
+      "time": "30, 09:50:13",
+      "t": 1796025013426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.395
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 09:55:13"
+    },
+    {
+      "time": "30, 09:55:13",
+      "t": 1796025313426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.53
+          },
+          {
+            "label": "24°C",
+            "p": 0.395
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 10:00:13"
+    },
+    {
+      "time": "30, 10:00:13",
+      "t": 1796025613426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.535
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 10:05:13"
+    },
+    {
+      "time": "30, 10:05:13",
+      "t": 1796025913426,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.535
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 10:10:13"
+    },
+    {
+      "time": "30, 10:05:16",
+      "t": 1796025916291,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.535
+          },
+          {
+            "label": "24°C",
+            "p": 0.39
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 5,
+      "why": "contested",
+      "next": "30, 10:10:16"
+    },
+    {
+      "time": "30, 10:10:16",
+      "t": 1796026216291,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.535
+          },
+          {
+            "label": "24°C",
+            "p": 0.38
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 10:25:16"
+    },
+    {
+      "time": "30, 10:25:16",
+      "t": 1796027116291,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.645
+          },
+          {
+            "label": "24°C",
+            "p": 0.225
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 10:40:16"
+    },
+    {
+      "time": "30, 10:40:16",
+      "t": 1796028016291,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.65
+          },
+          {
+            "label": "22°C",
+            "p": 0.178
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 10:55:16"
+    },
+    {
+      "time": "30, 10:55:16",
+      "t": 1796028916291,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.655
+          },
+          {
+            "label": "22°C",
+            "p": 0.1795
+          }
+        ],
+        "temperature": 21,
+        "high": 21,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 11:10:16"
+    },
+    {
+      "time": "30, 11:05:12",
+      "t": 1796029512818,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.65
+          },
+          {
+            "label": "22°C",
+            "p": 0.1755
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 11:20:12"
+    },
+    {
+      "time": "30, 11:20:12",
+      "t": 1796030412818,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.665
+          },
+          {
+            "label": "22°C",
+            "p": 0.2395
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 11:35:12"
+    },
+    {
+      "time": "30, 11:35:12",
+      "t": 1796031312818,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.675
+          },
+          {
+            "label": "22°C",
+            "p": 0.1735
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 11:50:12"
+    },
+    {
+      "time": "30, 11:50:12",
+      "t": 1796032212818,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.64
+          },
+          {
+            "label": "22°C",
+            "p": 0.2035
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:05:12"
+    },
+    {
+      "time": "30, 12:05:12",
+      "t": 1796033112818,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.64
+          },
+          {
+            "label": "22°C",
+            "p": 0.153
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:20:12"
+    },
+    {
+      "time": "30, 12:05:22",
+      "t": 1796033122711,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.64
+          },
+          {
+            "label": "22°C",
+            "p": 0.153
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 300400Z 3006/0112 18015KT CAVOK TX24/3012Z TN16/0105Z FM302400 18010KT CAVOK FM010200 18010KT 9999 SCT015 FM010800 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:20:22"
+    },
+    {
+      "time": "30, 12:13:21",
+      "t": 1796033601223,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.665
+          },
+          {
+            "label": "22°C",
+            "p": 0.2345
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "TAF"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:28:21"
+    },
+    {
+      "time": "30, 12:28:21",
+      "t": 1796034501223,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.6
+          },
+          {
+            "label": "22°C",
+            "p": 0.345
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:43:21"
+    },
+    {
+      "time": "30, 12:43:21",
+      "t": 1796035401223,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.66
+          },
+          {
+            "label": "22°C",
+            "p": 0.2945
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 12:58:21"
+    },
+    {
+      "time": "30, 12:58:21",
+      "t": 1796036301223,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.67
+          },
+          {
+            "label": "24°C",
+            "p": 0.415
+          }
+        ],
+        "temperature": 22,
+        "high": 22,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 13:13:21"
+    },
+    {
+      "time": "30, 13:05:15",
+      "t": 1796036715874,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.55
+          },
+          {
+            "label": "24°C",
+            "p": 0.06
+          }
+        ],
+        "temperature": 23,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 13:20:15"
+    },
+    {
+      "time": "30, 13:20:15",
+      "t": 1796037615874,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.94
+          },
+          {
+            "label": "24°C",
+            "p": 0.04
+          }
+        ],
+        "temperature": 23,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 13:50:15"
+    },
+    {
+      "time": "30, 13:50:15",
+      "t": 1796039415874,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.685
+          },
+          {
+            "label": "24°C",
+            "p": 0.065
+          }
+        ],
+        "temperature": 23,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 14:05:15"
+    },
+    {
+      "time": "30, 14:05:15",
+      "t": 1796040315874,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.755
+          },
+          {
+            "label": "24°C",
+            "p": 0.05
+          }
+        ],
+        "temperature": 23,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 14:20:15"
+    },
+    {
+      "time": "30, 14:07:26",
+      "t": 1796040446745,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.745
+          },
+          {
+            "label": "24°C",
+            "p": 0.05
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 14:22:26"
+    },
+    {
+      "time": "30, 14:22:26",
+      "t": 1796041346745,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.96
+          },
+          {
+            "label": "24°C",
+            "p": 0.04
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 14:52:26"
+    },
+    {
+      "time": "30, 14:30:33",
+      "t": 1796041833976,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.5675
+          },
+          {
+            "label": "24°C",
+            "p": 0.041
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "SPECI"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 14:45:33"
+    },
+    {
+      "time": "30, 14:45:33",
+      "t": 1796042733976,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9645
+          },
+          {
+            "label": "24°C",
+            "p": 0.039
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 15:15:33"
+    },
+    {
+      "time": "30, 15:08:20",
+      "t": 1796044100624,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.596
+          },
+          {
+            "label": "24°C",
+            "p": 0.041
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 15,
+      "why": "observe leader",
+      "next": "30, 15:23:20"
+    },
+    {
+      "time": "30, 15:23:20",
+      "t": 1796045000624,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.913
+          },
+          {
+            "label": "24°C",
+            "p": 0.0315
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 15:53:20"
+    },
+    {
+      "time": "30, 15:53:20",
+      "t": 1796046800624,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.914
+          },
+          {
+            "label": "24°C",
+            "p": 0.0315
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 16:23:20"
+    },
+    {
+      "time": "30, 16:05:06",
+      "t": 1796047506046,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.997
+          },
+          {
+            "label": "24°C",
+            "p": 0.0055
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 16:35:06"
+    },
+    {
+      "time": "30, 16:35:06",
+      "t": 1796049306046,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.997
+          },
+          {
+            "label": "24°C",
+            "p": 0.001
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 17:05:06"
+    },
+    {
+      "time": "30, 17:05:06",
+      "t": 1796051106046,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.998
+          },
+          {
+            "label": "24°C",
+            "p": 0.0025
+          }
+        ],
+        "temperature": 22,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 17:35:06"
+    },
+    {
+      "time": "30, 17:07:01",
+      "t": 1796051221102,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.998
+          },
+          {
+            "label": "24°C",
+            "p": 0.0025
+          }
+        ],
+        "temperature": 21,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 17:37:01"
+    },
+    {
+      "time": "30, 17:37:01",
+      "t": 1796053021102,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 21,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 18:07:01"
+    },
+    {
+      "time": "30, 18:05:20",
+      "t": 1796054720271,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 20,
+        "high": 23,
+        "forecast": "TAF FACT 301000Z 3012/0118 18020KT CAVOK TX24/3012Z TN16/0105Z BECMG 3022/3024 18010KT FM010200 18010KT 9999 FEW025 FM010800 18013KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 18:35:20"
+    },
+    {
+      "time": "30, 18:10:31",
+      "t": 1796055031306,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 20,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "TAF"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 18:40:31"
+    },
+    {
+      "time": "30, 18:40:31",
+      "t": 1796056831306,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 20,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 19:10:31"
+    },
+    {
+      "time": "30, 19:05:09",
+      "t": 1796058309127,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 19,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 19:35:09"
+    },
+    {
+      "time": "30, 19:35:09",
+      "t": 1796060109127,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 19,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 20:05:09"
+    },
+    {
+      "time": "30, 20:05:09",
+      "t": 1796061909127,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 19,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 20:35:09"
+    },
+    {
+      "time": "30, 20:05:13",
+      "t": 1796061913133,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 20:35:13"
+    },
+    {
+      "time": "30, 20:35:13",
+      "t": 1796063713133,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 21:05:13"
+    },
+    {
+      "time": "30, 21:05:13",
+      "t": 1796065513133,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 21:35:13"
+    },
+    {
+      "time": "30, 21:05:14",
+      "t": 1796065514407,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 21:35:14"
+    },
+    {
+      "time": "30, 21:35:14",
+      "t": 1796067314407,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 22:05:14"
+    },
+    {
+      "time": "30, 21:59:41",
+      "t": 1796068781706,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "SPECI"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 22:29:41"
+    },
+    {
+      "time": "30, 22:05:47",
+      "t": 1796069147756,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 22:35:47"
+    },
+    {
+      "time": "30, 22:35:47",
+      "t": 1796070947756,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 23:05:47"
+    },
+    {
+      "time": "30, 23:05:24",
+      "t": 1796072724068,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "METAR"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "30, 23:35:24"
+    },
+    {
+      "time": "30, 23:35:24",
+      "t": 1796074524068,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "timer"
+      ],
+      "minutes": 30,
+      "why": "concentrated",
+      "next": "01, 00:05:24"
+    },
+    {
+      "time": "01, 00:00:00",
+      "t": 1796076000000,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "end observation day"
+      ],
+      "minutes": null,
+      "why": "await closure",
+      "next": null
+    },
+    {
+      "time": "01, 00:21:48",
+      "t": 1796077308000,
+      "snapshot": {
+        "fresh": 11,
+        "top": [
+          {
+            "label": "23°C",
+            "p": 0.9995
+          },
+          {
+            "label": "17°C or below",
+            "p": 0.0005
+          }
+        ],
+        "temperature": 18,
+        "high": 23,
+        "forecast": "TAF FACT 301600Z 3018/0124 18015KT CAVOK TX25/0112Z TN16/0104Z FM010100 18010KT 9999 FEW025 FM011200 18015KT CAVOK FM012200 18010KT CAVOK"
+      },
+      "reasons": [
+        "closed"
+      ],
+      "minutes": null,
+      "why": "await closure",
+      "next": null
+    }
+  ],
+  "replacements": 31
+}

@@ -1,0 +1,277 @@
+{
+  "event": "1477063",
+  "cutoff": "12-01T10:22",
+  "frames": 554,
+  "final": {
+    "leader": "14°C",
+    "since": "12-01T10:20",
+    "switches": 4,
+    "complete": 550,
+    "latestFrame": {
+      "at": "12-01T10:22",
+      "epoch": 1796091723,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "14°C",
+          "p": 0.57
+        },
+        {
+          "label": "15°C",
+          "p": 0.375
+        }
+      ],
+      "latest": 10,
+      "observedHigh": 10,
+      "taf": "TAF ZSQD 302103Z 0100/0124 08004MPS 5000 BR NSC TX15/0106Z TN06/0100Z"
+    }
+  },
+  "sampledTemperatures": [
+    [
+      "12-01T00:00",
+      7
+    ],
+    [
+      "12-01T01:00",
+      6
+    ],
+    [
+      "12-01T02:00",
+      4
+    ],
+    [
+      "12-01T03:00",
+      4
+    ],
+    [
+      "12-01T04:00",
+      3
+    ],
+    [
+      "12-01T05:00",
+      3
+    ],
+    [
+      "12-01T06:00",
+      3
+    ],
+    [
+      "12-01T07:00",
+      3
+    ],
+    [
+      "12-01T08:00",
+      3
+    ],
+    [
+      "12-01T09:00",
+      7
+    ],
+    [
+      "12-01T10:00",
+      10
+    ]
+  ],
+  "hourly": [
+    {
+      "at": "12-01T00:00",
+      "epoch": 1796054400,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.525
+        },
+        {
+          "label": "14°C",
+          "p": 0.325
+        }
+      ],
+      "latest": null,
+      "observedHigh": null,
+      "taf": null
+    },
+    {
+      "at": "12-01T01:00",
+      "epoch": 1796058000,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.53
+        },
+        {
+          "label": "14°C",
+          "p": 0.295
+        }
+      ],
+      "latest": 7,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T02:00",
+      "epoch": 1796061600,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.595
+        },
+        {
+          "label": "14°C",
+          "p": 0.26
+        }
+      ],
+      "latest": 6,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T03:00",
+      "epoch": 1796065200,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.59
+        },
+        {
+          "label": "14°C",
+          "p": 0.265
+        }
+      ],
+      "latest": 4,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T04:00",
+      "epoch": 1796068800,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.59
+        },
+        {
+          "label": "14°C",
+          "p": 0.255
+        }
+      ],
+      "latest": 4,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T05:00",
+      "epoch": 1796072400,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.61
+        },
+        {
+          "label": "14°C",
+          "p": 0.24
+        }
+      ],
+      "latest": 3,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T06:00",
+      "epoch": 1796076000,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.625
+        },
+        {
+          "label": "14°C",
+          "p": 0.24
+        }
+      ],
+      "latest": 3,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T07:00",
+      "epoch": 1796079600,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.61
+        },
+        {
+          "label": "14°C",
+          "p": 0.24
+        }
+      ],
+      "latest": 3,
+      "observedHigh": 7,
+      "taf": null
+    },
+    {
+      "at": "12-01T08:00",
+      "epoch": 1796083200,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.625
+        },
+        {
+          "label": "14°C",
+          "p": 0.22
+        }
+      ],
+      "latest": 3,
+      "observedHigh": 7,
+      "taf": "TAF ZSQD 302103Z 0100/0124 08004MPS 5000 BR NSC TX15/0106Z TN06/0100Z"
+    },
+    {
+      "at": "12-01T09:00",
+      "epoch": 1796086800,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.5
+        },
+        {
+          "label": "14°C",
+          "p": 0.42
+        }
+      ],
+      "latest": 3,
+      "observedHigh": 7,
+      "taf": "TAF ZSQD 302103Z 0100/0124 08004MPS 5000 BR NSC TX15/0106Z TN06/0100Z"
+    },
+    {
+      "at": "12-01T10:00",
+      "epoch": 1796090400,
+      "fresh": 11,
+      "leaders": [
+        {
+          "label": "15°C",
+          "p": 0.51
+        },
+        {
+          "label": "14°C",
+          "p": 0.405
+        }
+      ],
+      "latest": 7,
+      "observedHigh": 7,
+      "taf": "TAF ZSQD 302103Z 0100/0124 08004MPS 5000 BR NSC TX15/0106Z TN06/0100Z"
+    }
+  ],
+  "mastraStateBytes": 308,
+  "dshMessageBytes": 150232
+}
