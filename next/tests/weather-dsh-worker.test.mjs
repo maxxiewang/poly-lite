@@ -53,7 +53,9 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         asks: [{ price: token === '101' ? (strong ? '0.72' : '0.60') : '0.27', size: '126' }],
       }))
     }
-    if (req.url.startsWith('/prices-history?')) return res.end(JSON.stringify({ history: [] }))
+    if (req.url.startsWith('/prices-history?')) return res.end(JSON.stringify({ history:
+      Array.from({ length: 20 }, (_, i) => ({ t: Math.floor(Date.now() / 1000) - (20 - i) * 60, p: .58 })),
+    }))
     if (req.url.startsWith('/api/weather-dashboard/nwp')) return res.end('{}')
     if (req.url.startsWith('/api/weather-entry/status')) return res.end(JSON.stringify({ state: 'unconfigured' }))
     for await (const chunk of req) {
@@ -79,15 +81,17 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         delta: {
           type: 'text_delta',
           text: modelCalls === 1 ? '{"phase":' : JSON.stringify({
+            entryDecision: { action: 'WAIT', reason: '等待盘口变化' },
             phase: modelCalls === 4 ? '等待结算' : '观察',
             judgment: '证据不足',
             facts: modelCalls === 5 ? ['CLOB：23°C 双边报价下移 12¢'] : [],
             gaps: ['模拟数据缺口'],
             nextAction: '复看',
             minutes: 10,
-            stopDailyReview: modelCalls >= 3,
+            stopDailyReview: modelCalls === 3 || modelCalls === 4,
             wakeOn: modelCalls >= 3 ? [] : ['METAR'],
             ...(modelCalls === 5 ? {
+              entryDecision: { action: 'BUY_YES', label: '23°C', reason: '模拟前序基础', invalidation: '竞争反转', validForMinutes: 3 },
               attention: { before: '23°C 走势平稳', evidence: 'CLOB 23°C 双边报价下移 12¢', focus: '关注 23°C 报价能否恢复' },
               marketWatches: [{ leader: '23°C', challenger: '24°C', side: 'bid', maxGapCents: 4, holdSeconds: 30, windowMinutes: 10 }],
             } : {}),
@@ -104,7 +108,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
                 highestObservedC: null, highestObservedAtLocal: null,
                 supportive: 'unclear', note: '模拟',
               },
-              opportunity: { state: 'unknown', reason: '模拟' },
+              opportunity: { state: modelCalls === 5 ? 'open' : 'unknown', reason: '模拟' },
               beliefs: [],
               openQuestions: [],
               nextChecks: [],
@@ -183,11 +187,13 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')
-            if (n === 1) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            if (n === 1 || n === 4) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
             else assert.equal(last.outcome.nextReview, null)
             if (n >= 3) assert.equal(last.previousPlanRunId, null)
             if (n === 2) assert.equal(last.previousPlanRunId, analysts.dsh[0].id)
             if (n === 4) {
+              assert.equal(last.outcome.entryDecision.action, 'BUY_YES')
+              assert.equal(last.outcome.entryDecision.token, '101')
               assert.match(last.reason, /23°C 热门档急跌/)
               assert.deepEqual(last.marketAlerts[0].quotes.map(q => [q.bid, q.ask, q.bidSize]), [[70, 72, 200], [58, 60, 54]])
               assert.equal(last.outcome.attention.focus, '关注 23°C 报价能否恢复')

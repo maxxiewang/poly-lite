@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { publishedEntry } from './entry-decision'
 import { weatherCities } from '../app/weather/cities'
 import { attentionChange, marketAlert, marketWatchPlan } from './market-signals'
 
@@ -67,6 +68,7 @@ const outcome = z.discriminatedUnion('status', [
     phase: text, judgment: text, evidence: z.array(evidence),
     gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
     cognition: cognitionSchema.optional(),
+    entryDecision: publishedEntry.optional(),
     marketWatches: z.array(marketWatchPlan).max(3).optional(),
     attention: attentionChange.optional(),
   }),

@@ -273,7 +273,9 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
               <dd className="mt-0.5 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{sub}</dd>
             </div>)}
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">{status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢'} · 城市当地当天 · 五条件持续复查 · FAK</p>
+          <p className="mt-3 text-xs text-muted-foreground">{status?.entrySignalSource === 'dsh'
+            ? 'DSH 判断前序基础 · 按信号档位复核四项静态盘口条件 · 五闸面板仅供对照'
+            : (status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天 · FAK</p>
         </div>
       </details>
     </header>

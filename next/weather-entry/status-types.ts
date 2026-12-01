@@ -52,6 +52,7 @@ export type WorkerStatus = {
   codeVersion?: string
   diagnostics?: { pending: number; dropped: number; failed: number; available: boolean }
   historySource?: 'prices-history'
+  entrySignalSource?: 'mechanical' | 'dsh'
   phase: 'starting' | 'running' | 'stopped' | 'blocked'
   connected: boolean
   lastMessageAt: number | null

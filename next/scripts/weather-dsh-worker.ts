@@ -8,6 +8,7 @@ import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
 import { cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
 import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
+import { publishEntry } from '../weather-analysts/entry-decision'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
 import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
 import { MarketWatch, resolveWatchPlans, sampleMarket, type WatchMarket } from '../weather-analysts/market-watch'
@@ -109,12 +110,14 @@ function priorCognition(runs: Run[]) {
       judgment: run.outcome.judgment,
       nextAction: run.outcome.nextAction,
       cognition: run.outcome.cognition ?? null,
+      entryDecision: run.outcome.entryDecision ?? null,
     }]
     : [])
   const latest = [...completed].reverse().find((item) => item.cognition)?.cognition ?? null
   return {
     rule: 'latest 是同一城市日最新的结构化市场认知；本轮必须在其上更新，验证或推翻 beliefs，不能重写一篇互不相关的总结。',
     latest,
+    previousEntryDecision: completed.at(-1)?.entryDecision ?? null,
     recent: completed.slice(-3).map(({ at, phase, judgment, nextAction }) => ({ at, phase, judgment, nextAction })),
   }
 }
@@ -278,6 +281,8 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     const finishedAt = iso()
     const conditions = d.marketWatches ?? []
     const marketWatches = resolveWatchPlans(conditions, card.allMarkets, Date.parse(finishedAt))
+    const decision = d.entryDecision
+    const evidenceBucket = decision.action === 'BUY_YES' ? marketBuckets?.find(b => b.label === decision.label) : null
     run.outcome = {
       status: 'completed',
       finishedAt,
@@ -292,6 +297,10 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       })),
       nextAction: d.nextAction,
       cognition: d.cognition,
+      entryDecision: decision.action === 'BUY_YES' && (d.cognition?.opportunity.state !== 'open' || d.phase === '数据不足' || d.stopDailyReview ||
+        !d.facts.length || evidenceBucket?.book?.freshness !== 'recent' || !evidenceBucket.history60m?.trajectory)
+        ? { action: 'WAIT', reason: '本轮缺少候选档的有效行情或认知，或已停止复看' }
+        : publishEntry(decision, card.allMarkets, input.at, Date.parse(finishedAt)),
       marketWatches,
       attention: lastCompleted && d.phase !== '数据不足' && d.facts.length > 0 ? d.attention ?? undefined : undefined,
       // Pausing the timer still leaves independent events and explicit watches active.

@@ -13,6 +13,7 @@ test('DSH reports reply failures without publishing provider text', () => {
 
 test('DSH accepts an explicit end-of-day stop', () => {
   const reply = parseDecisionReply(JSON.stringify({
+    entryDecision: { action: 'WAIT', reason: '等待新证据' },
     phase: '尾盘成熟',
     judgment: '今天这盘已经没有价格带内的档位，机会结束，等结算。',
     facts: ['CLOB：主档卖一 98¢，其他档无卖盘'],
@@ -46,6 +47,7 @@ test('DSH accepts an explicit end-of-day stop', () => {
 
 test('DSH degrades a missing cognition to a P1 gap instead of failing the run', () => {
   const reply = parseDecisionReply(JSON.stringify({
+    entryDecision: { action: 'WAIT', reason: '等待新证据' },
     phase: '观察',
     judgment: '今天没有可入场机会。',
     facts: ['CLOB：主档卖一 98¢'],
@@ -82,6 +84,7 @@ test('older cognition records without platform stage still parse', () => {
 
 test('DSH keeps a structured city-day cognition with hypotheses marked as AI-only', () => {
   const reply = parseDecisionReply(JSON.stringify({
+    entryDecision: { action: 'WAIT', reason: '等待新证据' },
     phase: '平台形成',
     judgment: '本轮变化：17°C 买一 23¢，16°C 45.9¢ 卖一。',
     facts: ['CLOB：17°C 买一 23¢'],

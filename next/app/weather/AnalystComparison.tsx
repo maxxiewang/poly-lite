@@ -190,6 +190,13 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
   const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
+      {outcome.entryDecision && <div className="mb-2 text-sm">
+        <strong>{outcome.entryDecision.action === 'BUY_YES'
+          ? `本轮信号 · 买入 ${outcome.entryDecision.label} YES · 有效至 ${time(outcome.entryDecision.expiresAt)}`
+          : '本轮信号 · 等待'}</strong>
+        <p>{outcome.entryDecision.reason}</p>
+        {outcome.entryDecision.action === 'BUY_YES' && <p>失效条件 · {outcome.entryDecision.invalidation}</p>}
+      </div>}
       {outcome.attention && (
         <dl className="mb-2 space-y-1 rounded-sm border border-border-muted bg-surface p-2.5 text-[13px] leading-5">
           <div><dt className="inline font-semibold">原判断 </dt><dd className="inline">{outcome.attention.before}</dd></div>

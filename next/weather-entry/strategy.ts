@@ -18,6 +18,7 @@ export type Market = {
   accepting: boolean
 }
 export type Signal = {
+  dsh?: { runId: string; expiresAt: string; reason: string; invalidation: string }
   attemptId?: string
   market: Market
   bucket?: Bucket

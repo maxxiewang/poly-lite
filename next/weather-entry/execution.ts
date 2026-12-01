@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
 type Settings = { maxSpendUsd: number; gtdShares?: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
-type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold' | 'history_no_longer_qualified'
+type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold' | 'history_no_longer_qualified' | 'dsh_signal_inactive'
 
 const MAX_READ_MS = 1_750
 export const WARM_TIMEOUT_MS = 5_000
@@ -31,7 +31,7 @@ const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
   'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold', 'history_no_longer_qualified',
-  'warm_queue_timeout', 'warm_execution_timeout',
+  'warm_queue_timeout', 'warm_execution_timeout', 'dsh_signal_inactive', 'dsh_book_stale',
   'invalid_open_orders_token', 'open_orders_market_http_error', 'invalid_open_orders_market',
 ])
 const transportCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ERR_NETWORK',
@@ -98,15 +98,15 @@ export async function handleSignal(signal: Signal, settings: Settings,
   checkMarket: (maxPrice: number, bookAt: number) => MarketCheckFailure | undefined, log: Logger) {
   const { market, bucket, ask } = signal
   const { maxSpendUsd } = settings
-  const signalId = `weather-floor65:${market.key}`
+  const signalId = signal.dsh ? `weather-dsh:${market.key}:${signal.dsh.runId}` : `weather-floor65:${market.key}`
   const context = { attemptId: signal.attemptId ?? randomUUID(), signalId, cityId: market.city.id, city: market.city.nameCn, day: market.day, slug: market.slug,
     token: bucket?.token, bucket: bucket?.label, conditionId: bucket?.conditionId }
   const event = (name: string, fields?: Record<string, unknown>) => log(name, { ...context, ...fields })
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,
-    previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.samples, historyMinimum: signal.minimum,
-    historySource: 'prices-history', recovery: signal.recovery, historyAt: signal.historyAt,
+    previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.dsh ? undefined : signal.samples, historyMinimum: signal.dsh ? undefined : signal.minimum,
+    historySource: signal.dsh ? undefined : 'prices-history', dsh: signal.dsh, recovery: signal.recovery, historyAt: signal.historyAt,
     historyWindowStartAt: signal.historyAt === undefined ? undefined : signal.historyAt - HISTORY_WINDOW_MS,
-    historyFloor: FLOOR, historyFloorEvidence: signal.historyFloorEvidence,
+    historyFloor: signal.dsh ? undefined : FLOOR, historyFloorEvidence: signal.historyFloorEvidence,
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
@@ -167,6 +167,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
         : book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
         : book.bestBid === null ? 'bid_missing'
         : book.bestBid <= .60 ? 'bid_at_or_below_60'
+        : signal.dsh && bookAgeMs > 15_000 ? 'dsh_book_stale'
         : spreadCents! < 0 ? 'crossed_book'
         : spreadCents! > settings.maxSpreadCents + 1e-9 ? 'spread_above_cap'
         : aboveCap ? 'ask_above_cap'
@@ -186,6 +187,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
       const guard = () => {
         if (!isLocalMarketDay(market)) throw new Error('not_local_today')
         if (Date.now() >= deadlineMs) throw new Error('submit_window_expired')
+        if (signal.dsh && Date.now() - book.at > 15_000) throw new Error('dsh_book_stale')
         const failure = checkMarket(maxPrice, book.at)
         if (failure) throw new Error(failure)
       }

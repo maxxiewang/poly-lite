@@ -42,6 +42,10 @@ DSH 可以提出最多 3 项竞争档监控，每项指定两个原始档位、�
 
 ## VPS 上运行 DSH
 
+每轮 `outcome.entryDecision` 保存 WAIT 或 BUY_YES。BUY_YES 给出唯一的开放 YES 档位、依据、失效理由及截止时间。有效期自输入快照计算，为模型指定的 1–15 分钟。缺少当轮认知或候选档行情时只发布 WAIT。旧档案没有此字段时不会产生信号。
+
+入场 worker 默认使用 `WEATHER_ENTRY_SIGNAL_SOURCE=mechanical`。选择 `dsh` 后，入场 worker 与分析 worker 须共用同一 `WEATHER_DSH_DIR`。入场 worker 只采用最新一轮有效的 BUY_YES 来判断前序基础，新一轮开始即撤销上一轮的提交资格。它重新核对城市、日期、YES token、档名和当下四项静态条件，沿用原执行预算、城市日订单去重及订单管理。信号失效检查约束新订单提交；文字失效理由供分析员在后续观察中重新判断。
+
 部署目录使用 Node 24.9 或更高的 24.x 版本。在 next/.env.production 配置 DEEPSEEK_API_KEY，WEATHER_DSH_MODEL 可选择官方接口可用的模型，默认 deepseek-flash。分析员使用普通运行用户可写的本地磁盘，默认 ../output/weather/dsh。自定义 WEATHER_DSH_DIR 时给 next-app 和 weather-dsh 设置同一绝对路径。该目录含公开市场输入、模型记录及 DSH 会话，应随业务数据一起持久化。
 
 现有 deploy.sh 的 PM2 服务清单包含 weather-dsh。单独启动该项可在 next 目录运行 `pm2 start ecosystem.config.js --only weather-dsh`，用 `pm2 logs weather-dsh` 检查启动。调度由这个单实例负责；同一状态目录上的第二个写进程会被 SQLite 文件锁拒绝。NAS 保持独立部署。页面 /weather 和 /m/weather 在七个已配置城市的卡片中提供「分析对照」，每次打开读取本机后台状态。
