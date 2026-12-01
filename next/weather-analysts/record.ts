@@ -20,8 +20,8 @@ export const cognitionSchema = z.strictObject({
     drawdownCents: z.number().nullable(),
     recovered: z.boolean().nullable(),
     challenged: z.boolean().nullable(),
-    stage: z.enum(['forming', 'challenged', 'repairing', 'stable', 'broken', 'unknown']),
-    note: text,
+    stage: z.enum(['forming', 'challenged', 'repairing', 'stable', 'broken', 'unknown']).optional(),
+    note: text.optional(),
   }),
   competition: z.strictObject({
     leader: text.nullable(),

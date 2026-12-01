@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseDecisionReply } from '../weather-analysts/model'
+import { cognitionSchema } from '../weather-analysts/record'
 
 test('DSH reports reply failures without publishing provider text', () => {
   assert.throws(() => parseDecisionReply('private diagnostic', 'error'), /调用出错/)
@@ -55,6 +56,28 @@ test('DSH degrades a missing cognition to a P1 gap instead of failing the run', 
   }), 'completed')
   assert.equal(reply.cognition, undefined)
   assert.match(reply.gaps[0] ?? '', /P1 结构化认知/)
+})
+
+test('older cognition records without platform stage still parse', () => {
+  const parsed = cognitionSchema.parse({
+    phase: '观察',
+    summary: '旧记录',
+    platform: {
+      label: '17°C', formedAtLocal: '11:20', durationMinutes: 180,
+      lowestCents: 70, drawdownCents: 2, recovered: true, challenged: false,
+    },
+    competition: { leader: '17°C', leaderSinceLocal: '11:20', strengthening: [], weakening: [] },
+    weather: {
+      highestObservedC: 17.1, highestObservedAtLocal: '14:00',
+      supportive: 'yes', note: '峰值已现',
+    },
+    opportunity: { state: 'closed', reason: '主档已定价' },
+    beliefs: [],
+    openQuestions: [],
+    nextChecks: [],
+    hypotheses: [],
+  })
+  assert.equal(parsed.platform.stage, undefined)
 })
 
 test('DSH keeps a structured city-day cognition with hypotheses marked as AI-only', () => {
