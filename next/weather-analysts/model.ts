@@ -1,5 +1,5 @@
 import { DeepSeekHarness } from '@deepseek-ai/dsh-sdk-client'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { root, atomicJson, jsonFile } from './files'
@@ -27,6 +27,9 @@ cognition 必须输出，表示“这个城市日到目前为止的市场认知�
 - competition 的 strengthening/weakening 只能基于 CLOB bid/ask/深度；display 只用于排序。
 - opportunity.state 取 open/closed/unknown。
 - hypotheses 只放你提出的、非生产规则的数字条件，每条写明“AI 假设，不是生产规则”。
+cognition 的键名和枚举值必须完全一致，数字用 number、缺失用 null：
+{"phase":"平台形成","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false},"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},"weather":{"highestObservedC":15.2,"highestObservedAtLocal":"12:10","supportive":"unclear","note":"..."},"opportunity":{"state":"closed","reason":"..."},"beliefs":[{"statement":"...","status":"active","evidence":"..."}],"openQuestions":["..."],"nextChecks":["..."],"hypotheses":[{"statement":"...","basis":"AI 假设，不是生产规则"}]}
+supportive 只能取 yes、no、unclear；state 只能取 open、closed、unknown；status 只能取 active、verified、overturned、superseded。
 stopDailyReview 为布尔值。满足任一条件时必须为 true：
 - opportunity.eligibleBuckets 为空且 opportunity.bestAskAtOrAboveCap 为 true；
 - opportunity.allBucketsWithAskAtOrAboveCap 为 true；
@@ -48,19 +51,19 @@ minutes：1–1440 的整数，表示定时兜底复看的分钟数。
 wakeOn：只可包含 METAR、LEADER。预计有新报文时优先由 METAR 事件唤醒，minutes 只作兜底。`
 
 const text = z.string().trim().min(1).max(3000)
-const decision = z
-  .object({
-    phase: text,
-    judgment: text,
-    facts: z.array(text).max(12),
-    gaps: z.array(text).max(12),
-    nextAction: text,
-    minutes: z.number().int().min(1).max(1440),
-    wakeOn: z.array(z.enum(['METAR', 'LEADER'])),
-    stopDailyReview: z.boolean().optional(),
-    cognition: cognitionSchema,
-  })
-  .refine((v) => v.facts.length + v.gaps.length > 0)
+const hasEvidence = (value: { facts: string[]; gaps: string[] }) => value.facts.length + value.gaps.length > 0
+const decisionBase = {
+  phase: text,
+  judgment: text,
+  facts: z.array(text).max(12),
+  gaps: z.array(text).max(12),
+  nextAction: text,
+  minutes: z.number().int().min(1).max(1440),
+  wakeOn: z.array(z.enum(['METAR', 'LEADER'])),
+  stopDailyReview: z.boolean().optional(),
+}
+const decision = z.object({ ...decisionBase, cognition: cognitionSchema }).refine(hasEvidence)
+const decisionWithoutCognition = z.object(decisionBase).refine(hasEvidence)
 
 // Only these locally defined diagnostics are safe to persist and display.
 export class AnalystReplyError extends Error {}
@@ -76,7 +79,25 @@ export function parseDecisionReply(reply: string, finish: string | null) {
   try { value = JSON.parse(body) }
   catch { throw new ReplyFormatError('模型回复不是完整有效的 JSON') }
   const parsed = decision.safeParse(value)
-  if (!parsed.success) throw new ReplyFormatError('模型回复字段不符合分析记录格式')
+  if (!parsed.success) {
+    const detail = parsed.error.issues.slice(0, 8)
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('；')
+    // 只有 cognition 不合格时降级为 P1 缺口，不让一个认知字段拖垮整轮分析。
+    if (parsed.error.issues.every((issue) => issue.path[0] === 'cognition')
+      && value && typeof value === 'object') {
+      const { cognition: _cognition, ...rest } = value as Record<string, unknown>
+      const fallback = decisionWithoutCognition.safeParse(rest)
+      if (fallback.success) {
+        return {
+          ...fallback.data,
+          cognition: undefined,
+          gaps: [...fallback.data.gaps, `P1 结构化认知未通过校验：${detail}`].slice(0, 5),
+        }
+      }
+    }
+    throw new ReplyFormatError(`模型回复字段不符合分析记录格式：${detail}`)
+  }
   return parsed.data
 }
 
@@ -108,6 +129,13 @@ export async function analyze(eventId: string, inputs: unknown) {
       ].join('\n'),
     },
   })
+  const saveRaw = async (label: string, text: string) => {
+    const dir = path.join(root, 'raw', eventId)
+    await mkdir(dir, { recursive: true })
+    const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${label}.txt`)
+    await writeFile(file, text, { encoding: 'utf8', mode: 0o600 })
+    return path.relative(root, file)
+  }
   try {
     const marker = path.join(root, 'sessions', eventId + '.json')
     const saved = await jsonFile(marker)
@@ -124,16 +152,32 @@ export async function analyze(eventId: string, inputs: unknown) {
         return parseDecisionReply(result.finalResponse, result.finishReason)
       } catch (error) {
         if (!(error instanceof ReplyFormatError)) throw error
+        const firstRaw = await saveRaw('reply', result.finalResponse)
         const repair = session.run(
-          error.message + '。使用刚才同一份资料，简短重发一个完整 JSON 对象。' +
+          error.message + '。使用刚才同一份资料，只修正报错字段，简短重发一个完整 JSON 对象。' +
           '键为 phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition。文字字段 phase、judgment、nextAction 均为非空字符串；' +
-          'cognition 必须包含 phase、summary、platform、competition、weather、opportunity、beliefs、openQuestions、nextChecks、hypotheses；' +
+          'cognition 的键名和枚举值必须完全一致：' +
+          '{"phase":"平台形成","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false},' +
+          '"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},' +
+          '"weather":{"highestObservedC":15.2,"highestObservedAtLocal":"12:10","supportive":"unclear","note":"..."},' +
+          '"opportunity":{"state":"closed","reason":"..."},' +
+          '"beliefs":[{"statement":"...","status":"active","evidence":"..."}],' +
+          '"openQuestions":["..."],"nextChecks":["..."],"hypotheses":[{"statement":"...","basis":"AI 假设，不是生产规则"}]}。' +
+          'supportive 只能取 yes/no/unclear；state 只能取 open/closed/unknown；status 只能取 active/verified/overturned/superseded。' +
           'stopDailyReview 为布尔值；为 false 时 judgment 必须保留【1 市场阶段】到【6 下一步】六个标题，为 true 时可只写 1–3 句结论；' +
           'facts 和 gaps 是字符串数组，至少有一项依据或缺口，gaps 每条以 P0/P1/P2 开头；' +
           'minutes 是 1–1440 的整数；wakeOn 只可包含 METAR、LEADER。不要添加解释或代码围栏。'
         )
         const corrected = await Promise.race([repair, deadline])
-        return parseDecisionReply(corrected.finalResponse, corrected.finishReason)
+        try {
+          return parseDecisionReply(corrected.finalResponse, corrected.finishReason)
+        } catch (second) {
+          if (second instanceof ReplyFormatError) {
+            const repairRaw = await saveRaw('repair', corrected.finalResponse)
+            throw new ReplyFormatError(second.message + `；原始回复已保存：${repairRaw}（首轮：${firstRaw}）`)
+          }
+          throw second
+        }
       }
     } finally {
       clearTimeout(timer)

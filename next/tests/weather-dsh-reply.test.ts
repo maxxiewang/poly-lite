@@ -42,6 +42,20 @@ test('DSH accepts an explicit end-of-day stop', () => {
   assert.equal(reply.stopDailyReview, true)
 })
 
+test('DSH degrades a missing cognition to a P1 gap instead of failing the run', () => {
+  const reply = parseDecisionReply(JSON.stringify({
+    phase: '观察',
+    judgment: '今天没有可入场机会。',
+    facts: ['CLOB：主档卖一 98¢'],
+    gaps: [],
+    nextAction: '等待结算',
+    minutes: 10,
+    wakeOn: [],
+  }), 'completed')
+  assert.equal(reply.cognition, undefined)
+  assert.match(reply.gaps[0] ?? '', /P1 结构化认知/)
+})
+
 test('DSH keeps a structured city-day cognition with hypotheses marked as AI-only', () => {
   const reply = parseDecisionReply(JSON.stringify({
     phase: '平台形成',
