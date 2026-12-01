@@ -16,6 +16,16 @@ module.exports = {
       },
     },
     {
+      name: 'weather-dsh',
+      script: 'node',
+      args: '--env-file=.env.production --import tsx scripts/weather-dsh-worker.ts',
+      cwd: __dirname,
+      instances: 1,
+      restart_delay: 10000,
+      kill_timeout: 150000,
+      env: { NODE_ENV: 'production' },
+    },
+    {
       name: 'weather-entry',
       script: 'node',
       args: '--env-file=.env.production --import tsx scripts/weather-entry-worker.ts',

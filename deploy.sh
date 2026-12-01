@@ -33,6 +33,7 @@ fi
 # ecosystem.config.js cannot silently deploy an unrelated worker.
 ACTIVE_PM2_APPS=(
   "next-app"
+  "weather-dsh"
   "sports-middle-live"
   "qweather-archive"
   "tomorrow-hourly-archive"

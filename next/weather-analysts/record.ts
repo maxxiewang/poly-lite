@@ -1,0 +1,105 @@
+import { z } from 'zod'
+import { weatherCities } from '../app/weather/cities'
+
+const text = z.string().trim().min(1)
+const utc = z.iso.datetime()
+const evidence = z.strictObject({
+  source: text,
+  reference: text,
+  availableAt: utc,
+  fact: text,
+})
+const nextReview = z.strictObject({
+  dueAt: utc,
+  purpose: text,
+  wakeEarlierIf: z.array(text),
+  booking: z.discriminatedUnion('status', [
+    z.strictObject({ status: z.literal('requested') }),
+    z.strictObject({ status: z.literal('confirmed'), receipt: text }),
+    z.strictObject({ status: z.literal('failed'), error: text }),
+  ]),
+})
+const outcome = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('running') }),
+  z.strictObject({ status: z.literal('failed'), finishedAt: utc, error: text }),
+  z.strictObject({
+    status: z.literal('completed'), finishedAt: utc,
+    phase: text, judgment: text, evidence: z.array(evidence),
+    gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
+  }),
+])
+
+const run = z.strictObject({
+  id: text,
+  wokeAt: utc,
+  trigger: z.enum(['start', 'timer', 'market', 'weather', 'recovery', 'settlement']),
+  reason: text,
+  // ID of the successful run which made the appointment consumed by this wake.
+  previousPlanRunId: text.nullable(),
+  outcome,
+})
+type Run = z.infer<typeof run>
+
+// Each analyst owns a serial, append-ordered journal. A running entry can
+// transition to a terminal outcome without changing its wake identity.
+const journal = z.array(run).superRefine((runs, ctx) => {
+  const ids = new Set<string>()
+  let pending: { id: string; dueAt: string; confirmed: boolean } | null = null
+  let lastFinish = -Infinity
+  let settled = false
+  for (let i = 0; i < runs.length; i++) {
+    const item = runs[i]
+    const issue = (message: string) => ctx.addIssue({ code: 'custom', path: [i], message })
+    const wake = Date.parse(item.wokeAt)
+    if (ids.has(item.id)) issue('Duplicate run ID')
+    ids.add(item.id)
+    if (settled || wake < lastFinish) issue('Run follows settlement or overlaps another run')
+    if ((i === 0) !== (item.trigger === 'start')) issue('Only the first wake starts the analyst')
+    if (item.previousPlanRunId !== (pending?.id ?? null)) issue('Wake must reference the currently pending plan')
+    if (item.trigger === 'timer' && (!pending?.confirmed || wake < Date.parse(pending.dueAt))) issue('Timer has no due appointment')
+    pending = null
+    const result = item.outcome
+    if (result.status === 'running') {
+      if (i !== runs.length - 1) issue('Only the latest run can still be running')
+      continue
+    }
+    lastFinish = Date.parse(result.finishedAt)
+    if (lastFinish < wake) issue('Finish precedes wake')
+    if (result.status === 'failed') continue
+    if (!result.evidence.length && !result.gaps.length) issue('Record evidence or identify the data gap')
+    if (result.evidence.some(e => Date.parse(e.availableAt) > lastFinish)) issue('Unavailable evidence')
+    settled = item.trigger === 'settlement'
+    if (result.nextReview) {
+      if (settled || Date.parse(result.nextReview.dueAt) <= lastFinish) issue('Invalid next appointment')
+      pending = { id: item.id, dueAt: result.nextReview.dueAt, confirmed: result.nextReview.booking.status === 'confirmed' }
+    }
+  }
+})
+
+export const cityDayRecord = z.strictObject({
+  version: z.literal(1),
+  cityId: z.number().int().positive(),
+  marketDate: z.iso.date(),
+  timezone: text,
+  eventId: text,
+  analysts: z.strictObject({ dsh: journal, mastra: journal }),
+}).superRefine((record, ctx) => {
+  const city = weatherCities.find(c => c.id === record.cityId)
+  if (city?.timezone !== record.timezone) {
+    ctx.addIssue({ code: 'custom', path: ['timezone'], message: 'City and IANA timezone must match the city registry' })
+  }
+})
+
+export type CityDayRecord = z.infer<typeof cityDayRecord>
+
+// Derive the current view from the journal so history and status agree.
+export function analystStatus(runs: readonly Run[]) {
+  const last = runs.at(-1)
+  if (!last) return 'not_started'
+  if (last.outcome.status !== 'completed') return last.outcome.status
+  if (last.trigger === 'settlement') return 'settled'
+  const booking = last.outcome.nextReview?.booking
+  if (!booking) return 'waiting_for_event'
+  if (booking.status === 'requested') return 'booking_pending'
+  return booking.status === 'confirmed' ? 'scheduled' : 'booking_failed'
+}

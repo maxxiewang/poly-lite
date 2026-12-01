@@ -33,7 +33,7 @@ type GammaMarket = {
   acceptingOrders?: boolean
   updatedAt?: string
 }
-type GammaEvent = { title?: string; slug?: string; updatedAt?: string; markets?: GammaMarket[] }
+type GammaEvent = { id?: string; closed?: boolean; title?: string; slug?: string; updatedAt?: string; markets?: GammaMarket[] }
 
 function numberOrNull(value: unknown) {
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -240,7 +240,7 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
     .map(({ index: _index, ...market }) => market)
 
   return {
-    city, date, eventHref, eventTitle: event?.title || null, metarRows,
+    city, date, eventHref, eventId: event?.id ?? null, eventClosed: event?.closed ?? false, eventTitle: event?.title || null, metarRows,
     markets: allMarkets.slice(0, 3), allMarkets, errors, backtest,
     dataQuality: {
       marketFetchedAt: marketResult.fetchedAt,

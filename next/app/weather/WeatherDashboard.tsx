@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cities as entryCities } from '@/weather-entry/cities'
 import dynamic from 'next/dynamic'
+import { AnalystComparison } from './AnalystComparison'
 import { AlertTriangle, BarChart3, LineChart, RefreshCw } from 'lucide-react'
 
 import { tafMaximumLocalLabel, type TafSummary } from './taf'
@@ -118,6 +119,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
           </div>
         </div>
       </header>
+      {entryCities.some(c => c.id === city.id) && <AnalystComparison cityId={city.id} date={card.date} timezone={city.timezone} />}
 
       {(city.experience.score ?? -1) >= 3 ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} /> : null}
 

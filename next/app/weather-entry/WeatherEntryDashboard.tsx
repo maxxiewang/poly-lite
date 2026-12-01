@@ -10,6 +10,7 @@ import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 import { translate } from './diagnostic-labels'
+import { AnalystComparison } from '../weather/AnalystComparison'
 import { CityCurveButton } from './CityCurveButton'
 import { CityDiagnostics } from './CityDiagnostics'
 import { CityWeatherSummary, useEntryWeather } from './CityWeatherSummary'
@@ -165,6 +166,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
       </dd></div>
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
+    <AnalystComparison cityId={item.id} date={localDay} timezone={item.timezone} />
     {localDay === row.today && <div className="-mx-3 border-b border-border-muted bg-surface-muted/40 px-3 py-2">
       <CityWeatherSummary city={item} date={localDay} weather={weather} ended={showsDayEnded(market, light)} />
     </div>}
@@ -323,6 +325,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 查看
               </button>
               <CityCurveButton city={item} day={localDay}/>
+              <AnalystComparison cityId={item.id} date={localDay} timezone={item.timezone} />
               </div>
             </td>
             {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} ended={ended} table /> : <><td>—</td><td>{ended ? '已结束' : '—'}</td></>}
