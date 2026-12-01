@@ -9,6 +9,43 @@ const evidence = z.strictObject({
   availableAt: utc,
   fact: text,
 })
+export const cognitionSchema = z.strictObject({
+  phase: text,
+  summary: text,
+  platform: z.strictObject({
+    label: text.nullable(),
+    formedAtLocal: text.nullable(),
+    durationMinutes: z.number().int().nonnegative().nullable(),
+    lowestCents: z.number().nullable(),
+    drawdownCents: z.number().nullable(),
+    recovered: z.boolean().nullable(),
+    challenged: z.boolean().nullable(),
+  }),
+  competition: z.strictObject({
+    leader: text.nullable(),
+    leaderSinceLocal: text.nullable(),
+    strengthening: z.array(text),
+    weakening: z.array(text),
+  }),
+  weather: z.strictObject({
+    highestObservedC: z.number().nullable(),
+    highestObservedAtLocal: text.nullable(),
+    supportive: z.enum(['yes', 'no', 'unclear']),
+    note: text,
+  }),
+  opportunity: z.strictObject({
+    state: z.enum(['open', 'closed', 'unknown']),
+    reason: text,
+  }),
+  beliefs: z.array(z.strictObject({
+    statement: text,
+    status: z.enum(['active', 'verified', 'overturned', 'superseded']),
+    evidence: text,
+  })),
+  openQuestions: z.array(text),
+  nextChecks: z.array(text),
+  hypotheses: z.array(z.strictObject({ statement: text, basis: text })),
+})
 const nextReview = z.strictObject({
   dueAt: utc,
   purpose: text,
@@ -26,6 +63,7 @@ const outcome = z.discriminatedUnion('status', [
     status: z.literal('completed'), finishedAt: utc,
     phase: text, judgment: text, evidence: z.array(evidence),
     gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
+    cognition: cognitionSchema.optional(),
   }),
 ])
 

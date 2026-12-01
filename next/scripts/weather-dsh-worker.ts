@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir } from 'node:fs/promises'
+import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { cities } from '../weather-entry/cities'
+import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
 import { cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
 import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
@@ -85,13 +86,61 @@ function metarState(card: Card, city: City) {
   }
 }
 // 同一城市日的既有判断必须被继承和验证，而不是每轮另起一篇总结。
+type SnapshotBucket = {
+  label: string
+  displayYesPriceCents: number | null
+  book: { bestBidCents: number | null; bestAskCents: number | null } | null
+  gates: { name: string; state: string }[] | null
+}
+type Snapshot = {
+  clock?: { localTime?: string }
+  market?: { buckets?: SnapshotBucket[] }
+  metar?: { highestObservedC?: number | null }
+  opportunity?: { state?: string }
+}
+// 由代码计算上一轮快照到本轮的变化，避免模型自己拿两次快照做跨口径比较。
+function snapshotDelta(previousId: string | null, previous: Snapshot | null, current: {
+  clock: ReturnType<typeof clockState>
+  market: { buckets: SnapshotBucket[] }
+  metar: ReturnType<typeof metarState>
+  opportunity: ReturnType<typeof opportunityState>
+}) {
+  if (!previousId || !previous) return null
+  const before = new Map((previous.market?.buckets ?? []).map((bucket) => [bucket.label, bucket]))
+  return {
+    sinceRunId: previousId,
+    sinceLocalTime: previous.clock?.localTime ?? null,
+    leader: { from: previous.market?.buckets?.[0]?.label ?? null, to: current.market.buckets[0]?.label ?? null },
+    highestObservedC: { from: previous.metar?.highestObservedC ?? null, to: current.metar.highestObservedC },
+    opportunity: { from: previous.opportunity?.state ?? null, to: current.opportunity.state },
+    buckets: current.market.buckets.map((bucket) => {
+      const old = before.get(bucket.label)
+      return {
+        label: bucket.label,
+        displayCents: { from: old?.displayYesPriceCents ?? null, to: bucket.displayYesPriceCents },
+        bidCents: { from: old?.book?.bestBidCents ?? null, to: bucket.book?.bestBidCents ?? null },
+        askCents: { from: old?.book?.bestAskCents ?? null, to: bucket.book?.bestAskCents ?? null },
+        gates: { from: old?.gates?.map((gate) => gate.state) ?? null, to: bucket.gates?.map((gate) => gate.state) ?? null },
+      }
+    }),
+    note: 'display、bid、ask 分开比较，不得跨口径；display 变化不能证明买盘方向。',
+  }
+}
 function priorCognition(runs: Run[]) {
   const completed = runs.flatMap((run) => run.outcome.status === 'completed'
-    ? [{ at: run.wokeAt, phase: run.outcome.phase, judgment: run.outcome.judgment, nextAction: run.outcome.nextAction }]
+    ? [{
+      at: run.wokeAt,
+      phase: run.outcome.phase,
+      judgment: run.outcome.judgment,
+      nextAction: run.outcome.nextAction,
+      cognition: run.outcome.cognition ?? null,
+    }]
     : [])
+  const latest = [...completed].reverse().find((item) => item.cognition)?.cognition ?? null
   return {
-    rule: '这是同一城市日此前的判断；本轮必须说明继承、验证或推翻其中哪一条，不能重写一篇互不相关的总结。',
-    recent: completed.slice(-3),
+    rule: 'latest 是同一城市日最新的结构化市场认知；本轮必须在其上更新，验证或推翻 beliefs，不能重写一篇互不相关的总结。',
+    latest,
+    recent: completed.slice(-3).map(({ at, phase, judgment, nextAction }) => ({ at, phase, judgment, nextAction })),
   }
 }
 async function review(city: City, card: Card) {
@@ -164,6 +213,8 @@ async function review(city: City, card: Card) {
   runs.push(run)
   await save(day)
   try {
+    const trading = readWeatherEntryConfig()
+    const maxPrice = trading.invalid.includes('WEATHER_ENTRY_MAX_PRICE_CENTS') ? null : trading.maxPrice
     const [nwp, standard, marketResult] = await Promise.all([
       backend.nwpPeaks(city.id).catch(() => ({ error: '预报数据不可用' })),
       readStandardGate({ cityId: city.id, date: card.date, origin }),
@@ -171,6 +222,8 @@ async function review(city: City, card: Card) {
         markets: card.allMarkets,
         timezone: city.timezone,
         threshold: city.threshold,
+        maxPrice,
+        maxSpreadCents: trading.maxSpreadCents,
       }).catch((error: unknown) => ({
         error: error instanceof Error ? error.message : '市场证据构建失败',
       })),
@@ -181,20 +234,35 @@ async function review(city: City, card: Card) {
         gaps: [{ priority: 'P0', text: `真实盘口与历史证据构建失败（${marketResult.error}）` }],
       }
       : marketResult
-    const configuredCap = Number(process.env.WEATHER_ENTRY_MAX_PRICE_CENTS)
+    const metar = metarState(card, city)
+    const clock = clockState(city)
+    const opportunity = opportunityState(standard)
+    const lastCompleted = [...runs].reverse().find((item) => item.id !== run.id && item.outcome.status === 'completed')
+    const previousSnapshot = lastCompleted
+      ? await readFile(path.join(root, 'inputs', day.eventId, lastCompleted.id + '.json'), 'utf8')
+        .then((body) => JSON.parse(body) as Snapshot)
+        .catch(() => null)
+      : null
     const input = {
       card,
       nwp,
-      metar: metarState(card, city),
-      clock: clockState(city),
+      metar,
+      clock,
+      pricing: {
+        display: 'Gamma displayYesPriceCents：只用于排序和叙述，不得当作买盘/卖盘证据。',
+        bid: 'CLOB bestBidCents：判断买方强度的唯一价格；比较买盘必须 bid 对 bid。',
+        ask: 'CLOB bestAskCents：判断可成交价/卖方强度的唯一价格。',
+        rule: 'display 与 bid/ask 不能混算；display 下跌不等于买方撤退。',
+      },
       entryBand: {
         floorCents: 65,
         thresholdCents: Number((city.threshold * 100).toFixed(2)),
-        maxPriceCents: Number.isFinite(configuredCap) && configuredCap > 0 ? configuredCap : null,
+        maxPriceCents: maxPrice === null ? null : Number((maxPrice * 100).toFixed(2)),
       },
       standard,
-      opportunity: opportunityState(standard),
+      opportunity,
       market,
+      delta: 'error' in market ? null : snapshotDelta(lastCompleted?.id ?? null, previousSnapshot, { clock, market, metar, opportunity }),
       prior: priorCognition(runs),
       at: iso(),
       reason,
@@ -215,6 +283,7 @@ async function review(city: City, card: Card) {
         fact,
       })),
       nextAction: d.nextAction,
+      cognition: d.cognition,
       // 盘面已无机会时不再预约下一轮；结算审计仍会独立触发。
       nextReview: d.stopDailyReview ? null : {
         purpose: d.nextAction,

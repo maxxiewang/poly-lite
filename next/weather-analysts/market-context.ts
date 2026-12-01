@@ -78,13 +78,50 @@ function trajectory(points: readonly HistoryPoint[], at: number, timezone: strin
     const point = pointBefore(points, at - minutes * 60_000)
     return point ? { priceCents: cents(point.p), at: localTime(timezone, point.t * 1000) } : null
   }
-  const prices = within.map((point) => point.p)
+  const sorted = [...within].sort((left, right) => left.t - right.t)
+  const last = sorted[sorted.length - 1]
+  const prices = sorted.map((point) => point.p)
+  const peak = Math.max(...prices)
+  const median = [...prices].sort((left, right) => left - right)[Math.floor(prices.length / 2)]
+  const range = (minutes: number) => {
+    const part = sorted.filter((point) => point.t * 1000 >= at - minutes * 60_000)
+    if (!part.length) return null
+    const values = part.map((point) => point.p)
+    return {
+      samples: part.length,
+      minimumCents: cents(Math.min(...values)),
+      maximumCents: cents(Math.max(...values)),
+      rangeCents: cents(Math.max(...values) - Math.min(...values)),
+    }
+  }
+  // 5 分钟采样的方向翻转次数，作为“是否在反复拉扯”的客观证据。
+  const sampled: number[] = []
+  for (let time = at - 60 * 60_000; time <= at; time += 5 * 60_000) {
+    const point = pointBefore(points, time)
+    if (point) sampled.push(point.p)
+  }
+  let directionChanges = 0
+  let previousSign = 0
+  for (let i = 1; i < sampled.length; i++) {
+    const sign = Math.sign(Math.round((sampled[i] - sampled[i - 1]) * 100))
+    if (sign === 0) continue
+    if (previousSign !== 0 && sign !== previousSign) directionChanges++
+    previousSign = sign
+  }
   return {
     windowMinutes: 60,
     samples: within.length,
     minimumCents: cents(Math.min(...prices)),
     maximumCents: cents(Math.max(...prices)),
     belowFloorPointCount: within.filter((point) => point.p < FLOOR).length,
+    medianCents: cents(median),
+    peakCents: cents(peak),
+    drawdownFromPeakCents: cents(Math.max(0, peak - last.p)),
+    recoveredToPeak: last.p >= peak - 0.01,
+    directionChanges,
+    range15m: range(15),
+    range30m: range(30),
+    range60m: range(60),
     now: anchor(0),
     at15m: anchor(15),
     at30m: anchor(30),
@@ -92,7 +129,7 @@ function trajectory(points: readonly HistoryPoint[], at: number, timezone: strin
   }
 }
 
-// 领先档的长期平台：最近一次低于 65¢ 之后的连续区间。
+// 原五闸口径的“连续 ≥65¢ 区间”：只服务第二闸，不是平台质量定义。
 // 分钟数据允许 5 分钟空档；超出空档或跌破底线即视为本段结束。
 function platform(points: readonly HistoryPoint[], at: number, timezone: string) {
   const from = at - PLATFORM_LOOKBACK_SECONDS * 1000
@@ -187,6 +224,8 @@ export async function buildMarketContext(input: {
   markets: readonly ContextMarket[]
   timezone: string
   threshold: number
+  maxPrice?: number | null
+  maxSpreadCents?: number
   now?: number
   fetchBook?: BookReader
   fetchHistory?: HistoryReader
@@ -214,7 +253,7 @@ export async function buildMarketContext(input: {
     const token = market.yesTokenId ?? null
     if (!token) {
       gaps.push({ priority: 'P1', text: `${market.label}：缺少 YES CLOB token，无法读取真实盘口` })
-      return { ...base, book: null, history60m: null, platform8h: null }
+      return { ...base, book: null, history60m: null, gates: null, aboveFloorRun8h: null }
     }
     const end = Math.ceil(now / 1000)
     const [book, history] = await Promise.all([
@@ -230,6 +269,23 @@ export async function buildMarketContext(input: {
     if (historyWindow && historyWindow.samples !== 60) {
       gaps.push({ priority: 'P0', text: `${market.label}：60分钟历史仅 ${historyWindow.samples}/60 个分钟检查点` })
     }
+    // 五闸在这里按原程序规则确定性计算，AI 只引用结果，不再自行推导。
+    const candidate: BucketProgress = {
+      label: market.label,
+      ask: bookValue?.bestAsk?.price ?? null,
+      samples: historyWindow?.samples ?? 0,
+      minimum: historyWindow?.minimum ?? null,
+      historyFetchedAt: historyWindow ? now : null,
+      newestHistoryAt: historyWindow?.newestAt ?? null,
+      lastQuoteAt: bookValue ? now : null,
+      gapCount: 0,
+      reason: 'awaiting_cross',
+      bookCheck: bookValue
+        ? { ask: bookValue.bestAsk?.price ?? null, bid: bookValue.bestBid?.price ?? null, fetchedAt: now }
+        : undefined,
+    }
+    const gates = entryConditions(candidate, input.threshold, input.maxPrice ?? null, input.maxSpreadCents, now)
+    const floorRun = historyValue ? platform(historyValue, now, input.timezone) : null
     return {
       ...base,
       book: bookValue ? bookSummary(bookValue) : null,
@@ -247,7 +303,10 @@ export async function buildMarketContext(input: {
           : null,
         trajectory: trajectory(historyValue, now, input.timezone),
       } : null,
-      platform8h: historyValue ? platform(historyValue, now, input.timezone) : null,
+      gates,
+      aboveFloorRun8h: floorRun
+        ? { definition: '连续位于 65¢ 以上的区间，仅服务原五闸第二闸，不代表平台质量。', ...floorRun }
+        : null,
     }
   })
   return {

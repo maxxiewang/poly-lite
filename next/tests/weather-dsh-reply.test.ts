@@ -20,6 +20,65 @@ test('DSH accepts an explicit end-of-day stop', () => {
     minutes: 1440,
     wakeOn: [],
     stopDailyReview: true,
+    cognition: {
+      phase: '尾盘成熟',
+      summary: '主档已定价为接近确定，今日机会结束。',
+      platform: {
+        label: '17°C', formedAtLocal: '11:20', durationMinutes: 180,
+        lowestCents: 70, drawdownCents: 2, recovered: true, challenged: false,
+      },
+      competition: { leader: '17°C', leaderSinceLocal: '11:20', strengthening: [], weakening: ['16°C'] },
+      weather: {
+        highestObservedC: 17.1, highestObservedAtLocal: '14:00',
+        supportive: 'yes', note: '峰值已现',
+      },
+      opportunity: { state: 'closed', reason: '所有卖一均高于价格带上限' },
+      beliefs: [{ statement: '17°C 已锁定', status: 'verified', evidence: '主档卖一 98¢' }],
+      openQuestions: [],
+      nextChecks: ['等待结算'],
+      hypotheses: [],
+    },
   }), 'completed')
   assert.equal(reply.stopDailyReview, true)
+})
+
+test('DSH keeps a structured city-day cognition with hypotheses marked as AI-only', () => {
+  const reply = parseDecisionReply(JSON.stringify({
+    phase: '平台形成',
+    judgment: '本轮变化：17°C 买一 23¢，16°C 45.9¢ 卖一。',
+    facts: ['CLOB：17°C 买一 23¢'],
+    gaps: [],
+    nextAction: '下一份 METAR 后复看',
+    minutes: 20,
+    wakeOn: ['METAR'],
+    cognition: {
+      phase: '平台形成',
+      summary: '16°C 在 45¢ 附近反复，尚未形成稳定平台。',
+      platform: {
+        label: '16°C', formedAtLocal: null, durationMinutes: null,
+        lowestCents: 39, drawdownCents: 7, recovered: true, challenged: true,
+      },
+      competition: {
+        leader: '17°C', leaderSinceLocal: '11:20',
+        strengthening: ['17°C'], weakening: ['16°C'],
+      },
+      weather: {
+        highestObservedC: 15.2, highestObservedAtLocal: '12:10',
+        supportive: 'unclear', note: '实测仍低于主档',
+      },
+      opportunity: { state: 'closed', reason: '所有卖一均高于价格带上限' },
+      beliefs: [{
+        statement: '16°C 是主档', status: 'overturned',
+        evidence: '17°C 买一高于 16°C',
+      }],
+      openQuestions: ['16°C 能否重新站上 40¢'],
+      nextChecks: ['下一份 METAR'],
+      hypotheses: [{
+        statement: '16°C 买一达到 40¢ 才提前关注',
+        basis: 'AI 假设，不是生产规则',
+      }],
+    },
+  }), 'completed')
+  assert.equal(reply.cognition?.beliefs[0]?.status, 'overturned')
+  assert.match(reply.cognition?.hypotheses[0]?.basis ?? '', /不是生产规则/)
 })
