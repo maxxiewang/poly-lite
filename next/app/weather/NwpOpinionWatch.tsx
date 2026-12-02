@@ -37,8 +37,8 @@ export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen
           title={`${city.nameCn}逐小时预报观察，括号内为当地抓取时间`}>
           {label}{' '}
           {peak ? <>
-            <span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{peak.temperatureC.toFixed(1)}°C</span>{' '}
-            <span className="font-mono tabular-nums text-subtle-foreground">{peak.firstLocal}{peak.lastLocal !== peak.firstLocal && `–${peak.lastLocal}`}</span>
+            <span className="font-mono tabular-nums">{peak.temperatureC.toFixed(1)}°C</span>{' '}
+            <span className="font-mono font-semibold tabular-nums text-foreground">{peak.firstLocal}{peak.lastLocal !== peak.firstLocal && `–${peak.lastLocal}`}</span>
           </> : current ? '暂无可用预报' : '暂无归档'}
           {current && <span className="font-mono tabular-nums text-subtle-foreground"> ({current.capturedAtLocal.slice(11, 16)})</span>}
         </button>

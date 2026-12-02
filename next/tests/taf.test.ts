@@ -27,11 +27,11 @@ const report = (rawTaf: string, overrides: Partial<TafReport> = {}): TafReport =
 })
 const now = new Date('2026-09-30T15:00:00Z')
 
-test('TX parsing handles negative temperatures, final =, multiple maxima and local dates', () => {
+test('TX parsing handles negative temperatures, final =, multiple maxima and local times', () => {
   const rows = tafMaxima(report('TAF ZSQD 300901Z 3012/0112 TX23/3016Z TN12/3021Z TXM02/0106Z='))
   assert.deepEqual(rows.map((r) => [r.tempC, r.atUtc]), [[23, '2026-09-30T16:00:00.000Z'], [-2, '2026-10-01T06:00:00.000Z']])
-  assert.equal(tafMaximumLocalLabel(rows[1], 'Asia/Shanghai'), '10/01 14:00')
-  assert.equal(tafMaximumLocalLabel(rows[0], 'Asia/Shanghai'), '10/01 00:00')
+  assert.equal(tafMaximumLocalLabel(rows[1], 'Asia/Shanghai'), '14:00')
+  assert.equal(tafMaximumLocalLabel(rows[0], 'Asia/Shanghai'), '00:00')
 })
 
 test('year rollover and 24Z resolve within validity; malformed dates never normalize into a maximum', () => {

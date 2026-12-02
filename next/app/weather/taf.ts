@@ -36,5 +36,5 @@ export function summarizeTaf(reports: TafReport[], now = new Date()): TafSummary
 }
 
 export function tafMaximumLocalLabel(maximum: TafMaximum, timezone: string) {
-  return new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(maximum.atUtc))
+  return new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(maximum.atUtc))
 }
