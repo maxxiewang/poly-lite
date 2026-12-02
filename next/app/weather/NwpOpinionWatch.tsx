@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, LineChart, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
@@ -19,24 +19,28 @@ function isLate(now: Date, capturedAtUtc: string | undefined) {
   return !capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000
 }
 
-export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen }: {
+export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen, leading }: {
   city: WeatherCity
   date: string
   now: Date
   overview: NwpCityOverview | null
   loadFailed: boolean
   onOpen: () => void
+  leading?: ReactNode
 }) {
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
   const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
-  return <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-left text-[12px] hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
-    {sources ? <>
-      <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
-      <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
-      {late ? <span className="text-amber-700 dark:text-amber-400">抓取滞后</span> : null}
-      {loadFailed ? <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span> : null}
-    </> : <span className="text-subtle-foreground">{loadFailed || overview?.status === 'unavailable' ? '归档暂不可读' : '正在读取…'}</span>}
-  </button>
+  return <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">
+    {leading}
+    <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-left hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
+      {sources ? <>
+        <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
+        <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
+        {late ? <span className="text-amber-700 dark:text-amber-400">抓取滞后</span> : null}
+        {loadFailed ? <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span> : null}
+      </> : <span className="text-subtle-foreground">{loadFailed || overview?.status === 'unavailable' ? '归档暂不可读' : '正在读取…'}</span>}
+    </button>
+  </div>
 }
 
 function exactPeak(peak: NwpPeak | null) {

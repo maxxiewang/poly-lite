@@ -93,6 +93,15 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
   const latestReport = card.metarRows[0]
   const highTemperature = formatTemperature(high?.tempC ?? null)
   const tafMaxima = card.taf?.status === 'available' ? card.taf.maxima : []
+  // TAF 与两家 NWP 预报合并为同一行；TAF 点击打开报文，其余打开预报观察。
+  const tafForecast = tafMaxima.length > 0 ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf?.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
+    <span className="whitespace-nowrap">TAF 预报最高</span>
+    {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}
+    {card.taf?.staleFallback ? <span className="whitespace-nowrap text-amber-700 dark:text-amber-400" title={card.taf.checkedAtUtc ? `上次成功采集：${formatLocalTime(city, new Date(card.taf.checkedAtUtc))}` : undefined}>旧缓存{card.taf.refreshError ? ' · 更新失败' : ''}</span> : null}
+  </button> : null
+  const forecastRow = (city.experience.score ?? -1) >= 3
+    ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} leading={tafForecast} />
+    : tafForecast ? <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">{tafForecast}</div> : null
   return (
     <article className={`border border-border bg-surface ${card.errors.length ? 'border-amber-300 dark:border-amber-500/40' : ''}`}>
       <header className="border-b border-border-muted">
@@ -111,18 +120,12 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-subtle-foreground" title="METAR 标称发布时间（每小时 UTC 分钟）；实际到报时间以报文记录为准">报时 {formatMetarReportSchedule(city)}</span>
             <span className="whitespace-nowrap">最近实测 <span title={metarTemperatureSourceLabel(latestReport?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{formatTemperature(latestReport?.tempC ?? null)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{latestReport?.observedAtLocal.slice(11) ?? '--'}</span></span>
             <span className="whitespace-nowrap">当日高点 <span title={metarTemperatureSourceLabel(high?.tempCSource)} className="font-mono font-semibold tabular-nums text-foreground">{highTemperature}</span> <span className="font-mono tabular-nums text-subtle-foreground">{high?.observedAtLocal.slice(11) ?? '--'}</span> · <button type="button" onClick={() => onOpenReports('metar')} className="cursor-pointer rounded-none border-0 bg-transparent p-0 text-[13px] text-muted-foreground hover:text-foreground" title="查看当天 METAR 原报文与中文解读，可在抽屉内切换到 TAF">记录 <span className="font-mono font-semibold tabular-nums text-foreground">{card.metarRows.length}</span></button></span>
-            {tafMaxima.length > 0 ? <button type="button" onClick={() => onOpenReports('taf')} className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 border-0 bg-transparent p-0 text-left text-[13px] text-muted-foreground hover:text-foreground" title={`机场 TAF 预报，非实测高点；时间为城市当地时间（${city.timezone}）。${card.taf?.issueTimeUtc ? `发布于 ${formatLocalTime(city, new Date(card.taf.issueTimeUtc))}。` : ''}点击查看原报文。`}>
-              <span className="whitespace-nowrap">TAF 预报最高</span>
-              {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{formatTemperature(maximum.tempC)}</span> <span className="font-mono tabular-nums text-subtle-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}
-              {card.taf?.staleFallback ? <span className="whitespace-nowrap text-[12px] text-amber-700 dark:text-amber-400" title={card.taf.checkedAtUtc ? `上次成功采集：${formatLocalTime(city, new Date(card.taf.checkedAtUtc))}` : undefined}>旧缓存{card.taf.refreshError ? ' · 更新失败' : ''}</span> : null}
-            </button> : null}
           </div>
         </div>
       </header>
       {entryCities.some(c => c.id === city.id) && <AnalystComparison cityId={city.id} date={card.date} timezone={city.timezone} />}
 
-      {(city.experience.score ?? -1) >= 3 ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} /> : null}
-
+      {forecastRow}
 
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
 
