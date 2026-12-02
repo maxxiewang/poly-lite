@@ -11,10 +11,6 @@ const SOURCES = [
   { key: 'tomorrow', label: 'Tomorrow.io' },
 ] as const
 
-function sourceText(source: NonNullable<NwpCityOverview['sources']>['qweather']) {
-  return source.current ? `${formatNwpPeak(source.current.peak)}（${source.current.capturedAtLocal.slice(11, 16)} 抓取）` : '暂无归档'
-}
-
 function isLate(now: Date, capturedAtUtc: string | undefined) {
   return !capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000
 }
@@ -30,16 +26,26 @@ export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen
 }) {
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
   const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
-  return <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">
+  const buttonStyle = 'whitespace-nowrap border-0 bg-transparent p-0 text-left text-muted-foreground hover:text-foreground'
+  return <div className="flex w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">
     {leading}
-    <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-left hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
-      {sources ? <>
-        <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
-        <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
-        {late ? <span className="text-amber-700 dark:text-amber-400">抓取滞后</span> : null}
-        {loadFailed ? <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span> : null}
-      </> : <span className="text-subtle-foreground">{loadFailed || overview?.status === 'unavailable' ? '归档暂不可读' : '正在读取…'}</span>}
-    </button>
+    {sources ? <>
+      {SOURCES.map(({ key, label }) => {
+        const current = sources[key].current
+        const peak = current?.peak
+        return <button key={key} type="button" onClick={onOpen} className={buttonStyle}
+          title={`${city.nameCn}逐小时预报观察，括号内为当地抓取时间`}>
+          {label}{' '}
+          {peak ? <>
+            <span className="font-mono font-semibold tabular-nums text-sky-700 dark:text-sky-400">{peak.temperatureC.toFixed(1)}°C</span>{' '}
+            <span className="font-mono tabular-nums text-subtle-foreground">{peak.firstLocal}{peak.lastLocal !== peak.firstLocal && `–${peak.lastLocal}`}</span>
+          </> : current ? '暂无可用预报' : '暂无归档'}
+          {current && <span className="font-mono tabular-nums text-subtle-foreground"> ({current.capturedAtLocal.slice(11, 16)})</span>}
+        </button>
+      })}
+      {late && <span className="text-amber-700 dark:text-amber-400">抓取滞后</span>}
+      {loadFailed && <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span>}
+    </> : <button type="button" onClick={onOpen} className={buttonStyle} aria-label={`${city.nameCn}逐小时预报观察`}>{loadFailed || overview?.status === 'unavailable' ? '归档暂不可读' : '正在读取…'}</button>}
   </div>
 }
 
