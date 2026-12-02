@@ -157,7 +157,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     return
   }
   const previous = outcome?.status === 'completed' ? outcome.nextReview : null
-  const waitingForSettlement = outcome?.status === 'completed' && outcome.phase === '等待结算' && !previous
+  const waitingForSettlement = outcome?.status === 'completed' && (outcome.phase === '机会已结束' || outcome.phase === '等待结算') && !previous
   const now = Date.now()
   const ready = watch?.alerts(now, last?.id, false, waitingForSettlement) ?? []
   const pending = watch?.alerts(now, last?.id, true, waitingForSettlement) ?? []
@@ -305,15 +305,15 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         fact,
       })),
       nextAction: d.nextAction,
-      cognition: d.cognition,
-      entryDecision: decision.action === 'BUY_YES' && (d.cognition?.opportunity.state !== 'open' || d.phase === '数据不足' || d.stopDailyReview ||
+      cognition: d.cognition && { ...d.cognition, phase: d.phase },
+      entryDecision: decision.action === 'BUY_YES' && (d.cognition?.opportunity.state !== 'open' || d.phase !== '方向形成中' ||
         !d.facts.length || evidenceBucket?.book?.freshness !== 'recent' || !evidenceBucket.history60m?.trajectory)
         ? { action: 'WAIT', reason: '本轮缺少候选档的有效行情或认知，或已停止复看' }
         : publishEntry(decision, card.allMarkets, input.at, Date.parse(finishedAt)),
       marketWatches,
-      attention: lastCompleted && d.phase !== '数据不足' && d.facts.length > 0 ? d.attention ?? undefined : undefined,
+      attention: lastCompleted && d.facts.length > 0 ? d.attention ?? undefined : undefined,
       // Pausing the timer still leaves independent events and explicit watches active.
-      nextReview: d.stopDailyReview ? null : {
+      nextReview: d.phase === '机会已结束' ? null : {
         purpose: d.nextAction,
         dueAt: new Date(Date.parse(finishedAt) + d.minutes * 60000).toISOString(),
         wakeEarlierIf: d.wakeOn,

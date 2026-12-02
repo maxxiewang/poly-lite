@@ -14,16 +14,15 @@ test('DSH reports reply failures without publishing provider text', () => {
 test('DSH accepts an explicit end-of-day stop', () => {
   const reply = parseDecisionReply(JSON.stringify({
     entryDecision: { action: 'WAIT', reason: '等待新证据' },
-    phase: '尾盘成熟',
+    phase: '机会已结束',
     judgment: '今天这盘已经没有价格带内的档位，机会结束，等结算。',
     facts: ['CLOB：主档卖一 98¢，其他档无卖盘'],
     gaps: [],
     nextAction: '等待结算',
     minutes: 1440,
     wakeOn: [],
-    stopDailyReview: true,
     cognition: {
-      phase: '尾盘成熟',
+      phase: '机会已结束',
       summary: '主档已定价为接近确定，今日机会结束。',
       platform: {
         label: '17°C', formedAtLocal: '11:20', durationMinutes: 180,
@@ -42,13 +41,13 @@ test('DSH accepts an explicit end-of-day stop', () => {
       hypotheses: [],
     },
   }), 'completed')
-  assert.equal(reply.stopDailyReview, true)
+  assert.equal(reply.phase, '机会已结束')
 })
 
 test('DSH degrades a missing cognition to a P1 gap instead of failing the run', () => {
   const reply = parseDecisionReply(JSON.stringify({
     entryDecision: { action: 'WAIT', reason: '等待新证据' },
-    phase: '观察',
+    phase: '方向未明',
     judgment: '今天没有可入场机会。',
     facts: ['CLOB：主档卖一 98¢'],
     gaps: [],
@@ -85,7 +84,7 @@ test('older cognition records without platform stage still parse', () => {
 test('DSH keeps a structured city-day cognition with hypotheses marked as AI-only', () => {
   const reply = parseDecisionReply(JSON.stringify({
     entryDecision: { action: 'WAIT', reason: '等待新证据' },
-    phase: '平台形成',
+    phase: '方向形成中',
     judgment: '本轮变化：17°C 买一 23¢，16°C 45.9¢ 卖一。',
     facts: ['CLOB：17°C 买一 23¢'],
     gaps: [],
@@ -93,7 +92,7 @@ test('DSH keeps a structured city-day cognition with hypotheses marked as AI-onl
     minutes: 20,
     wakeOn: ['METAR'],
     cognition: {
-      phase: '平台形成',
+      phase: '方向形成中',
       summary: '16°C 在 45¢ 附近反复，尚未形成稳定平台。',
       platform: {
         label: '16°C', formedAtLocal: null, durationMinutes: null,

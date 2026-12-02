@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { publishEntry, type entryDecision } from '../weather-analysts/entry-decision'
 import type { z } from 'zod'
 import type { CityDayRecord } from '../weather-analysts/record'
+import { runLabel } from '../weather-analysts/run-label'
 import { candidates } from '../weather-entry/markets'
 import { MarketWatch } from '../weather-entry/strategy'
 import { currentEntrySignal } from '../weather-entry/current-entry'
@@ -37,6 +38,10 @@ test('DSH city-day publication, independent qualification, replacement and expir
     const read = () => latestDshRun(target.city.id, target.day)
     await atomicJson(file, record)
     const run = read()
+    assert.ok(run)
+    assert.equal(runLabel(run, true, now), '建议下单')
+    assert.equal(runLabel(run, true, now + 60000), '方向形成中')
+    assert.equal(runLabel(run, false, now), '曾建议下单')
     for (const price of [.89, .98]) {
       watch.update(new Map([[bucket.token, price]]), now, false)
       assert.equal(dshEntrySignal(watch, now, .98, run), undefined)

@@ -86,14 +86,13 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           type: 'text_delta',
           text: modelCalls === 1 ? '{"phase":' : JSON.stringify({
             entryDecision: { action: 'WAIT', reason: '等待盘口变化' },
-            phase: modelCalls === 4 ? '等待结算' : '观察',
+            phase: modelCalls === 4 ? '机会已结束' : '方向形成中',
             judgment: '证据不足',
             facts: modelCalls === 5 ? ['CLOB：23°C 双边报价下移 12¢'] : [],
             gaps: ['模拟数据缺口'],
             nextAction: '复看',
             minutes: 10,
-            stopDailyReview: modelCalls === 3 || modelCalls === 4,
-            wakeOn: modelCalls >= 3 ? [] : ['METAR'],
+            wakeOn: modelCalls >= 4 ? [] : ['METAR'],
             ...(modelCalls === 5 ? {
               entryDecision: { action: 'BUY_YES', label: '23°C', reason: '模拟前序基础', invalidation: '竞争反转', validForMinutes: 3 },
               attention: { before: '23°C 走势平稳', evidence: 'CLOB 23°C 双边报价下移 12¢', focus: '关注 23°C 报价能否恢复' },
@@ -196,10 +195,10 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')
-            if (n === 1 || n === 4) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            if (n !== 3) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
             else assert.equal(last.outcome.nextReview, null)
-            if (n >= 3) assert.equal(last.previousPlanRunId, null)
-            if (n === 2) assert.equal(last.previousPlanRunId, analysts.dsh[0].id)
+            if (n === 4) assert.equal(last.previousPlanRunId, null)
+            if (n === 2 || n === 3) assert.equal(last.previousPlanRunId, analysts.dsh[n - 2].id)
             if (n === 4) {
               assert.equal(last.outcome.entryDecision.action, 'BUY_YES')
               assert.equal(last.outcome.entryDecision.token, '101')

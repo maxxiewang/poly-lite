@@ -13,15 +13,15 @@ const INSTRUCTION = `你是城市日盘口分析助手。先回答上轮在等�
 两档持续拉扯、没有形成可验证的前序基础时，只交代下一轮等什么，例如主档报价守稳或竞争档持续退让。预报峰值一致只描述气象背景，不能替代盘口方向。
 静态条件由程序核对当下报价。只在影响判断时简述 standard（生产状态）或 priceChecks 的矛盾。无需逐条复述五闸。显示价和历史显示价代理只能描述定价轨迹。盘口缺失或过期时只给能由现有证据支持的判断。
 复看时点由盘面决定。若预计当地 13:00 的 METAR 到达后能观察盘面对新信息的反应，可以订阅 METAR 或提前安排复看，无需等待原 60 分钟窗口在 13:25 满足。使用 metar.expectedReportMinutesUtc 和 clock 正确理解城市本地时间。报文本身只提供观测时点和实测背景，先看随后是否有盘口承接、平台守住和竞争收敛。NWP 仅供背景说明，不触发复看或构成下单依据。信号以盘口判断为依据。
-phase：初始定价、竞争发育、平台形成、方向收敛、气象验证、尾盘成熟、等待结算或数据不足。
-给出 BUY_YES 时，cognition.opportunity.state 必须为 open，facts 应包含该档的盘口证据。
+phase：只选方向未明、方向形成中或机会已结束，无固定先后。证据不足填方向未明。方向形成中须点名候选档并在 nextAction 指明待验证的证据。建议下单由程序根据有效 BUY_YES 展示。cognition.phase 与 phase 一致。
+给出 BUY_YES 时，phase 必须为方向形成中，cognition.opportunity.state 必须为 open，facts 应包含该档的盘口证据。
 若 prior.previousEntryDecision 为 BUY_YES，先核对该信号的失效理由，按当前证据重新决定是否发出信号。
 每轮必须给程序返回 entryDecision。你独立判断前序基础，原 65¢/60分钟条件仅供对照。竞争未收敛、证据不足或窗口已关闭时返回 {"action":"WAIT","reason":"具体原因"}。确认某档具备入场前序基础时返回 {"action":"BUY_YES","label":"原始档名","reason":"支持该档的盘口路径和竞争证据","invalidation":"什么新证据会推翻判断","validForMinutes":1至15的整数}。该信号交给程序核对静态条件，你不执行订单。
 judgment：一到三句，最多 420 字，写本轮相对 prior.latest 的决定性变化和关注价值。nextAction：一句话说明下一轮必须验证的问题及复看的原因。无实质变化时简短写明继续等什么。facts 最多三条可从输入核对的证据，gaps 最多三条会改变判断的缺口（P0/P1/P2），至少提供一条证据或缺口。
 cognition：继承 prior.latest，保留未解决问题，记录判断为 active、verified、overturned 或 superseded。结构示例：
-{"phase":"平台形成","summary":"当前结论","platform":{"label":"16°C","formedAtLocal":null,"durationMinutes":null,"lowestCents":null,"drawdownCents":null,"recovered":null,"challenged":null,"stage":"unknown","note":"依据及变化"},"competition":{"leader":"16°C","leaderSinceLocal":null,"strengthening":[],"weakening":[]},"weather":{"highestObservedC":null,"highestObservedAtLocal":null,"supportive":"unclear","note":"仅背景"},"opportunity":{"state":"unknown","reason":"判断依据"},"beliefs":[],"openQuestions":[],"nextChecks":[],"hypotheses":[]}
+{"phase":"方向形成中","summary":"当前结论","platform":{"label":"16°C","formedAtLocal":null,"durationMinutes":null,"lowestCents":null,"drawdownCents":null,"recovered":null,"challenged":null,"stage":"unknown","note":"依据及变化"},"competition":{"leader":"16°C","leaderSinceLocal":null,"strengthening":[],"weakening":[]},"weather":{"highestObservedC":null,"highestObservedAtLocal":null,"supportive":"unclear","note":"仅背景"},"opportunity":{"state":"unknown","reason":"判断依据"},"beliefs":[],"openQuestions":[],"nextChecks":[],"hypotheses":[]}
 beliefs 每条含 statement、status、evidence；hypotheses 每条含 statement、basis，数字假设标注“AI 假设，不是生产规则”。stage 可为 forming、challenged、repairing、stable、broken、unknown；supportive 可为 yes、no、unclear；opportunity.state 可为 open、closed、unknown。
-minutes 为 1–1440 的整数，按本轮结束时间计算定时复看。wakeOn 仅含 METAR 或 LEADER，只有能帮助验证 nextAction 时才订阅。stopDailyReview=true 且 phase=等待结算表示有证据表明机会窗口已关闭，程序停止定时和例行唤醒，仍会处理能推翻判断的市场或实测事件。此时 wakeOn 填 []，minutes 可填 1440。数据不足或单次报价变化不足以进入等待结算。
+minutes 为 1–1440 的整数，按本轮结束时间计算定时复看。wakeOn 仅含 METAR 或 LEADER，只有能帮助验证 nextAction 时才订阅。phase=机会已结束表示有证据表明机会窗口已关闭，程序停止定时和例行唤醒，仍会处理能推翻判断的市场或实测事件。此时 wakeOn 填 []，minutes 可填 1440。数据不足或单次报价变化不足以判断机会已结束。
 marketWatches 可省略，最多三项明确的档间价差观察条件，例如 {"leader":"16°C","challenger":"17°C","side":"bid","maxGapCents":4,"holdSeconds":60,"windowMinutes":20}。使用 card.allMarkets 的两个不同原始档名。side 为 bid 或 ask，差值按 leader 减 challenger 算。holdSeconds 为 30–900 且短于 windowMinutes，windowMinutes 为 1–120，从本轮结束计。仅在有依据时设条件。
 attention 可省略。只有此前有判断且新证据实质改变关注价值时填写 {"before":"原判断","evidence":"可核对的新变化","focus":"现在具体关注什么"}。`
 
@@ -29,14 +29,13 @@ const text = z.string().trim().min(1).max(3000)
 const hasEvidence = (value: { facts: string[]; gaps: string[] }) => value.facts.length + value.gaps.length > 0
 const decisionBase = {
   entryDecision,
-  phase: text,
+  phase: z.enum(['方向未明', '方向形成中', '机会已结束']),
   judgment: text.max(420),
   facts: z.array(text).max(12),
   gaps: z.array(text).max(12),
   nextAction: text,
   minutes: z.number().int().min(1).max(1440),
   wakeOn: z.array(z.enum(['METAR', 'LEADER'])),
-  stopDailyReview: z.boolean().optional(),
   marketWatches: z.array(watchCondition).max(3).optional(),
   attention: attentionChange.nullable().optional(),
 }
@@ -133,16 +132,16 @@ export async function analyze(eventId: string, inputs: unknown) {
         const firstRaw = await saveRaw('reply', result.finalResponse)
         const repair = session.run(
           error.message + '。使用刚才同一份资料，只修正报错字段，简短重发一个完整 JSON 对象。' +
-          '键为 entryDecision、phase、judgment、facts、gaps、nextAction、minutes、wakeOn、stopDailyReview、cognition。marketWatches、attention 可省略，若提供则沿用最初的字段约束。文字字段 phase、judgment、nextAction 均为非空字符串；' +
+          '键为 entryDecision、phase、judgment、facts、gaps、nextAction、minutes、wakeOn、cognition。marketWatches、attention 可省略，若提供则沿用最初的字段约束。phase 只能为方向未明、方向形成中或机会已结束。文字字段 judgment、nextAction 均为非空字符串；' +
           'cognition 的键名和枚举值必须完全一致：' +
-          '{"phase":"平台形成","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false,"stage":"stable","note":"..."},' +
+          '{"phase":"方向形成中","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false,"stage":"stable","note":"..."},' +
           '"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},' +
           '"weather":{"highestObservedC":15.2,"highestObservedAtLocal":"12:10","supportive":"unclear","note":"..."},' +
           '"opportunity":{"state":"closed","reason":"..."},' +
           '"beliefs":[{"statement":"...","status":"active","evidence":"..."}],' +
           '"openQuestions":["..."],"nextChecks":["..."],"hypotheses":[{"statement":"...","basis":"AI 假设，不是生产规则"}]}。' +
           'supportive 只能取 yes/no/unclear；state 只能取 open/closed/unknown；status 只能取 active/verified/overturned/superseded；stage 只能取 forming/challenged/repairing/stable/broken/unknown。' +
-          'stopDailyReview 为布尔值。judgment 用一到三句（最多 420 字）写本轮关键变化，nextAction 写下一个要验证的问题；' +
+          'judgment 用一到三句（最多 420 字）写本轮关键变化，nextAction 写下一个要验证的问题；' +
           'facts 和 gaps 是字符串数组，至少有一项依据或缺口，gaps 每条以 P0/P1/P2 开头；' +
           'minutes 是 1–1440 的整数；wakeOn 只可包含 METAR、LEADER。不要添加解释或代码围栏。'
         )
