@@ -118,7 +118,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   else if (result?.status === 'failed') waiting = time(new Date(Date.parse(result.finishedAt) + 300000).toISOString()) + ' 起可重试'
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
   else if (result?.status === 'completed' && (result.phase === '机会已结束' || result.phase === '等待结算')) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
-  else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新盘口事件、机场报文、领先档变化或结算'
+  else if (result?.status === 'completed') waiting = '等待盘口事件或结算' + (result.wakeOn?.length ? ' · 已订阅 ' + result.wakeOn.join('、') : '')
   const online = !error && data?.online
   const lightColor = online ? 'bg-green-600 dark:bg-green-400'
     : data || error ? 'bg-red-600 dark:bg-red-400' : 'bg-slate-400'
@@ -261,8 +261,8 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
         <ul className="mt-1.5 space-y-1 text-[12px] leading-5 text-muted-foreground">
           {outcome.marketWatches.map(({ condition, expiresAt }, index) => (
             <li key={index}>
-              {condition.leader} − {condition.challenger} 的{condition.side === 'bid' ? '买一' : '卖一'}差
-              {' ≤ '}{condition.maxGapCents}¢，持续 {condition.holdSeconds} 秒 · {time(new Date(expiresAt).toISOString())} 到期
+              {condition.leader}{'challenger' in condition && ` − ${condition.challenger}`} 的{condition.side === 'bid' ? '买一' : '卖一'}
+              {'challenger' in condition ? `差 ≤ ${condition.maxGapCents}` : `保持在 ${condition.minCents}–${condition.maxCents}`}¢，持续 {condition.holdSeconds} 秒 · {time(new Date(expiresAt).toISOString())} 到期
             </li>
           ))}
         </ul>
@@ -271,6 +271,7 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
           <Clock size={12} className="text-subtle-foreground" />
           <span className="font-mono tabular-nums">{time(outcome.nextReview.dueAt)}</span>
+          <span>{outcome.nextReview.purpose}</span>
           {overdue && <StatusPill tone="danger">已到期</StatusPill>}
         </div>
       )}

@@ -63,13 +63,17 @@ function timestampsContinuous(previous: readonly WatchQuote[], current: readonly
 
 export function resolveWatchPlans(conditions: readonly WatchCondition[], markets: readonly WatchMarket[], startsAt: number) {
   return conditions.flatMap((condition): MarketWatchPlan[] => {
-    const leaders = markets.filter(m => m.label === condition.leader && m.acceptingOrders !== false)
-    const challengers = markets.filter(m => m.label === condition.challenger && m.acceptingOrders !== false)
-    const leaderToken = leaders.length === 1 ? leaders[0].yesTokenId : null
-    const challengerToken = challengers.length === 1 ? challengers[0].yesTokenId : null
-    if (!leaderToken || !challengerToken || !/^[1-9][0-9]{0,77}$/.test(leaderToken) ||
-        !/^[1-9][0-9]{0,77}$/.test(challengerToken) || leaderToken === challengerToken) return []
-    return [{ condition, leaderToken, challengerToken, startsAt, expiresAt: startsAt + condition.windowMinutes * 60_000 }]
+    const tokenFor = (label: string) => {
+      const matches = markets.filter(m => m.label === label && m.acceptingOrders !== false)
+      const token = matches.length === 1 && matches[0].yesTokenId
+      return token && /^[1-9][0-9]{0,77}$/.test(token) ? token : undefined
+    }
+    const leaderToken = tokenFor(condition.leader)
+    if (!leaderToken) return []
+    const plan = { condition, leaderToken, startsAt, expiresAt: startsAt + condition.windowMinutes * 60_000 }
+    if (!('challenger' in condition)) return [plan]
+    const challengerToken = tokenFor(condition.challenger)
+    return challengerToken && challengerToken !== leaderToken ? [{ ...plan, challengerToken }] : []
   })
 }
 
@@ -261,19 +265,29 @@ export class MarketWatch {
       this.conditions.clear()
       this.fired.clear()
     }
-    for (const [index, plan] of Array.from(options.plans.entries())) {
+    for (const plan of options.plans) {
       const { condition, startsAt, expiresAt, runId } = plan
-      const key = String(index)
-      const left = get(plan.leaderToken), right = get(plan.challengerToken)
-      const spread = left && right ? gap(left, right, condition.side) : null
-      if (now >= expiresAt || !left || !right || Math.min(left.at, right.at) < startsAt ||
-          Math.max(left.at, right.at) >= expiresAt || Math.abs(left.at - right.at) > maxQuoteAgeMs ||
-          spread === null || spread > condition.maxGapCents) {
+      const key = JSON.stringify([plan.leaderToken, condition])
+      const left = get(plan.leaderToken)
+      let quotes: WatchQuote[] = []
+      const side = condition.side === 'bid' ? '买一' : '卖一'
+      let description: string
+      if ('challenger' in condition) {
+        const right = get(plan.challengerToken)
+        const spread = left && right ? gap(left, right, condition.side) : null
+        if (left && right && spread !== null && spread <= condition.maxGapCents &&
+            Math.abs(left.at - right.at) <= maxQuoteAgeMs) quotes = [left, right]
+        description = side + '差 ≤ ' + condition.maxGapCents + '¢'
+      } else {
+        const price = left?.[condition.side]
+        if (left && price != null && price >= condition.minCents && price <= condition.maxCents) quotes = [left]
+        description = side + '保持在 ' + condition.minCents + '–' + condition.maxCents + '¢'
+      }
+      if (!quotes.length || now >= expiresAt || quotes.some(q => q.at < startsAt || q.at >= expiresAt)) {
         this.conditions.delete(key)
         continue
       }
       if (this.fired.has(key)) continue
-      const quotes = [left, right]
       const old = this.conditions.get(key)
       if (!old || !timestampsContinuous(old.previous, quotes)) {
         this.conditions.set(key, { first: quotes, previous: quotes })
@@ -284,9 +298,9 @@ export class MarketWatch {
       if (Math.min(...quotes.map((q, i) => q.at - old.first[i].at)) < condition.holdSeconds * 1000) continue
       this.fired.add(key)
       this.report({
-        kind: 'DSH 监控条件满足', label: condition.leader + ' / ' + condition.challenger, detectedAt: now,
+        kind: 'DSH 监控条件满足', label: 'challenger' in condition ? condition.leader + ' / ' + condition.challenger : condition.leader, detectedAt: now,
         quotes: [...old.first, ...quotes], planRunId: runId,
-        detail: `${condition.side === 'bid' ? '买一' : '卖一'}差 ≤ ${condition.maxGapCents}¢，持续至少 ${condition.holdSeconds} 秒，${new Date(expiresAt).toISOString()} 到期`,
+        detail: `${description}，持续至少 ${condition.holdSeconds} 秒，${new Date(expiresAt).toISOString()} 到期`,
       }, runId + '/' + key)
     }
     return leader

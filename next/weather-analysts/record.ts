@@ -71,6 +71,7 @@ const outcome = z.discriminatedUnion('status', [
     gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
     cognition: cognitionSchema.optional(),
     entryDecision: publishedEntry.optional(),
+    wakeOn: z.array(z.enum(['METAR', 'LEADER'])).optional(),
     marketWatches: z.array(marketWatchPlan).max(3).optional(),
     attention: attentionChange.optional(),
   }),

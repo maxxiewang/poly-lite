@@ -18,6 +18,34 @@ function frame(watch: MarketWatch, sec: number, quotes: WatchQuote[], options: P
   watch.sample(markets, new Map(quotes.map(q => [q.token, q])), at(sec), options)
 }
 
+test('单档守价须有连续新鲜样本，缺样、出界或重启后重新计时', () => {
+  const condition = watchCondition.parse({ leader: outsideRank.label, side: 'bid',
+    minCents: 74, maxCents: 78, holdSeconds: 60, windowMinutes: 10 })
+  const plans = resolveWatchPlans([condition], ranked, at(0)).map(plan => ({ ...plan, runId: 'one' }))
+  let watch = new MarketWatch()
+  const sample = (sec: number, price?: number) => frame(watch, sec,
+    price === undefined ? [] : [quote(outsideRank, sec, price, 80)], { ...defaults, plans })
+  const alerts = (sec: number) => watch.alerts(at(sec), 'one', true)
+  sample(0, 74)
+  sample(30, 78)
+  sample(45)
+  sample(60, 76)
+  sample(90, 73)
+  sample(100, 76)
+  sample(155, 76)
+  assert.equal(alerts(155).length, 0)
+  watch = new MarketWatch()
+  sample(175, 75)
+  sample(205, 76)
+  assert.equal(alerts(205).length, 0)
+  sample(235, 78)
+  assert.equal(alerts(235).length, 1)
+  assert.deepEqual(alerts(235)[0].quotes.map(q => q.at), [at(175), at(235)])
+  watch.acknowledge(alerts(235))
+  sample(250, 76)
+  assert.equal(alerts(250).length, 0)
+})
+
 test('普通挂量变化不触发复看', () => {
   const watch = new MarketWatch()
   for (const [sec, size] of [[0, 200], [30, 30], [60, 150], [90, 20]]) {

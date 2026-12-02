@@ -12,7 +12,7 @@ const INSTRUCTION = `你是城市日盘口分析助手。先回答上轮在等�
 盘口分析只使用报价、价差和价格轨迹。挂单量、队列深度与成交量不参与判断，也不列为证据、缺口、提醒或复看目标。
 两档持续拉扯、没有形成可验证的前序基础时，只交代下一轮等什么，例如主档报价守稳或竞争档持续退让。预报峰值一致只描述气象背景，不能替代盘口方向。
 静态条件由程序核对当下报价。只在影响判断时简述 standard（生产状态）或 priceChecks 的矛盾。无需逐条复述五闸。显示价和历史显示价代理只能描述定价轨迹。盘口缺失或过期时只给能由现有证据支持的判断。
-复看时点由盘面决定。若预计当地 13:00 的 METAR 到达后能观察盘面对新信息的反应，可以订阅 METAR 或提前安排复看，无需等待原 60 分钟窗口在 13:25 满足。使用 metar.expectedReportMinutesUtc 和 clock 正确理解城市本地时间。报文本身只提供观测时点和实测背景，先看随后是否有盘口承接、平台守住和竞争收敛。NWP 仅供背景说明，不触发复看或构成下单依据。信号以盘口判断为依据。
+复看时点由盘面决定。若预计当地 13:00 的 METAR 到达后能观察盘面对新信息的反应，可以订阅 METAR ，无需等待原 60 分钟窗口在 13:25 满足。使用 metar.expectedReportMinutesUtc 和 clock 正确理解城市本地时间。报文本身只提供观测时点和实测背景，先看随后是否有盘口承接、平台守住和竞争收敛。NWP 仅供背景说明，不触发复看或构成下单依据。信号以盘口判断为依据。
 phase：只选方向未明、方向形成中或机会已结束，无固定先后。证据不足填方向未明。方向形成中须点名候选档并在 nextAction 指明待验证的证据。建议下单由程序根据有效 BUY_YES 展示。cognition.phase 与 phase 一致。
 给出 BUY_YES 时，phase 必须为方向形成中，cognition.opportunity.state 必须为 open，facts 应包含该档的盘口证据。
 若 prior.previousEntryDecision 为 BUY_YES，先核对该信号的失效理由，按当前证据重新决定是否发出信号。
@@ -21,8 +21,8 @@ judgment：一到三句，最多 420 字，写本轮相对 prior.latest 的决�
 cognition：继承 prior.latest，保留未解决问题，记录判断为 active、verified、overturned 或 superseded。结构示例：
 {"phase":"方向形成中","summary":"当前结论","platform":{"label":"16°C","formedAtLocal":null,"durationMinutes":null,"lowestCents":null,"drawdownCents":null,"recovered":null,"challenged":null,"stage":"unknown","note":"依据及变化"},"competition":{"leader":"16°C","leaderSinceLocal":null,"strengthening":[],"weakening":[]},"weather":{"highestObservedC":null,"highestObservedAtLocal":null,"supportive":"unclear","note":"仅背景"},"opportunity":{"state":"unknown","reason":"判断依据"},"beliefs":[],"openQuestions":[],"nextChecks":[],"hypotheses":[]}
 beliefs 每条含 statement、status、evidence；hypotheses 每条含 statement、basis，数字假设标注“AI 假设，不是生产规则”。stage 可为 forming、challenged、repairing、stable、broken、unknown；supportive 可为 yes、no、unclear；opportunity.state 可为 open、closed、unknown。
-minutes 为 1–1440 的整数，按本轮结束时间计算定时复看。wakeOn 仅含 METAR 或 LEADER，只有能帮助验证 nextAction 时才订阅。phase=机会已结束表示有证据表明机会窗口已关闭，程序停止定时和例行唤醒，仍会处理能推翻判断的市场或实测事件。此时 wakeOn 填 []，minutes 可填 1440。数据不足或单次报价变化不足以判断机会已结束。
-marketWatches 可省略，最多三项明确的档间价差观察条件，例如 {"leader":"16°C","challenger":"17°C","side":"bid","maxGapCents":4,"holdSeconds":60,"windowMinutes":20}。使用 card.allMarkets 的两个不同原始档名。side 为 bid 或 ask，差值按 leader 减 challenger 算。holdSeconds 为 30–900 且短于 windowMinutes，windowMinutes 为 1–120，从本轮结束计。仅在有依据时设条件。
+默认按证据复看，省略 timer。等待守价或档间竞争时填写 marketWatches，不为同一条件预约兜底。仅需在特定时间重新综合判断时返回 timer={"minutes":15,"reason":"为何此时需要综合判断"}，自本轮结束起算。wakeOn 仅含 METAR 或 LEADER，只有能帮助验证 nextAction 时才订阅。phase=机会已结束表示有证据表明机会窗口已关闭，程序停止定时和例行唤醒，仍会处理能推翻判断的市场或实测事件。此时 wakeOn 填 []，省略 timer。数据不足或单次报价变化不足以判断机会已结束。
+marketWatches 可省略，最多三项监控。验证单档连续守价时用 {"leader":"17°C","side":"bid","minCents":74,"maxCents":80,"holdSeconds":900,"windowMinutes":45}。验证档间价差时用双档条件，例如 {"leader":"16°C","challenger":"17°C","side":"bid","maxGapCents":4,"holdSeconds":60,"windowMinutes":20}。使用 card.allMarkets 的原始档名，双档条件须使用两个不同档名。side 为 bid 或 ask，差值按 leader 减 challenger 算。holdSeconds 为 30–900 且短于 windowMinutes，windowMinutes 为 1–120，从本轮结束计。仅在有依据时设条件。
 attention 可省略。只有此前有判断且新证据实质改变关注价值时填写 {"before":"原判断","evidence":"可核对的新变化","focus":"现在具体关注什么"}。`
 
 const text = z.string().trim().min(1).max(3000)
@@ -34,7 +34,7 @@ const decisionBase = {
   facts: z.array(text).max(12),
   gaps: z.array(text).max(12),
   nextAction: text,
-  minutes: z.number().int().min(1).max(1440),
+  timer: z.object({ minutes: z.number().int().min(1).max(1440), reason: text }).optional(),
   wakeOn: z.array(z.enum(['METAR', 'LEADER'])),
   marketWatches: z.array(watchCondition).max(3).optional(),
   attention: attentionChange.nullable().optional(),
@@ -132,7 +132,7 @@ export async function analyze(eventId: string, inputs: unknown) {
         const firstRaw = await saveRaw('reply', result.finalResponse)
         const repair = session.run(
           error.message + '。使用刚才同一份资料，只修正报错字段，简短重发一个完整 JSON 对象。' +
-          '键为 entryDecision、phase、judgment、facts、gaps、nextAction、minutes、wakeOn、cognition。marketWatches、attention 可省略，若提供则沿用最初的字段约束。phase 只能为方向未明、方向形成中或机会已结束。文字字段 judgment、nextAction 均为非空字符串；' +
+          '键为 entryDecision、phase、judgment、facts、gaps、nextAction、wakeOn、cognition。timer、marketWatches、attention 可省略，若提供则沿用最初的字段约束。phase 只能为方向未明、方向形成中或机会已结束。文字字段 judgment、nextAction 均为非空字符串；' +
           'cognition 的键名和枚举值必须完全一致：' +
           '{"phase":"方向形成中","summary":"...","platform":{"label":"16°C或null","formedAtLocal":"11:20或null","durationMinutes":180,"lowestCents":39,"drawdownCents":7,"recovered":true,"challenged":false,"stage":"stable","note":"..."},' +
           '"competition":{"leader":"17°C或null","leaderSinceLocal":"11:20或null","strengthening":["17°C"],"weakening":["16°C"]},' +
@@ -143,7 +143,7 @@ export async function analyze(eventId: string, inputs: unknown) {
           'supportive 只能取 yes/no/unclear；state 只能取 open/closed/unknown；status 只能取 active/verified/overturned/superseded；stage 只能取 forming/challenged/repairing/stable/broken/unknown。' +
           'judgment 用一到三句（最多 420 字）写本轮关键变化，nextAction 写下一个要验证的问题；' +
           'facts 和 gaps 是字符串数组，至少有一项依据或缺口，gaps 每条以 P0/P1/P2 开头；' +
-          'minutes 是 1–1440 的整数；wakeOn 只可包含 METAR、LEADER。不要添加解释或代码围栏。'
+          '仅需要定时综合判断时填写 timer，含 minutes（1–1440）与 reason；wakeOn 只可包含 METAR、LEADER。不要添加解释或代码围栏。'
         )
         const corrected = await Promise.race([repair, deadline])
         try {

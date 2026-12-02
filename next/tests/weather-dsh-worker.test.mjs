@@ -91,7 +91,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
             facts: modelCalls === 5 ? ['CLOB：23°C 双边报价下移 12¢'] : [],
             gaps: ['模拟数据缺口'],
             nextAction: '复看',
-            minutes: 10,
+            ...(modelCalls === 3 || modelCalls === 5 ? { timer: { minutes: 10, reason: '届时综合判断' } } : {}),
             wakeOn: modelCalls >= 4 ? [] : ['METAR'],
             ...(modelCalls === 5 ? {
               entryDecision: { action: 'BUY_YES', label: '23°C', reason: '模拟前序基础', invalidation: '竞争反转', validForMinutes: 3 },
@@ -195,10 +195,17 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')
-            if (n !== 3) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
+            if (n === 1) {
+              assert.match(last.reason, /首次观察到卖一达标：25°C 80¢/)
+              const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
+              assert.equal(snapshot.reviewAsk.token, '103')
+              assert.equal(snapshot.reviewAsk.askCents, 80)
+              assert.ok(Date.parse(snapshot.reviewAsk.observedAt) >= Date.parse(snapshot.reviewAsk.bookAt))
+            }
+            if (n === 2 || n === 4) assert.equal(last.outcome.nextReview.booking.status, 'confirmed')
             else assert.equal(last.outcome.nextReview, null)
             if (n === 4) assert.equal(last.previousPlanRunId, null)
-            if (n === 2 || n === 3) assert.equal(last.previousPlanRunId, analysts.dsh[n - 2].id)
+            if (n === 3) assert.equal(last.previousPlanRunId, analysts.dsh[n - 2].id)
             if (n === 2) {
               const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
               assert.deepEqual(snapshot.prior.recent, [])

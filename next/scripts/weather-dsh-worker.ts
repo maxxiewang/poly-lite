@@ -122,12 +122,15 @@ function priorCognition(runs: Run[]) {
     recent: completed.slice(-3).map(({ at, phase, judgment, nextAction }) => ({ at, phase, judgment, nextAction })),
   }
 }
-async function hasReviewAsk(markets: Card['allMarkets']) {
+async function readReviewAsk(markets: Card['allMarkets']) {
   const tokens = new Set(markets.flatMap(m => m.acceptingOrders === true && m.yesTokenId ? [m.yesTokenId] : []))
   const books = await Promise.all(Array.from(tokens, token => fetchClobOrderBook(token, 1).catch(() => null)))
   const now = Date.now()
-  return books.some(book => book?.bestAsk && book.bestAsk.price >= 0.80 &&
+  const book = books.find(book => book?.bestAsk && book.bestAsk.price >= 0.80 &&
     book.freshness === 'recent' && now - Date.parse(book.bookTimestampUtc) <= book.maxAgeMs)
+  if (!book?.bestAsk) return null
+  return { label: markets.find(m => m.yesTokenId === book.tokenId)?.label, token: book.tokenId,
+    askCents: Number((book.bestAsk.price * 100).toFixed(2)), bookAt: book.bookTimestampUtc, observedAt: book.fetchedAtUtc }
 }
 async function review(city: City, card: Card, watch?: MarketWatch) {
   if (
@@ -180,12 +183,12 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       return
     } else if (previous?.booking.status === 'confirmed' && Date.parse(previous.dueAt) <= now) {
       trigger = 'timer'
-      reason = '预约到时'
+      reason = '预约到时 · ' + previous.purpose
     } else {
       if (waitingForSettlement) return
       const prior = await jsonFile(snapshotFile(last.id))
       // A parked market has no timer. New evidence can invalidate the reason it was parked.
-      const watches = previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
+      const watches = outcome.wakeOn ?? previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
       if (
         watches.includes('METAR') &&
         !card.dataQuality?.metarStaleFallback &&
@@ -205,7 +208,12 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       } else return
     }
   }
-  if (!await hasReviewAsk(card.allMarkets)) return
+  const reviewAsk = await readReviewAsk(card.allMarkets)
+  if (!reviewAsk) return
+  if (!last) {
+    const observed = cityClock(city.timezone, new Date(reviewAsk.observedAt))
+    reason = `${observed.localTime} 首次观察到卖一达标：${reviewAsk.label} ${reviewAsk.askCents}¢（门槛 80¢）`
+  }
   const run: Run = {
     id: randomUUID(),
     wokeAt: iso(),
@@ -260,6 +268,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         }
       : null
     const input = {
+      reviewAsk,
       card: {
         allMarkets: card.allMarkets.map(({ label, yesPrice, acceptingOrders }) => ({ label, yesPrice, acceptingOrders })),
         metarRows: card.metarRows,
@@ -299,7 +308,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       inputVersion: DSH_INPUT_VERSION,
       phase: d.phase,
       judgment: d.judgment,
-      gaps: marketWatches.length === conditions.length ? d.gaps : [...d.gaps, 'P1 部分 DSH 监控条件无法匹配两个唯一、开放的 YES 档位'],
+      gaps: marketWatches.length === conditions.length ? d.gaps : [...d.gaps, 'P1 部分 DSH 监控条件无法匹配唯一、开放的 YES 档位'],
       evidence: d.facts.map((fact) => ({
         source: '城市快照',
         reference: run.id,
@@ -313,11 +322,12 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         ? { action: 'WAIT', reason: '本轮缺少候选档的有效行情或认知，或已停止复看' }
         : publishEntry(decision, card.allMarkets, input.at, Date.parse(finishedAt)),
       marketWatches,
+      wakeOn: d.wakeOn,
       attention: lastCompleted && d.facts.length > 0 ? d.attention ?? undefined : undefined,
       // Pausing the timer still leaves independent events and explicit watches active.
-      nextReview: d.phase === '机会已结束' ? null : {
-        purpose: d.nextAction,
-        dueAt: new Date(Date.parse(finishedAt) + d.minutes * 60000).toISOString(),
+      nextReview: d.phase === '机会已结束' || !d.timer ? null : {
+        purpose: d.timer.reason,
+        dueAt: new Date(Date.parse(finishedAt) + d.timer.minutes * 60000).toISOString(),
         wakeEarlierIf: d.wakeOn,
         booking: { status: 'confirmed', receipt: run.id },
       },

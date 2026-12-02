@@ -5,22 +5,25 @@ const token = z.string().regex(/^[1-9][0-9]{0,77}$/)
 const timestamp = z.number().int().positive()
 const cents = z.number().min(0).max(100)
 
-export const watchCondition = z.strictObject({
+const watchBase = {
   leader: label,
-  challenger: label,
   side: z.enum(['bid', 'ask']),
-  maxGapCents: cents,
   holdSeconds: z.number().int().min(30).max(900),
   windowMinutes: z.number().int().min(1).max(120),
-}).refine(item => item.leader !== item.challenger && item.holdSeconds < item.windowMinutes * 60)
+}
+
+export const watchCondition = z.union([
+  z.strictObject({ ...watchBase, challenger: label, maxGapCents: cents }).refine(c => c.leader !== c.challenger),
+  z.strictObject({ ...watchBase, minCents: cents, maxCents: cents }).refine(c => c.minCents <= c.maxCents),
+]).refine(c => c.holdSeconds < c.windowMinutes * 60)
 
 export const marketWatchPlan = z.strictObject({
   condition: watchCondition,
   leaderToken: token,
-  challengerToken: token,
+  challengerToken: token.optional(),
   startsAt: timestamp,
   expiresAt: timestamp,
-})
+}).refine(plan => ('challenger' in plan.condition) === (plan.challengerToken !== undefined))
 
 export const attentionChange = z.strictObject({
   before: z.string().trim().min(1).max(360),
