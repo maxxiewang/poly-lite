@@ -84,7 +84,7 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
   if (!market?.accepting) return <>—</>
   const candidate = market.closest
   const price = candidate?.ask ?? candidate?.lastSeenAsk
-  if (!candidate || price == null) return <span className="text-muted-foreground">暂无接近门槛的有效或近期报价</span>
+  if (!candidate || price == null) return <span className="text-muted-foreground">暂无接近</span>
   const historical = candidate.ask === null
   const distance = price < market.threshold ? '差 ' + cents(market.threshold - price) : '已达门槛'
   const repeatsLeadingQuote = compact && !historical && candidate.label === market.leadingBucket && price === market.leadingAsk

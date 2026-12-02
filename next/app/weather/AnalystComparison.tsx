@@ -130,11 +130,11 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
         <span className="flex items-center gap-1.5">
           <ChevronRight size={13} className="shrink-0 text-subtle-foreground transition-transform group-open/panel:rotate-90" />
           <span className="font-semibold text-teal-700 dark:text-teal-400">分析对照</span>
+          <span role="img" aria-label={lightLabel} title={lightLabel}
+            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
           {last && <StatusPill tone={runTone(last)}>{runLabel(last, true)}</StatusPill>}
-          <span role="img" aria-label={lightLabel} title={lightLabel}
-            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
           {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
