@@ -54,7 +54,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
     async function refresh() {
       try {
         const response = await fetch(`/api/weather-analysts/${cityId}?date=${date}`, {
-          signal: controller.signal,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
           cache: 'no-store',
         })
         if (!response.ok) throw new Error()
@@ -119,15 +119,11 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
   else if (result?.status === 'completed' && (result.phase === '机会已结束' || result.phase === '等待结算')) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
   else if (result?.status === 'completed') waiting = '已暂停定时复看 · 等新盘口事件、机场报文、领先档变化或结算'
-  const status = error
-    ? { text: '状态读取失败', tone: 'danger' as const }
-    : !data
-      ? { text: '正在读取…', tone: 'neutral' as const }
-      : !data.online
-        ? { text: '后台未连接', tone: 'warn' as const }
-        : data.worker?.error
-          ? { text: data.worker.error, tone: 'danger' as const }
-          : { text: '后台在线', tone: 'ok' as const }
+  const online = !error && data?.online
+  const lightColor = online ? 'bg-green-600 dark:bg-green-400'
+    : data || error ? 'bg-red-600 dark:bg-red-400' : 'bg-slate-400'
+  const lightLabel = error ? '后台状态读取失败' : !data ? '正在读取后台状态'
+    : !online ? '后台离线' : data.worker?.error ? '后台在线 · ' + data.worker.error : '后台在线'
   return (
     <details className="group/panel border-b border-border-muted text-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-1.5 hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
@@ -137,7 +133,8 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
           {last && <StatusPill tone={runTone(last)}>{runLabel(last, true)}</StatusPill>}
-          <StatusPill tone={status.tone}>{status.text}</StatusPill>
+          <span role="img" aria-label={lightLabel} title={lightLabel}
+            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
           {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
@@ -168,8 +165,8 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
                         {alert.quotes.map((quote, quoteIndex) => (
                           <p key={quoteIndex}>
                             {time(new Date(quote.at).toISOString())} · {quote.label}
-                            {' · 买一 '}{quote.bid === null ? '无报价' : `${quote.bid}¢（${quote.bidSize} 份）`}
-                            {' · 卖一 '}{quote.ask === null ? '无报价' : `${quote.ask}¢（${quote.askSize} 份）`}
+                            {' · 买一 '}{quote.bid === null ? '无报价' : `${quote.bid}¢`}
+                            {' · 卖一 '}{quote.ask === null ? '无报价' : `${quote.ask}¢`}
                           </p>
                         ))}
                       </li>

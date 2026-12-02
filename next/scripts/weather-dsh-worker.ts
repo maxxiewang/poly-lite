@@ -7,7 +7,7 @@ import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { cities } from '../weather-entry/cities'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
-import { cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
+import { DSH_INPUT_VERSION, cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
 import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
 import { publishEntry } from '../weather-analysts/entry-decision'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
@@ -104,7 +104,7 @@ function snapshotDelta(previousId: string | null, previous: Snapshot | null, cur
   }
 }
 function priorCognition(runs: Run[]) {
-  const completed = runs.flatMap((run) => run.outcome.status === 'completed'
+  const completed = runs.flatMap((run) => run.outcome.status === 'completed' && run.outcome.inputVersion === DSH_INPUT_VERSION
     ? [{
       at: run.wokeAt,
       phase: run.outcome.phase,
@@ -206,7 +206,6 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     }
   }
   if (!await hasReviewAsk(card.allMarkets)) return
-  const leaderBidQueue = watch?.recentLeaderBids(card.allMarkets[0]?.yesTokenId, now) ?? null
   const run: Run = {
     id: randomUUID(),
     wokeAt: iso(),
@@ -266,8 +265,10 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
         metarRows: card.metarRows,
         dataQuality: card.dataQuality,
       },
-      marketAlerts: alerts,
-      leaderBidQueue,
+      marketAlerts: alerts.filter(alert => alert.kind !== '盘口流动性下降').map(alert => ({
+        ...alert,
+        quotes: alert.quotes.map(({ token, label, at, bid, ask }) => ({ token, label, at, bid, ask })),
+      })),
       nwp,
       metar,
       clock,
@@ -295,6 +296,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     run.outcome = {
       status: 'completed',
       finishedAt,
+      inputVersion: DSH_INPUT_VERSION,
       phase: d.phase,
       judgment: d.judgment,
       gaps: marketWatches.length === conditions.length ? d.gaps : [...d.gaps, 'P1 部分 DSH 监控条件无法匹配两个唯一、开放的 YES 档位'],

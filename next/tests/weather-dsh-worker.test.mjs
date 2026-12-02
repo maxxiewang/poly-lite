@@ -199,6 +199,12 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
             else assert.equal(last.outcome.nextReview, null)
             if (n === 4) assert.equal(last.previousPlanRunId, null)
             if (n === 2 || n === 3) assert.equal(last.previousPlanRunId, analysts.dsh[n - 2].id)
+            if (n === 2) {
+              const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
+              assert.deepEqual(snapshot.prior.recent, [])
+              assert.equal(snapshot.prior.latest, null)
+              assert.doesNotMatch(JSON.stringify(snapshot), /legacy-queue-size/)
+            }
             if (n === 4) {
               assert.equal(last.outcome.entryDecision.action, 'BUY_YES')
               assert.equal(last.outcome.entryDecision.token, '101')
@@ -207,7 +213,9 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               assert.equal(last.outcome.attention.focus, '关注 23°C 报价能否恢复')
               assert.equal(last.outcome.marketWatches[0].challengerToken, '102')
               const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
-              assert.deepEqual(snapshot.marketAlerts, last.marketAlerts)
+              assert.deepEqual(snapshot.marketAlerts[0].quotes.map(q => [q.bid, q.ask]), [[70, 72], [58, 60]])
+              assert.doesNotMatch(JSON.stringify(snapshot), /"(leaderBidQueue|bestBidSize|bidSize|askSize|sizeUnit)":/)
+              assert.ok(snapshot.prior.latest)
               assert.equal(snapshot.card.allMarkets[0].yesPrice, 0.6)
             }
             success = true
@@ -229,6 +237,18 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
       } else {
         proc.kill('SIGKILL')
         await once(proc, 'exit')
+        if (n === 1) {
+          // Simulate upgrading a city-day whose session and text still describe order sizes.
+          const directory = path.join(home, 'data', '44')
+          const [file] = await readdir(directory)
+          const dayFile = path.join(directory, file)
+          const day = JSON.parse(await readFile(dayFile, 'utf8'))
+          const first = day.analysts.dsh[0].outcome
+          delete first.inputVersion
+          first.judgment = 'legacy-queue-size'
+          await writeFile(dayFile, JSON.stringify(day))
+          await writeFile(path.join(home, 'data', 'sessions', '12345.json'), JSON.stringify({ id: 'obsolete-session' }))
+        }
         if (n < 3) proc = start()
       }
     }

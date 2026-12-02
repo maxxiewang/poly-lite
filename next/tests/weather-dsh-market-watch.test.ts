@@ -18,20 +18,14 @@ function frame(watch: MarketWatch, sec: number, quotes: WatchQuote[], options: P
   watch.sample(markets, new Map(quotes.map(q => [q.token, q])), at(sec), options)
 }
 
-test('普通挂量变化不触发，保留连续的新鲜主档买一排队供分析', () => {
+test('普通挂量变化不触发复看', () => {
   const watch = new MarketWatch()
   for (const [sec, size] of [[0, 200], [30, 30], [60, 150], [90, 20]]) {
     frame(watch, sec, [quote(leader, sec, 49, 51, size)])
   }
   assert.equal(watch.priority(at(150)), 0)
   assert.deepEqual(watch.alerts(at(150), undefined, true), [])
-  assert.deepEqual(watch.recentLeaderBids(leader.yesTokenId, at(90))?.samples.map(sample => sample.size),
-    [200, 30, 150, 20])
-  assert.equal(watch.recentLeaderBids(second.yesTokenId, at(90)), null)
-  assert.equal(watch.recentLeaderBids(leader.yesTokenId, at(106)), null)
-  frame(watch, 120, [quote(leader, 120, null, 51)])
-  frame(watch, 150, [quote(leader, 150, 49, 51, 180)])
-  assert.deepEqual(watch.recentLeaderBids(leader.yesTokenId, at(150))?.samples.map(sample => sample.size), [180])
+
 })
 
 test('等待结算忽略流动性下降和卖一越过上限，仍可由竞争或同站实测唤醒', () => {

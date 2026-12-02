@@ -175,9 +175,7 @@ function bookSummary(book: Awaited<ReturnType<BookReader>>) {
     bestBidCents: book.bestBid ? cents(book.bestBid.price) : null,
     bestAskCents: book.bestAsk ? cents(book.bestAsk.price) : null,
     spreadCents: book.bestBid && book.bestAsk ? cents(book.bestAsk.price - book.bestBid.price) : null,
-    bestBidSize: book.bestBid?.size ?? null,
     priceUnit: '美分/份（可成交报价）',
-    sizeUnit: '份',
   }
 }
 

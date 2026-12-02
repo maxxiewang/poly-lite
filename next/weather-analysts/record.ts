@@ -3,6 +3,8 @@ import { publishedEntry } from './entry-decision'
 import { weatherCities } from '../app/weather/cities'
 import { attentionChange, marketAlert, marketWatchPlan } from './market-signals'
 
+export const DSH_INPUT_VERSION = 2
+
 const text = z.string().trim().min(1)
 const utc = z.iso.datetime()
 const evidence = z.strictObject({
@@ -64,7 +66,7 @@ const outcome = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('running') }),
   z.strictObject({ status: z.literal('failed'), finishedAt: utc, error: text }),
   z.strictObject({
-    status: z.literal('completed'), finishedAt: utc,
+    status: z.literal('completed'), finishedAt: utc, inputVersion: z.literal(DSH_INPUT_VERSION).optional(),
     phase: text, judgment: text, evidence: z.array(evidence),
     gaps: z.array(text), nextAction: text, nextReview: nextReview.nullable(),
     cognition: cognitionSchema.optional(),

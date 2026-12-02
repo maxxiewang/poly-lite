@@ -134,18 +134,6 @@ export class MarketWatch {
     this.track = [...this.track.filter(p => q.at - p.at <= 15 * 60_000), q]
   }
 
-  recentLeaderBids(token: string | null | undefined, now: number) {
-    const latest = this.track.at(-1)
-    if (!fresh(latest, now) || latest.token !== token) return null
-    const recent = this.track.slice(this.track.findLastIndex(quote => quote.bid === null || quote.bidSize === null) + 1)
-      .filter(quote => quote.at >= now - 120_000)
-      .slice(-6)
-    return recent.length ? {
-      label: latest.label,
-      samples: recent.map(({ at, bid, bidSize }) => ({ at, bidCents: bid, size: bidSize })),
-    } : null
-  }
-
   private sampleBand(q: WatchQuote & { bid: number; ask: number }, now: number) {
     let band = this.band
     if (band && q.at - band.lastTouch > 60 * 60_000) band = this.band = undefined
