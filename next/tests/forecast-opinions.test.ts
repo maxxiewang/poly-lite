@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { forecastOpinions, missingHourlyCohorts } from '../app/api/weather-dashboard/nwp/forecast-opinions'
+import { forecastOpinions } from '../app/api/weather-dashboard/nwp/forecast-opinions'
 
 const date = '2026-10-12'
 
@@ -45,7 +45,6 @@ test('peak ties and incomplete coverage are reported without inventing a daily m
   })
   assert.equal(result.hourly[0].lastCoveredLocal, '14:00')
   assert.equal(result.hourly[0].pointCount, 4)
-  assert.deepEqual(missingHourlyCohorts(result.hourly, `${date}T11:47`, 'Asia/Shanghai'), ['00:00', '01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00', '08:00', '09:00', '10:00'])
 })
 
 test('spring-forward skips the nonexistent local cohort and selects the next actual hour', () => {
@@ -56,5 +55,4 @@ test('spring-forward skips the nonexistent local cohort and selects the next act
     points: [{ time: targetDate + 'T03:00', temperature: 12 }],
   }], targetDate, timezone)
   assert.equal(opinions.hourly[0].hourLocal, '03:00')
-  assert.deepEqual(missingHourlyCohorts(opinions.hourly, targetDate + 'T03:10', timezone), ['00:00', '01:00'])
 })

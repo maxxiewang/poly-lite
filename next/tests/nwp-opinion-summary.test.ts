@@ -22,19 +22,17 @@ test('summary preserves a one-capture peak-time reversal after the current view 
     capture('08:10', '12:00', 29),
     capture('08:20', '13:00', 28),
   ], date, 'Asia/Shanghai')
-  const summary = summarizeNwpSource({ ...opinions, missingHourlyCohorts: ['09:00'] })
+  const summary = summarizeNwpSource(opinions)
   assert.equal(summary.current?.peak?.firstLocal, '13:00')
   assert.equal(summary.briefPeakTimeShifts.length, 1)
   assert.equal(summary.briefPeakTimeShifts[0].peak.firstLocal, '12:00')
   assert.equal(summary.briefPeakTimeShifts[0].revertedAtLocal, `${date}T08:20`)
   assert.equal(summary.notableChanges.length, 2)
   assert.ok(summary.notableChanges.every((change) => change.peakTimeChanged))
-  assert.deepEqual(summary.missingHourlyCohorts, ['09:00'])
 })
 
 test('summary keeps missing sources explicit', () => {
-  const summary = summarizeNwpSource({ captureCount: 0, captures: [], hourly: [], missingHourlyCohorts: ['06:00'] })
+  const summary = summarizeNwpSource({ captureCount: 0, captures: [], hourly: [] })
   assert.equal(summary.status, 'no_archive')
   assert.equal(summary.current, null)
-  assert.deepEqual(summary.missingHourlyCohorts, ['06:00'])
 })

@@ -19,7 +19,6 @@ export type NwpSourceOverview = {
   status: 'available' | 'no_archive'
   captureCount: number
   hourlyCount: number
-  missingHourlyCohorts: string[]
   current: Pick<NwpOpinion, 'capturedAtUtc' | 'capturedAtLocal' | 'firstCoveredLocal' | 'lastCoveredLocal' | 'peak'> | null
   previousPeak: NwpPeak | null
   firstPeak: NwpPeak | null
@@ -60,7 +59,6 @@ export type NwpSourceHistory = {
   latestCapture: NwpOpinion | null
   hourly: Array<NwpOpinion & { hourLocal: string }>
   captures: NwpOpinion[]
-  missingHourlyCohorts: string[]
 }
 
 export type NwpHistory = {

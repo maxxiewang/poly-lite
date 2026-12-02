@@ -4,7 +4,6 @@ type SourceOpinions = {
   captureCount: number
   captures: ForecastOpinion[]
   hourly: Array<ForecastOpinion & { hourLocal: string }>
-  missingHourlyCohorts: string[]
 }
 
 const DISPLAY_TEMPERATURE_CHANGE_C = 0.5
@@ -44,7 +43,6 @@ export function summarizeNwpSource(source: SourceOpinions) {
     status: current ? 'available' as const : 'no_archive' as const,
     captureCount: source.captureCount,
     hourlyCount: source.hourly.length,
-    missingHourlyCohorts: source.missingHourlyCohorts,
     current: current ? { capturedAtUtc: current.capturedAtUtc, capturedAtLocal: current.capturedAtLocal,
       peak: current.peak, firstCoveredLocal: current.firstCoveredLocal, lastCoveredLocal: current.lastCoveredLocal } : null,
     previousPeak: previous?.peak ?? null,

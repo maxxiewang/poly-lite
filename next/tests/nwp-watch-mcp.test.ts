@@ -19,10 +19,10 @@ const captures = [capture('2026-10-12T00:00:00.000Z', '13:00'),
   capture('2026-10-12T00:10:00.000Z', '12:00'), capture('2026-10-12T00:20:00.000Z', '13:00')]
 const sourceHistory = {
   captureCount: captures.length, latestCapture: captures.at(-1), captures,
-  hourly: [{ ...captures[0], hourLocal: '08:00' }], missingHourlyCohorts: [],
+  hourly: [{ ...captures[0], hourLocal: '08:00' }],
 }
 const sourceSummary = {
-  status: 'available', captureCount: 3, hourlyCount: 1, missingHourlyCohorts: [],
+  status: 'available', captureCount: 3, hourlyCount: 1,
   current: captures[2], firstPeak: peak('13:00'), previousPeak: peak('12:00'),
   lastHourly: { hourLocal: '08:00', capturedAtLocal: captures[0].capturedAtLocal, peak: peak('13:00') },
   notableChanges: [{ capturedAtUtc: captures[1].capturedAtUtc, capturedAtLocal: captures[1].capturedAtLocal,

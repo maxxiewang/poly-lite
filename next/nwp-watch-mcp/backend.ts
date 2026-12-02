@@ -16,7 +16,7 @@ const capture = z.object({
 })
 const sourceSummary = z.object({
   status: z.enum(['available', 'no_archive']), captureCount: z.number().int().nonnegative(),
-  hourlyCount: z.number().int().nonnegative(), missingHourlyCohorts: z.array(z.string()),
+  hourlyCount: z.number().int().nonnegative(),
   current: capture.nullable(), firstPeak: peak.nullable(), previousPeak: peak.nullable(),
   lastHourly: z.object({ hourLocal: z.string(), capturedAtLocal: z.string(), peak: peak.nullable() }).nullable(),
   notableChanges: z.array(z.object({
@@ -36,7 +36,7 @@ const historyCapture = capture.extend({ pointCount: z.number().int().nonnegative
 const historySource = z.object({
   captureCount: z.number().int().nonnegative(), latestCapture: historyCapture.nullable(),
   hourly: z.array(historyCapture.extend({ hourLocal: z.string() })),
-  captures: z.array(historyCapture), missingHourlyCohorts: z.array(z.string()),
+  captures: z.array(historyCapture),
 })
 const history = z.object({
   cityId: z.number().int(), cityName: z.string(), date: z.string(), timezone: z.string(),
@@ -173,7 +173,6 @@ export class NwpWatchBackend {
             const source = item.sources![name]
             return [name, {
               status: source.status, captureCount: source.captureCount, hourlyCount: source.hourlyCount,
-              missingHourlyCohorts: source.missingHourlyCohorts,
               current: source.current, firstPeak: source.firstPeak, previousPeak: source.previousPeak,
               lastHourly: source.lastHourly,
               notableChangeCount: source.notableChanges.length,
@@ -203,7 +202,7 @@ export class NwpWatchBackend {
       sources: Object.fromEntries((['qweather', 'tomorrow'] as const).map((name) => {
         const source = parsed.data.sources[name]
         return [name, {
-          captureCount: source.captureCount, missingHourlyCohorts: source.missingHourlyCohorts,
+          captureCount: source.captureCount,
           latestCapture: source.latestCapture,
           hourly: source.hourly,
           captures: source.captures,

@@ -1,4 +1,3 @@
-import { zonedClockParts, zonedInstant } from '@/app/weather/weather-clock'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot } from '@/app/weather/qweather-snapshot-slots'
 
 type ForecastPoint = { time: string; temperature: number }
@@ -58,18 +57,4 @@ export function forecastOpinions(snapshots: ForecastSnapshot[], date: string, ti
     hourly,
     captures,
   }
-}
-
-/** A missing cohort means there is no usable archived curve for that hour, not that the provider failed. */
-export function missingHourlyCohorts(hourly: Array<{ hourLocal: string }>, localNow: string, timezone: string) {
-  const currentHour = Number(localNow.slice(11, 13))
-  const available = new Set(hourly.map((item) => item.hourLocal))
-  const [year, month, day] = localNow.slice(0, 10).split('-').map(Number)
-  const reference = new Date(Date.UTC(year, month - 1, day, 12))
-  return Array.from({ length: currentHour + 1 }, (_, hour) => hour).flatMap((hour) => {
-    const label = `${String(hour).padStart(2, '0')}:00`
-    if (available.has(label)) return []
-    const instant = zonedInstant(timezone, { year, month, day }, hour, 0, reference)
-    return instant && zonedClockParts(timezone, instant).hour === hour ? [label] : []
-  })
 }

@@ -28,13 +28,11 @@ export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen
   onOpen: () => void
 }) {
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
-  const missing = sources && SOURCES.some(({ key }) => sources[key].captureCount > 0 && sources[key].missingHourlyCohorts.length > 0)
   const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
   return <button type="button" onClick={onOpen} aria-label={`${city.nameCn}逐小时预报观察`} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-left text-[12px] hover:bg-sky-50 dark:hover:bg-sky-400/10" title="查看两家逐小时预报的历次抓取与峰值变化">
     {sources ? <>
       <span className="font-mono tabular-nums text-pink-700 dark:text-pink-400">和风 {sourceText(sources.qweather)}</span>
       <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">Tomorrow.io {sourceText(sources.tomorrow)}</span>
-      {missing ? <span className="text-amber-700 dark:text-amber-400">小时档缺口</span> : null}
       {late ? <span className="text-amber-700 dark:text-amber-400">抓取滞后</span> : null}
       {loadFailed ? <span className="text-amber-700 dark:text-amber-400">摘要更新失败</span> : null}
     </> : <span className="text-subtle-foreground">{loadFailed || overview?.status === 'unavailable' ? '归档暂不可读' : '正在读取…'}</span>}
@@ -212,7 +210,6 @@ export function NwpOpinionDialog({ city, date, onOpenCurve, onClose }: {
           const hours = Array.from(new Set(allHours)).sort()
           return <section key={key} className="rounded-sm border border-border px-3 py-2">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 className="font-semibold text-foreground">{label}</h3><span className="font-mono text-[12px] text-muted-foreground">最新抓取 {source.latestCapture?.capturedAtLocal.slice(11, 16) ?? '—'} · {formatNwpPeak(source.latestCapture?.peak ?? null)}</span></div>
-            {source.missingHourlyCohorts.length ? <p className="mt-1 text-[12px] text-amber-700 dark:text-amber-400">无可用档位：{source.missingHourlyCohorts.join('、')}</p> : null}
             <div className="mt-2"><ForecastHeatmap source={source} hours={hours} /></div>
             <details className="mt-2 rounded-sm border border-border-muted px-2 py-1.5">
               <summary className="cursor-pointer text-[12px] font-medium">逐档数字明细（峰值前后温度）</summary>
