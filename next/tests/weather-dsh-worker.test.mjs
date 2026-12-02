@@ -10,6 +10,8 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-init-'))
   const { createServer } = await import('node:http')
   const { writeFile } = await import('node:fs/promises')
+  let thresholdReached = false
+  let gateReads = 0
   let modelCalls = 0
   let marketFrame = null
   let parkedPolls = 0
@@ -35,9 +37,10 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               eventId: '12345',
               eventClosed: false,
               metarRows: [{ observedAtUtc: lastReport }],
-              allMarkets: marketFrame === null ? [{ label: '23°C', yesPrice: 0.6 }] : [
+              allMarkets: [
                 { label: '23°C', yesPrice: 0.6, yesTokenId: '101', acceptingOrders: true },
                 { label: '24°C', yesPrice: 0.25, yesTokenId: '102', acceptingOrders: true },
+                { label: '25°C', yesPrice: 0.01, yesTokenId: '103', acceptingOrders: true },
               ],
             },
           ],
@@ -46,11 +49,12 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
     }
     if (req.url.startsWith('/book?')) {
       const token = new URL(req.url, 'http://fixture').searchParams.get('token_id')
+      if (token === '103') gateReads++
       const strong = marketFrame === 1
       return res.end(JSON.stringify({
         asset_id: token, market: 'fixture', timestamp: String(Date.now()), min_order_size: '5', tick_size: '0.01',
         bids: [{ price: token === '101' ? (strong ? '0.70' : '0.58') : '0.25', size: strong ? '200' : '54' }],
-        asks: [{ price: token === '101' ? (strong ? '0.72' : '0.60') : '0.27', size: '126' }],
+        asks: [{ price: token === '101' ? (strong ? '0.72' : '0.60') : token === '103' ? (thresholdReached ? '0.80' : '0.79') : '0.27', size: '126' }],
       }))
     }
     if (req.url.startsWith('/prices-history?')) return res.end(JSON.stringify({ history:
@@ -173,6 +177,11 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
   }
   let proc = start()
   try {
+    for (let i = 0; !gateReads && proc.exitCode === null && i < 150; i++) await sleep(100)
+    assert.ok(gateReads > 0)
+    await sleep(1000)
+    assert.equal(modelCalls, 0)
+    thresholdReached = true
     for (let n = 1; n <= 4; n++) {
       let success = false
       for (let i = 0; i < (n === 4 ? 520 : 200); i++) {

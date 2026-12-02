@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { cities } from '../weather-entry/cities'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
@@ -121,6 +122,13 @@ function priorCognition(runs: Run[]) {
     recent: completed.slice(-3).map(({ at, phase, judgment, nextAction }) => ({ at, phase, judgment, nextAction })),
   }
 }
+async function hasReviewAsk(markets: Card['allMarkets']) {
+  const tokens = new Set(markets.flatMap(m => m.acceptingOrders === true && m.yesTokenId ? [m.yesTokenId] : []))
+  const books = await Promise.all(Array.from(tokens, token => fetchClobOrderBook(token, 1).catch(() => null)))
+  const now = Date.now()
+  return books.some(book => book?.bestAsk && book.bestAsk.price >= 0.80 &&
+    book.freshness === 'recent' && now - Date.parse(book.bookTimestampUtc) <= book.maxAgeMs)
+}
 async function review(city: City, card: Card, watch?: MarketWatch) {
   if (
     !card.eventId ||
@@ -197,6 +205,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       } else return
     }
   }
+  if (!await hasReviewAsk(card.allMarkets)) return
   const leaderBidQueue = watch?.recentLeaderBids(card.allMarkets[0]?.yesTokenId, now) ?? null
   const run: Run = {
     id: randomUUID(),

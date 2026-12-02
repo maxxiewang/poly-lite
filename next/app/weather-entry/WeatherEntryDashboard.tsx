@@ -10,7 +10,6 @@ import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
 import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 import { translate } from './diagnostic-labels'
-import { AnalystComparison } from '../weather/AnalystComparison'
 import { CityCurveButton } from './CityCurveButton'
 import { CityDiagnostics } from './CityDiagnostics'
 import { CityWeatherSummary, useEntryWeather } from './CityWeatherSummary'
@@ -166,7 +165,6 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
       </dd></div>
       <div className="text-right"><dt className="text-xs text-muted-foreground">有效盘口</dt><dd className="font-semibold">{market ? market.quotedCount + '/' + market.bucketCount : '—'}</dd></div>
     </dl>
-    <AnalystComparison cityId={item.id} date={localDay} timezone={item.timezone} />
     {localDay === row.today && <div className="-mx-3 border-b border-border-muted bg-surface-muted/40 px-3 py-2">
       <CityWeatherSummary city={item} date={localDay} weather={weather} ended={showsDayEnded(market, light)} />
     </div>}
@@ -274,7 +272,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
             </div>)}
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{status?.entrySignalSource === 'dsh'
-            ? 'DSH 判断前序基础 · 按信号档位复核四项静态盘口条件 · 五闸面板仅供对照'
+            ? '按信号档位复核四项静态盘口条件'
             : (status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天 · FAK</p>
         </div>
       </details>
@@ -327,7 +325,6 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 查看
               </button>
               <CityCurveButton city={item} day={localDay}/>
-              <AnalystComparison cityId={item.id} date={localDay} timezone={item.timezone} />
               </div>
             </td>
             {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} ended={ended} table /> : <><td>—</td><td>{ended ? '已结束' : '—'}</td></>}
