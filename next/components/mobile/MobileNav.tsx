@@ -30,6 +30,7 @@ export function MobileNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? 'page' : undefined}
               className={`flex h-full flex-1 flex-col items-center justify-center transition-colors ${
                 isActive ? 'text-teal-700 dark:text-teal-400' : 'text-subtle-foreground active:text-muted-foreground'
               }`}

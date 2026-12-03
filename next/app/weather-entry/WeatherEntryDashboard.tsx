@@ -23,7 +23,7 @@ const time = (value: number | string | null | undefined) => value ? new Date(val
 const cityName = (key: string | null) => key ? cities.find(city => city.id === Number(key.split(':')[0]))?.nameCn ?? key : '全局'
 const panel = 'border border-border bg-surface p-3 sm:p-4'
 const table = 'w-full whitespace-nowrap text-left text-[13px] tabular-nums [&_thead]:bg-surface-muted [&_th]:px-3 [&_th]:py-2 [&_th]:font-mono [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wide [&_th]:text-subtle-foreground [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_tr]:border-b [&_tr]:border-border-muted [&_tbody_tr:last-child]:border-0 [&_tbody_tr:hover]:bg-surface-muted/50'
-const control = '[color-scheme:light] dark:[color-scheme:dark] min-h-9 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-40'
+const control = 'sweep-control [color-scheme:light] dark:[color-scheme:dark] min-h-9 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-40'
 const marketLink = 'inline-flex items-center text-[13px] font-medium text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400'
 
 type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string; clock: string }
@@ -146,7 +146,7 @@ function MarketLink({ row, className }: { row: MarketRow; className: string }) {
 
 function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { row: MarketRow; light: WatchLight; onDiagnose: () => void; status: WorkerStatus | null; unavailable: boolean; weather: ReturnType<typeof useEntryWeather> }) {
   const { item, market, localDay } = row
-  return <li className="min-w-0 border border-border bg-surface px-3 pb-3">
+  return <li className="sweep-city min-w-0 border border-border bg-surface px-3 pb-3">
     <div className="flex min-h-12 items-center justify-between gap-2">
       <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-base font-semibold tracking-[-0.01em]">
         {item.nameCn} <CityDate row={row} />

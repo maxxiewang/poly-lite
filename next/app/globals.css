@@ -300,3 +300,54 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 [data-weather-terminal="market"] article > section:has(> [role="row"]) {
   border-top: 1px solid rgb(var(--border-muted));
 }
+
+.mobile-shell[data-weather-terminal] {
+  --terminal-nav-height: 0px;
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+
+.mobile-shell[data-weather-terminal] > nav {
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgb(var(--surface));
+}
+
+.mobile-shell[data-weather-terminal] > nav [aria-current="page"] {
+  color: var(--terminal-accent);
+}
+
+.mobile-shell[data-weather-terminal="market"] :is(.city-tool, .market-actions button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mobile-shell[data-weather-terminal="market"] .market-actions {
+  max-width: 100%;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] :is(.sweep-city, main > div > header > details, main > div > section) {
+  border-radius: 7px;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] main > div > header {
+  border-bottom: 0;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] .sweep-city h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] .sweep-city > dl {
+  border-bottom: 0;
+  background: transparent;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] .sweep-city > div.border-b {
+  border-bottom: 0;
+  background: transparent;
+}
+
+.mobile-shell[data-weather-terminal="sweep"] .sweep-control {
+  min-height: 44px;
+  border-radius: 6px;
+}

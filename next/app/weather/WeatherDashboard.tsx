@@ -11,7 +11,7 @@ import { NwpOpinionDialog, NwpOpinionStatus } from './NwpOpinionWatch'
 import type { NwpCityOverview } from './nwp-opinion-types'
 import { hasWeatherBacktest } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
-import { ConsoleMessage, SectionTitle, StatusPill, TableHeader, TableRow } from './weather-ui'
+import { ConsoleMessage, StatusPill, TableHeader, TableRow } from './weather-ui'
 import { formatMetarTemperature, highestMetarReport, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
 
 const WeatherBacktestDialog = dynamic(() => import('./WeatherBacktestDialog').then((module) => module.WeatherBacktestDialog))
@@ -148,7 +148,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
   )
 }
 
-export default function WeatherDashboard({ showRegionHeadings = true }: { showRegionHeadings?: boolean }) {
+export default function WeatherDashboard() {
   const [expanded, setExpanded] = useState(false)
   const cityList = expanded ? weatherCities : entryCities
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -294,7 +294,7 @@ export default function WeatherDashboard({ showRegionHeadings = true }: { showRe
 
   return (
     <div className="min-h-[calc(100vh-112px)] bg-background">
-      <div className="market-statusbar sticky top-0 z-30 border-b border-border bg-surface lg:top-12">
+      <div className="market-statusbar sticky top-0 z-30 bg-surface lg:top-12">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 sm:px-5 lg:px-8">
           <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
@@ -325,13 +325,12 @@ export default function WeatherDashboard({ showRegionHeadings = true }: { showRe
       <div className="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 lg:px-8">
         {error ? <ConsoleMessage tone="danger" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
         {!data && loading ? <ConsoleMessage text="正在加载天气市场…" /> : null}
-        <div className={showRegionHeadings ? "space-y-5" : "space-y-2"}>{REGION_OPTIONS.map((region) => {
+        <div className="space-y-2">{REGION_OPTIONS.map((region) => {
           if (expanded && hiddenRegions.includes(region.key)) return null
           const regionCards = visibleCards.filter((card) => card.city.region === region.key)
           if (!regionCards.length && !filteredRegionCounts[region.key]) return null
           return (
             <section key={region.key}>
-              {showRegionHeadings && <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />}
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
                 {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
