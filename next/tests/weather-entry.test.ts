@@ -35,11 +35,12 @@ function crossing(watch: MarketWatch, updates: [string, number][], at: number, w
 
 test('retains the selected 7 cities, thresholds and local dates', () => {
   assert.equal(cities.length, 7)
-  assert.equal(cities.some(city => [3, 48, 39, 5, 16, 30, 36, 18, 20, 26, 51].includes(city.id)), false)
+  assert.equal(cities.some(city => [3, 48, 39, 5, 16, 44, 36, 18, 20, 26, 51].includes(city.id)), false)
   assert.equal(cities.find(city => city.id === 47)?.threshold, .91)
-  assert.equal(cities.find(city => city.id === 44)?.threshold, .93)
+  assert.equal(cities.find(city => city.id === 30)?.threshold, .93)
   const current = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0)
-  assert.equal(current.some(item => [3, 48, 39, 5, 16, 30, 36, 18, 20, 26, 51].includes(item.city.id)), false)
+  assert.equal(current.some(item => [3, 48, 39, 5, 16, 44, 36, 18, 20, 26, 51].includes(item.city.id)), false)
+  assert.equal(current.find(item => item.city.id === 30)?.day, '2026-10-18')
   assert.equal(current.find(item => item.city.id === 49)?.day, '2026-10-19')
   assert.equal(current.find(item => item.city.id === 37)?.day, '2026-10-18')
 })

@@ -23,7 +23,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
       else marketFrame++
       if (waitingForSettlement) parkedPolls++
       const date = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Africa/Johannesburg',
+        timeZone: 'Asia/Shanghai',
         month: '2-digit',
         day: '2-digit',
         year: 'numeric',
@@ -32,7 +32,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         JSON.stringify({
           cards: [
             {
-              city: { id: 44 },
+              city: { id: 6 },
               date,
               eventId: '12345',
               eventClosed: false,
@@ -187,7 +187,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         await sleep(200)
         if (proc.exitCode !== null) throw Error('worker exited ' + proc.exitCode)
         try {
-          const directory = path.join(home, 'data', '44')
+          const directory = path.join(home, 'data', '6')
           const [file] = await readdir(directory)
           const { analysts } = JSON.parse(await readFile(path.join(directory, file), 'utf8'))
           const last = analysts.dsh.at(-1)
@@ -246,7 +246,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         await once(proc, 'exit')
         if (n === 1) {
           // Simulate upgrading a city-day whose session and text still describe order sizes.
-          const directory = path.join(home, 'data', '44')
+          const directory = path.join(home, 'data', '6')
           const [file] = await readdir(directory)
           const dayFile = path.join(directory, file)
           const day = JSON.parse(await readFile(dayFile, 'utf8'))
