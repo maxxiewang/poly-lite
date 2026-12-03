@@ -1,0 +1,3 @@
+city,timezone,scope,start,end,days,valid,excluded,partial_panel_days,november_10
+芝加哥,America/Chicago,archive,2025-12-04,2026-10-19,271,270,1,270,not_in_input
+达拉斯,America/Chicago,archive,2025-12-04,2026-09-14,281,280,1,280,not_in_input
