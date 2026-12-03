@@ -72,14 +72,14 @@ body {
 
 /* The desktop weather routes share a palette with their existing dialogs and controls. */
 [data-weather-terminal] {
-  --background: 242 245 247;
+  --background: 248 249 251;
   --surface: 255 255 255;
-  --surface-muted: 241 245 247;
-  --foreground: 21 35 47;
-  --muted-foreground: 76 93 107;
-  --subtle-foreground: 86 102 117;
-  --border: 203 213 220;
-  --border-muted: 224 230 234;
+  --surface-muted: 250 251 250;
+  --foreground: 25 36 33;
+  --muted-foreground: 82 98 91;
+  --subtle-foreground: 98 112 107;
+  --border: 219 226 223;
+  --border-muted: 229 234 231;
   --yes-ink: #00644e;
   --yes-fill: #cceee2;
   --no-ink: #66497b;
@@ -88,14 +88,14 @@ body {
 }
 
 .dark [data-weather-terminal] {
-  --background: 12 16 21;
-  --surface: 20 26 33;
-  --surface-muted: 26 35 44;
+  --background: 13 18 17;
+  --surface: 23 30 28;
+  --surface-muted: 28 36 33;
   --foreground: 229 235 242;
   --muted-foreground: 168 182 197;
   --subtle-foreground: 156 170 187;
-  --border: 50 63 76;
-  --border-muted: 39 48 59;
+  --border: 53 65 60;
+  --border-muted: 41 53 48;
   --yes-ink: #80e7ca;
   --yes-fill: #20453f;
   --no-ink: #d9c4e9;
@@ -109,21 +109,16 @@ body {
 }
 
 [data-weather-terminal="market"] article > header {
-  background: rgb(var(--surface-muted));
+  background: rgb(var(--surface));
   border-radius: 7px 7px 0 0;
 }
 
-[data-weather-terminal="market"] article > header a {
-  font-size: 1.25rem;
-  letter-spacing: -0.025em;
+[data-weather-terminal="market"] .city-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: normal;
 }
 
-[data-weather-terminal="market"] .city-tool {
-  color: rgb(var(--foreground));
-  border-color: rgb(var(--border));
-  background: rgb(var(--surface));
-  border-radius: 4px;
-}
 
 [data-weather-terminal="market"] article > section > [role="row"] {
   grid-template-columns: minmax(0, 1fr) repeat(2, minmax(58px, 21%));
@@ -162,20 +157,16 @@ body {
   font-size: 1rem;
 }
 
-[data-weather-terminal="market"] .city-tool:hover {
-  border-color: var(--yes-ink);
-  color: var(--yes-ink);
-}
 
 [data-weather-terminal] {
   --terminal-nav-height: 56px;
-  --terminal-accent: #007d66;
-  --terminal-status-bg: #f7f9fb;
+  --terminal-accent: #00846c;
+  --terminal-status-bg: #f8f9fb;
 }
 
 .dark [data-weather-terminal] {
   --terminal-accent: #62dcc0;
-  --terminal-status-bg: #10151b;
+  --terminal-status-bg: #0d1211;
 }
 
 main[data-weather-terminal] {
@@ -232,7 +223,66 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
   font-size: 12px;
 }
 
-[data-weather-terminal] .market-statusbar > div > span:nth-child(2) {
+/* Shared treatment for desktop market commands, filters and informational tags. */
+[data-weather-terminal="market"] :is(.city-tool, .market-actions button, .theme-toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid rgb(var(--border));
+  border-radius: 6px;
+  background: rgb(var(--surface));
+  color: rgb(var(--foreground));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+[data-weather-terminal="market"] .theme-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+[data-weather-terminal="market"] .market-actions [role="group"] {
   border: 0;
-  padding-inline: 0;
+  gap: 2px;
+}
+
+[data-weather-terminal="market"] .market-actions button[aria-pressed="true"] {
+  color: var(--yes-ink);
+  background: var(--yes-fill);
+  border-color: transparent;
+}
+
+[data-weather-terminal="market"] :is(.city-tool, .market-actions button, .theme-toggle):hover:not(:disabled) {
+  border-color: var(--terminal-accent);
+  color: var(--yes-ink);
+}
+
+[data-weather-terminal="market"] :is(.city-tool, .market-actions button, .theme-toggle):focus-visible {
+  outline: 2px solid var(--terminal-accent);
+  outline-offset: 2px;
+}
+
+[data-weather-terminal="market"] .market-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 9%, rgb(var(--surface)));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: normal;
+}
+
+[data-weather-terminal="market"] .market-score {
+  color: rgb(var(--muted-foreground));
 }

@@ -107,9 +107,9 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
       <header className="border-b border-border-muted">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <a href={card.eventHref} target="_blank" rel="noreferrer" className="text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
+            <a href={card.eventHref} target="_blank" rel="noreferrer" className="city-name text-base font-semibold tracking-[-0.01em] text-foreground hover:text-teal-700 dark:hover:text-teal-400">{city.nameCn}</a>
             <span className="font-mono text-[15px] text-muted-foreground">{city.airportCode}</span>
-            <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；评分依据历史向上率积分分档，备注保留原始经验；不代表交易信号或可实现收益。`} className={`whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
+            <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；评分依据历史向上率积分分档，备注保留原始经验；不代表交易信号或可实现收益。`} className={`market-tag market-score whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
           <button type="button" onClick={onOpenNwp} className="city-tool inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与逐小时模型温度"><LineChart size={12} />曲线</button>
@@ -148,7 +148,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
   )
 }
 
-export default function WeatherDashboard() {
+export default function WeatherDashboard({ showRegionHeadings = true }: { showRegionHeadings?: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const cityList = expanded ? weatherCities : entryCities
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -300,7 +300,7 @@ export default function WeatherDashboard() {
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
           <span className="hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
           <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div className="market-actions ml-auto flex flex-wrap items-center gap-1.5">
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : '扫尾七城 · 展开其他城市'}</button>
             {expanded && <>
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="展开其他城市后的评分筛选">
@@ -325,13 +325,13 @@ export default function WeatherDashboard() {
       <div className="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 lg:px-8">
         {error ? <ConsoleMessage tone="danger" text={<><AlertTriangle size={13} className="mt-0.5 shrink-0" />{error}</>} /> : null}
         {!data && loading ? <ConsoleMessage text="正在加载天气市场…" /> : null}
-        <div className="space-y-5">{REGION_OPTIONS.map((region) => {
+        <div className={showRegionHeadings ? "space-y-5" : "space-y-2"}>{REGION_OPTIONS.map((region) => {
           if (expanded && hiddenRegions.includes(region.key)) return null
           const regionCards = visibleCards.filter((card) => card.city.region === region.key)
           if (!regionCards.length && !filteredRegionCounts[region.key]) return null
           return (
             <section key={region.key}>
-              <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />
+              {showRegionHeadings && <SectionTitle title={`${region.label}洲 / 区域`} meta={`${regionCards.length || filteredRegionCounts[region.key]} 城`} />}
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
                 {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>

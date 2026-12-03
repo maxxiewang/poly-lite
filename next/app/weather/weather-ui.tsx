@@ -44,7 +44,7 @@ export function StatusPill({ children, tone = 'neutral' }: { children: ReactNode
     danger: 'border-rose-400/60 text-rose-700 dark:text-rose-400',
   } as const
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] ${tones[tone]}`}>
+    <span className={`market-tag inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] ${tones[tone]}`}>
       {children}
     </span>
   )

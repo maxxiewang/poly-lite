@@ -29,7 +29,7 @@ export function ThemeToggle({ mobile = false }: { mobile?: boolean }) {
       title={dark ? '切换到日间模式' : '切换到夜间模式'}
       className={mobile
         ? 'flex h-full flex-1 flex-col items-center justify-center text-subtle-foreground transition-colors active:text-muted-foreground'
-        : 'inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground active:bg-slate-100 dark:active:bg-slate-800'}
+        : 'theme-toggle inline-flex h-8 w-8 items-center justify-center border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground active:bg-slate-100 dark:active:bg-slate-800'}
     >
       {dark ? <Sun className={mobile ? 'h-5 w-5 stroke-[2.25px]' : undefined} size={16} /> : <Moon className={mobile ? 'h-5 w-5 stroke-[2.25px]' : undefined} size={16} />}
       {mobile ? <span className="mt-0.5 text-[11px] font-medium">{dark ? '日间' : '夜间'}</span> : null}
