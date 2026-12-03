@@ -302,7 +302,7 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 }
 
 .mobile-shell[data-weather-terminal] {
-  --terminal-nav-height: 0px;
+  --terminal-nav-height: var(--mobile-brand-height);
   padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
@@ -316,8 +316,9 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 }
 
 .mobile-shell[data-weather-terminal="market"] :is(.city-tool, .market-actions button) {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 28px;
+  min-height: 30px;
+  padding: 3px 7px;
 }
 
 .mobile-shell[data-weather-terminal="market"] .market-actions {
@@ -348,6 +349,40 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 }
 
 .mobile-shell[data-weather-terminal="sweep"] .sweep-control {
-  min-height: 44px;
+  min-height: 32px;
+  padding-block: 4px;
   border-radius: 6px;
 }
+
+.mobile-shell {
+  --mobile-brand-height: 36px;
+}
+
+.mobile-brandbar { height: var(--mobile-brand-height); }
+.mobile-brandbar .terminal-mark {
+  width: 12px;
+  height: 15px;
+  background: var(--terminal-accent, #00846c);
+}
+.dark .mobile-brandbar .terminal-mark { background: var(--terminal-accent, #62dcc0); }
+.mobile-wordmark {
+  font: 760 18px/1 system-ui, sans-serif;
+  letter-spacing: -1px;
+}
+
+.mobile-shell .market-statusbar > div {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 5px;
+}
+.mobile-shell .market-statusbar :is(.market-meta, .market-tag) { display: none; }
+.mobile-shell .market-statusbar .market-heading {
+  display: block;
+  font-size: 15px;
+}
+.mobile-shell .market-actions { display: contents; }
+.mobile-shell .market-actions > button { grid-row: 1; }
+.mobile-shell .market-actions > button:first-child { grid-column: 2; }
+.mobile-shell .market-actions > button:last-child { grid-column: 3; }
+.mobile-shell .market-actions > [role="group"] { grid-column: 1 / -1; }
+.mobile-shell .sweep-city :is(button, a).min-h-11 { min-height: 32px; }
