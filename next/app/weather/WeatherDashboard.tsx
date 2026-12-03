@@ -294,7 +294,7 @@ export default function WeatherDashboard() {
 
   return (
     <div className="min-h-[calc(100vh-112px)] bg-background">
-      <div className="sticky top-0 z-30 border-b border-border bg-surface lg:top-12">
+      <div className="market-statusbar sticky top-0 z-30 border-b border-border bg-surface lg:top-12">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 sm:px-5 lg:px-8">
           <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>

@@ -166,3 +166,73 @@ body {
   border-color: var(--yes-ink);
   color: var(--yes-ink);
 }
+
+[data-weather-terminal] {
+  --terminal-nav-height: 56px;
+  --terminal-accent: #007d66;
+  --terminal-status-bg: #f7f9fb;
+}
+
+.dark [data-weather-terminal] {
+  --terminal-accent: #62dcc0;
+  --terminal-status-bg: #10151b;
+}
+
+main[data-weather-terminal] {
+  padding-top: var(--terminal-nav-height);
+}
+
+nav[data-weather-terminal] :is(.pc-nav-inner, .pc-nav-links) {
+  height: var(--terminal-nav-height);
+}
+
+nav[data-weather-terminal] .pc-brand {
+  gap: 10px;
+  margin-right: clamp(20px, 3vw, 44px);
+}
+
+.terminal-mark {
+  width: 17px;
+  height: 20px;
+  background: var(--terminal-accent);
+  clip-path: polygon(0 0, 100% 0, 64% 45%, 94% 45%, 0 100%, 32% 52%, 0 52%);
+}
+
+nav[data-weather-terminal] .pc-wordmark {
+  font: 760 24px/1 system-ui, sans-serif;
+  letter-spacing: -1.4px;
+}
+
+nav[data-weather-terminal] .pc-nav-links {
+  gap: 24px;
+}
+
+nav[data-weather-terminal] .pc-nav-links a {
+  padding-inline: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
+  color: rgb(var(--foreground));
+  border-color: var(--terminal-accent);
+  font-weight: 700;
+}
+
+[data-weather-terminal] .market-statusbar {
+  top: var(--terminal-nav-height);
+  background-color: var(--terminal-status-bg);
+}
+
+[data-weather-terminal] .market-statusbar > div {
+  min-height: 42px;
+}
+
+[data-weather-terminal] .market-statusbar > div > span {
+  font-size: 12px;
+}
+
+[data-weather-terminal] .market-statusbar > div > span:nth-child(2) {
+  border: 0;
+  padding-inline: 0;
+}
