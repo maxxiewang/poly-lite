@@ -234,11 +234,13 @@ test('paired entry sends FAK and passive GTD independently with one POST each', 
     getClobMarketInfo: async () => ({}), getVersion: async () => 2,
     createAndPostMarketOrder: async () => assert.fail('implicit FAK retry'),
     createAndPostOrder: async () => assert.fail('implicit GTD retry'),
-    createMarketOrder: async (input: any) => {
+    createMarketOrder: async (input: any, options: { version: number }) => {
+      assert.equal(options.version, 3)
       assert.equal(input.userUSDCBalance, 5)
       return input
     },
-    createOrder: async (input: any) => {
+    createOrder: async (input: any, options: { version: number }) => {
+      assert.equal(options.version, 3)
       assert.deepEqual(input, { tokenID: '1', side: 'BUY', price: .89, size: 5, expiration: expiresAt + 60 })
       return input
     },
@@ -257,10 +259,10 @@ test('paired entry sends FAK and passive GTD independently with one POST each', 
     },
   }) })
   await execution.warm({ conditionId: 'market' })
-  const result = await submitWeatherEntryPair(execution, { tokenId: '1', conditionId: 'market', deadlineMs: now + 5000,
+  const result = await submitWeatherEntryPair(execution, { signingVersion: 3, tokenId: '1', conditionId: 'market', deadlineMs: now + 5000,
     amount: 5, maxSpend: 5, maxPrice: .979, gtd: { price: .89, shares: 5, expiresAt } })
   assert.deepEqual(posted.sort(), ['FAK', 'GTD'])
-  assert.deepEqual(result, { fak: { orderId: 'fak-id', status: 'matched' }, gtd: { error: 'rejected' } })
+  assert.deepEqual(result, { fak: { orderId: 'fak-id', status: 'matched' }, gtd: { error: 'rejected', signingVersion: 3, stage: 'response', httpStatus: 400, errorCode: undefined } })
 })
 
 test('durable stop SELL signs once and posts once, with no convenience retry', async () => {

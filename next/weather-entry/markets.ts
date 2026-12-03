@@ -31,6 +31,8 @@ type GammaMarket = {
   conditionId?: string
   outcomes?: unknown
   outcomePrices?: unknown
+  version?: string
+  positionIds?: unknown
   clobTokenIds?: unknown
 }
 type GammaEvent = { slug?: string; active?: boolean; closed?: boolean; archived?: boolean; markets?: GammaMarket[] }
@@ -50,12 +52,16 @@ export function parseMarket(candidate: Candidate, event: GammaEvent): Market | u
     if (outcomes.length !== 2 || tokens.length !== 2 || yesIndex < 0 ||
       typeof token !== 'string' || !/^\d+$/.test(token) || !market.conditionId ||
       !/^0x[0-9a-f]{64}$/i.test(market.conditionId)) throw new Error('invalid_bucket_identity')
+    const positions = array(market.positionIds)
+    const positionMarket = market.version === 'v2' || positions.length > 0
+    if (positionMarket && (positions.length !== tokens.length ||
+      !positions.every((id, index) => id === tokens[index]))) throw new Error('invalid_bucket_identity')
     let indicativePrice: number | undefined
     try {
       const price = Number(array(market.outcomePrices)[yesIndex])
       if (price > 0 && price < 1) indicativePrice = price
     } catch { /* Optional discovery hint only. */ }
-    return { token, conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId, indicativePrice }
+    return { token, ...(positionMarket ? { signingVersion: 3 as const } : {}), conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId, indicativePrice }
   })
   if (buckets.length < 2 || new Set(buckets.map(bucket => bucket.token)).size !== buckets.length ||
     new Set(buckets.map(bucket => bucket.conditionId)).size !== buckets.length) throw new Error('invalid_bucket_set')
@@ -100,7 +106,7 @@ export async function getAsk(token: string, timeoutMs = 3_000) {
 
 export function sameBuckets(a: Market, b: Market) {
   return a.buckets.length === b.buckets.length && a.buckets.every(bucket =>
-    b.buckets.some(other => other.token === bucket.token && other.conditionId === bucket.conditionId))
+    b.buckets.some(other => other.token === bucket.token && other.conditionId === bucket.conditionId && other.signingVersion === bucket.signingVersion))
 }
 
 export function isLocalMarketDay(market: Market, at = Date.now()) {

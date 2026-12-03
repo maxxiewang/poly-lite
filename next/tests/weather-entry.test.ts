@@ -129,6 +129,14 @@ test('Gamma resolves the YES token by outcome name and refuses incomplete bucket
   const result = parseMarket(candidate, event)
   assert.equal(result?.accepting, true)
   assert.deepEqual(result?.buckets.map(bucket => bucket.token), ['20', '21'])
+  assert.equal(result?.buckets[0].signingVersion, undefined)
+  for (const cityId of [49, 6]) {
+    const city = candidates(new Date('2026-12-03T04:00:00Z')).find(item => item.city.id === cityId)!
+    const markets = event.markets.map(m => ({ ...m, version: 'v2', positionIds: m.clobTokenIds }))
+    assert.deepEqual(parseMarket(city, { slug: city.slug, markets })?.buckets.map(b => b.signingVersion), [3, 3])
+    markets[0].positionIds = markets[0].positionIds.slice().reverse()
+    assert.throws(() => parseMarket(city, { slug: city.slug, markets }), /invalid_bucket_identity/)
+  }
   assert.throws(() => parseMarket(candidate, { ...event, markets: event.markets.slice(0, 1) }), /invalid_bucket_set/)
 })
 

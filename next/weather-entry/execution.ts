@@ -210,8 +210,8 @@ export async function handleSignal(signal: Signal, settings: Settings,
       stage = 'submit'
       const queued = Date.now()
       queuedAt = queued
-      event('order_queued', { maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
-      const input = { tokenId: bucket.token, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice }
+      event('order_queued', { signingVersion: bucket.signingVersion, maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
+      const input = { tokenId: bucket.token, signingVersion: bucket.signingVersion, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice }
       const submissionGuard = { deadlineMs, conditionId: bucket.conditionId, beforeSubmit: () => {
           guard()
           guardPasses++
@@ -223,7 +223,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
           const gtdId = 'orderId' in result.gtd ? result.gtd.orderId : null
           const gtdStatus = 'error' in result.gtd ? result.gtd.error : 'acknowledged'
           settings.journal.updateGtd(market.key, gtdStatus, gtdId, result.gtd)
-          event('gtd_submission', { ...gtd, orderId: gtdId, status: gtdStatus })
+          event('gtd_submission', { ...gtd, ...result.gtd, orderId: gtdId, status: gtdStatus })
           if ('error' in result.fak) {
             settings.journal.update(market.key, result.fak.error === 'rejected' ? 'closed' : 'unknown', null, result.fak)
             event(result.fak.error === 'rejected' ? 'order_rejected' : 'order_result_unknown', result.fak)

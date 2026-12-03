@@ -50,7 +50,7 @@ async function placeOrder(payload) {
   if (!Number.isFinite(maxSpend) || maxSpend < amount) throw new Error('maxSpend must be greater than or equal to amount')
   const maxPrice = Number(payload.maxPrice)
   if (payload.maxPrice == null || !Number.isFinite(maxPrice) || maxPrice <= 0 || maxPrice >= 1) throw new Error('V2 BUY FAK requires maxPrice between 0 and 1')
-  return execution.placeBuy({ tokenId: payload.tokenId, amount, maxSpend, maxPrice, deadlineMs: payload.deadlineMs, conditionId: payload.conditionId })
+  return execution.placeBuy({ signingVersion: payload.signingVersion, tokenId: payload.tokenId, amount, maxSpend, maxPrice, deadlineMs: payload.deadlineMs, conditionId: payload.conditionId })
 }
 
 async function warmExecution(payload) {

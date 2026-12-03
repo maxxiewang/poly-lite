@@ -51,6 +51,7 @@ function responseError(response) {
     : 'Polymarket CLOB v2 rejected the order'
   const error = new Error(message)
   error.name = 'RequestRejectedError'
+  error.entryStage = 'response'
   const status = Number(response?.status)
   if (Number.isFinite(status)) error.status = status
   return error
@@ -113,7 +114,12 @@ function normalizeV2ExecutionResponse(response, fields = {}) {
   return { orderId: response.orderID, status: response.status ?? null, executionAdapter: 'clob-client-v2', ...fields, raw: response }
 }
 
-export async function submitWeatherEntryPair(execution, { tokenId, deadlineMs, conditionId, amount, maxSpend, maxPrice, gtd }) {
+/**
+ * @param {ReturnType<typeof createPriceCappedV2Execution>} execution
+ * @param {{ tokenId: string, deadlineMs: number, conditionId: string, signingVersion?: 3,
+ *   amount: number, maxSpend: number, maxPrice: number, gtd: { price: number, shares: number, expiresAt: number } }} input
+ */
+export async function submitWeatherEntryPair(execution, { tokenId, deadlineMs, conditionId, signingVersion, amount, maxSpend, maxPrice, gtd }) {
   if (!Number.isFinite(deadlineMs) || typeof conditionId !== 'string' || !conditionId) {
     throw Object.assign(new Error('weather_entry_pair_requires_guard'), { name: 'OrderNotSentError' })
   }
@@ -122,12 +128,18 @@ export async function submitWeatherEntryPair(execution, { tokenId, deadlineMs, c
       const { orderId, status } = await submit()
       return { orderId, status }
     } catch (error) {
-      return { error: ['OrderNotSentError', 'RequestRejectedError'].includes(error?.name) ? 'rejected' : 'unknown' }
+      const code = error?.data?.code ?? error?.code
+      return {
+        error: ['OrderNotSentError', 'RequestRejectedError'].includes(error?.name) ? 'rejected' : 'unknown',
+        signingVersion, stage: error?.entryStage,
+        httpStatus: Number.isInteger(error?.status) ? error.status : undefined,
+        errorCode: typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(code) ? code : undefined,
+      }
     }
   }
   const [fak, limit] = await Promise.all([
-    outcome(() => execution.placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId })),
-    outcome(() => execution.placeLimit({ tokenId, side: 'BUY', price: gtd.price, size: gtd.shares,
+    outcome(() => execution.placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId, signingVersion })),
+    outcome(() => execution.placeLimit({ signingVersion, tokenId, side: 'BUY', price: gtd.price, size: gtd.shares,
       // The venue expires GTD one minute before the submitted timestamp.
       expiration: gtd.expiresAt + 60, postOnly: true, deadlineMs, conditionId })),
   ])
@@ -218,8 +230,8 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return { executionAdapter: 'clob-client-v2', conditionId, warmed: true }
     },
 
-    /** @param {{ tokenId: string, amount: number, maxSpend: number, maxPrice: number, deadlineMs?: number, conditionId?: string }} input */
-    async placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId }) {
+    /** @param {{ tokenId: string, amount: number, maxSpend: number, maxPrice: number, deadlineMs?: number, conditionId?: string, signingVersion?: 3 }} input */
+    async placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId, signingVersion }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       for (const [name, value] of Object.entries({ amount, maxSpend, maxPrice })) {
         if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be positive`)
@@ -247,11 +259,14 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       let response
       if (deadlineMs !== undefined) {
         if (!client.createMarketOrder || !client.postOrder) throw new Error('guarded hold BUY requires V2 signing and posting methods')
-        const signed = await client.createMarketOrder(request, { version: warmedConditions.get(conditionId) })
+        let signed
+        try { signed = await client.createMarketOrder(request, { version: signingVersion ?? warmedConditions.get(conditionId) }) }
+        catch (error) { throw Object.assign(error instanceof Error ? error : new Error('signing_failed'), { entryStage: 'sign' }) }
         if (Date.now() >= deadlineMs) throw new Error('hold BUY blocked: market window ended during signing')
         // One POST only: do not use the SDK convenience method's implicit
         // version-update retry for a market whose one-entry claim is consumed.
-        response = await client.postOrder(signed, OrderType.FAK, false, false)
+        try { response = await client.postOrder(signed, OrderType.FAK, false, false) }
+        catch (error) { throw Object.assign(error instanceof Error ? error : new Error('post_failed'), { entryStage: 'post' }) }
       } else response = await client.createAndPostMarketOrder(request, undefined, OrderType.FAK)
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
@@ -279,7 +294,7 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2ExecutionResponse(response, { requestedShares: shares, minPrice })
     },
 
-    async placeLimit({ tokenId, side, price, size, expiration, postOnly = false, deadlineMs, conditionId }) {
+    async placeLimit({ tokenId, side, price, size, expiration, postOnly = false, deadlineMs, conditionId, signingVersion = undefined }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(price) || price <= 0 || price >= 1) throw new Error('price must be between 0 and 1')
       if (!Number.isFinite(size) || size <= 0) throw new Error('size must be positive')
@@ -292,15 +307,15 @@ export function createPriceCappedV2Execution({ environment = process.env, create
         let signed
         try {
           if (Date.now() >= deadlineMs || !warmedConditions.has(conditionId)) throw new Error('GTD submission window expired or market not warmed')
-          signed = await client.createOrder(request, { version: warmedConditions.get(conditionId) })
+          signed = await client.createOrder(request, { version: signingVersion ?? warmedConditions.get(conditionId) })
           if (Date.now() >= deadlineMs) throw new Error('GTD submission window ended during signing')
         } catch (error) {
-          throw Object.assign(error instanceof Error ? error : new Error('gtd_signing_failed'), { name: 'OrderNotSentError' })
+          throw Object.assign(error instanceof Error ? error : new Error('gtd_signing_failed'), { name: 'OrderNotSentError', entryStage: 'sign' })
         }
         try { response = await client.postOrder(signed, OrderType.GTD, postOnly, false) }
         catch (error) {
           if (error?.name === 'ApiError' && [400,401,403,404,422,429].includes(error.status)) error.name = 'RequestRejectedError'
-          throw error
+          throw Object.assign(error instanceof Error ? error : new Error('post_failed'), { entryStage: 'post' })
         }
       }
       return normalizeV2ExecutionResponse(response, { requestedShares: size, signedPrice: price })
