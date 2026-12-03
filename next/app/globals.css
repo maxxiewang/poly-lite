@@ -286,3 +286,17 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 [data-weather-terminal="market"] .market-score {
   color: rgb(var(--muted-foreground));
 }
+
+/* Keep the quote grid as the single horizontal division within a desktop city card. */
+[data-weather-terminal="market"] article :is(.border-t, .border-b) {
+  border-block-width: 0;
+}
+
+[data-weather-terminal="market"] article > .bg-surface-muted,
+[data-weather-terminal="market"] article > section > [role="row"] {
+  background-color: transparent;
+}
+
+[data-weather-terminal="market"] article > section:has(> [role="row"]) {
+  border-top: 1px solid rgb(var(--border-muted));
+}
