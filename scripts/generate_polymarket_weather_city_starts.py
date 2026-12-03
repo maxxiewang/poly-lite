@@ -21,7 +21,7 @@ from urllib.request import Request, urlopen
 GAMMA_EVENTS_API = "https://gamma-api.polymarket.com/events"
 GAMMA_EVENTS_KEYSET_API = "https://gamma-api.polymarket.com/events/keyset"
 USER_AGENT = "poly-lite-weather-city-slug-probe/3.0"
-CITY_PATTERN = re.compile(r"\{\s*id:\s*(\d+),\s*nameEn:\s*'([^']+)'")
+CITY_PATTERN = re.compile(r"\{\s*id:\s*(\d+),\s*(?:nameCn:\s*'[^']*',\s*)?nameEn:\s*'([^']+)'")
 MONTHS = [
     "january",
     "february",
@@ -434,7 +434,7 @@ def main() -> int:
     parser.add_argument(
         "--cities-file",
         type=Path,
-        default=Path("next/app/weatherlist/cities.ts"),
+        default=Path("next/app/weather/cities.ts"),
         help="TypeScript city enum source",
     )
     parser.add_argument("--start-date", type=date.fromisoformat, default=date(2025, 1, 1))

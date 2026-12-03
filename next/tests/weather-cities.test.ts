@@ -20,7 +20,7 @@ test('weather city regions and dashboard positions follow the configured session
 })
 
 test('dashboard order and user-provided scores match the configured regional ranking', () => {
-  assert.deepEqual(weatherCities.filter((city) => city.region === 'asia').map((city) => city.id), [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40, 52, 53])
+  assert.deepEqual(weatherCities.filter((city) => city.region === 'asia').map((city) => city.id), [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40])
   assert.deepEqual(weatherCities.filter((city) => city.region === 'europe').map((city) => city.id), [17, 16, 22, 18, 23, 14, 43, 44, 20, 21, 45, 15, 42, 19])
   assert.deepEqual(weatherCities.filter((city) => city.region === 'america').map((city) => city.id), [24, 30, 25, 26, 47, 33, 29, 36, 37, 31, 32, 34, 28, 35, 38, 27])
   const idsWithScore = (score: number) => weatherCities.filter((city) => city.experience.score === score)
@@ -28,6 +28,6 @@ test('dashboard order and user-provided scores match the configured regional ran
   assert.deepEqual(idsWithScore(5), [6, 18, 31, 32, 33, 34, 47, 49])
   assert.deepEqual(idsWithScore(4), [8, 16, 20, 26, 29, 30, 35, 37, 51])
   assert.deepEqual(idsWithScore(3), [2, 36, 44, 50])
-  assert.equal(idsWithScore(2).length, 30)
+  assert.equal(idsWithScore(2).length, 28)
   assert.ok(weatherCities.every((city) => [2, 3, 4, 5].includes(city.experience.score!)))
 })

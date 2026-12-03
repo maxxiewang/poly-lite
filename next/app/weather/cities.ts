@@ -31,7 +31,7 @@ const METAR_REPORT_MINUTES_BY_ICAO: Readonly<Record<string, readonly number[]>> 
   NZWN: [0, 30], RKSI: [0, 30], RJTT: [0, 30], ZBAA: [0, 30], ZSPD: [0, 30], RCSS: [0, 30],
   VHHH: [0, 30], WSSS: [0, 30], WMKK: [0, 30], VILK: [0, 30], UUWW: [0, 30], EPWA: [0, 30],
   LFPB: [0, 30], LEMD: [0, 30], ZGGG: [0, 30], OPKC: [0, 30],
-  RKPK: [0], ZUUU: [0], ZUCK: [0], ZGSZ: [0], ZHHH: [0], ZSJN: [0], ZHCC: [0], OEJN: [0],
+  RKPK: [0], ZUUU: [0], ZUCK: [0], ZGSZ: [0], ZHHH: [0], OEJN: [0],
   FACT: [0], SAEZ: [0], SBGR: [0], CYYZ: [0], MPMG: [0], ZSQD: [0], RPLL: [0],
   LTAC: [20, 50], LTFM: [20, 50], LLBG: [20, 50], EFHK: [20, 50], LIMC: [20, 50], EDDM: [20, 50], EGLC: [20, 50],
   EHAM: [25, 55],
@@ -48,8 +48,6 @@ const weatherCityDefinitions: Array<Omit<WeatherCity, 'experience' | 'metarRepor
   { id: 3, nameCn: '东京', nameEn: 'Tokyo', country: '日本', region: 'asia', timezone: 'Asia/Tokyo', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT', latitude: 35.5494, longitude: 139.7798 },
   { id: 39, nameCn: '釜山', nameEn: 'Busan', country: '韩国', region: 'asia', timezone: 'Asia/Seoul', airportName: 'Gimhae International Airport', airportCode: 'RKPK', latitude: 35.1796, longitude: 128.9382 },
   { id: 4, nameCn: '北京', nameEn: 'Beijing', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Beijing Capital Airport', airportCode: 'ZBAA', latitude: 40.0801, longitude: 116.5846 },
-  { id: 52, nameCn: '济南', nameEn: 'Jinan', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Jinan Yaoqiang International Airport', airportCode: 'ZSJN', latitude: 36.856, longitude: 117.206 },
-  { id: 53, nameCn: '郑州', nameEn: 'Zhengzhou', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Zhengzhou Xinzheng International Airport', airportCode: 'ZHCC', latitude: 34.52, longitude: 113.834 },
   { id: 5, nameCn: '成都', nameEn: 'Chengdu', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Chengdu Shuangliu International Airport', airportCode: 'ZUUU', latitude: 30.5785, longitude: 103.9471 },
   { id: 6, nameCn: '重庆', nameEn: 'Chongqing', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Chongqing Jiangbei International Airport', airportCode: 'ZUCK', latitude: 29.7192, longitude: 106.6417 },
   { id: 7, nameCn: '上海', nameEn: 'Shanghai', country: '中国', region: 'asia', timezone: 'Asia/Shanghai', airportName: 'Shanghai Pudong International Airport', airportCode: 'ZSPD', latitude: 31.1478, longitude: 121.7981 },
@@ -103,7 +101,7 @@ const weatherCityDefinitions: Array<Omit<WeatherCity, 'experience' | 'metarRepor
  * Each regional sequence follows the user's qualitative priority ranking.
  */
 const CITY_IDS_BY_DISPLAY_ORDER: Readonly<Record<WeatherCity['region'], readonly number[]>> = {
-  asia: [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40, 52, 53],
+  asia: [3, 49, 50, 51, 8, 9, 5, 6, 1, 2, 4, 11, 13, 39, 7, 48, 10, 12, 40],
   europe: [17, 16, 22, 18, 23, 14, 43, 44, 20, 21, 45, 15, 42, 19],
   america: [24, 30, 25, 26, 47, 33, 29, 36, 37, 31, 32, 34, 28, 35, 38, 27],
 }
@@ -166,8 +164,6 @@ const CITY_EXPERIENCE_BY_ID: Readonly<Record<number, CityExperience>> = {
   49: { score: 5, note: null },
   50: { score: 3, note: '11点之后都还可，但要观察' },
   51: { score: 4, note: '2点那一报很关键' },
-  52: { score: 2, note: null },
-  53: { score: 2, note: null },
 }
 
 const REGION_DISPLAY_ORDER: readonly WeatherCity['region'][] = ['asia', 'europe', 'america']

@@ -47,7 +47,7 @@ test('city discovery is offline and uses the updated rank-sum tiers within regio
   const source = new WeatherBackend(undefined, async () => { throw new Error('must not fetch') }, () => now)
   const { cities } = await source.candidates({ region: 'asia' })
   assert.deepEqual(cities.slice(0, 2).map((c) => c.id), [49, 6])
-  assert.deepEqual(cities.slice(-2).map((city) => city.id), [52, 53])
+  assert.ok(cities.every((city) => city.id !== 52 && city.id !== 53))
   assert.equal(cities.at(-1)?.experience.score, 2)
   const filtered = await source.candidates({ region: 'asia', minScore: 4 })
   assert.deepEqual(filtered.cities.map((c) => c.id), [49, 6, 51, 8])
@@ -128,7 +128,10 @@ test('local Chongqing summary preserves audit gaps and exact-grid filtering', as
   assert.equal(exact.grid[0].checkpoint_local, '16:05')
   assert.equal(exact.grid[0].threshold_cents, 80)
   assert.equal(exact.selected_by_full_sample_stake_proxy_pnl.checkpoint_local, '10:00')
-  await assert.rejects(source.backtest(52), { code: 'BACKTEST_NOT_REGISTERED' })
+  await assert.rejects(source.backtest(19), { code: 'BACKTEST_NOT_REGISTERED' })
+  for (const retiredId of [52, 53]) {
+    await assert.rejects(source.backtest(retiredId), { code: 'UNKNOWN_CITY' })
+  }
 })
 
 test('MCP protocol discovers exactly seven read-only tools and validates inputs and error results', async () => {

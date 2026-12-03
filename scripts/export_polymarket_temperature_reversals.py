@@ -513,7 +513,7 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--cache-dir", type=Path, default=Path("temp/polymarket_temperature_backtest"))
     parser.add_argument("--output", type=Path, default=Path("output/polymarket_temperature_reversals.csv"))
-    parser.add_argument("--cities-file", type=Path, default=Path("next/app/weatherlist/cities.ts"))
+    parser.add_argument("--cities-file", type=Path, default=Path("next/app/weather/cities.ts"))
     parser.add_argument(
         "--start-dates-file",
         type=Path,
