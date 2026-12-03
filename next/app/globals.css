@@ -69,3 +69,100 @@ body {
     background: #6b7280;
   }
 }
+
+/* The desktop weather routes share a palette with their existing dialogs and controls. */
+[data-weather-terminal] {
+  --background: 242 245 247;
+  --surface: 255 255 255;
+  --surface-muted: 241 245 247;
+  --foreground: 21 35 47;
+  --muted-foreground: 76 93 107;
+  --subtle-foreground: 86 102 117;
+  --border: 203 213 220;
+  --border-muted: 224 230 234;
+  --yes-ink: #00644e;
+  --yes-fill: #cceee2;
+  --no-ink: #66497b;
+  --no-fill: #ece3f2;
+  color: rgb(var(--foreground));
+}
+
+.dark [data-weather-terminal] {
+  --background: 12 16 21;
+  --surface: 20 26 33;
+  --surface-muted: 26 35 44;
+  --foreground: 229 235 242;
+  --muted-foreground: 168 182 197;
+  --subtle-foreground: 156 170 187;
+  --border: 50 63 76;
+  --border-muted: 39 48 59;
+  --yes-ink: #80e7ca;
+  --yes-fill: #20453f;
+  --no-ink: #d9c4e9;
+  --no-fill: #37303f;
+}
+
+[data-weather-terminal="market"] article,
+[data-weather-terminal="sweep"] > div > section,
+[data-weather-terminal="sweep"] > div > header > details {
+  border-radius: 7px;
+}
+
+[data-weather-terminal="market"] article > header {
+  background: rgb(var(--surface-muted));
+  border-radius: 7px 7px 0 0;
+}
+
+[data-weather-terminal="market"] article > header a {
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+[data-weather-terminal="market"] .city-tool {
+  color: rgb(var(--foreground));
+  border-color: rgb(var(--border));
+  background: rgb(var(--surface));
+  border-radius: 4px;
+}
+
+[data-weather-terminal="market"] article > section > [role="row"] {
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(58px, 21%));
+}
+
+[data-weather-terminal="market"] :is(.quote-yes, .quote-no) {
+  border-radius: 2px;
+  padding-inline: 5px;
+  color: var(--yes-ink);
+  background: linear-gradient(to left, var(--yes-fill) var(--quote-width), transparent var(--quote-width));
+}
+
+[data-weather-terminal="market"] .quote-no {
+  color: var(--no-ink);
+  background-image: linear-gradient(to left, var(--no-fill) var(--quote-width), transparent var(--quote-width));
+}
+
+[data-weather-terminal="sweep"] > div > header {
+  padding-top: 0.5rem;
+  border-bottom: 0;
+}
+
+[data-weather-terminal="sweep"] h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.035em;
+}
+
+[data-weather-terminal="sweep"] section button[aria-pressed="true"] {
+  background-color: var(--yes-fill);
+  color: var(--yes-ink);
+  border-color: currentColor;
+}
+
+[data-weather-terminal="sweep"] .leading-ask {
+  color: var(--yes-ink);
+  font-size: 1rem;
+}
+
+[data-weather-terminal="market"] .city-tool:hover {
+  border-color: var(--yes-ink);
+  color: var(--yes-ink);
+}

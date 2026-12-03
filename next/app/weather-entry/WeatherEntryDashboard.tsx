@@ -335,7 +335,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 : market?.leadingBucket && market.leadingAsk != null
                 ? <span className="inline-flex items-baseline gap-2 font-mono tabular-nums">
                   <span>{market.leadingBucket}</span>
-                  <span className="font-semibold text-teal-700 dark:text-teal-400">{cents(market.leadingAsk)}</span>
+                  <span className="leading-ask font-semibold text-teal-700 dark:text-teal-400">{cents(market.leadingAsk)}</span>
                 </span>
                 : <span className="text-muted-foreground">—</span>}
             </td>

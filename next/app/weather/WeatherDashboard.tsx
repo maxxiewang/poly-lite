@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cities as entryCities } from '@/weather-entry/cities'
 import dynamic from 'next/dynamic'
 import { AnalystComparison } from './AnalystComparison'
@@ -112,8 +112,8 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
             <span title={`用户经验评分${city.experience.score == null ? '未评分' : ` ${city.experience.score} 分`}${city.experience.note ? `：${city.experience.note}` : ''}；评分依据历史向上率积分分档，备注保留原始经验；不代表交易信号或可实现收益。`} className={`whitespace-nowrap rounded-sm border px-1.5 py-px text-[12px] font-semibold ${city.experience.score == null ? 'border-border text-subtle-foreground' : 'border-violet-700/30 text-violet-700 dark:border-violet-400/30 dark:text-violet-300'}`}>{city.experience.score == null ? '未评分' : `${city.experience.score} 分`}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={onOpenNwp} className="inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与逐小时模型温度"><LineChart size={12} />曲线</button>
-          {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
+          <button type="button" onClick={onOpenNwp} className="city-tool inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与逐小时模型温度"><LineChart size={12} />曲线</button>
+          {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="city-tool inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
           </div>
           <div className="col-span-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border-muted pt-1.5 text-[13px] text-muted-foreground">
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
@@ -138,8 +138,8 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
         {card.markets.map((market) => (
             <TableRow key={market.id} className={`${TIER_COLUMNS} py-1.5`}>
               <span className="truncate text-sm text-muted-foreground" title={market.label}>{market.label}</span>
-              <span className="text-right font-mono text-sm font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatPrice(market.yesPrice)}</span>
-              <span className="text-right font-mono text-sm tabular-nums text-muted-foreground">{formatPrice(market.noPrice)}</span>
+              <span className="quote-yes text-right font-mono text-sm font-semibold tabular-nums text-teal-700 dark:text-teal-400" style={{ '--quote-width': market.yesPrice == null ? '0%' : `${market.yesPrice * 100}%` } as CSSProperties}>{formatPrice(market.yesPrice)}</span>
+              <span className="quote-no text-right font-mono text-sm tabular-nums text-muted-foreground" style={{ '--quote-width': market.noPrice == null ? '0%' : `${market.noPrice * 100}%` } as CSSProperties}>{formatPrice(market.noPrice)}</span>
             </TableRow>
         ))}
         {!card.markets.length ? <ConsoleMessage text="当前没有可展示的活动档位" /> : null}

@@ -21,7 +21,6 @@ export function Navigation() {
         <Link href="/" className="mr-7 flex shrink-0 items-center gap-2 text-foreground">
           <Image src="/icons/polyicon.svg" alt="Polylite" width={18} height={18} />
           <span className="text-sm font-semibold tracking-[-0.03em]">Polylite</span>
-          <span className="hidden border-l border-border pl-2 font-mono text-[10px] uppercase tracking-[0.14em] text-subtle-foreground xl:inline">Weather</span>
         </Link>
         <div className="min-w-0 flex-1 overflow-x-auto">
           <div className="flex h-12 items-stretch gap-1">
