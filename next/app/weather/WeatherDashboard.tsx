@@ -1,6 +1,7 @@
 'use client'
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MobileBrand } from '@/components/mobile/MobileBrand'
 import { cities as entryCities } from '@/weather-entry/cities'
 import dynamic from 'next/dynamic'
 import { AnalystComparison } from './AnalystComparison'
@@ -148,7 +149,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
   )
 }
 
-export default function WeatherDashboard() {
+export default function WeatherDashboard({ mobile = false }: { mobile?: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const cityList = expanded ? weatherCities : entryCities
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -296,12 +297,12 @@ export default function WeatherDashboard() {
     <div className="min-h-[calc(100vh-112px)] bg-background">
       <div className="market-statusbar sticky top-0 z-30 bg-surface lg:top-12">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 sm:px-5 lg:px-8">
-          <span className="market-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>
+          {mobile ? <div className="flex items-baseline gap-2"><MobileBrand /><span className="text-xs font-medium text-muted-foreground">Weather</span></div> : <span className="market-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground lg:hidden">天气市场</span>}
           <StatusPill tone={error ? 'danger' : loading ? 'neutral' : 'ok'}>{error ? 'DATA ERROR' : loading ? 'SYNCING' : 'LIVE'}</StatusPill>
           <span className="market-meta hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
           <span className="market-meta font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="market-actions ml-auto flex flex-wrap items-center gap-1.5">
-            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : '扫尾七城 · 展开其他城市'}</button>
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : mobile ? '展开城市' : '扫尾七城 · 展开其他城市'}</button>
             {expanded && <>
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="展开其他城市后的评分筛选">
               <button type="button" onClick={() => setScoreFilter('all')} aria-pressed={scoreFilter === 'all'} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold ${scoreFilter === 'all' ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title="显示所有评分城市">全部</button>

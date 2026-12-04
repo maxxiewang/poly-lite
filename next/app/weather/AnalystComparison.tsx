@@ -127,11 +127,11 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   return (
     <details className="group/panel border-b border-border-muted text-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-1.5 hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-1.5">
+        <span className="analysis-heading flex items-center gap-1.5" title={lightLabel} data-health={error || (data && (!online || data.worker?.error)) ? 'error' : online ? 'online' : 'pending'}>
           <ChevronRight size={13} className="shrink-0 text-subtle-foreground transition-transform group-open/panel:rotate-90" />
-          <span className="font-semibold text-teal-700 dark:text-teal-400">分析对照</span>
+          <span className="analysis-title font-semibold text-teal-700 dark:text-teal-400">分析对照</span>
           <span role="img" aria-label={lightLabel} title={lightLabel}
-            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
+            className={`analysis-dot inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
           {last && <StatusPill tone={runTone(last)}>{runLabel(last, true)}</StatusPill>}

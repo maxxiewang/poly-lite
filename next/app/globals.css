@@ -128,12 +128,12 @@ body {
   border-radius: 2px;
   padding-inline: 5px;
   color: var(--yes-ink);
-  background: linear-gradient(to left, var(--yes-fill) var(--quote-width), transparent var(--quote-width));
+  background: linear-gradient(to left, var(--yes-bar, var(--yes-fill)) var(--quote-width), transparent var(--quote-width));
 }
 
 [data-weather-terminal="market"] .quote-no {
   color: var(--no-ink);
-  background-image: linear-gradient(to left, var(--no-fill) var(--quote-width), transparent var(--quote-width));
+  background-image: linear-gradient(to left, var(--no-bar, var(--no-fill)) var(--quote-width), transparent var(--quote-width));
 }
 
 [data-weather-terminal="sweep"] > div > header {
@@ -359,12 +359,12 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 }
 
 .mobile-brandbar { height: var(--mobile-brand-height); }
-.mobile-brandbar .terminal-mark {
+.mobile-brand .terminal-mark {
   width: 12px;
   height: 15px;
   background: var(--terminal-accent, #00846c);
 }
-.dark .mobile-brandbar .terminal-mark { background: var(--terminal-accent, #62dcc0); }
+.dark .mobile-brand .terminal-mark { background: var(--terminal-accent, #62dcc0); }
 .mobile-wordmark {
   font: 760 18px/1 system-ui, sans-serif;
   letter-spacing: -1px;
@@ -386,3 +386,40 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
 .mobile-shell .market-actions > button:last-child { grid-column: 3; }
 .mobile-shell .market-actions > [role="group"] { grid-column: 1 / -1; }
 .mobile-shell .sweep-city :is(button, a).min-h-11 { min-height: 32px; }
+
+[data-weather-terminal="market"] {
+  --yes-bar: color-mix(in srgb, var(--yes-fill) 55%, rgb(var(--surface)));
+  --no-bar: color-mix(in srgb, var(--no-fill) 55%, rgb(var(--surface)));
+}
+
+[data-weather-terminal="market"] .analysis-heading > svg {
+  display: none;
+}
+
+[data-weather-terminal="market"] .analysis-dot {
+  /* Visually hidden; keep the status label available to assistive technology. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+[data-weather-terminal="market"] .analysis-title {
+  color: rgb(var(--foreground));
+}
+
+[data-weather-terminal="market"] [data-health="pending"] .analysis-title {
+  color: rgb(var(--muted-foreground));
+}
+
+[data-weather-terminal="market"] [data-health="error"] .analysis-title {
+  color: #b42337;
+}
+
+.dark [data-weather-terminal="market"] [data-health="error"] .analysis-title {
+  color: #ff929d;
+}
+
+.mobile-shell[data-weather-terminal="market"] {
+  --terminal-nav-height: 0px;
+}

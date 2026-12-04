@@ -7,9 +7,9 @@ import { Activity, Radar, Thermometer } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 const navItems = [
-  { href: '/m', label: '天气扫尾盘', icon: Radar },
-  { href: '/m/weather', label: '天气市场', icon: Thermometer },
-  { href: '/m/sports-middle', label: '体育 Middle', icon: Activity },
+  { href: '/m', label: 'Closeout', icon: Radar },
+  { href: '/m/weather', label: 'Weather', icon: Thermometer },
+  { href: '/m/sports-middle', label: 'Sports', icon: Activity },
 ]
 
 export function MobileNav() {

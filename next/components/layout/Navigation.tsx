@@ -9,9 +9,9 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle'
 export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' }) {
   const pathname = usePathname()
   const links = [
-    { href: '/', label: '天气扫尾盘' },
-    { href: '/weather', label: '天气市场' },
-    { href: '/sports-middle', label: '体育 Middle' },
+    { href: '/', label: 'Closeout' },
+    { href: '/weather', label: 'Weather' },
+    { href: '/sports-middle', label: 'Sports' },
   ]
   const activeHref = pathname === '/weather-entry' ? '/' : links.find(link => pathname === link.href)?.href ?? null
 
