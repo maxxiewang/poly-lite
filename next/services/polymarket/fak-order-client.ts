@@ -3,7 +3,7 @@ import path from 'node:path'
 import { executionWallet, stopStore } from '../../weather-stop-loss/store'
 import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 
-type FakOrderRequest = { signingVersion?: 3; tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK'; deadlineMs?: number; conditionId?: string }
+type FakOrderRequest = { signingVersion?: 2 | 3; tokenId: string; amount: number; maxSpend: number; maxPrice: number; orderType: 'FAK'; deadlineMs?: number; conditionId?: string }
 type BuyGuard = { deadlineMs: number; conditionId: string; beforeSubmit: () => void }
 type WarmV2ExecutionRequest = { action: 'warm-v2-execution'; conditionId: string }
 type UserWsCredentialsRequest = { action: 'user-ws-credentials' }
@@ -230,7 +230,7 @@ function manualTradingBlocked(tokenId: string) {
     : null
 }
 
-export function placePolymarketFakOrder(input: { signingVersion?: 3; tokenId: string; amount: number; maxSpend: number; maxPrice: number }, guard?: BuyGuard) {
+export function placePolymarketFakOrder(input: { signingVersion?: 2 | 3; tokenId: string; amount: number; maxSpend: number; maxPrice: number }, guard?: BuyGuard) {
   const blocked = manualTradingBlocked(input.tokenId)
   if (blocked) return blocked
   // Manual control may access SQLite. Recheck the memory gate after that I/O,

@@ -1,3 +1,4 @@
+import { marketTradingAssets } from '../scripts/polymarket-market-protocol.mjs'
 import { fetchCurrentPolymarketPositions, type PolymarketCurrentPosition } from '../services/polymarket/current-positions-client'
 import { weatherYes } from './logic'
 import { stopErrorDetails } from './diagnostics'
@@ -5,13 +6,13 @@ import { stopErrorDetails } from './diagnostics'
 export type DiscoveryProgress = { stage:string; token?:string; count?:number }
 export type DiscoveryDependencies = {
   positions(wallet:string):Promise<PolymarketCurrentPosition[]>
-  market(token:string):Promise<unknown>
+  market(conditionId:string):Promise<unknown>
   managed(token:string):boolean
 }
 export const publicDiscovery: DiscoveryDependencies = {
   positions:wallet => fetchCurrentPolymarketPositions(wallet),
-  market:async token => {
-    const r = await fetch(`https://gamma-api.polymarket.com/markets?clob_token_ids=${encodeURIComponent(token)}`,{ cache:'no-store',signal:AbortSignal.timeout(3000) })
+  market:async conditionId => {
+    const r = await fetch(`https://gamma-api.polymarket.com/markets?condition_ids=${encodeURIComponent(conditionId)}`,{ cache:'no-store',signal:AbortSignal.timeout(3000) })
     if (!r.ok) throw Object.assign(new Error(`http_${r.status}`),{ status:r.status })
     return r.json()
   },
@@ -34,13 +35,14 @@ export async function discoverStopPositions(wallet:string,deps:DiscoveryDependen
       step({ stage:'manual_control_lookup',token:p.asset })
       if (deps.managed(p.asset)) continue
       step({ stage:'gamma_market_lookup',token:p.asset })
-      const result=await deps.market(p.asset)
+      const result=await deps.market(p.conditionId)
       step({ stage:'market_identity_validation',token:p.asset })
       if (!Array.isArray(result) || result.length!==1) throw new Error('market_identity_missing')
       const m=result[0]
-      const tokens=typeof m?.clobTokenIds==='string'?JSON.parse(m.clobTokenIds):m?.clobTokenIds
+      if (m?.conditionId!==p.conditionId || m?.slug!==p.slug) throw new Error('market_identity_mismatch')
+      const { ids: tokens } = marketTradingAssets(m)
       const outcomes=typeof m?.outcomes==='string'?JSON.parse(m.outcomes):m?.outcomes
-      if (m?.conditionId!==p.conditionId || m?.slug!==p.slug || !Array.isArray(tokens) || !Array.isArray(outcomes)
+      if (!Array.isArray(outcomes) || tokens.length !== outcomes.length
         || !outcomes.every(o=>typeof o==='string') || tokens[outcomes.findIndex((o:string)=>o.toLowerCase()==='yes')]!==p.asset) throw new Error('market_identity_mismatch')
       if (m.closed===true || m.active!==true || m.acceptingOrders!==true) continue
       selected.push({ token:p.asset,conditionId:p.conditionId,title:p.title,size:p.size })

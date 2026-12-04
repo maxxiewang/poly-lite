@@ -1,7 +1,9 @@
+import { createSigningVersionLookup } from './polymarket-market-protocol.mjs'
 import { createInterface } from 'node:readline'
 import { reconcileOrderState } from './polymarket-order-utils.mjs'
 import { createPriceCappedV2Execution, submitWeatherEntryPair } from './polymarket-v2-execution.mjs'
 
+const signingVersionFor = createSigningVersionLookup()
 let v2ExecutionPromise = null
 
 function getV2Execution() {
@@ -30,18 +32,21 @@ function errorPayload(error) {
 async function placeOrder(payload) {
   const execution = await getV2Execution()
   if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
+  let signingVersion
+  try { signingVersion = payload.signingVersion ?? await signingVersionFor(payload.tokenId, payload.conditionId) }
+  catch (error) { throw Object.assign(error, { name: 'OrderNotSentError' }) }
   if (payload.mode === 'limit') {
     const price = Number(payload.price)
     const size = Number(payload.size)
     const expiration = Number(payload.expiration)
-    return execution.placeLimit({ tokenId: payload.tokenId, side: payload.side, price, size, expiration, postOnly: payload.postOnly === true })
+    return execution.placeLimit({ signingVersion, tokenId: payload.tokenId, side: payload.side, price, size, expiration, postOnly: payload.postOnly === true })
   }
 
   if (payload.side === 'SELL') {
     const shares = Number(payload.shares)
     const minPrice = Number(payload.minPrice)
     if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('SELL FAK requires minPrice between 0 and 1')
-    return execution.placeSell({ tokenId: payload.tokenId, shares, minPrice, singlePost: payload.singlePost === true, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
+    return execution.placeSell({ signingVersion, tokenId: payload.tokenId, shares, minPrice, singlePost: payload.singlePost === true, orderType: payload.orderType === 'FOK' ? 'FOK' : 'FAK' })
   }
 
   const amount = Number(payload.amount)
@@ -50,7 +55,7 @@ async function placeOrder(payload) {
   if (!Number.isFinite(maxSpend) || maxSpend < amount) throw new Error('maxSpend must be greater than or equal to amount')
   const maxPrice = Number(payload.maxPrice)
   if (payload.maxPrice == null || !Number.isFinite(maxPrice) || maxPrice <= 0 || maxPrice >= 1) throw new Error('V2 BUY FAK requires maxPrice between 0 and 1')
-  return execution.placeBuy({ signingVersion: payload.signingVersion, tokenId: payload.tokenId, amount, maxSpend, maxPrice, deadlineMs: payload.deadlineMs, conditionId: payload.conditionId })
+  return execution.placeBuy({ signingVersion, tokenId: payload.tokenId, amount, maxSpend, maxPrice, deadlineMs: payload.deadlineMs, conditionId: payload.conditionId })
 }
 
 async function warmExecution(payload) {
@@ -126,7 +131,7 @@ rl.on('line', async (line) => {
     const response = input.action === 'weather-entry-pair'
       ? await submitWeatherEntryPair(await getV2Execution(), input)
       : input.action === 'token-balance'
-      ? await (await getV2Execution()).getTokenBalance(input.tokenId)
+      ? await (await getV2Execution()).getTokenBalance(input.tokenId, await signingVersionFor(input.tokenId))
       : input.action === 'cancel'
       ? await cancelOrder(input)
       : input.action === 'user-ws-credentials'

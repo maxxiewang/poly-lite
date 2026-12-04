@@ -59,7 +59,7 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
       marketRequests++
       return Response.json([{ title: 'Test event', markets: [21, 22, 23, 24].map((n, i) => ({
         id: String(n), groupItemTitle: `${n}°C`, outcomePrices: JSON.stringify([0.3 + i * 0.2, 0.7 - i * 0.2]),
-        outcomes: '["No","Yes"]', clobTokenIds: i === 0 ? '["123","456"]' : '["123","123"]',
+        version: 'v2', outcomes: '["No","Yes"]', positionIds: i === 0 ? '["123","456"]' : '["123","123"]',
         active: true, closed: false, acceptingOrders: true,
       })) }])
     }

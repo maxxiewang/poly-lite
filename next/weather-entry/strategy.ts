@@ -7,7 +7,7 @@ export const FLOOR = 0.65
 export const MAX_SAMPLE_AGE_MS = 300_000
 
 export type Quote = { at: number; ask: number | null }
-export type Bucket = { token: string; conditionId: string; label: string; signingVersion?: 3; indicativePrice?: number }
+export type Bucket = { token: string; conditionId: string; label: string; signingVersion?: 2 | 3; indicativePrice?: number }
 export type Market = {
   key: string
   slug: string

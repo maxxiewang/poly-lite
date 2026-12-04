@@ -6,7 +6,7 @@ import { discoverStopPositions, DiscoveryFailure, type DiscoveryDependencies } f
 import { normalizeCurrentPosition } from '../services/polymarket/current-positions-client'
 import { StopStore } from '../weather-stop-loss/store'
 const position=normalizeCurrentPosition({asset:'123',conditionId:'c',size:10,slug:'market',eventSlug:'highest-temperature-in-milan-on-november-13-2026',outcome:'Yes'})!
-const deps:DiscoveryDependencies={positions:async()=>[position],managed:()=>false,market:async()=>[{conditionId:'c',slug:'market',clobTokenIds:'["123","456"]',outcomes:'["Yes","No"]',closed:false,active:true,acceptingOrders:true}]}
+const deps:DiscoveryDependencies={positions:async()=>[position],managed:()=>false,market:async()=>[{conditionId:'c',slug:'market',version:'v2',positionIds:'["123","456"]',outcomes:'["Yes","No"]',closed:false,active:true,acceptingOrders:true}]}
 test('diagnostics retain network/HTTP causes but never raw message or credential content',()=>{
   const secret='private-key=secret authorization=secret https://host?key=secret'
   const details=stopErrorDetails(Object.assign(new Error(secret),{status:403,cause:{code:'ECONNRESET'}}))

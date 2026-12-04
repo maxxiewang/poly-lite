@@ -116,7 +116,7 @@ function normalizeV2ExecutionResponse(response, fields = {}) {
 
 /**
  * @param {ReturnType<typeof createPriceCappedV2Execution>} execution
- * @param {{ tokenId: string, deadlineMs: number, conditionId: string, signingVersion?: 3,
+ * @param {{ tokenId: string, deadlineMs: number, conditionId: string, signingVersion?: 2 | 3,
  *   amount: number, maxSpend: number, maxPrice: number, gtd: { price: number, shares: number, expiresAt: number } }} input
  */
 export async function submitWeatherEntryPair(execution, { tokenId, deadlineMs, conditionId, signingVersion, amount, maxSpend, maxPrice, gtd }) {
@@ -230,7 +230,7 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return { executionAdapter: 'clob-client-v2', conditionId, warmed: true }
     },
 
-    /** @param {{ tokenId: string, amount: number, maxSpend: number, maxPrice: number, deadlineMs?: number, conditionId?: string, signingVersion?: 3 }} input */
+    /** @param {{ tokenId: string, amount: number, maxSpend: number, maxPrice: number, deadlineMs?: number, conditionId?: string, signingVersion?: 2 | 3 }} input */
     async placeBuy({ tokenId, amount, maxSpend, maxPrice, deadlineMs, conditionId, signingVersion }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       for (const [name, value] of Object.entries({ amount, maxSpend, maxPrice })) {
@@ -267,11 +267,12 @@ export function createPriceCappedV2Execution({ environment = process.env, create
         // version-update retry for a market whose one-entry claim is consumed.
         try { response = await client.postOrder(signed, OrderType.FAK, false, false) }
         catch (error) { throw Object.assign(error instanceof Error ? error : new Error('post_failed'), { entryStage: 'post' }) }
-      } else response = await client.createAndPostMarketOrder(request, undefined, OrderType.FAK)
+      } else response = await client.createAndPostMarketOrder(request, signingVersion ? { version: signingVersion } : undefined, OrderType.FAK)
       return normalizeV2OrderResponse(response, { amount, maxSpend, maxPrice })
     },
 
-    async placeSell({ tokenId, shares, minPrice, orderType = OrderType.FAK, singlePost = false }) {
+    /** @param {{ tokenId: string, shares: number, minPrice: number, orderType?: string, singlePost?: boolean, signingVersion?: 2 | 3 }} input */
+    async placeSell({ tokenId, shares, minPrice, orderType = OrderType.FAK, singlePost = false, signingVersion = undefined }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
       if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 1) throw new Error('minPrice must be between 0 and 1')
@@ -283,17 +284,18 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       if (singlePost) {
         // A durable stop attempt must produce at most one POST, without SDK retry.
         let signed
-        try { signed = await client.createMarketOrder(request) }
+        try { signed = await client.createMarketOrder(request, signingVersion ? { version: signingVersion } : undefined) }
         catch (error) { throw Object.assign(error instanceof Error ? error : new Error('signing_failed'), { name: 'OrderNotSentError' }) }
         try { response = await client.postOrder(signed, orderType, false, false) }
         catch (error) {
           if (error?.name === 'ApiError' && [400,401,403,404,422,429].includes(error.status)) error.name = 'RequestRejectedError'
           throw error
         }
-      } else response = await client.createAndPostMarketOrder(request, undefined, orderType)
+      } else response = await client.createAndPostMarketOrder(request, signingVersion ? { version: signingVersion } : undefined, orderType)
       return normalizeV2ExecutionResponse(response, { requestedShares: shares, minPrice })
     },
 
+    /** @param {{ tokenId: string, side: string, price: number, size: number, expiration: number, postOnly?: boolean, deadlineMs?: number, conditionId?: string, signingVersion?: 2 | 3 }} input */
     async placeLimit({ tokenId, side, price, size, expiration, postOnly = false, deadlineMs, conditionId, signingVersion = undefined }) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId is required')
       if (!Number.isFinite(price) || price <= 0 || price >= 1) throw new Error('price must be between 0 and 1')
@@ -302,7 +304,7 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       const client = await getClient()
       const request = { tokenID: tokenId, side: side === 'SELL' ? Side.SELL : Side.BUY, price, size, expiration }
       let response
-      if (deadlineMs === undefined) response = await client.createAndPostOrder(request, undefined, OrderType.GTD, postOnly)
+      if (deadlineMs === undefined) response = await client.createAndPostOrder(request, signingVersion ? { version: signingVersion } : undefined, OrderType.GTD, postOnly)
       else {
         let signed
         try {
@@ -321,9 +323,9 @@ export function createPriceCappedV2Execution({ environment = process.env, create
       return normalizeV2ExecutionResponse(response, { requestedShares: size, signedPrice: price })
     },
 
-    async getTokenBalance(tokenId) {
+    async getTokenBalance(tokenId, signingVersion) {
       if (!tokenId || typeof tokenId !== 'string') throw new Error('tokenId required')
-      const result = await (await getClient()).getBalanceAllowance({ asset_type: AssetType.CONDITIONAL, token_id: tokenId })
+      const result = await (await getClient()).getBalanceAllowance({ asset_type: signingVersion === 3 ? 'CONDITIONAL-V2' : AssetType.CONDITIONAL, token_id: tokenId })
       const balance = Number(result.balance)
       if (!Number.isFinite(balance) || balance < 0) throw new Error('invalid_conditional_balance')
       return { shares: balance / 1_000_000 }

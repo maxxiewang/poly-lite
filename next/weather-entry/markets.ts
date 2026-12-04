@@ -1,3 +1,4 @@
+import { marketTradingAssets } from '../scripts/polymarket-market-protocol.mjs'
 import { cities, type Market } from './strategy'
 
 const GAMMA = 'https://gamma-api.polymarket.com/events'
@@ -46,22 +47,18 @@ export function parseMarket(candidate: Candidate, event: GammaEvent): Market | u
   if (event.slug !== candidate.slug || event.closed || event.archived || !event.markets?.length) return
   const buckets = event.markets.map(market => {
     const outcomes = array(market.outcomes)
-    const tokens = array(market.clobTokenIds)
+    const { ids: tokens, signingVersion } = marketTradingAssets(market)
     const yesIndex = outcomes.findIndex(value => typeof value === 'string' && value.toLowerCase() === 'yes')
     const token = tokens[yesIndex]
     if (outcomes.length !== 2 || tokens.length !== 2 || yesIndex < 0 ||
       typeof token !== 'string' || !/^\d+$/.test(token) || !market.conditionId ||
       !/^0x[0-9a-f]{64}$/i.test(market.conditionId)) throw new Error('invalid_bucket_identity')
-    const positions = array(market.positionIds)
-    const positionMarket = market.version === 'v2' || positions.length > 0
-    if (positionMarket && (positions.length !== tokens.length ||
-      !positions.every((id, index) => id === tokens[index]))) throw new Error('invalid_bucket_identity')
     let indicativePrice: number | undefined
     try {
       const price = Number(array(market.outcomePrices)[yesIndex])
       if (price > 0 && price < 1) indicativePrice = price
     } catch { /* Optional discovery hint only. */ }
-    return { token, ...(positionMarket ? { signingVersion: 3 as const } : {}), conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId, indicativePrice }
+    return { token, signingVersion, conditionId: market.conditionId, label: market.groupItemTitle ?? market.conditionId, indicativePrice }
   })
   if (buckets.length < 2 || new Set(buckets.map(bucket => bucket.token)).size !== buckets.length ||
     new Set(buckets.map(bucket => bucket.conditionId)).size !== buckets.length) throw new Error('invalid_bucket_set')

@@ -1,3 +1,4 @@
+import { marketTradingAssets } from '@/scripts/polymarket-market-protocol.mjs'
 import { cities as entryCities } from '@/weather-entry/cities'
 import { readFile, stat } from 'fs/promises'
 import path from 'path'
@@ -23,6 +24,8 @@ type GammaMarket = {
   description?: string
   resolutionSource?: string
   outcomes?: string | unknown[]
+  version?: string
+  positionIds?: unknown[]
   clobTokenIds?: string | unknown[]
   outcomePrices?: string | unknown[]
   volume?: number | string
@@ -65,7 +68,8 @@ function marketPricesAndTokens(market: GammaMarket) {
   const prices = gammaArray(market.outcomePrices)
   const outcomes = gammaArray(market.outcomes).map(outcome =>
     typeof outcome === 'string' ? outcome.trim().toLowerCase() : '')
-  const tokens = gammaArray(market.clobTokenIds)
+  let tokens: unknown[] = []
+  try { tokens = marketTradingAssets(market).ids } catch { /* Display prices without actionable IDs. */ }
   const yes = outcomes.indexOf('yes')
   const no = outcomes.indexOf('no')
   const binary = outcomes.length === 2 && yes >= 0 && no >= 0

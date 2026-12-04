@@ -296,3 +296,47 @@ test('stop signing failure is not sent; explicit HTTP rejection is retryable; se
     assert.equal(posts,scenario==='sign'?0:1)
   }
 })
+
+test('market protocol selects balances, manual orders and a single stop SELL for each asset', async () => {
+  const { createSigningVersionLookup } = await import('../scripts/polymarket-market-protocol.mjs')
+  for (const version of ['v1', 'v2']) {
+    const expected = version === 'v2' ? 3 : 2
+    const conditionId = '0x' + 'a'.repeat(64)
+    let reads = 0
+    const lookup = createSigningVersionLookup(async url => {
+      reads++
+      if (String(url).includes('/markets-by-token/')) return Response.json({ condition_id: conditionId })
+      return Response.json([{ version, conditionId, positionIds: ['15', '16'], clobTokenIds: '["12","13"]' }])
+    })
+    const tokenId = version === 'v2' ? '15' : '12'
+    const signingVersion = await lookup(tokenId, undefined)
+    assert.equal(signingVersion, expected)
+    assert.equal(await lookup(tokenId, conditionId), expected)
+    assert.equal(reads, 2)
+    await assert.rejects(lookup('99', conditionId), /market_asset_mismatch/)
+    let posts = 0
+    const accepted = { success: true, orderID: 'receipt' }
+    const sign = (_request: unknown, options: { version: number }) => {
+      assert.equal(options.version, expected)
+      return accepted
+    }
+    const client = {
+      getVersion: async () => 2, getClobMarketInfo: async () => ({}),
+      getBalanceAllowance: async (params: unknown) => {
+        assert.deepEqual(params, { asset_type: expected === 3 ? 'CONDITIONAL-V2' : 'CONDITIONAL', token_id: tokenId })
+        return { balance: '5000000' }
+      },
+      createMarketOrder: async (...args: Parameters<typeof sign>) => sign(...args),
+      createAndPostMarketOrder: async (...args: Parameters<typeof sign>) => sign(...args),
+      createAndPostOrder: async (...args: Parameters<typeof sign>) => sign(...args),
+      postOrder: async () => { posts++; return accepted },
+    }
+    const execution = createPriceCappedV2Execution({ createClient: async () => client })
+    assert.deepEqual(await execution.getTokenBalance(tokenId, signingVersion), { shares: 5 })
+    await execution.placeSell({ tokenId, signingVersion, singlePost: true, shares: 5, minPrice: .3 })
+    assert.equal(posts, 1)
+    await execution.placeBuy({ tokenId, signingVersion, amount: 5, maxSpend: 5, maxPrice: .9 })
+    await execution.placeSell({ tokenId, signingVersion, shares: 5, minPrice: .3 })
+    await execution.placeLimit({ tokenId, signingVersion, side: 'BUY', size: 5, price: .3, expiration: Math.floor(Date.now()/1000)+3600 })
+  }
+})

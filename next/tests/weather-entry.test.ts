@@ -123,19 +123,21 @@ test('an already open market can qualify after observing a full window and a rea
 test('Gamma resolves the YES token by outcome name and refuses incomplete bucket sets', () => {
   const candidate = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0).find(item => item.city.id === 49)!
   const event = { slug: candidate.slug, active: true, markets: ['a', 'b'].map((hex, index) => ({
-    outcomes: '["No","Yes"]', clobTokenIds: [String(10 + index), String(20 + index)],
+    version: 'v1', outcomes: '["No","Yes"]', clobTokenIds: [String(10 + index), String(20 + index)],
     active: true, acceptingOrders: true, conditionId: '0x' + hex.repeat(64),
   })) }
   const result = parseMarket(candidate, event)
   assert.equal(result?.accepting, true)
   assert.deepEqual(result?.buckets.map(bucket => bucket.token), ['20', '21'])
-  assert.equal(result?.buckets[0].signingVersion, undefined)
+  assert.equal(result?.buckets[0].signingVersion, 2)
   for (const cityId of [49, 6]) {
     const city = candidates(new Date('2026-12-03T04:00:00Z')).find(item => item.city.id === cityId)!
     const markets = event.markets.map(m => ({ ...m, version: 'v2', positionIds: m.clobTokenIds }))
     assert.deepEqual(parseMarket(city, { slug: city.slug, markets })?.buckets.map(b => b.signingVersion), [3, 3])
-    markets[0].positionIds = markets[0].positionIds.slice().reverse()
-    assert.throws(() => parseMarket(city, { slug: city.slug, markets }), /invalid_bucket_identity/)
+    markets[0].positionIds = ['77', '88']
+    assert.equal(parseMarket(city, { slug: city.slug, markets })?.buckets[0].token, '88')
+    markets[0].version = 'unknown'
+    assert.throws(() => parseMarket(city, { slug: city.slug, markets }), /unsupported_market_version/)
   }
   assert.throws(() => parseMarket(candidate, { ...event, markets: event.markets.slice(0, 1) }), /invalid_bucket_set/)
 })
@@ -398,7 +400,7 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
 
   await t.test('price increases above trigger are allowed below global cap, but 98 cents is rejected', async subtest => {
     const { handleSignal } = await import('../weather-entry/execution')
-    const buckets = market.buckets.map((bucket, index) => ({ ...bucket, conditionId: '0x' + String(index + 1).repeat(64) }))
+    const buckets = market.buckets.map((bucket, index) => ({ ...bucket, signingVersion: 2 as const, conditionId: '0x' + String(index + 1).repeat(64) }))
     const activeMarket = { ...market, day: candidates(new Date()).find(c => c.city.id === market.city.id)!.day, accepting: true, buckets }
     let bookReads = 0
     let testAsk: string | undefined
@@ -406,7 +408,7 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
     subtest.mock.method(globalThis, 'fetch', async (url: string) => {
       if (url.startsWith('https://gamma-api.')) return Response.json([{
         slug: market.slug, active: true, markets: buckets.map(bucket => ({
-          conditionId: bucket.conditionId, outcomes: ['Yes', 'No'], clobTokenIds: [bucket.token, bucket.token + '0'],
+          version: 'v1', conditionId: bucket.conditionId, outcomes: ['Yes', 'No'], clobTokenIds: [bucket.token, bucket.token + '0'],
           active: true, acceptingOrders: true,
         })),
       }])
