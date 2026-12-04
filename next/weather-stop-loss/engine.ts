@@ -1,4 +1,4 @@
-import { orderId, sellShares, shouldTrigger, type Book } from './logic'
+import { orderId, sellShares, type Book } from './logic'
 import { StopStore, type StopPosition } from './store'
 
 export type StopDependencies = {
@@ -40,15 +40,12 @@ export class StopEngine {
     if (this.deps.blocked(token)) { this.note(p,'manual_control_paused'); return }
     if (this.store.unresolvedExternal(token)) { this.note(p,'external_order_history_unknown'); return }
     if (this.store.lock(wallet,token)) { this.note(p,'other_execution_pending'); return }
-    const book = await this.deps.book(token)
-    if (book.bid === null) { this.note(p,'empty_bid_book'); return }
-    if (p.state === 'watching') {
-      if (!shouldTrigger(book)) { if (p.note) this.note(p,''); return }
-      const confirmed = await this.deps.book(token)
-      if (!shouldTrigger(confirmed)) return
-      p = { ...p,state: 'exiting',note: '' }
-      this.store.save(p)
-      this.store.event(wallet,token,'stop_triggered',{ bestBid: confirmed.bid,threshold: .30 })
+    if (p.state !== 'exiting') return
+    // A pre-migration exit may still have a receipt to reconcile. Never continue
+    // selling the legacy target after reconciliation without a new DSH decision.
+    if (this.store.review(wallet,token)?.target == null) {
+      this.store.save({ ...p,state:'watching',note:'awaiting_dsh_review' })
+      return
     }
     // Once latched, a bounce does not cancel liquidation. Never cancel other users' orders.
     if ((await this.deps.openOrders(token)).length) { this.note(p,'open_orders_block_exit'); return }
@@ -64,11 +61,11 @@ export class StopEngine {
     const claimed = this.store.claimAttempt(p,shares)
     if (!claimed) return
     try {
-      const response = await this.deps.sell(token,shares,latest.tick,claimed.attempt!)
+      const response = await this.deps.sell(token,shares,latest.bid,claimed.attempt!)
       const id = orderId(response)
       if (!id) throw new Error('missing_order_id')
       this.store.save({ ...claimed,state: 'reconciling',order_id: id })
-      this.store.event(wallet,token,'sell_submitted',{ orderId: id,shares,minPrice: latest.tick })
+      this.store.event(wallet,token,'sell_submitted',{ orderId: id,shares,minPrice: latest.bid })
     } catch (error) {
       const rejected = error instanceof Error && ['RequestRejectedError','OrderNotSentError'].includes(error.name)
       // Explicit rejection permits another attempt on the next cycle; any ambiguous result stays locked.

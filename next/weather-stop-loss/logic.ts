@@ -1,8 +1,8 @@
-export const STOP_PRICE = 0.30
+export const STOP_PRICE = 0.65
 export const MAX_BOOK_AGE_MS = 5_000
-export type Book = { bid: number | null; tick: number; minSize: number; at: number }
+export type Book = { ask?: number | null; bidSize?: number; askSize?: number; bid: number | null; tick: number; minSize: number; at: number }
 export function parseBook(value: unknown, token: string, now = Date.now()): Book {
-  const b = value as { asset_id?: string; timestamp?: string; bids?: { price: string; size: string }[]; tick_size?: string; min_order_size?: string }
+  const b = value as { asset_id?: string; timestamp?: string; asks?: { price: string; size: string }[]; bids?: { price: string; size: string }[]; tick_size?: string; min_order_size?: string }
   if (!b || b.asset_id !== token || !Array.isArray(b.bids)) throw new Error('invalid_book')
   const at = Number(b.timestamp), tick = Number(b.tick_size), minSize = Number(b.min_order_size)
   if (!Number.isFinite(at) || now-at > MAX_BOOK_AGE_MS || at > now+1000) throw new Error('stale_book')
@@ -13,9 +13,16 @@ export function parseBook(value: unknown, token: string, now = Date.now()): Book
     if (!Number.isFinite(price) || price <= 0 || price >= 1 || !Number.isFinite(size) || size <= 0) throw new Error('invalid_bid')
     bid = Math.max(bid ?? 0,price)
   }
-  return { bid,tick,minSize,at }
+  let ask: number | null = null, askSize = 0
+  for (const level of b.asks ?? []) {
+    const price = Number(level.price), size = Number(level.size)
+    if (!(price > 0 && price < 1 && size > 0 && Number.isFinite(size))) throw new Error('invalid_ask')
+    if (ask === null || price < ask) { ask = price; askSize = size }
+  }
+  const bidSize = b.bids.reduce((sum, level) => sum + (Number(level.price) === bid ? Number(level.size) : 0), 0)
+  return { ask, bid, bidSize, askSize, tick,minSize,at }
 }
-export function shouldTrigger(book: Book) { return book.bid !== null && book.bid <= STOP_PRICE }
+export function shouldTrigger(book: Book) { return book.ask != null && book.ask <= STOP_PRICE }
 export function sellShares(remaining: number, available: number) {
   return Math.floor(Math.max(0,Math.min(remaining,available))*100)/100
 }

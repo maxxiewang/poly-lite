@@ -67,7 +67,7 @@ GTD 使用 `postOnly`，以交易所有效挂单 30 分钟为目标。到期后 
 离线测试使用模拟API及临时数据库，不启动实盘worker，不用生产数据库做测试。
 旧跨越恢复辅助函数和表暂保留兼容，但实盘worker不再以其判定是否允许再次评估。
 
-已有天气YES持仓的30¢止损由独立 `weather-stop-loss` 服务处理，见[止损说明](../weather-stop-loss/README.md)。
+天气YES持仓的DSH止损由独立 `weather-stop-loss` 服务处理，见[止损说明](../weather-stop-loss/README.md)。
 
 ## 五条件状态展示
 

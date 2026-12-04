@@ -9,6 +9,8 @@ import { claimStopProcess } from '../weather-stop-loss/process-lock'
 function setup(overrides: Partial<StopDependencies> = {}) {
   const db = new Database(':memory:'), store = new StopStore(db), wallet = 'wallet', token = 'token'
   store.initialize(wallet,[{ token,conditionId:'condition',title:'test',size:10 }])
+  store.db.prepare('INSERT INTO weather_stop_reviews(wallet,token,target) VALUES(?,?,?)').run(wallet,token,10)
+  store.save({...store.get(wallet,token)!,state:'exiting'})
   const calls: { shares:number; floor:number }[] = []
   const deps: StopDependencies = {
     book:async () => ({ bid:.30,tick:.001,minSize:1,at:Date.now() }),balance:async () => 10,openOrders:async () => [],blocked:() => false,
@@ -17,10 +19,10 @@ function setup(overrides: Partial<StopDependencies> = {}) {
   }
   return { db,store,wallet,token,calls,deps,engine:new StopEngine(store,deps),position:() => store.get(wallet,token)! }
 }
-test('fresh best bid inclusive 30; no bid, stale/future/malformed books never signal',() => {
-  const raw = { asset_id:'t',timestamp:'10000',bids:[{ price:'.30',size:'4' }],tick_size:'.001',min_order_size:'1' }
+test('fresh best ask inclusive 65; no ask, stale/future/malformed books never signal',() => {
+  const raw = { asset_id:'t',timestamp:'10000',asks:[{ price:'.65',size:'5' }],bids:[{ price:'.30',size:'4' }],tick_size:'.001',min_order_size:'1' }
   assert.equal(shouldTrigger(parseBook(raw,'t',10000)),true)
-  assert.equal(shouldTrigger(parseBook({ ...raw,bids:[] },'t',10000)),false)
+  assert.equal(shouldTrigger(parseBook({ ...raw,asks:[] },'t',10000)),false)
   assert.throws(() => parseBook(raw,'t',16000),/stale/)
   assert.throws(() => parseBook(raw,'t',8000),/stale/)
   assert.throws(() => parseBook({ ...raw,bids:[{ price:'NaN',size:'4' }] },'t',10000),/invalid_bid/)
@@ -32,20 +34,18 @@ test('only weather YES is eligible, snapshot never grows on restart',() => {
   const s=setup(); assert.equal(s.store.initialize(s.wallet,[{ token:'new',conditionId:'c',title:'new',size:2 }]),false)
   assert.equal(s.store.positions(s.wallet).length,1);s.db.close()
 })
-test('startup below stop executes at market tick, terminal fill completes only after reconciliation',async () => {
+test('confirmed exit executes at current bid, terminal fill completes only after reconciliation',async () => {
   const s=setup();await s.engine.step(s.wallet,s.token)
-  assert.deepEqual(s.calls,[{ shares:10,floor:.001 }]);assert.equal(s.position().state,'reconciling')
+  assert.deepEqual(s.calls,[{ shares:10,floor:.30 }]);assert.equal(s.position().state,'reconciling')
   await new StopEngine(s.store,s.deps).step(s.wallet,s.token)
   assert.equal(s.position().state,'done');assert.equal(s.position().remaining,0);assert.equal(s.store.lock(s.wallet,s.token),undefined);s.db.close()
 })
-test('confirmation bounce aborts; partial fill resumes remaining despite subsequent price rebound',async () => {
-  let books=0
-  const s=setup({ book:async () => ({ bid:++books===2 ? .40 : .20,tick:.01,minSize:1,at:Date.now() }),reconcile:async () => ({ terminal:true,filled:4 }) })
-  await s.engine.step(s.wallet,s.token);assert.equal(s.calls.length,0)
+test('partial fill resumes only the remaining target after restart',async () => {
+  const s=setup({reconcile:async()=>({terminal:true,filled:4})})
   await s.engine.step(s.wallet,s.token);await s.engine.step(s.wallet,s.token)
   assert.equal(s.position().remaining,6)
-  s.deps.book=async () => ({ bid:.60,tick:.01,minSize:1,at:Date.now() })
-  await s.engine.step(s.wallet,s.token);assert.equal(s.calls[1].shares,6);s.db.close()
+  await new StopEngine(s.store,s.deps).step(s.wallet,s.token)
+  assert.equal(s.calls[1].shares,6);s.db.close()
 })
 test('timeout and restart without order ID do not repeat submission',async () => {
   let calls=0
@@ -92,4 +92,56 @@ test('process lock cannot expire under a slow live worker, dead same-host proces
 test('legacy unknown Hermes order blocks stop instead of racing a prior submission',async () => {
   const s=setup();s.db.exec("CREATE TABLE hermes_trading_order_requests(token_id TEXT,status TEXT); INSERT INTO hermes_trading_order_requests VALUES ('token','UNKNOWN')")
   await s.engine.step(s.wallet,s.token);assert.equal(s.calls.length,0);assert.equal(s.position().note,'external_order_history_unknown');s.db.close()
+})
+
+test('ask confirmation, persistent HOLD appointment and one percentage target',async t=>{
+  const { StopChannel } = await import('../weather-stop-loss/channel')
+  const s=setup()
+  s.db.exec('DELETE FROM weather_stop_reviews')
+  s.store.save({...s.position(),state:'watching'})
+  let now=1_000_000, ask=.98, calls=0, metar='A'
+  t.mock.method(Date,'now',()=>now)
+  const deps={...s.deps,book:async()=>({bid:.4,ask,tick:.01,minSize:1,at:now}),
+    weather:async()=>({latestMetar:metar,date:'test',reports:[],taf:null,dataQuality:null,displayPrices:[]}),
+    decide:async()=> ++calls===1 ? {action:'HOLD' as const,minutes:10,wakeOnMetar:true,reason:'wait'}
+      : {action:'EXIT' as const,reason:'new report'}}
+  let channel=new StopChannel(s.store,80,deps)
+  await channel.step(s.position());assert.equal(calls,0)
+  ask=.65;await channel.step(s.position());now+=5000;await channel.step(s.position())
+  assert.equal(calls,1)
+  channel=new StopChannel(s.store,80,deps);ask=.90;await channel.step(s.position());assert.equal(calls,1)
+  metar='B'
+  const balance=deps.balance
+  deps.balance=async()=>{throw new Error('balance unavailable')}
+  await assert.rejects(channel.step(s.position()),/balance unavailable/)
+  assert.equal(s.position().state,'sizing')
+  deps.balance=balance
+  channel=new StopChannel(s.store,50,deps)
+  await channel.step(s.position())
+  assert.equal(calls,2)
+  assert.equal(s.position().remaining,8)
+  assert.equal(s.store.review(s.wallet,s.token)?.target,8)
+  s.store.sync(s.wallet,[{token:s.token,conditionId:'condition',title:'test',size:10}])
+  assert.equal(s.position().remaining,8)
+  await s.engine.step(s.wallet,s.token);assert.equal(s.calls[0].shares,8)
+  s.db.close()
+})
+
+test('legacy exit never posts a new sell and rediscovery keeps a completed DSH residual closed',async()=>{
+  const s=setup()
+  s.db.exec('DELETE FROM weather_stop_reviews')
+  await s.engine.step(s.wallet,s.token)
+  assert.equal(s.calls.length,0)
+  assert.equal(s.position().state,'watching')
+  const holding={token:s.token,conditionId:'condition',title:'test',size:2}
+  s.store.sync(s.wallet,[holding,{...holding,token:'later'}])
+  assert.equal(s.store.get(s.wallet,'later')?.state,'watching')
+  s.db.prepare('INSERT INTO weather_stop_reviews(wallet,token,target) VALUES (?,?,?)').run(s.wallet,s.token,8)
+  s.store.save({...s.position(),state:'done',remaining:0})
+  s.store.sync(s.wallet,[holding])
+  assert.equal(s.position().state,'done')
+  s.store.sync(s.wallet,[])
+  s.store.sync(s.wallet,[holding])
+  assert.equal(s.position().state,'watching')
+  s.db.close()
 })

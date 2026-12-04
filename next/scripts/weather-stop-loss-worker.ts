@@ -1,4 +1,11 @@
+import Database from 'better-sqlite3'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { root as dshDirectory } from '../weather-analysts/files'
+import { normalizeConfirmedMatchedShares } from './polymarket-order-utils.mjs'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
+import { StopChannel } from '../weather-stop-loss/channel'
+import { assess, weatherEvidence } from '../weather-stop-loss/review'
 import { StopEngine } from '../weather-stop-loss/engine'
 import { stopStore } from '../weather-stop-loss/store'
 import { stopConfig } from '../weather-stop-loss/config'
@@ -17,34 +24,14 @@ async function json(url: string) {
   return r.json()
 }
 async function main() {
-  const { wallet,enabled } = stopConfig()
+  const { wallet,enabled,exitPercent } = stopConfig()
   if (!enabled) { log('disabled'); setInterval(() => log('disabled'),60000); return }
   const store = stopStore()
   claimStopProcess(store.db,wallet)
   let running = true
   process.once('SIGTERM',() => { running = false })
   process.once('SIGINT',() => { running = false })
-  // Capture the initial scope once, atomically. Restarting never enrolls new purchases.
-  while (running && !store.initialized(wallet)) {
-    let stage = 'positions_api'
-    try {
-      const selected = await discoverStopPositions(wallet,{
-        ...publicDiscovery,managed:token => manualTradingControlRepository.isAssetManaged(token),
-      }, context => { stage=context.stage;log('initialization_progress',context) })
-      stage = 'cohort_persistence'
-      store.initialize(wallet,selected)
-      store.event(wallet,null,'cohort_initialized',{ count: selected.length })
-      log('cohort_initialized',{ count: selected.length,threshold: .30,sellFloor: 'market_tick',scope: 'existing_weather_yes_only' })
-    } catch (error) {
-      const details = error instanceof DiscoveryFailure ? { ...error.context,...error.details } : { stage,...stopErrorDetails(error) }
-      log('initialization_retry',details)
-      try { store.heartbeat(wallet,{ phase:'initialization_failed',...details }) } catch (storageError) {
-        log('initialization_status_write_failed',stopErrorDetails(storageError))
-      }
-      await sleep(10000)
-    }
-  }
-  const engine = new StopEngine(store,{
+  const deps: import('../weather-stop-loss/engine').StopDependencies = {
     book: async token => parseBook(await json(`https://clob.polymarket.com/book?token_id=${encodeURIComponent(token)}`),token),
     balance: async token => {
       const r = await fetchPolymarketTokenBalance(token) as { shares?: number }
@@ -59,8 +46,14 @@ async function main() {
       }
       const orders = await read()
       const owned = entryGtdOrderIds(store.db, token).filter(id => orders.some(order => order?.id === id))
+      const dshLedger = path.join(dshDirectory,'entry-orders.sqlite')
+      if (existsSync(dshLedger)) {
+        const dsh = new Database(dshLedger,{ readonly:true,fileMustExist:true })
+        try { owned.push(...entryGtdOrderIds(dsh,token).filter(id => orders.some(order => order.id === id))) }
+        finally { dsh.close() }
+      }
       if (!owned.length) return orders
-      for (const orderId of owned) {
+      for (const orderId of Array.from(new Set(owned))) {
         await cancelPolymarketOrder({ orderId })
         log('entry_gtd_cancel_requested', { token, orderId })
       }
@@ -68,54 +61,56 @@ async function main() {
     },
     sell: (tokenId,shares,minPrice,attempt) => placeWeatherStopSell({ tokenId,shares,minPrice },attempt),
     reconcile: async (tokenId,orderId,requestedShares) => {
-      const r = await reconcilePolymarketOrder({ tokenId,orderId,requestedShares,attempts: 1 }) as { terminal?: boolean; filledShares?: number | null; isOpen?: boolean }
-      return { terminal: r.terminal === true && r.isOpen === false,filled: typeof r.filledShares === 'number' ? r.filledShares : null }
+      const r = await reconcilePolymarketOrder({ tokenId,orderId,requestedShares,attempts: 1 }) as { terminal?: boolean; order?: { id?:string; asset_id?:string; size_matched?:string; original_size?:string }; isOpen?: boolean }
+      const order = r.order
+      const matched = order?.id === orderId && order.asset_id === tokenId && order.size_matched?.trim()
+        ? normalizeConfirmedMatchedShares(order.size_matched,requestedShares,order.original_size) : null
+      return {terminal:r.terminal===true && r.isOpen===false,filled:matched}
     },
     blocked: token => manualTradingControlRepository.isAssetManaged(token),
-  })
+  }
+  const engine = new StopEngine(store,deps)
+  const channel = new StopChannel(store,exitPercent,{...deps,weather:weatherEvidence,decide:assess})
   const busy = new Set<string>(), nextCheck = new Map<string,number>()
   const check = (token: string) => {
     if (!running || busy.size >= 4 || busy.has(token) || Date.now() < (nextCheck.get(token) ?? 0)) return
     busy.add(token)
-    void engine.step(wallet,token).catch(error => {
+    const position = store.get(wallet,token)!
+    const review = ['watching','reviewing','sizing'].includes(position.state)
+    const task = async () => {
+      if (review) await channel.step(position)
+      if (!review || store.get(wallet,token)?.state==='exiting') await engine.step(wallet,token)
+    }
+    void task().catch(error => {
       log('position_check_failed',{ token,...stopErrorDetails(error) })
-      nextCheck.set(token,Date.now()+5000)
+      nextCheck.set(token,Date.now()+(review ? 30000 : 5000))
     }).finally(() => { busy.delete(token); nextCheck.set(token,Math.max(nextCheck.get(token) ?? 0,Date.now()+(store.get(wallet,token)?.note === 'order_rejected' ? 15000 : 2000))) })
   }
-  // WS is a low-latency wake-up hint only. Trading always uses a fresh REST book.
-  let socket: WebSocket | undefined, lastMessage = 0, lastConnect = 0, heartbeat = 0
-  const tokens = store.positions(wallet).filter(p => p.state !== 'done').map(p => p.token)
-  const allowed = new Set(tokens)
+  let refreshAt=0, heartbeat=0, refreshed=false, discoveryOK=false
   while (running) {
-    const now = Date.now()
-    if (tokens.length && (!socket || socket.readyState === WebSocket.CLOSED) && now-lastConnect >= 5000) {
-      lastConnect = now
-      const ws = new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market'); socket = ws; lastMessage = now
-      ws.onopen = () => { ws.send(JSON.stringify({ assets_ids: tokens,type: 'market',custom_feature_enabled: true })); log('stream_connected') }
-      ws.onmessage = message => {
-        lastMessage = Date.now()
-        try {
-          const payload = JSON.parse(String(message.data))
-          for (const m of Array.isArray(payload) ? payload : [payload]) {
-            if (allowed.has(m.asset_id)) check(m.asset_id)
-            for (const change of m.price_changes ?? []) if (allowed.has(change.asset_id)) check(change.asset_id)
-          }
-        } catch { /* PONG and malformed frames cannot trigger an order directly. */ }
+    const now=Date.now()
+    if (now>=refreshAt) {
+      try {
+        const selected=await discoverStopPositions(wallet,{ ...publicDiscovery,managed:deps.blocked })
+        store.sync(wallet,selected)
+        refreshed=true
+        discoveryOK=true
+      } catch (error) {
+        discoveryOK=false
+        log('discovery_failed',error instanceof DiscoveryFailure ? {...error.context,...error.details} : stopErrorDetails(error))
       }
-      ws.onerror = () => { ws.close() }
+      refreshAt=Date.now()+(discoveryOK?60000:10000)
     }
-    if (socket?.readyState === WebSocket.OPEN && now-lastMessage > 25000) { socket.close(); log('stream_stale_rest_fallback') }
-    if (socket?.readyState === WebSocket.OPEN && now-heartbeat >= 10000) socket.send('PING')
-    for (const p of store.positions(wallet)) if (p.state !== 'done') check(p.token)
+    for (const p of store.positions(wallet)) if (p.state !== 'done' && ((refreshed && discoveryOK) || ['reconciling','unknown','submitting'].includes(p.state))) check(p.token)
     if (now-heartbeat >= 10000) {
       heartbeat = now
       const states = store.positions(wallet).map(p => ({ token:p.token,state:p.state,remaining:p.remaining,note:p.note }))
-      store.heartbeat(wallet,{ phase:'monitoring',inFlight:busy.size,streamConnected:socket?.readyState === WebSocket.OPEN })
-      log('heartbeat',{ threshold:.30,inFlight:busy.size,states })
+      store.heartbeat(wallet,{ phase:discoveryOK?'monitoring':'initialization_failed',inFlight:busy.size })
+      log('heartbeat',{ askThreshold:.65,exitPercent,inFlight:busy.size,states })
     }
     await sleep(500)
   }
-  socket?.close()
+  while (busy.size) await sleep(200)
   // PM2 may kill us while an order is in flight; persisted submitting state prevents replay.
   log('shutdown',{ inFlight:busy.size })
   process.exit(0)

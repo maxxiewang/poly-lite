@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import { getDatabase } from '../database/db'
 
-export type PositionState = 'watching' | 'exiting' | 'submitting' | 'reconciling' | 'unknown' | 'done'
+export type PositionState = 'watching' | 'reviewing' | 'sizing' | 'exiting' | 'submitting' | 'reconciling' | 'unknown' | 'done'
 export type StopPosition = {
   wallet: string; token: string; condition_id: string; title: string; initial: number; remaining: number
   state: PositionState; order_id: string | null; requested: number; attempt: string | null
@@ -24,6 +24,9 @@ export class StopStore {
       CREATE TABLE IF NOT EXISTS weather_execution_locks (
         wallet TEXT NOT NULL, token TEXT NOT NULL, request_id TEXT NOT NULL, owner TEXT NOT NULL,
         created_at INTEGER NOT NULL, PRIMARY KEY(wallet, token));
+      CREATE TABLE IF NOT EXISTS weather_stop_reviews (
+        wallet TEXT NOT NULL, token TEXT NOT NULL, due INTEGER NOT NULL DEFAULT 0,
+        metar TEXT, reason TEXT, percent REAL, target REAL, PRIMARY KEY(wallet,token));
       CREATE TABLE IF NOT EXISTS weather_stop_events (
         id INTEGER PRIMARY KEY, at INTEGER NOT NULL, wallet TEXT NOT NULL, token TEXT, event TEXT NOT NULL, details TEXT NOT NULL);`)
   }
@@ -47,6 +50,31 @@ export class StopStore {
       return true
     }).immediate()
   }
+  review(wallet: string, token: string) {
+    return this.db.prepare('SELECT * FROM weather_stop_reviews WHERE wallet=? AND token=?').get(wallet,token) as
+      { due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null } | undefined
+  }
+  sync(wallet: string, positions: {token:string;conditionId:string;title:string;size:number}[]) {
+    const active = new Set(positions.map(p => p.token))
+    this.db.transaction(() => {
+      this.initialize(wallet,positions)
+      for (const p of positions) {
+        const previous = this.get(wallet,p.token)
+        if (previous?.state === 'done' && !this.review(wallet,p.token)) {
+          this.save({...previous,state:'watching',remaining:p.size,note:'awaiting_dsh_review'})
+        }
+        this.db.prepare(`INSERT INTO weather_stop_positions(wallet,token,condition_id,title,initial,remaining,state,updated_at)
+          VALUES(?,?,?,?,?,?,'watching',?) ON CONFLICT(wallet,token) DO UPDATE SET remaining=excluded.remaining
+          WHERE weather_stop_positions.state IN ('watching','reviewing')`).run(wallet,p.token,p.conditionId,p.title,p.size,p.size,Date.now())
+      }
+      for (const p of this.positions(wallet)) {
+        if (active.has(p.token) || this.lock(wallet,p.token) || ['unknown','submitting','reconciling'].includes(p.state)) continue
+        this.db.prepare('DELETE FROM weather_stop_reviews WHERE wallet=? AND token=?').run(wallet,p.token)
+        this.db.prepare('DELETE FROM weather_stop_positions WHERE wallet=? AND token=?').run(wallet,p.token)
+        this.event(wallet,p.token,'position_left_monitor')
+      }
+    }).immediate()
+  }
   positions(wallet: string) { return this.db.prepare('SELECT * FROM weather_stop_positions WHERE wallet=?').all(wallet) as StopPosition[] }
   get(wallet: string, token: string) { return this.db.prepare('SELECT * FROM weather_stop_positions WHERE wallet=? AND token=?').get(wallet,token) as StopPosition | undefined }
   save(p: StopPosition) {
@@ -66,8 +94,8 @@ export class StopStore {
   acquire(wallet: string, token: string, owner: 'external' | 'stop', requestId: string = randomUUID()) {
     return this.db.transaction(() => {
       const p = this.get(wallet,token)
-      // Keep completed cohort assets reserved: a delayed external request must not reopen them.
-      if (owner === 'external' && p) throw new Error('weather_stop_owned_asset')
+      // Only an active exit or an unresolved submission owns the asset.
+      if (owner === 'external' && p && ['sizing','exiting','submitting','reconciling','unknown'].includes(p.state)) throw new Error('weather_stop_owned_asset')
       if (owner === 'stop' && (!p || p.state !== 'submitting' || p.attempt !== requestId)) throw new Error('weather_stop_invalid_attempt')
       if (this.lock(wallet,token)) throw new Error('weather_token_execution_locked')
       this.db.prepare('INSERT INTO weather_execution_locks VALUES (?,?,?,?,?)').run(wallet,token,requestId,owner,Date.now())
