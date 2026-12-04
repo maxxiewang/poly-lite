@@ -1,3 +1,4 @@
+import { readDshOrderConfig } from '../weather-analysts/order-config'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
@@ -21,23 +22,24 @@ test('DSH consumes the first publication independently and persists both legs ac
     const journal = new OrderJournal(db)
     let sends = 0
     const api: NonNullable<Parameters<typeof submitFirstDshBuy>[6]> = {
-      book: async () => ({ bestBid: .73, best: { price: .76, size: 10 }, tick: .01, minSize: 5, at: Date.now() }),
+      book: async () => ({ bestBid: .73, best: { price: .76, size: 10 }, tick: .01, minSize: 8, at: Date.now() }),
       warm: async () => ({}), fak: async () => assert.fail('expected a pair'),
       pair: async (input, guard, record) => {
         guard.beforeSubmit()
-        assert.equal(input.amount, 3)
-        assert.equal(input.maxSpend, 3)
+        assert.equal(input.amount, 4.25)
+        assert.equal(input.maxSpend, 4.25)
         assert.equal(input.maxPrice, .99)
         assert.equal(input.tokenId, '123')
         assert.equal(input.gtd.price, .74)
-        assert.equal(input.gtd.shares, 5)
+        assert.equal(input.gtd.shares, 8)
         const result = { fak: { error: 'unknown' as const }, gtd: { orderId: 'gtd-1' } }
         record(result)
         sends++
         return result
       },
     }
-    const fire = (j: OrderJournal, since = 0) => submitFirstDshBuy(day, market, j, .99, new Set(), since, api)
+    const config = readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', WEATHER_DSH_FAK_AMOUNT_USD: '4.25', WEATHER_DSH_GTD_SHARES: '8' })
+    const fire = (j: OrderJournal, since = 0) => submitFirstDshBuy(day, market, j, config, new Set(), since, api)
     await fire(journal, +now + 1)
     assert.equal(journal.hasClaim(key), false)
     await Promise.all([fire(journal), fire(journal)])
@@ -45,12 +47,17 @@ test('DSH consumes the first publication independently and persists both legs ac
     assert.equal(sends, 1)
     assert.equal(journal.pending()[0].status, 'unknown')
     assert.equal(journal.pendingGtd()[0].orderId, 'gtd-1')
+    assert.equal(journal.pendingGtd()[0].shares, 8)
+    assert.equal(db.prepare('SELECT reserved FROM weather_entry_claims WHERE key = ?').pluck().get(key), 4.25)
+    const details = JSON.parse(String(db.prepare("SELECT fields FROM weather_entry_events WHERE event = 'dsh_order_attempt'").pluck().get()))
+    assert.equal(details.maxSpendUsd, 4.25)
+    assert.equal(details.gtdShares, 8)
     day.cityId = 7
-    api.book = async () => ({ bestBid: null, best: { price: .72, size: 10 }, tick: .01, minSize: 5, at: Date.now() })
+    api.book = async () => ({ bestBid: .70, best: { price: .72, size: 10 }, tick: .01, minSize: 9, at: Date.now() })
     let soloOrders = 0
     api.fak = async (input, guard) => {
       guard?.beforeSubmit()
-      assert.equal(input.amount, 3)
+      assert.equal(input.amount, 4.25)
       soloOrders++
       return { orderId: 'solo' }
     }
@@ -66,4 +73,13 @@ test('DSH consumes the first publication independently and persists both legs ac
     await fire(journal)
     assert.equal(sends, 1)
   } finally { db.close(); mechanicalDb.close() }
+})
+
+test('DSH order config defaults and invalid live sizes', () => {
+  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 3, gtdShares: 5, maxPrice: .99 })
+  for (const key of ['WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES']) {
+    for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
+      assert.throws(() => readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', [key]: value }), new RegExp(key))
+    }
+  }
 })

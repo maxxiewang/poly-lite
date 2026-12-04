@@ -1,3 +1,4 @@
+import { readDshOrderConfig } from '../weather-analysts/order-config'
 import { existsSync } from 'node:fs'
 import { OrderJournal } from '../weather-entry/journal'
 import { randomUUID } from 'node:crypto'
@@ -43,16 +44,15 @@ const origin = process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000'
 const iso = () => new Date().toISOString()
 const busy = new Set<number>()
 let stopping = false
-const ordersEnabled = process.env.WEATHER_DSH_ORDERS_ENABLED === 'true'
-const orderCap = Number(process.env.WEATHER_DSH_MAX_PRICE_CENTS ?? '99') / 100
+const orderConfig = readDshOrderConfig()
 const activeOrders = new Set<string>()
 let orderJournal: OrderJournal | undefined
 let enabledSince = Date.now()
 
 async function tradeFirstBuy(day: CityDayRecord, card: Card) {
-  if (ordersEnabled && orderJournal) {
+  if (orderConfig.enabled && orderJournal) {
     const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
-    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderCap, activeOrders, enabledSince)
+    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince)
   }
 }
 async function save(day: CityDayRecord) {
@@ -452,13 +452,12 @@ async function main() {
   process.on('SIGINT', () => {
     stopping = true
   })
-  if (ordersEnabled && !(orderCap > 0 && orderCap < 1)) throw new Error('invalid WEATHER_DSH_MAX_PRICE_CENTS')
   const orderPath = path.join(root, 'entry-orders.sqlite')
-  const orderDb = ordersEnabled || existsSync(orderPath) ? new Database(orderPath) : undefined
+  const orderDb = orderConfig.enabled || existsSync(orderPath) ? new Database(orderPath) : undefined
   if (orderDb) {
     orderJournal = new OrderJournal(orderDb)
     orderDb.exec('CREATE TABLE IF NOT EXISTS dsh_activation (id INTEGER PRIMARY KEY, since INTEGER NOT NULL)')
-    if (ordersEnabled) {
+    if (orderConfig.enabled) {
       orderDb.prepare('INSERT OR IGNORE INTO dsh_activation VALUES (1, ?)').run(enabledSince)
       enabledSince = Number(orderDb.prepare('SELECT since FROM dsh_activation WHERE id = 1').pluck().get())
     } else orderDb.exec('DELETE FROM dsh_activation')
