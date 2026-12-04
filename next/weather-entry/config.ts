@@ -5,7 +5,7 @@ export function readWeatherEntryConfig(env: NodeJS.ProcessEnv = process.env) {
   const maxSpreadCents = Number(env.WEATHER_ENTRY_MAX_SPREAD_CENTS ?? 30)
   const invalid: string[] = []
   const signalSource = env.WEATHER_ENTRY_SIGNAL_SOURCE ?? 'mechanical'
-  if (!['mechanical', 'dsh'].includes(signalSource)) invalid.push('WEATHER_ENTRY_SIGNAL_SOURCE')
+  if (signalSource !== 'mechanical') invalid.push('WEATHER_ENTRY_SIGNAL_SOURCE')
   if (!Number.isFinite(maxSpendUsd) || maxSpendUsd <= 0) invalid.push('WEATHER_ENTRY_MAX_SPEND_USD')
   if (!Number.isFinite(gtdShares) || gtdShares <= 0) invalid.push('WEATHER_ENTRY_GTD_SHARES')
   if (!(maxPrice > 0 && maxPrice < 1)) invalid.push('WEATHER_ENTRY_MAX_PRICE_CENTS')

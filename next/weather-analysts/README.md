@@ -48,10 +48,12 @@ DSH 可以提出合计最多 3 项单档或竞争档监控。竞争档监控中�
 
 每轮 `outcome.entryDecision` 保存 WAIT 或 BUY_YES。BUY_YES 给出唯一的开放 YES 档位、依据、失效理由及截止时间。有效期自输入快照计算，为模型指定的 1–15 分钟。缺少当轮认知或候选档行情时只发布 WAIT。旧档案没有此字段时不会产生信号。
 
-入场 worker 默认使用 `WEATHER_ENTRY_SIGNAL_SOURCE=mechanical`。选择 `dsh` 后，入场 worker 与分析 worker 须共用同一 `WEATHER_DSH_DIR`。入场 worker 只采用最新一轮有效的 BUY_YES 来判断前序基础，新一轮开始即撤销上一轮的提交资格。它重新核对城市、日期、YES token、档名和当下四项静态条件，沿用原执行预算、城市日订单去重及订单管理。信号失效检查约束新订单提交；文字失效理由供分析员在后续观察中重新判断。
+DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical；旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。`WEATHER_DSH_MAX_PRICE_CENTS` 默认 99，按盘口 tick 向下对齐。
+
+每个城市当地市场日只消费首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。FAK 名义上限 3 USD，GTD 独立买入 5 shares，采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、失败、进程重启及换档均不追加第二组。
 
 部署目录使用 Node 24.9 或更高的 24.x 版本。在 next/.env.production 配置 DEEPSEEK_API_KEY，WEATHER_DSH_MODEL 可选择官方接口可用的模型，默认 deepseek-flash。分析员使用普通运行用户可写的本地磁盘，默认 ../output/weather/dsh。自定义 WEATHER_DSH_DIR 时给 next-app 和 weather-dsh 设置同一绝对路径。该目录含公开市场输入、模型记录及 DSH 会话，应随业务数据一起持久化。
 
 现有 deploy.sh 的 PM2 服务清单包含 weather-dsh。单独启动该项可在 next 目录运行 `pm2 start ecosystem.config.js --only weather-dsh`，用 `pm2 logs weather-dsh` 检查启动。调度由这个单实例负责；同一状态目录上的第二个写进程会被 SQLite 文件锁拒绝。NAS 保持独立部署。页面 /weather 和 /m/weather 在七个已配置城市的卡片中提供「分析对照」，每次打开读取本机后台状态。
 
-后台轮询现有七城面板，在城市当地市场日读取当次公开盘口、METAR、TAF 及 NWP。每个事件独立保存会话。模型决定复看间隔，并可订阅新 METAR、领先档变化和可执行的盘口条件。后台每约 15 秒检查触发条件；服务停机时不能准时投递，恢复后处理已到期的一次复看。后台重启会保留中断记录并重试。跨日未结算档案继续检查 Gamma，只有真实关闭时间与唯一赢家均可核验时归档。页面显示价为显示价代理。后台仅提供分析，没有交易工具。
+后台轮询现有七城面板，在城市当地市场日读取当次公开盘口、METAR、TAF 及 NWP。每个事件独立保存会话。模型决定复看间隔，并可订阅新 METAR、领先档变化和可执行的盘口条件。后台每约 15 秒检查触发条件；服务停机时不能准时投递，恢复后处理已到期的一次复看。后台重启会保留中断记录并重试。跨日未结算档案继续检查 Gamma，只有真实关闭时间与唯一赢家均可核验时归档。页面显示价为显示价代理。分析模型只发布结构化决策。独立下单开关和订单执行由 worker 管理。

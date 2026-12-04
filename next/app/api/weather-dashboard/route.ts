@@ -17,6 +17,7 @@ export const runtime = 'nodejs'
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 
 type GammaMarket = {
+  conditionId?: string
   id?: string
   question?: string
   slug?: string
@@ -228,6 +229,8 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
       id: market.id || `${city.id}-${index}`,
       label: market.groupItemTitle || market.question || '未命名档位',
       ...marketPricesAndTokens(market),
+      conditionId: market.conditionId,
+      signingVersion: market.version === 'v2' ? 3 : market.version === 'v1' ? 2 : undefined,
       description: market.description ?? null,
       resolutionSource: market.resolutionSource ?? null,
       volume: numberOrNull(market.volumeNum ?? market.volume),

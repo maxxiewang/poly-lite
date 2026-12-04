@@ -5,7 +5,6 @@ import { requestBackoffUntil } from '../weather-entry/request-backoff'
 import { entryContinuityReason } from '../weather-entry/execution-continuity'
 import { TerminalConfirmation, readTerminalPanel } from '../weather-entry/terminal-market'
 import { currentEntrySignal } from '../weather-entry/current-entry'
-import { latestDshRun, dshEntrySignal } from '../weather-entry/dsh-signal'
 import { displayCandidate, isNearThreshold } from '../weather-entry/display-candidate'
 import { PriceHistoryCache, type HistoryFloorEvidence } from '../weather-entry/price-history'
 import { assessStreamTimestamp } from '../weather-entry/stream-time'
@@ -30,7 +29,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { maxSpendUsd, gtdShares, maxPrice, maxSpreadCents, signalSource, invalid } = readWeatherEntryConfig()
+  const { maxSpendUsd, gtdShares, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -112,7 +111,7 @@ async function main() {
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
     liveJournal.writeStatus({ runId, codeVersion:buildVersion, diagnostics:diagnostic?.stats(), phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
-      entrySignalSource: signalSource === 'dsh' ? 'dsh' : 'mechanical',
+      entrySignalSource: 'mechanical',
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
       subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpreadCents, maxSpendUsd, markets })
   }
@@ -346,11 +345,8 @@ async function main() {
       } catch {}
       return
     }
-    const signal = signalSource === 'dsh'
-      ? dshEntrySignal(watch, now, settings.maxPrice, latestDshRun(market.city.id, market.day))
-      : currentEntrySignal(watch, now, settings.maxPrice, (token, at) => history.window(token, at, now))
+    const signal = currentEntrySignal(watch, now, settings.maxPrice, (token, at) => history.window(token, at, now))
     if (!signal?.bucket) {
-      if (signalSource === 'dsh') return
       try {
         const checks = watch.market.buckets.map(bucket => {
           const ask = watch.currentAsk(bucket.token, now)
@@ -391,13 +387,6 @@ async function main() {
         if (ask === null) return 'stream_ask_missing'
         if (ask < market.city.threshold) return 'stream_ask_below_threshold'
         if (ask > cap) return 'stream_ask_above_cap'
-        if (signal.dsh) {
-          const latest = latestDshRun(market.city.id, market.day)
-          if (Date.parse(signal.dsh.expiresAt) <= Date.now() || latest?.id !== signal.dsh.runId ||
-              latest.outcome.status !== 'completed' || latest.outcome.entryDecision?.action !== 'BUY_YES')
-            return 'dsh_signal_inactive'
-          return
-        }
         const window = history.window(bucket.token, Date.now())
         if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return 'history_no_longer_qualified'
       }, logDecision)

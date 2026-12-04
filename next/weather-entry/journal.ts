@@ -172,10 +172,23 @@ export class OrderJournal {
         VALUES (?, ?, ?, ?, 'claimed', ?) ON CONFLICT(key) DO NOTHING`)
         .run(key, signalId, token, maxSpendUsd, new Date().toISOString())
       if (!result.changes) return 'duplicate_city_day'
-      if (gtd) this.db.prepare(`INSERT INTO weather_entry_gtd (key, token, price, shares, expires_at, status)
-        VALUES (?, ?, ?, ?, ?, 'claimed')`).run(key, token, gtd.price, gtd.shares, gtd.expiresAt)
+      if (gtd) this.planGtd(key, token, gtd)
       return 'claimed'
     })()
+  }
+
+  recordPair(key: string, fak: { orderId: string; status?: string } | { error: 'unknown' | 'rejected' },
+    limit: { orderId: string; status?: string } | { error: 'unknown' | 'rejected' }) {
+    this.db.transaction(() => {
+      this.updateGtd(key, 'error' in limit ? limit.error : 'acknowledged', 'orderId' in limit ? limit.orderId : null, limit)
+      this.update(key, 'error' in fak ? (fak.error === 'rejected' ? 'closed' : 'unknown') : 'acknowledged',
+        'orderId' in fak ? fak.orderId : null, fak)
+    })()
+  }
+
+  planGtd(key: string, token: string, gtd: GtdPlan) {
+    this.db.prepare(`INSERT INTO weather_entry_gtd (key, token, price, shares, expires_at, status)
+      VALUES (?, ?, ?, ?, ?, 'claimed')`).run(key, token, gtd.price, gtd.shares, gtd.expiresAt)
   }
 
   updateGtd(key: string, status: GtdClaim['status'], orderId: string | null, details: Record<string, unknown>) {

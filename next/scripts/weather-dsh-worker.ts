@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { OrderJournal } from '../weather-entry/journal'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -24,6 +26,8 @@ type Card = {
   eventId: string | null
   eventClosed: boolean
   allMarkets: ({
+    conditionId?: string
+    signingVersion?: 2 | 3
     id?: string
     yesPrice: number | null
     volume?: number | null
@@ -39,6 +43,18 @@ const origin = process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000'
 const iso = () => new Date().toISOString()
 const busy = new Set<number>()
 let stopping = false
+const ordersEnabled = process.env.WEATHER_DSH_ORDERS_ENABLED === 'true'
+const orderCap = Number(process.env.WEATHER_DSH_MAX_PRICE_CENTS ?? '99') / 100
+const activeOrders = new Set<string>()
+let orderJournal: OrderJournal | undefined
+let enabledSince = Date.now()
+
+async function tradeFirstBuy(day: CityDayRecord, card: Card) {
+  if (ordersEnabled && orderJournal) {
+    const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
+    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderCap, activeOrders, enabledSince)
+  }
+}
 async function save(day: CityDayRecord) {
   await atomicJson(dayFile(day.cityId, day.marketDate), cityDayRecord.parse(day))
 }
@@ -151,6 +167,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       analysts: { mastra: [], dsh: [] },
     } as CityDayRecord)
   if (day.eventId !== card.eventId) throw new Error('同城日事件 ID 变化')
+  await tradeFirstBuy(day, card)
   const runs = day.analysts.dsh
   const last = runs.at(-1)
   const outcome = last?.outcome
@@ -341,6 +358,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
+  await tradeFirstBuy(day, card)
 }
 async function sampleCity(city: City, card: Card, watch: MarketWatch) {
   const day = await readDay(city.id, card.date)
@@ -434,10 +452,32 @@ async function main() {
   process.on('SIGINT', () => {
     stopping = true
   })
+  if (ordersEnabled && !(orderCap > 0 && orderCap < 1)) throw new Error('invalid WEATHER_DSH_MAX_PRICE_CENTS')
+  const orderPath = path.join(root, 'entry-orders.sqlite')
+  const orderDb = ordersEnabled || existsSync(orderPath) ? new Database(orderPath) : undefined
+  if (orderDb) {
+    orderJournal = new OrderJournal(orderDb)
+    orderDb.exec('CREATE TABLE IF NOT EXISTS dsh_activation (id INTEGER PRIMARY KEY, since INTEGER NOT NULL)')
+    if (ordersEnabled) {
+      orderDb.prepare('INSERT OR IGNORE INTO dsh_activation VALUES (1, ?)').run(enabledSince)
+      enabledSince = Number(orderDb.prepare('SELECT since FROM dsh_activation WHERE id = 1').pluck().get())
+    } else orderDb.exec('DELETE FROM dsh_activation')
+  }
+  let reconciliation: Promise<void> | undefined
+  let nextReconcile = 0
   const audited = new Map<number, number>()
   const watches = new Map<number, { date: string; eventId: string; watch: MarketWatch }>()
   let cursor = 0
   while (!stopping) {
+    if (orderJournal && !reconciliation && Date.now() >= nextReconcile) {
+      const journal = orderJournal
+      nextReconcile = Date.now() + 30_000
+      reconciliation = import('../weather-entry/execution').then(async ({ reconcile }) => {
+        await reconcile(journal, (event, fields = {}) => journal.recordEvent(iso(), 'dsh-reconcile', event, fields), activeOrders)
+        journal.pruneEvents()
+      })
+        .catch(() => console.error('DSH order reconciliation failed')).finally(() => { reconciliation = undefined })
+    }
     let error: string | null = null
     try {
       const response = await fetch(new URL('/api/weather-dashboard?scope=entry', origin), {
@@ -501,6 +541,8 @@ async function main() {
     if (!stopping) await sleep(15000)
   }
   while (busy.size) await sleep(200)
+  await reconciliation
+  orderDb?.close()
   lock.close()
 }
 main().catch((e) => {
