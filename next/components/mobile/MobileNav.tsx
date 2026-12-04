@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Radar, Thermometer } from 'lucide-react'
+import { Activity, Radar, Shield, Thermometer } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 const navItems = [
   { href: '/m', label: 'Closeout', icon: Radar },
   { href: '/m/weather', label: 'Weather', icon: Thermometer },
+  { href: '/m/weather-stop-loss', label: '止损', icon: Shield },
   { href: '/m/sports-middle', label: 'Sports', icon: Activity },
 ]
 
