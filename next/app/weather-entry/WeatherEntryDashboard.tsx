@@ -14,7 +14,7 @@ import { CityCurveButton } from './CityCurveButton'
 import { CityDiagnostics } from './CityDiagnostics'
 import { CityWeatherSummary, useEntryWeather } from './CityWeatherSummary'
 import { localForecastTime } from '../api/weather-dashboard/nwp/forecast-time'
-const eventTypes = ['city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
+const eventTypes = ['signal_detected', 'city_day_ended', 'terminal_check_failed', 'invalid_config', 'startup_failed', 'recovery_evaluated', 'cross_detected', 'first_touch', 'pre_submit', 'execution_skipped', 'order_claim', 'order_queued', 'order_acknowledged',
   'order_not_sent', 'order_result_unknown', 'order_reconciled', 'reconcile_failed', 'reconcile_manual_review',
   'market_stream_gap', 'stream_timestamp_rejected', 'discovery_failed', 'city_day_summary', 'heartbeat']
 const cents = (value: unknown) => typeof value === 'number' ? Number((value * 100).toFixed(2)) + '¢' : '—'
@@ -80,6 +80,7 @@ function DecisionEvidence({ fields }: { fields: Record<string, unknown> }) {
 }
 
 function CandidateSummary({ market, compact = false }: { market: WatchedCityDay | null; compact?: boolean }) {
+  if (market?.outcome === 'signal_detected') return <>本日已记录信号</>
   if (market?.consumed) return <>本日判断已结束</>
   if (!market?.accepting) return <>—</>
   const candidate = market.closest
@@ -128,7 +129,7 @@ function LatestDecision({ market, light }: { market: WatchedCityDay | null; ligh
       {(!market?.closest || market.consumed || !market.accepting) && <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /><span className="sr-only">当前状态 </span>{light.label}
       </span>}
-      {decision && <span className="min-w-0 break-words"><span className="text-muted-foreground">上次执行检查：</span>{translate(decision.event)} · {translate(decision.reason)}</span>}
+      {decision && <span className="min-w-0 break-words"><span className="text-muted-foreground">上次信号检查：</span>{translate(decision.event)} · {translate(decision.reason)}</span>}
       {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
     </div>
     {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
@@ -243,8 +244,8 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
   const runDetails = [
     ['行情连接', connectionLabel, '最后消息 ' + time(status?.lastMessageAt)],
     ['市场 / 订阅档位', status ? markets.length + ' / ' + status.subscribedAssets : '—', '最近完整扫描 ' + time(status?.lastDiscoveryAt)],
-    ['单笔含费上限', usd(status?.maxSpendUsd),
-      '最高买价 ' + cents(status?.maxPrice) + ' · 执行中 ' + (status?.inFlight ?? '—')],
+    ['信号价格上限', cents(status?.maxPrice),
+      '复查中 ' + (status?.inFlight ?? '—')],
     ['任务心跳', time(data?.asOf), status?.runId ?? '等待首条状态记录'],
   ]
   const diagnose = ({ item, localDay }: MarketRow) => setDetail({ cityId: item.id, day: localDay, title: item.nameCn })
@@ -253,13 +254,13 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
     <header className="space-y-2 border-b border-border-muted pb-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h1 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">{cities.length}城扫尾盘</h1>
-        <span role="status" className="text-sm font-medium text-muted-foreground">实盘 · {statusLabel}</span>
+        <span role="status" className="text-sm font-medium text-muted-foreground">仅挖掘信号 · {statusLabel}</span>
       </div>
       <details className="group border border-border bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
           <span className="font-medium">运行详情</span>
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            {connectionLabel}{status?.maxSpendUsd != null && ' · 单笔 ' + usd(status.maxSpendUsd)}
+            {connectionLabel}
             <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
           </span>
         </summary>
@@ -273,7 +274,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{status?.entrySignalSource === 'dsh'
             ? '按信号档位复核四项静态盘口条件'
-            : (status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天 · FAK</p>
+            : (status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天</p>
         </div>
       </details>
     </header>
@@ -300,7 +301,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
           status={status ?? null} unavailable={snapshotUnavailable} light={marketWatchLight(row.market, status, snapshotUnavailable)} onDiagnose={() => diagnose(row)} />)}
       </ul>
       {!mobile && <div className="hidden overflow-x-auto lg:block"><table className={table + ' !whitespace-normal'}>
-        <thead><tr>{['城市 / 当地时间', '实测', '预报', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 执行状态'].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['城市 / 当地时间', '实测', '预报', '入场门槛', '最高有效卖一档', '接近入场的档位', '五条条件 / 信号状态'].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead>
         {marketRows.map(row => {
           const { item, market, localDay } = row
           const light = marketWatchLight(market, status, snapshotUnavailable)

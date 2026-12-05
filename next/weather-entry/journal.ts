@@ -41,6 +41,7 @@ export class OrderJournal {
       key TEXT PRIMARY KEY, token TEXT NOT NULL, price REAL NOT NULL, shares REAL NOT NULL,
       expires_at INTEGER NOT NULL, status TEXT NOT NULL, order_id TEXT, details TEXT
     );
+    CREATE TABLE IF NOT EXISTS weather_entry_signals (city_key TEXT PRIMARY KEY, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_ended (city_key TEXT PRIMARY KEY, reason TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_end_evidence (city_key TEXT PRIMARY KEY, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS weather_entry_worker_status (
@@ -67,6 +68,15 @@ export class OrderJournal {
       AND EXISTS (SELECT 1 FROM weather_entry_events e
         WHERE e.city_key = weather_entry_claims.key AND e.event = 'order_not_sent'
         AND json_extract(e.fields, '$.token') = weather_entry_claims.token);`)
+  }
+
+  recordSignal(key: string, fields: Record<string, unknown>) {
+    return this.db.prepare('INSERT OR IGNORE INTO weather_entry_signals VALUES (?, ?)').run(key, JSON.stringify(fields)).changes === 1
+  }
+
+  signal(key: string) {
+    const row = this.db.prepare('SELECT payload FROM weather_entry_signals WHERE city_key = ?').get(key) as {payload: string} | undefined
+    return row ? JSON.parse(row.payload) as {bucket: string; at: string} : undefined
   }
 
   endDay(key: string, reason: string, evidence?: TerminalEvidence) {

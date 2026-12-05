@@ -467,6 +467,15 @@ test('expired queued warmups are removed and a stalled active warmup does not bl
         assert.deepEqual(reasons,[expected]);
         assert.equal(journal.hasClaim(market.key),false);
       }
+      const signals: string[] = []
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await handleSignal(first, { journal, maxPrice: .98, maxSpendUsd: 5, maxSpreadCents: 30 },
+          () => undefined, event => signals.push(event))
+      }
+      assert.equal(signals.filter(event => event === 'signal_detected').length, 1)
+      assert.equal(journal.signal(activeMarket.key)?.bucket, buckets[0].label)
+      assert.equal(journal.hasClaim(activeMarket.key), false)
+      assert.equal(journal.pendingGtd().length, 0)
       // City midnight must reject before any network reads or order reservation.
       reasons.length=0; bookReads=0;
       await handleSignal({...first,market:{...activeMarket,day:'2000-01-01'}},

@@ -1,7 +1,7 @@
 # 七城天气盘口扫尾
 
 前端 `/weather-entry`（手机 `/m/weather-entry`）只读展示。worker 在 `next/` 下由 Node 24 运行：
-`node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。这是实盘入口，满足条件会提交 FAK。
+`node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。满足条件只记录信号。
 Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生产 PM2 使用单实例 `weather-entry`。
 
 ## 曲线中的机场实况
@@ -42,17 +42,9 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 
 从 `next/` 运行 `node --import tsx scripts/compare-weather-price-history.ts <YES-token-id> [Unix秒]` 可只读对照 CLOB 与 Data API v2 的 65¢ 判定。对照以分钟桶的最后一秒作为价格可用时间，单独列出可能包含结算价的精确点。实盘检查继续使用 CLOB 历史价。
 
-## 执行与防重复
+## 信号记录
 
-合格后重新读取Gamma与REST盘口，核对市场开放、token身份、五条条件及交易所最小份数、tick。
-单笔含费上限的代码默认值为 5 USD，部署可覆盖，配置项 `WEATHER_ENTRY_MAX_SPEND_USD`；价格上限必填 `WEATHER_ENTRY_MAX_PRICE_CENTS`；价差 `WEATHER_ENTRY_MAX_SPREAD_CENTS`。
-实际FAK限价取严格低于配置上限的最大合法tick。提交前再次检查当地日期、行情连续性及当前历史窗口。
-同一信号还可同时提交一笔同档 YES BUY GTD，默认 5 份（`WEATHER_ENTRY_GTD_SHARES`）。挂价在买一上方约三分之一价差，向下对齐 tick，至少改善一个 tick、最多加 5¢，保持在卖一下方且不超过 FAK 签名限价。盘口没有合法改善空间，或份额低于市场最低下单量时，只提交 FAK。
-GTD 使用 `postOnly`，以交易所有效挂单 30 分钟为目标。到期后 worker 复核状态，若原单仍开着则请求撤掉剩余份额，之后确认成交与终态。两笔可同时成交，GTD 名义金额计在 FAK 含费预算之外。
-手动管理与止损执行锁继续有效。
-
-订单写入前使用城市日唯一账本防重，FAK 和 GTD 分别存各自的订单 ID 和状态。明确未发送的执行会释放本次预留，继续复查；已提交、已收到订单ID或结果不明均保持防重。部分成交不自动补单，无 ID 的未知结果需人工核对。
-止损触发后会尝试撤本策略已记录的同档 GTD，再复查挂单及可卖份额。
+五项条件及原盘口复查通过后，按城市日在 SQLite 表 `weather_entry_signals` 保存一条记录。重启后沿用已有记录。诊断事件 `signal_detected` 包含档位、买一、卖一及历史底价。worker 不提交 FAK 或 GTD，也不再轮询旧订单。历史订单仍可查阅。
 
 ## 日志与验收
 

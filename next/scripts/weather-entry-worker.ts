@@ -12,8 +12,7 @@ import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from '../weather-entry/markets'
 import { cities, FLOOR, MarketWatch } from '../weather-entry/strategy'
-import { errorFields, handleSignal, reconcile, WARM_TIMEOUT_MS } from '../weather-entry/execution'
-import { warmPolymarketBuyExecution } from '../services/polymarket/fak-order-client'
+import { errorFields, handleSignal } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
 
@@ -29,7 +28,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { maxSpendUsd, gtdShares, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
+  const { maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -38,7 +37,7 @@ async function main() {
   const liveJournal = new OrderJournal()
   diagnostic = new DiagnosticLog(getDatabasePath())
   const diagnosticChanges = new DiagnosticChanges()
-  const settings = { journal: liveJournal, maxSpendUsd, gtdShares, maxPrice, maxSpreadCents }
+  const settings = { journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
@@ -50,9 +49,7 @@ async function main() {
   const outcomes = new Map<string, string>()
   const decisions = new Map<string, DecisionProgress>()
   const requestBackoff = new Map<string, number>()
-  const decisionEvents = new Set(['recovery_evaluated', 'first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'order_claim',
-    'order_queued', 'order_acknowledged', 'order_not_sent', 'order_result_unknown', 'order_reconciled',
-    'reconcile_failed', 'reconcile_manual_review'])
+  const decisionEvents = new Set(['first_touch', 'pre_submit_read_retry', 'pre_submit', 'execution_skipped', 'signal_detected'])
   function logDecision(event: string, fields: Record<string, unknown> = {}) {
     log(event, fields)
     if (!decisionEvents.has(event)) return
@@ -61,8 +58,7 @@ async function main() {
     if (!watch) return
     const retryAt = requestBackoffUntil(event, fields, Date.now())
     if (retryAt !== undefined) requestBackoff.set(key, retryAt)
-    if (event === 'order_claim') watch.consumed = true
-    if (event === 'order_not_sent') watch.consumed = liveJournal.hasClaim(key)
+    if (event === 'signal_detected') { watch.consumed = true; outcomes.set(key, event) }
     const reason = fields.reason ?? fields.errorCategory ?? fields.fill ?? fields.platformStatus
     decisions.set(key, { event, at: new Date().toISOString(), reason: typeof reason === 'string' ? reason : null,
       bucket: typeof fields.bucket === 'string' ? fields.bucket : decisions.get(key)?.bucket ?? null,
@@ -85,13 +81,10 @@ async function main() {
   let generation = 0
   let stopping = false
   let refreshing = false
-  let reconciling = false
   let restoringQuotes = false
   let restoreCursor = 0
   let reconnect: ReturnType<typeof setTimeout> | undefined
   let lastRefresh: number | null = null
-  let warmingInBackground = false
-  const backgroundWarmAt = new Map<string, number>()
   const reasonCounts: Record<string, number> = {}
 
   function publish(phase: WorkerStatus['phase'] = 'running') {
@@ -179,7 +172,12 @@ async function main() {
               discovered++
               if (!previous) {
                 const watch = new MarketWatch(market)
-                watch.consumed = liveJournal.hasClaim(target.key) || liveJournal.isEnded(target.key)
+                const recorded = liveJournal.signal(target.key)
+                if (recorded) {
+                  outcomes.set(target.key, 'signal_detected')
+                  decisions.set(target.key, {event: 'signal_detected', reason: null, at: recorded.at, bucket: recorded.bucket})
+                }
+                watch.consumed = Boolean(recorded) || liveJournal.hasClaim(target.key) || liveJournal.isEnded(target.key)
                 watches.set(target.key, watch)
                 log('market_discovered', { cityId: target.city.id, day: target.day, slug: target.slug,
                   buckets: market.buckets.length, preopen: market.preopen, accepting: market.accepting })
@@ -421,19 +419,6 @@ async function main() {
       }).sort((a, b) => history.lastAttempt(a.token) - history.lastAttempt(b.token) || a.distance - b.distance)
       const batch = candidates.slice(0, 4)
       const refreshed = new Set<MarketWatch>()
-      if (!warmingInBackground && !inFlight.size) {
-        for (const [id, at] of Array.from(backgroundWarmAt)) if (now - at >= 60_000) backgroundWarmAt.delete(id)
-        const bucket = batch.filter(({ watch }) => !watch.consumed)
-          .map(({ token, watch }) => watch.market.buckets.find(bucket => bucket.token === token))
-          .find(bucket => bucket && !backgroundWarmAt.has(bucket.conditionId))
-        if (bucket) {
-          warmingInBackground = true
-          backgroundWarmAt.set(bucket.conditionId, now)
-          void warmPolymarketBuyExecution({ conditionId: bucket.conditionId }, WARM_TIMEOUT_MS)
-            .catch(error => log('background_warm_failed', { conditionId: bucket.conditionId, ...errorFields(error) }))
-            .finally(() => { warmingInBackground = false })
-        }
-      }
       await Promise.all(batch.map(async ({ token, watch }) => {
         try { await history.refresh(token); historyPrefetch.loaded++; refreshed.add(watch) }
         catch { historyPrefetch.failed++ }
@@ -590,12 +575,6 @@ async function main() {
         connected: socket?.readyState === WebSocket.OPEN, lastMessageAgeMs: Date.now() - lastMessage, lastRefresh,
         observedPreopen: Array.from(watches.values()).filter(watch => watch.openingVerified).length, reasonCounts, timestampRejects, timestampSamples, flow, historyPrefetch })
     }, 60_000),
-    setInterval(() => {
-      if (reconciling || stopping) return
-      reconciling = true
-      void reconcile(liveJournal, logDecision, inFlight).catch(error => log('reconcile_worker_failed', errorFields(error)))
-        .finally(() => { reconciling = false })
-    }, 30_000),
   ]
 
   function stop(reason: string, exitCode = 0) {
@@ -606,7 +585,6 @@ async function main() {
     timers.forEach(clearInterval)
     clearTimeout(reconnect)
     socket?.close()
-    // Any claim already written survives a forced stop and is never resubmitted.
     setTimeout(() => process.exit(exitCode), 2_000)
   }
 

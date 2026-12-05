@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
-  auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder, placePolymarketFakOrder, placeWeatherEntryPair,
-  reconcilePolymarketOrder, warmPolymarketBuyExecution,
+  auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder,
+  reconcilePolymarketOrder,
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from './markets'
@@ -114,15 +114,8 @@ export async function handleSignal(signal: Signal, settings: Settings,
   const retryMaxPrice = signal.recovery?.maxPrice
   const comparisonMaxPrice = settings.maxPrice
   let stage = 'market_refresh'
-  let claimed = false
-  let guardPasses = 0
-  let marketReadMs: number | undefined
-  let warmStartedAt: number | undefined
-  let executionWarmMs: number | undefined
-  let dispatchAt: number | undefined
-  let queuedAt: number | undefined
+  let marketReadMs = 0
   const marketReadStart = Date.now()
-  let orderId: string | null = null
   try {
     let readRetries = 0
     const read = <T>(source: string, request: (timeoutMs: number) => Promise<T>) =>
@@ -130,25 +123,10 @@ export async function handleSignal(signal: Signal, settings: Settings,
         readRetries++
         event('pre_submit_read_retry', { source, delayMs, ...errorFields(error) })
       })
-    stage = 'execution_warm'
-    const warmStart = Date.now()
-    warmStartedAt = warmStart
-    let gammaReadMs = 0
-    const [gamma, warm] = await Promise.allSettled([
-      read('gamma', timeout => getEvents([market.slug], timeout))
-        .then(result => { gammaReadMs = Date.now() - marketReadStart; return result }),
-      warmPolymarketBuyExecution({ conditionId: bucket.conditionId }, WARM_TIMEOUT_MS)
-        .then(() => { executionWarmMs = Date.now() - warmStart }),
-    ])
-    if (gamma.status === 'rejected') {
-      stage = 'gamma_read'
-      throw gamma.reason
-    }
-    if (warm.status === 'rejected') throw warm.reason
-    const events = gamma.value
     stage = 'gamma_read'
+    const events = await read('gamma', timeout => getEvents([market.slug], timeout))
     const latest = events.length === 1 && parseMarket(market, events[0])
-    marketReadMs = gammaReadMs
+    marketReadMs = Date.now() - marketReadStart
     for (let refreshed = false; ; refreshed = true) {
       stage = 'final_book_read'
       const bookReadStart = Date.now()
@@ -175,7 +153,7 @@ export async function handleSignal(signal: Signal, settings: Settings,
         : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
         : maxSpendUsd / maxPrice < book.minSize ? 'budget_below_minimum_size'
         : 'ready'
-      event('pre_submit', { reason: decision, readRetries, marketReadMs, executionWarmMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
+      event('pre_submit', { reason: decision, readRetries, marketReadMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
         bestBid: book.bestBid, spreadCents, maxSpreadCents: settings.maxSpreadCents,
         triggerAsk: ask, retryMaxPrice, globalMaxPrice: settings.maxPrice, comparisonMaxPrice,
         askOverCap: aboveCap && book.best ? book.best.price - comparisonMaxPrice : undefined,
@@ -198,77 +176,16 @@ export async function handleSignal(signal: Signal, settings: Settings,
         continue
       }
       guard()
-      stage = 'durable_claim'
-      const gtdPrice = settings.gtdShares !== undefined && settings.gtdShares >= book.minSize && book.best && book.bestBid !== null
-        ? weatherEntryGtdPrice(book.bestBid, book.best.price, book.tick, maxPrice) : null
-      const gtd = gtdPrice !== null && settings.gtdShares !== undefined
-        ? { price: gtdPrice, shares: settings.gtdShares, expiresAt: Math.floor(checkedAt / 1000) + 30 * 60 } : undefined
-      const claim = settings.journal.claim(market.key, signalId, bucket.token, maxSpendUsd, gtd)
-      event('order_claim', { reason: claim })
-      if (claim !== 'claimed') return
-      claimed = true
-      stage = 'submit'
-      const queued = Date.now()
-      queuedAt = queued
-      event('order_queued', { signingVersion: bucket.signingVersion, maxPrice, maxSpendUsd, marketReadMs, executionWarmMs, signalAgeMs: queued - signal.at })
-      const input = { tokenId: bucket.token, signingVersion: bucket.signingVersion, amount: maxSpendUsd, maxSpend: maxSpendUsd, maxPrice }
-      const submissionGuard = { deadlineMs, conditionId: bucket.conditionId, beforeSubmit: () => {
-          guard()
-          guardPasses++
-          if (guardPasses === 2) dispatchAt = Date.now()
-      } }
-      if (gtd) {
-        event('gtd_queued', { ...gtd, bestBid: book.bestBid, bestAsk: book.best?.price })
-        await placeWeatherEntryPair({ ...input, gtd }, submissionGuard, result => {
-          const gtdId = 'orderId' in result.gtd ? result.gtd.orderId : null
-          const gtdStatus = 'error' in result.gtd ? result.gtd.error : 'acknowledged'
-          settings.journal.updateGtd(market.key, gtdStatus, gtdId, result.gtd)
-          event('gtd_submission', { ...gtd, ...result.gtd, orderId: gtdId, status: gtdStatus })
-          if ('error' in result.fak) {
-            settings.journal.update(market.key, result.fak.error === 'rejected' ? 'closed' : 'unknown', null, result.fak)
-            event(result.fak.error === 'rejected' ? 'order_rejected' : 'order_result_unknown', result.fak)
-            return
-          }
-          orderId = result.fak.orderId
-          settings.journal.update(market.key, 'acknowledged', orderId, { status: result.fak.status })
-          event('order_acknowledged', { orderId, platformStatus: result.fak.status, elapsedMs: Date.now() - queued,
-            queueWaitMs: dispatchAt === undefined ? null : dispatchAt - queued, signalAgeMs: Date.now() - signal.at })
-        })
-        return
-      }
-      const submission = placePolymarketFakOrder(input, submissionGuard).then(result => {
-        const response = result as { orderId?: string; status?: string }
-        if (typeof response?.orderId !== 'string' || !response.orderId) throw new Error('missing_order_id')
-        orderId = response.orderId
-        settings.journal.update(market.key, 'acknowledged', orderId, { status: response.status })
-        event('order_acknowledged', { orderId, platformStatus: response.status, elapsedMs: Date.now() - queued, queueWaitMs: dispatchAt === undefined ? null : dispatchAt - queued,
-          signalAgeMs: Date.now() - signal.at })
-      })
-      await bounded(submission, 12_000)
+      const fields = { ...context, at: new Date(checkedAt).toISOString(), bestAsk: book.best?.price,
+        bestBid: book.bestBid, spreadCents, threshold: market.city.threshold, historyMinimum: signal.minimum,
+        historySamples: signal.samples }
+      if (settings.journal.recordSignal(market.key, fields)) event('signal_detected', fields)
       return
     }
   } catch (error) {
-    const outcome = !claimed ? 'execution_skipped' : guardPasses < 2 ? 'order_not_sent' : 'order_result_unknown'
-    const failedAt = Date.now()
-    const errorInfo = errorFields(error)
-    const requestStage = stage === 'gamma_read' || stage === 'final_book_read' || stage === 'execution_warm'
-    const retryable = !claimed && signal.recovery?.source !== 'pre_submit_retry' && (
-      (requestStage && isTransientRequestError(error)) ||
-      (stage === 'execution_warm' && ['warm_queue_timeout', 'warm_execution_timeout'].includes(errorInfo.errorCategory)) ||
-      (stage === 'pre_submit' && ['market_stream_changed', 'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold']
-        .includes(errorInfo.errorCategory)))
-    const details = { stage, orderId, signalAgeMs: failedAt - signal.at,
-      retryablePreSubmit: retryable, comparisonMaxPrice,
-      retryNotBefore: retryable ? failedAt + (retryAfterMs(error) ?? 0) : undefined,
-      marketReadMs: marketReadMs ?? failedAt - marketReadStart,
-      executionWarmMs: executionWarmMs ?? (warmStartedAt === undefined ? undefined : failedAt - warmStartedAt),
-      queueWaitMs: queuedAt === undefined ? null : (dispatchAt ?? failedAt) - queuedAt, ...errorInfo }
-    if (claimed && outcome === 'order_not_sent') settings.journal.releaseNotSent(market.key)
-    else if (claimed) {
-      settings.journal.update(market.key, 'unknown', orderId, details)
-      settings.journal.updateGtd(market.key, 'unknown', null, details)
-    }
-    event(outcome, details)
+    const retryable = isTransientRequestError(error)
+    event('execution_skipped', { stage, ...errorFields(error), retryablePreSubmit: retryable,
+      retryNotBefore: retryable ? Date.now() + (retryAfterMs(error) ?? 0) : undefined })
   }
 }
 
