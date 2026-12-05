@@ -4,7 +4,7 @@ import { ChevronRight, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { weatherCities } from './cities'
 import type { CityDayRecord } from '@/weather-analysts/record'
-import { runLabel } from '@/weather-analysts/run-label'
+import { opportunityEnded, runLabel } from '@/weather-analysts/run-label'
 import { StatusPill } from './weather-ui'
 
 type Data = { record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
@@ -111,7 +111,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   else if (result?.status === 'running' && last) waiting = time(last.wokeAt) + ' 开始 · 尚未写入结果'
   else if (result?.status === 'failed') waiting = time(new Date(Date.parse(result.finishedAt) + 300000).toISOString()) + ' 起可重试'
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
-  else if (result?.status === 'completed' && (result.phase === '机会已结束' || result.phase === '等待结算')) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
+  else if (result?.status === 'completed' && opportunityEnded(result)) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
   else if (result?.status === 'completed') waiting = '等待盘口事件或结算' + (result.wakeOn?.length ? ' · 已订阅 ' + result.wakeOn.join('、') : '')
   const online = !error && data?.online
   const lightColor = online ? 'bg-green-600 dark:bg-green-400'
@@ -184,13 +184,14 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
 }
 
 function CompletedRun({ outcome, time, current }: { current: boolean; outcome: Completed; time: (utc: string) => string }) {
+  const ended = opportunityEnded(outcome)
   const sections = splitSections(outcome.judgment)
   const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
-      {outcome.phase && <p className="mb-2 text-sm text-muted-foreground">分析阶段 · {outcome.phase}</p>}
+      {outcome.phase && !(ended && outcome.entryDecision) && <p className="mb-2 text-sm text-muted-foreground">分析阶段 · {outcome.phase}</p>}
       {outcome.entryDecision && <div className="mb-2 text-sm">
-        <strong>{outcome.entryDecision.action === 'BUY_YES'
+        <strong>{ended ? '本轮判断 · 机会已结束' : outcome.entryDecision.action === 'BUY_YES'
           ? `本轮建议 · 买入 ${outcome.entryDecision.label} YES · 下单截止 ${time(outcome.entryDecision.expiresAt)}`
           : '本轮建议 · 等待'}</strong>
         <p>{outcome.entryDecision.reason}</p>
