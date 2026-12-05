@@ -11,7 +11,7 @@ export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' | 'stop
   const links = [
     { href: '/', label: 'Closeout' },
     { href: '/weather', label: 'Weather' },
-    { href: '/weather-stop-loss', label: 'Stop Loss' },
+    { href: '/weather-stop-loss', label: '持仓止损' },
     { href: '/sports-middle', label: 'Sports' },
   ]
   const activeHref = pathname === '/weather-entry' ? '/' : links.find(link => pathname === link.href)?.href ?? null

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { root as dshDirectory } from '../weather-analysts/files'
 import { normalizeConfirmedMatchedShares } from './polymarket-order-utils.mjs'
+import { startStopHeartbeat } from '../weather-stop-loss/heartbeat'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
 import { StopChannel } from '../weather-stop-loss/channel'
 import { assess, weatherEvidence } from '../weather-stop-loss/review'
@@ -86,32 +87,39 @@ async function main() {
       nextCheck.set(token,Date.now()+(review ? 30000 : 5000))
     }).finally(() => { busy.delete(token); nextCheck.set(token,Math.max(nextCheck.get(token) ?? 0,Date.now()+(store.get(wallet,token)?.note === 'order_rejected' ? 15000 : 2000))) })
   }
-  let refreshAt=0, heartbeat=0, refreshed=false, discoveryOK=false
+  let refreshAt=0, refreshed=false, discoveryOK=false
+  let phase = 'discovering'
+  const writeHeartbeat = () => {
+    store.heartbeat(wallet,{ phase,inFlight:busy.size })
+    log('heartbeat',{ phase,exitPercent,inFlight:busy.size })
+  }
+  const stopHeartbeat = startStopHeartbeat(writeHeartbeat)
   while (running) {
     const now=Date.now()
     if (now>=refreshAt) {
+      phase='discovering'
       try {
         const selected=await discoverStopPositions(wallet,{ ...publicDiscovery,managed:deps.blocked })
         store.sync(wallet,selected)
         refreshed=true
         discoveryOK=true
+        phase='monitoring'
       } catch (error) {
         discoveryOK=false
+        phase='initialization_failed'
         log('discovery_failed',error instanceof DiscoveryFailure ? {...error.context,...error.details} : stopErrorDetails(error))
       }
+      writeHeartbeat()
       refreshAt=Date.now()+(discoveryOK?60000:10000)
     }
     for (const p of store.positions(wallet)) if (p.state !== 'done' && ((refreshed && discoveryOK) || ['reconciling','unknown','submitting'].includes(p.state))) check(p.token)
-    if (now-heartbeat >= 10000) {
-      heartbeat = now
-      const states = store.positions(wallet).map(p => ({ token:p.token,state:p.state,remaining:p.remaining,note:p.note }))
-      store.heartbeat(wallet,{ phase:discoveryOK?'monitoring':'initialization_failed',inFlight:busy.size })
-      log('heartbeat',{ askThreshold:.65,exitPercent,inFlight:busy.size,states })
-    }
     await sleep(500)
   }
+  phase='stopping'
+  writeHeartbeat()
   while (busy.size) await sleep(200)
   // PM2 may kill us while an order is in flight; persisted submitting state prevents replay.
+  stopHeartbeat()
   log('shutdown',{ inFlight:busy.size })
   process.exit(0)
 }

@@ -9,7 +9,7 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle'
 const navItems = [
   { href: '/m', label: 'Closeout', icon: Radar },
   { href: '/m/weather', label: 'Weather', icon: Thermometer },
-  { href: '/m/weather-stop-loss', label: 'Stop Loss', icon: Shield },
+  { href: '/m/weather-stop-loss', label: '持仓止损', icon: Shield },
   { href: '/m/sports-middle', label: 'Sports', icon: Activity },
 ]
 

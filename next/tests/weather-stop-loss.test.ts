@@ -145,3 +145,22 @@ test('legacy exit never posts a new sell and rediscovery keeps a completed DSH r
   assert.equal(s.position().state,'watching')
   s.db.close()
 })
+
+test('heartbeat advances during discovery and expires after the writer stops', async t => {
+  const { startStopHeartbeat } = await import('../weather-stop-loss/heartbeat')
+  t.mock.timers.enable({ apis:['Date','setInterval'], now:1000 })
+  const db = new Database(':memory:')
+  try {
+    const store = new StopStore(db)
+    const stop = startStopHeartbeat(() => store.heartbeat('wallet',{phase:'discovering'}))
+    assert.equal(store.health('wallet').at,1000)
+    for (let i=0;i<4;i++) t.mock.timers.tick(10000)
+    assert.equal(store.health('wallet').at,41000)
+    stop()
+    store.heartbeat('wallet',{phase:'initialization_failed'})
+    assert.equal(store.health('wallet').fresh,true)
+    assert.equal(store.health('wallet').healthy,false)
+    t.mock.timers.tick(30000)
+    assert.equal(store.health('wallet').fresh,false)
+  } finally { db.close() }
+})
