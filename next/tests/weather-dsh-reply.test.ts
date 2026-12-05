@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseDecisionReply } from '../weather-analysts/model'
+import { TransportClosedError } from '@deepseek-ai/dsh-sdk-client'
+import { parseDecisionReply, retryTransport } from '../weather-analysts/model'
 import { cognitionSchema } from '../weather-analysts/record'
 
 test('DSH reports reply failures without publishing provider text', () => {
@@ -122,4 +123,27 @@ test('DSH keeps a structured city-day cognition with hypotheses marked as AI-onl
   }), 'completed')
   assert.equal(reply.cognition?.beliefs[0]?.status, 'overturned')
   assert.match(reply.cognition?.hypotheses[0]?.basis ?? '', /不是生产规则/)
+})
+
+test('transport closure retries with a fresh session and returns one decision', async () => {
+  const resumeFlags: boolean[] = []
+  const decision = await retryTransport('test', async resume => {
+    resumeFlags.push(resume)
+    if (resume) throw new TransportClosedError('private stderr')
+    return 'WAIT'
+  })
+  assert.equal(decision, 'WAIT')
+  assert.deepEqual(resumeFlags, [true, false])
+})
+
+test('persistent transport failure is bounded and other errors are propagated immediately', async () => {
+  let calls = 0
+  await assert.rejects(retryTransport('test', async () => {
+    calls++
+    throw new TransportClosedError('private stderr')
+  }), {message:'模型连接中断，本轮共尝试 3 次；5 分钟后符合复查条件时再试'})
+  assert.equal(calls, 3)
+  const error = new Error('invalid data')
+  await assert.rejects(retryTransport('test', async () => { calls++; throw error }), error)
+  assert.equal(calls, 4)
 })

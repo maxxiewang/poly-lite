@@ -1,4 +1,5 @@
-import { DeepSeekHarness } from '@deepseek-ai/dsh-sdk-client'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { DeepSeekHarness, TransportClosedError } from '@deepseek-ai/dsh-sdk-client'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
@@ -103,6 +104,23 @@ export async function analystHarness(eventId: string, prompt: string) {
 }
 
 export async function analyze(eventId: string, inputs: unknown) {
+  return retryTransport(eventId, resume => analyzeOnce(eventId, inputs, resume))
+}
+
+export async function retryTransport<T>(eventId: string, attempt: (resume: boolean) => Promise<T>): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await attempt(n === 1)
+    } catch (error) {
+      if (!(error instanceof TransportClosedError)) throw error
+      if (n === 3) throw new AnalystReplyError('模型连接中断，本轮共尝试 3 次；5 分钟后符合复查条件时再试')
+      console.warn('DSH transport retry', { eventId, nextAttempt: n + 1 })
+      await sleep(n * 1000)
+    }
+  }
+}
+
+async function analyzeOnce(eventId: string, inputs: unknown, resume: boolean) {
   const harness = await analystHarness(eventId, [
         '你负责七城扫尾盘的前序基础判断，输出 WAIT 或具体档位的 BUY_YES 信号，静态盘口及执行由原程序负责。',
         '你维护同一城市日的一份持续市场认知：每次醒来先读 prior.latest，再验证、修正、推进它，不得从零重写。',
@@ -119,7 +137,7 @@ export async function analyze(eventId: string, inputs: unknown) {
   }
   try {
     const marker = path.join(root, 'sessions', eventId + '.json')
-    const saved = await jsonFile(marker)
+    const saved = resume ? await jsonFile(marker) : null
     const session = saved?.inputVersion === DSH_INPUT_VERSION ? await harness.resumeSession(saved.id) : harness.session()
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_, reject) => {
