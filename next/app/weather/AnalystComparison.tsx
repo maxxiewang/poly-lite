@@ -4,7 +4,7 @@ import { ChevronRight, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { weatherCities } from './cities'
 import type { CityDayRecord } from '@/weather-analysts/record'
-import { runLabel, timelineLabel } from '@/weather-analysts/run-label'
+import { runLabel } from '@/weather-analysts/run-label'
 import { StatusPill } from './weather-ui'
 
 type Data = { record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
@@ -40,6 +40,11 @@ function gapParts(value: string) {
 function runTone(run: Run) {
   if (run.outcome.status === 'completed') return run.outcome.phase === '数据不足' ? 'warn' as const : 'ok' as const
   return run.outcome.status === 'failed' ? 'danger' as const : 'warn' as const
+}
+
+function RunBadge({run}: {run: Run}) {
+  const label = runLabel(run)
+  return label ? <StatusPill tone={runTone(run)}>{label}</StatusPill> : null
 }
 
 export function AnalystComparison({ cityId, date, timezone }: { cityId: number; date: string; timezone: string }) {
@@ -123,7 +128,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
             className={`analysis-dot inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
-          {last && <StatusPill tone={runTone(last)}>{runLabel(last)}</StatusPill>}
+          {last && <RunBadge run={last} />}
           {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
@@ -139,7 +144,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
               <span className="font-mono text-[12px] tabular-nums text-subtle-foreground">{time(run.wokeAt)}</span>
               <span className="text-[12px] text-muted-foreground">{run.reason}</span>
               <span className="ml-auto">
-                <StatusPill tone={runTone(run)}>{timelineLabel(run)}</StatusPill>
+                <RunBadge run={run} />
               </span>
             </summary>
             <div className="border-t border-border-muted bg-surface-muted/30 px-2.5 py-2">
@@ -183,9 +188,10 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
   const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
+      {outcome.phase && <p className="mb-2 text-sm text-muted-foreground">分析阶段 · {outcome.phase}</p>}
       {outcome.entryDecision && <div className="mb-2 text-sm">
         <strong>{outcome.entryDecision.action === 'BUY_YES'
-          ? `本轮建议 · 买入 ${outcome.entryDecision.label} YES · 有效至 ${time(outcome.entryDecision.expiresAt)}`
+          ? `本轮建议 · 买入 ${outcome.entryDecision.label} YES · 下单截止 ${time(outcome.entryDecision.expiresAt)}`
           : '本轮建议 · 等待'}</strong>
         <p>{outcome.entryDecision.reason}</p>
         {outcome.entryDecision.action === 'BUY_YES' && <p>失效条件 · {outcome.entryDecision.invalidation}</p>}

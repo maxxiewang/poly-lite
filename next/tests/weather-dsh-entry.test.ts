@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { publishEntry, type entryDecision } from '../weather-analysts/entry-decision'
 import type { z } from 'zod'
 import type { CityDayRecord } from '../weather-analysts/record'
-import { runLabel, timelineLabel } from '../weather-analysts/run-label'
+import { runLabel } from '../weather-analysts/run-label'
 import { candidates } from '../weather-entry/markets'
 import { MarketWatch } from '../weather-entry/strategy'
 import { currentEntrySignal } from '../weather-entry/current-entry'
@@ -43,7 +43,9 @@ test('DSH city-day publication, independent qualification, replacement and expir
     if (run.outcome.status !== 'completed') throw new Error('expected completed analysis')
     const later: typeof run = { ...run, id: 'two', outcome: { ...run.outcome,
       entryDecision: { action: 'WAIT', reason: '等待新证据' } } }
-    assert.deepEqual([later, run].map(timelineLabel), ['建议等待', '建议下单'])
+    assert.deepEqual([later, run].map(runLabel), ['建议等待', '建议下单'])
+    assert.equal(runLabel({ ...run, outcome: { ...run.outcome, entryDecision: undefined } }), null)
+    assert.equal(runLabel({ ...run, trigger: 'settlement' }), '已结算')
     for (const price of [.89, .98]) {
       watch.update(new Map([[bucket.token, price]]), now, false)
       assert.equal(dshEntrySignal(watch, now, .98, run), undefined)
