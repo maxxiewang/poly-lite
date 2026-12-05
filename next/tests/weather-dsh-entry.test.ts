@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { publishEntry, type entryDecision } from '../weather-analysts/entry-decision'
 import type { z } from 'zod'
 import type { CityDayRecord } from '../weather-analysts/record'
-import { runLabel } from '../weather-analysts/run-label'
+import { runLabel, timelineLabel } from '../weather-analysts/run-label'
 import { candidates } from '../weather-entry/markets'
 import { MarketWatch } from '../weather-entry/strategy'
 import { currentEntrySignal } from '../weather-entry/current-entry'
@@ -39,9 +39,11 @@ test('DSH city-day publication, independent qualification, replacement and expir
     await atomicJson(file, record)
     const run = read()
     assert.ok(run)
-    assert.equal(runLabel(run, true, now), '建议下单')
-    assert.equal(runLabel(run, true, now + 60000), '方向形成中')
-    assert.equal(runLabel(run, false, now), '曾建议下单')
+    assert.equal(runLabel(run), '建议下单')
+    if (run.outcome.status !== 'completed') throw new Error('expected completed analysis')
+    const later: typeof run = { ...run, id: 'two', outcome: { ...run.outcome,
+      entryDecision: { action: 'WAIT', reason: '等待新证据' } } }
+    assert.deepEqual([later, run].map(timelineLabel), ['建议等待', '建议下单'])
     for (const price of [.89, .98]) {
       watch.update(new Map([[bucket.token, price]]), now, false)
       assert.equal(dshEntrySignal(watch, now, .98, run), undefined)

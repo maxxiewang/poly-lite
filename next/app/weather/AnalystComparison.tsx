@@ -4,7 +4,7 @@ import { ChevronRight, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { weatherCities } from './cities'
 import type { CityDayRecord } from '@/weather-analysts/record'
-import { runLabel } from '@/weather-analysts/run-label'
+import { runLabel, timelineLabel } from '@/weather-analysts/run-label'
 import { StatusPill } from './weather-ui'
 
 type Data = { record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
@@ -97,19 +97,8 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
       hour12: false,
     }).format(new Date(utc))
   const result = last?.outcome
-  const expiresAt = result?.status === 'completed' && result.entryDecision?.action === 'BUY_YES'
-    ? result.entryDecision.expiresAt : null
-  const [, refreshAtExpiry] = useState(0)
-  useEffect(() => {
-    if (!expiresAt) return
-    const delay = Date.parse(expiresAt) - Date.now()
-    if (delay <= 0) return
-    const timer = setTimeout(() => refreshAtExpiry(n => n + 1), delay)
-    return () => clearTimeout(timer)
-  }, [expiresAt])
   const plan = result?.status === 'completed' ? result.nextReview : null
-  const latestCompleted = runs.findLast(run => run.outcome.status === 'completed')?.outcome
-  const attention = latestCompleted?.status === 'completed' ? latestCompleted.attention : undefined
+  const attention = result?.status === 'completed' ? result.attention : undefined
   const activeWatches = result?.status === 'completed' ? result.marketWatches?.filter(item => item.expiresAt > Date.now()).length : 0
   const triggers = plan?.wakeEarlierIf.map(key => key === 'METAR' ? '新机场报文' : key === 'LEADER' ? '领先档变化' : key)
   let waiting = '尚未介入'
@@ -134,7 +123,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
             className={`analysis-dot inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
-          {last && <StatusPill tone={runTone(last)}>{runLabel(last, true)}</StatusPill>}
+          {last && <StatusPill tone={runTone(last)}>{runLabel(last)}</StatusPill>}
           {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
@@ -150,7 +139,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
               <span className="font-mono text-[12px] tabular-nums text-subtle-foreground">{time(run.wokeAt)}</span>
               <span className="text-[12px] text-muted-foreground">{run.reason}</span>
               <span className="ml-auto">
-                <StatusPill tone={runTone(run)}>{runLabel(run, run.id === last?.id)}</StatusPill>
+                <StatusPill tone={runTone(run)}>{timelineLabel(run)}</StatusPill>
               </span>
             </summary>
             <div className="border-t border-border-muted bg-surface-muted/30 px-2.5 py-2">
@@ -196,8 +185,8 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
     <>
       {outcome.entryDecision && <div className="mb-2 text-sm">
         <strong>{outcome.entryDecision.action === 'BUY_YES'
-          ? `${current && Date.parse(outcome.entryDecision.expiresAt) > Date.now() ? '本轮信号' : '历史信号'} · 买入 ${outcome.entryDecision.label} YES · 有效至 ${time(outcome.entryDecision.expiresAt)}`
-          : '本轮信号 · 等待'}</strong>
+          ? `本轮建议 · 买入 ${outcome.entryDecision.label} YES · 有效至 ${time(outcome.entryDecision.expiresAt)}`
+          : '本轮建议 · 等待'}</strong>
         <p>{outcome.entryDecision.reason}</p>
         {outcome.entryDecision.action === 'BUY_YES' && <p>失效条件 · {outcome.entryDecision.invalidation}</p>}
       </div>}
