@@ -50,7 +50,7 @@ DSH 可以提出合计最多 3 项单档或竞争档监控。竞争档监控中�
 
 DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical；旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。`WEATHER_DSH_MAX_PRICE_CENTS` 默认 99，按盘口 tick 向下对齐。
 
-每个城市当地市场日只消费首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。FAK 按 `WEATHER_DSH_FAK_AMOUNT_USD` 指定的美元金额下单（默认 3 USD），GTD 按 `WEATHER_DSH_GTD_SHARES` 指定的份数挂单（默认 5 shares）。两项均须为有限正数，修改后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、失败、进程重启及换档均不追加第二组。
+每个城市当地市场日只消费首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。按提交准备时目标 YES 的卖一分档：低于 95¢ 用 `WEATHER_DSH_FAK_AMOUNT_USD` 和 `WEATHER_DSH_GTD_SHARES`（默认 7 USD、7 份）；达到 95¢ 或没有卖一时用 `WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD` 和 `WEATHER_DSH_HIGH_ASK_GTD_SHARES`（默认 5 USD、5 份）。修改配置后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、失败、进程重启及换档均不追加第二组。
 
 部署目录使用 Node 24.9 或更高的 24.x 版本。在 next/.env.production 配置 DEEPSEEK_API_KEY，WEATHER_DSH_MODEL 可选择官方接口可用的模型，默认 deepseek-flash。分析员使用普通运行用户可写的本地磁盘，默认 ../output/weather/dsh。自定义 WEATHER_DSH_DIR 时给 next-app 和 weather-dsh 设置同一绝对路径。该目录含公开市场输入、模型记录及 DSH 会话，应随业务数据一起持久化。
 

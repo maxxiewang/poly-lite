@@ -65,6 +65,28 @@ test('DSH consumes the first publication independently and persists both legs ac
     await fire(journal)
     assert.equal(soloOrders, 1)
     assert.equal(journal.pending().find(row => row.order_id === 'solo')?.status, 'acknowledged')
+    day.cityId = 100
+    for (const price of [.949, .95, .951, null]) {
+      day.cityId++
+      const below = price !== null && price < .95
+      api.book = async () => ({ bestBid: .90, best: price === null ? undefined : {price, size: 10},
+        tick: .001, minSize: 5, at: Date.now() })
+      let submitted = false
+      api.pair = async (input, guard, record) => {
+        guard.beforeSubmit()
+        assert.equal(input.amount, below ? 4.25 : 5)
+        assert.equal(input.maxSpend, input.amount)
+        assert.equal(input.gtd.shares, below ? 8 : 5)
+        submitted = true
+        const result = {fak: {orderId: 'fak'}, gtd: {orderId: 'gtd'}}
+        record(result)
+        return result
+      }
+      await fire(journal)
+      assert.equal(submitted, true)
+      assert.equal(db.prepare('SELECT reserved FROM weather_entry_claims WHERE key=?').pluck()
+        .get(day.cityId + ':' + day.marketDate), below ? 4.25 : 5)
+    }
     day.cityId = 6
     api.book = async () => { throw new Error('book_http_error') }
     await fire(journal)
@@ -76,8 +98,8 @@ test('DSH consumes the first publication independently and persists both legs ac
 })
 
 test('DSH order config defaults and invalid live sizes', () => {
-  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 3, gtdShares: 5, maxPrice: .99 })
-  for (const key of ['WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES']) {
+  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .99 })
+  for (const key of ['WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
     for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
       assert.throws(() => readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', [key]: value }), new RegExp(key))
     }

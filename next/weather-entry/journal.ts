@@ -187,6 +187,11 @@ export class OrderJournal {
     })()
   }
 
+  setClaimAmount(key: string, amountUsd: number) {
+    const result = this.db.prepare("UPDATE weather_entry_claims SET reserved=? WHERE key=? AND status='claimed'").run(amountUsd, key)
+    if (result.changes !== 1) throw new Error('missing_order_claim')
+  }
+
   recordPair(key: string, fak: { orderId: string; status?: string } | { error: 'unknown' | 'rejected' },
     limit: { orderId: string; status?: string } | { error: 'unknown' | 'rejected' }) {
     this.db.transaction(() => {

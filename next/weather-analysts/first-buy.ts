@@ -15,9 +15,8 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
   if (run?.outcome.status !== 'completed' || run.outcome.entryDecision?.action !== 'BUY_YES' ||
       Date.parse(run.outcome.finishedAt) < enabledSince) return
   const { token, expiresAt } = run.outcome.entryDecision
-  const { fakAmountUsd, gtdShares } = config
   const key = day.cityId + ':' + day.marketDate
-  if (journal.claim(key, run.id, token, fakAmountUsd) !== 'claimed') return
+  if (journal.claim(key, run.id, token, 0) !== 'claimed') return
   active.add(key)
   let submitting = false
   try {
@@ -33,6 +32,10 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
     if (!(book.tick > 0 && book.tick < 1)) throw new Error('invalid_book_tick')
     const maxPrice = Number((Math.floor(Math.min(config.maxPrice, 1 - book.tick) / book.tick + 1e-8) * book.tick).toFixed(8))
     if (maxPrice <= 0) throw new Error('invalid_price_cap')
+    const useLowerSize = !book.best || book.best.price >= 0.95
+    const fakAmountUsd = useLowerSize ? config.highAskFakAmountUsd : config.fakAmountUsd
+    const gtdShares = useLowerSize ? config.highAskGtdShares : config.gtdShares
+    journal.setClaimAmount(key, fakAmountUsd)
     const input = { tokenId: token, signingVersion: market.signingVersion, amount: fakAmountUsd, maxSpend: fakAmountUsd, maxPrice }
     const guard = { conditionId: market.conditionId, deadlineMs, beforeSubmit }
     const bid = book.bestBid
@@ -41,7 +44,7 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
     const passivePrice = bid === null ? 0 : improved ?? Math.min(bid, maxPrice)
     beforeSubmit()
     journal.recordEvent(new Date().toISOString(), run.id, 'dsh_order_attempt', {
-      cityDay: key, token, maxSpendUsd: fakAmountUsd, maxPrice, bestBid: bid, bestAsk: book.best?.price,
+      cityDay: key, token, maxSpendUsd: fakAmountUsd, maxPrice, bestBid: bid, bestAsk: book.best?.price ?? null,
       signingVersion: market.signingVersion, gtdShares, passivePrice,
     })
     if (passivePrice > 0 && passivePrice < ask && book.minSize <= gtdShares) {

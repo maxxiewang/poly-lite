@@ -98,7 +98,7 @@ export async function getAsk(token: string, timeoutMs = 3_000) {
     const price = Number(level.price), size = Number(level.size)
     return price > 0 && price < 1 && Number.isFinite(size) && size > 0 ? Math.max(best ?? 0, price) : best
   }, null)
-  return { bestBid, best: asks[0], at: Number(book.timestamp), minSize: Number(book.min_order_size), tick: Number(book.tick_size) }
+  return { bestBid, best: asks.at(0), at: Number(book.timestamp), minSize: Number(book.min_order_size), tick: Number(book.tick_size) }
 }
 
 export function sameBuckets(a: Market, b: Market) {
