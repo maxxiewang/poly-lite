@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { cities } from '@/weather-entry/cities'
 import { readDay, root } from '@/weather-analysts/files'
-import { localDate } from '../../api/weather-dashboard/metar/source'
+import { localDate } from '../api/weather-dashboard/metar/source'
 import { fields, legStatus, readLedger } from './ledger'
 import { z } from 'zod'
 

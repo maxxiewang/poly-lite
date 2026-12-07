@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Radar, Shield, Thermometer } from 'lucide-react'
+import { Activity, ScrollText, Radar, Shield, Thermometer } from 'lucide-react'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
@@ -11,6 +11,7 @@ const navItems = [
   { href: '/m/weather', label: 'Weather', icon: Thermometer },
   { href: '/m/weather-stop-loss', label: '持仓止损', icon: Shield },
   { href: '/m/sports-middle', label: 'Sports', icon: Activity },
+  { href: '/m/logs', label: '日志', icon: ScrollText },
 ]
 
 export function MobileNav() {

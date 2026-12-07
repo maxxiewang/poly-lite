@@ -5,7 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import Database from 'better-sqlite3'
 import { OrderJournal } from '../weather-entry/journal'
-import { legStatus, readLedger } from '../app/weather/order-log/ledger'
+import { legStatus, readLedger } from '../app/logs/ledger'
 
 test('read-only log preserves independent leg outcomes and the original attempt after later reviews', () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'dsh-log-'))

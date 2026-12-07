@@ -44,7 +44,7 @@ function runTone(run: Run) {
 
 function RunBadge({run}: {run: Run}) {
   const label = runLabel(run)
-  return label ? <StatusPill tone={runTone(run)}>{label}</StatusPill> : null
+  return label ? <StatusPill tone={label === '机会已结束' ? 'danger' : runTone(run)}>{label}</StatusPill> : null
 }
 
 export function AnalystComparison({ cityId, date, timezone }: { cityId: number; date: string; timezone: string }) {
@@ -189,9 +189,9 @@ function CompletedRun({ outcome, time, current }: { current: boolean; outcome: C
   const overdue = current && outcome.nextReview ? Date.parse(outcome.nextReview.dueAt) < Date.now() : false
   return (
     <>
-      {outcome.phase && !(ended && outcome.entryDecision) && <p className="mb-2 text-sm text-muted-foreground">分析阶段 · {outcome.phase}</p>}
+      {outcome.phase && !(ended && outcome.entryDecision) && <p className={ended ? "mb-2 text-sm text-rose-700 dark:text-rose-400" : "mb-2 text-sm text-muted-foreground"}>分析阶段 · {outcome.phase}</p>}
       {outcome.entryDecision && <div className="mb-2 text-sm">
-        <strong>{ended ? '本轮判断 · 机会已结束' : outcome.entryDecision.action === 'BUY_YES'
+        <strong className={ended ? 'text-rose-700 dark:text-rose-400' : undefined}>{ended ? '本轮判断 · 机会已结束' : outcome.entryDecision.action === 'BUY_YES'
           ? `本轮建议 · 买入 ${outcome.entryDecision.label} YES · 下单截止 ${time(outcome.entryDecision.expiresAt)}`
           : '本轮建议 · 等待'}</strong>
         <p>{outcome.entryDecision.reason}</p>

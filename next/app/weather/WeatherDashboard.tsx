@@ -302,7 +302,6 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
           <span className="market-meta hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
           <span className="market-meta font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="market-actions ml-auto flex flex-wrap items-center gap-1.5">
-            <a href={mobile ? '/m/weather/order-log' : '/weather/order-log'} className="rounded-sm border border-border px-2 py-0.5 text-[13px] font-medium hover:bg-surface-muted">下单日志</a>
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : mobile ? '展开城市' : '扫尾七城 · 展开其他城市'}</button>
             {expanded && <>
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="展开其他城市后的评分筛选">
