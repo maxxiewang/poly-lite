@@ -1,7 +1,7 @@
 'use client'
 import { Navigation } from './Navigation'
 
-export function PCLayout({ children, terminal }: { children: React.ReactNode; terminal?: 'market' | 'sweep' | 'stop' }) {
+export function PCLayout({ children, terminal }: { children: React.ReactNode; terminal?: 'market' | 'sweep' | 'stop' | 'logs' }) {
   return (
     <>
       <Navigation terminal={terminal} />

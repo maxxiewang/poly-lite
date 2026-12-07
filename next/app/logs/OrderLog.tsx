@@ -77,12 +77,12 @@ export default async function OrderLog({filters}: {filters: Filters}) {
   }
   let content
   try { content = await results() } catch { content = <p role="alert">读取失败，请检查 Web 进程对 DSH 目录和 SQLite 账本的读取权限及档案格式。</p> }
-  return <section className="mx-auto max-w-5xl space-y-3 p-4 text-sm text-foreground">
-    <h1 className="text-xl font-semibold">DSH 下单日志</h1>
-    <form className="flex flex-wrap items-end gap-3">
-      <label>城市 <select className="border bg-surface p-2" name="city" defaultValue={filters.city ?? ''}><option value="">全部</option>{cities.map(c=><option key={c.id} value={c.id}>{c.nameCn}</option>)}</select></label>
-      <label>当地市场日 <input className="border bg-surface p-2" type="date" name="date" defaultValue={filters.date}/></label>
-      <button className="rounded border border-border p-2" type="submit">查询 / 刷新</button>
+  return <section className="mx-auto w-full max-w-[1600px] space-y-3 px-3 py-3 sm:px-5 lg:px-8 text-sm text-foreground">
+    <h1 className="border-b border-border-muted pb-2 text-lg font-semibold tracking-tight">DSH 下单日志</h1>
+    <form className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-3 py-2">
+      <label>城市 <select className="rounded border border-border bg-background px-2 py-1 text-sm" name="city" defaultValue={filters.city ?? ''}><option value="">全部</option>{cities.map(c=><option key={c.id} value={c.id}>{c.nameCn}</option>)}</select></label>
+      <label>当地市场日 <input className="rounded border border-border bg-background px-2 py-1 text-sm" type="date" name="date" defaultValue={filters.date}/></label>
+      <button className="rounded border border-border bg-surface-muted px-3 py-1 font-medium hover:bg-background" type="submit">查询 / 刷新</button>
     </form>
     <p className="text-muted-foreground">日期留空时查询各城市当地今天。事件时间均为北京时间。</p>
     {content}

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
-export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' | 'stop' }) {
+export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' | 'stop' | 'logs' }) {
   const pathname = usePathname()
   const links = [
     { href: '/', label: 'Closeout' },
