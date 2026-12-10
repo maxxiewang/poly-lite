@@ -1,3 +1,4 @@
+import type { Appointment } from './review'
 import type Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import { getDatabase } from '../database/db'
@@ -29,6 +30,10 @@ export class StopStore {
         metar TEXT, reason TEXT, percent REAL, target REAL, PRIMARY KEY(wallet,token));
       CREATE TABLE IF NOT EXISTS weather_stop_events (
         id INTEGER PRIMARY KEY, at INTEGER NOT NULL, wallet TEXT NOT NULL, token TEXT, event TEXT NOT NULL, details TEXT NOT NULL);`)
+    db.transaction(() => {
+      const columns = db.pragma('table_info(weather_stop_reviews)') as { name: string }[]
+      if (!columns.some(c => c.name === 'appointment')) db.exec('ALTER TABLE weather_stop_reviews ADD COLUMN appointment TEXT')
+    }).immediate()
   }
   heartbeat(wallet: string, payload: unknown) {
     this.db.prepare('INSERT OR REPLACE INTO weather_stop_worker_status VALUES (?,?,?)').run(wallet,Date.now(),JSON.stringify(payload))
@@ -52,8 +57,9 @@ export class StopStore {
     }).immediate()
   }
   review(wallet: string, token: string) {
-    return this.db.prepare('SELECT * FROM weather_stop_reviews WHERE wallet=? AND token=?').get(wallet,token) as
-      { due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null } | undefined
+    const row = this.db.prepare('SELECT * FROM weather_stop_reviews WHERE wallet=? AND token=?').get(wallet,token) as
+      { due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null;appointment:string|null } | undefined
+    return row && { ...row, appointment: row.appointment ? JSON.parse(row.appointment) as Appointment : null }
   }
   sync(wallet: string, positions: {token:string;conditionId:string;title:string;size:number}[]) {
     const active = new Set(positions.map(p => p.token))

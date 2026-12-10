@@ -4,6 +4,8 @@ import Database from 'better-sqlite3'
 import { StopStore } from '../weather-stop-loss/store'
 import { StopEngine, type StopDependencies } from '../weather-stop-loss/engine'
 import { parseBook, shouldTrigger, weatherYes } from '../weather-stop-loss/logic'
+import { StopTape } from '../weather-stop-loss/history'
+import { marketPair } from '../weather-stop-loss/market'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
 
 function setup(overrides: Partial<StopDependencies> = {}) {
@@ -102,15 +104,17 @@ test('ask confirmation, persistent HOLD appointment and one percentage target',a
   let now=1_000_000, ask=.98, calls=0, metar='A'
   t.mock.method(Date,'now',()=>now)
   const deps={...s.deps,book:async()=>({bid:.4,ask,tick:.01,minSize:1,at:now}),
-    weather:async()=>({latestMetar:metar,date:'test',reports:[],taf:null,dataQuality:null,displayPrices:[]}),
-    decide:async()=> ++calls===1 ? {action:'HOLD' as const,minutes:10,wakeOnMetar:true,reason:'wait'}
+    tape:(token:string)=>new StopTape(token, async()=>({...marketPair(token,[]), latestMetar:metar,
+      higher:{label:'21°C',yesTokenId:'2'},gap:null}), async()=>({at:now,
+        holder:{at:now,ask:ask*100,bid:40,spread:ask*100-40},higher:{at:now,ask:10,bid:8,spread:2},askGap:ask*100-10})),
+    decide:async()=> ++calls===1 ? {action:'HOLD' as const,reviewAfterSeconds:600,nextCheck:'watch',wakeOnMetar:true,reason:'wait'}
       : {action:'EXIT' as const,reason:'new report'}}
   let channel=new StopChannel(s.store,80,deps)
   await channel.step(s.position());assert.equal(calls,0)
   ask=.65;await channel.step(s.position());now+=5000;await channel.step(s.position())
   assert.equal(calls,1)
   channel=new StopChannel(s.store,80,deps);ask=.90;await channel.step(s.position());assert.equal(calls,1)
-  metar='B'
+  now+=3000;metar='B'
   const balance=deps.balance
   deps.balance=async()=>{throw new Error('balance unavailable')}
   await assert.rejects(channel.step(s.position()),/balance unavailable/)

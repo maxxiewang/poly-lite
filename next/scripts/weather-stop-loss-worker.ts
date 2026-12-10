@@ -6,7 +6,7 @@ import { normalizeConfirmedMatchedShares } from './polymarket-order-utils.mjs'
 import { startStopHeartbeat } from '../weather-stop-loss/heartbeat'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
 import { StopChannel } from '../weather-stop-loss/channel'
-import { assess, weatherEvidence } from '../weather-stop-loss/review'
+import { assess } from '../weather-stop-loss/review'
 import { StopEngine } from '../weather-stop-loss/engine'
 import { stopStore } from '../weather-stop-loss/store'
 import { stopConfig } from '../weather-stop-loss/config'
@@ -71,7 +71,7 @@ async function main() {
     blocked: token => manualTradingControlRepository.isAssetManaged(token),
   }
   const engine = new StopEngine(store,deps)
-  const channel = new StopChannel(store,exitPercent,{...deps,weather:weatherEvidence,decide:assess})
+  const channel = new StopChannel(store,exitPercent,{...deps,decide:assess})
   const busy = new Set<string>(), nextCheck = new Map<string,number>()
   const check = (token: string) => {
     if (!running || busy.size >= 4 || busy.has(token) || Date.now() < (nextCheck.get(token) ?? 0)) return
@@ -94,6 +94,8 @@ async function main() {
     log('heartbeat',{ phase,exitPercent,inFlight:busy.size })
   }
   const stopHeartbeat = startStopHeartbeat(writeHeartbeat)
+  const sample = () => channel.sample((token,error) => log('stop_sample_failed',{token,...stopErrorDetails(error)}))
+  const sampling = setInterval(sample,2500)
   while (running) {
     const now=Date.now()
     if (now>=refreshAt) {
@@ -101,6 +103,8 @@ async function main() {
       try {
         const selected=await discoverStopPositions(wallet,{ ...publicDiscovery,managed:deps.blocked })
         store.sync(wallet,selected)
+        channel.sync(store.positions(wallet))
+        sample()
         refreshed=true
         discoveryOK=true
         phase='monitoring'
@@ -115,6 +119,7 @@ async function main() {
     for (const p of store.positions(wallet)) if (p.state !== 'done' && ((refreshed && discoveryOK) || ['reconciling','unknown','submitting'].includes(p.state))) check(p.token)
     await sleep(500)
   }
+  clearInterval(sampling)
   phase='stopping'
   writeHeartbeat()
   while (busy.size) await sleep(200)

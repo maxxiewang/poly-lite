@@ -1,0 +1,202 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import Database from 'better-sqlite3'
+import { StopChannel } from '../weather-stop-loss/channel'
+import { StopTape, history60m } from '../weather-stop-loss/history'
+import { marketPair, readFrame, reportClock, type Frame } from '../weather-stop-loss/market'
+import { decision, invalidExit, marketWake, reviewInput, type Appointment, type Decision } from '../weather-stop-loss/review'
+import { StopStore } from '../weather-stop-loss/store'
+
+const start = Date.parse('2026-12-10T14:58:00Z')
+const card = { city:{id:23},date:'2026-12-10',metarRows:[{observedAtUtc:'2026-12-10T14:50:00Z',tempC:99}],
+  allMarkets:[{label:'66–67°F',yesTokenId:'3'}, {label:'62–63°F',yesTokenId:'1'}, {label:'64-65°F',yesTokenId:'2'}],
+  taf:'weather-secret',yesPrice:.77 }
+const pair = marketPair('1',[card],start)
+function frame(at: number, ask = 62, high = 35): Frame {
+  return { at, holder:{at,ask,bid:ask-2,spread:2},higher:{at,ask:high,bid:high-1,spread:1},askGap:ask-high }
+}
+const hold: Decision = { action:'HOLD',reason:'等待修复',reviewAfterSeconds:30,nextCheck:'检查领先差距',
+  wakeOnMetar:false,marketWatches:[{type:'ASK_GAP',maxCents:10}] }
+
+test('adjacent means whole temperature intervals, never dashboard rank or a skipped bucket',()=>{
+  assert.equal(pair.higher?.yesTokenId,'2')
+  const resolve = (...labels:string[])=>marketPair('1',[{...card,allMarkets:labels.map((label,i)=>({label,yesTokenId:String(i+1)}))}])
+  assert.equal(resolve('-2°C or below','-1°C','0°C').higher?.label,'-1°C')
+  assert.equal(resolve('−3–−2°C','-1°C or higher').higher?.yesTokenId,'2')
+  assert.equal(resolve('18°C','19°F','20°C').higher,null)
+  assert.equal(resolve('18°C','19°C','19°C').higher,null)
+  assert.equal(resolve('18°C or higher','19°C').higher,null)
+  assert.equal(marketPair('1',[]).higher,null)
+  assert.equal(marketPair('1',[{...card,allMarkets:card.allMarkets.map(m=>({...m,acceptingOrders:false}))}]).higher,null)
+})
+
+test('UTC report schedule crosses the hour and the model receives only the pair and clock',()=>{
+  const clock = reportClock(pair,start)
+  assert.equal(clock.nextExpectedReportUtc,'2026-12-10T15:20:00.000Z')
+  assert.equal(clock.secondsToNextReport,1320)
+  const input = reviewInput(pair,frame(start),[frame(start)],'timer',{reason:null,appointment:null})
+  assert.doesNotMatch(JSON.stringify(input),/tempC|yesPrice|weather-secret|66–67|bidSize|askSize|volume|liquidity/)
+  assert.equal(reportClock(marketPair('1',[]),start).secondsToNextReport,null)
+})
+
+test('entry book sampler supplies only fresh price levels in cents and excludes stale challenger',async t=>{
+  t.mock.method(Date,'now',()=>start)
+  const f = await readFrame(pair,async markets=>{
+    assert.deepEqual(markets.map(x=>x.yesTokenId),['1','2'])
+    return new Map(markets.map((m,i)=>[m.yesTokenId!,{token:m.yesTokenId!,label:m.label,bid:50,ask:53,
+      at:start-i*5001,bidSize:600,askSize:200}]))
+  })
+  assert.deepEqual(f.holder,{at:start,bid:50,ask:53,spread:3})
+  assert.equal(f.higher,null)
+  assert.equal(f.askGap,null)
+})
+
+test('one-hour windows retain intrabin crashes, gaps, reversals and extrema',()=>{
+  const rows = [frame(start-3600000,99),frame(start-1200000,90),frame(start-3500,35,60),frame(start,84,13)]
+  const h = history60m(rows,start)
+  assert.deepEqual(h.windows.map(w=>w.samples.length),[45,24,36])
+  assert.equal(h.samples,3)
+  assert.deepEqual(h.askExtrema.holder.low,[35,start-3500])
+  assert.deepEqual(h.askExtrema.holder.high,[90,start-1200000])
+  assert.deepEqual(h.windows[2].samples.at(-1)?.[0],[84,82,35,84,33,82])
+  assert.equal(h.lastSwitchAt,start)
+  assert.equal(h.incompleteOrDiscontinuous,1)
+  assert.equal(h.windows[1].samples.every(v=>v===null),true)
+})
+
+test('only HOLD or EXIT are accepted, with bounded second timers and typed watch conditions',()=>{
+  assert.equal(decision.safeParse(hold).success,true)
+  for(const bad of [{...hold,reviewAfterSeconds:0},{...hold,reviewAfterSeconds:1.2},
+    {...hold,marketWatches:[{type:'ASK_GAP',maxCents:130}]},{action:'SHIFT'},{action:'EXIT',reason:'ok',percent:100}])
+    assert.equal(decision.safeParse(bad).success,false)
+})
+
+test('all five watches respect identity, new observations and uninterrupted elapsed quote time',()=>{
+  const plan:Appointment = { at:start,nextCheck:'check',higherToken:'2',baseline:frame(start),marketWatches:[] }
+  function wake(w: Appointment['marketWatches'][number], frames:Frame[], token='2') {
+    return marketWake({...plan,marketWatches:[w]},frames,token)
+  }
+  const low = frame(start+3000,44,55)
+  assert.ok(wake({type:'HOLDER_ASK_BELOW',cents:44},[low]))
+  assert.ok(wake({type:'HOLDER_ASK_ABOVE',cents:80},[frame(start+3000,80)]))
+  assert.ok(wake({type:'HIGHER_ASK_ABOVE',cents:55},[low]))
+  assert.ok(wake({type:'ASK_GAP',maxCents:0},[low]))
+  assert.equal(wake({type:'ASK_GAP',maxCents:0},[low],'3'),null)
+  assert.equal(wake({type:'HOLDER_ASK_BELOW',cents:70},[low]),null)
+  const watch = {type:'HIGHER_LEADS' as const,holdSeconds:5}
+  assert.equal(wake(watch,[low,{...low,at:start+8000}]),null)
+  assert.equal(wake(watch,[low,frame(start+14000,40,55)]),null)
+  assert.equal(wake(watch,[low,frame(start+5000),frame(start+8000,40,55)]),null)
+  assert.ok(wake(watch,[low,frame(start+8000,40,55)]))
+})
+
+test('stale EXIT is discarded on a repaired lead, a sharp recovery or missing evidence',()=>{
+  assert.equal(invalidExit(frame(start,45,51),frame(start+2000,50,49),true),'lead_recovered')
+  assert.equal(invalidExit(frame(start,25,72),frame(start+2000,40,60),true),'ask_recovered')
+  assert.equal(invalidExit(frame(start),frame(start+2000),false),'incomplete_pair')
+  assert.equal(invalidExit(frame(start),frame(start+2000,55,42),true),null)
+})
+
+test('old reviews survive migration; quotes continue during analysis and reversal cannot reach sizing',async t=>{
+  const db = new Database(':memory:')
+  t.after(()=>db.close())
+  db.exec(`CREATE TABLE weather_stop_reviews(wallet TEXT,token TEXT,due INTEGER DEFAULT 0,metar TEXT,reason TEXT,percent REAL,target REAL,PRIMARY KEY(wallet,token));
+    INSERT INTO weather_stop_reviews(wallet,token,due) VALUES('w','1',123)`)
+  const store = new StopStore(db)
+  assert.equal(store.review('w','1')?.due,123)
+  assert.equal(store.review('w','1')?.appointment,null)
+  store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
+  const position=()=>store.get('w','1')!
+  let now=start, ask=89, higher=8, calls=0
+  t.mock.method(Date,'now',()=>now)
+  const tape = new StopTape('1',async()=>pair,async()=>frame(now,ask,higher))
+  const channel = new StopChannel(store,50,{
+    tape:()=>tape, blocked:()=>false,balance:async()=>{throw new Error('must not size')},
+    book:async()=>({bid:.3,ask:ask/100,tick:.01,minSize:1,at:now}),
+    decide:async(_,input)=>{
+      calls++
+      if(calls===1) {
+        assert.equal(input.history60m.askExtrema.holder.high?.[0],89)
+        return hold
+      }
+      assert.equal(input.wake,'ASK_GAP')
+      assert.equal(input.prior.latest?.nextCheck,hold.nextCheck)
+      now+=3000;ask=86;higher=12
+      channel.sample(()=>assert.fail())
+      await tape.sample()
+      return {action:'EXIT',reason:'old'}
+    },
+  })
+  channel.sync([position()])
+  await tape.sample()
+  now+=3000;ask=65;higher=30;await channel.step(position())
+  now+=4999;await channel.step(position());assert.equal(calls,0)
+  now++;await channel.step(position())
+  assert.equal(store.review('w','1')?.due,now+30000)
+  assert.equal(new StopStore(db).review('w','1')?.appointment?.nextCheck,hold.nextCheck)
+  now+=3000;ask=48;higher=50;await channel.step(position())
+  assert.equal(calls,2)
+  assert.equal(position().state,'reviewing')
+  assert.equal(store.review('w','1')?.target,null)
+  assert.equal(db.prepare("SELECT count(*) FROM weather_stop_events WHERE event='dsh_exit_invalidated'").pluck().get(),1)
+})
+
+test('real entry sampler converts REST decimals without leaking quantities or querying a third token', async t=>{
+  const tokens:string[] = []
+  t.mock.method(globalThis,'fetch',async (url:URL)=>{
+    const token = url.searchParams.get('token_id')!
+    tokens.push(token)
+    const price = token === '1' ? '0.625' : '0.345'
+    return Response.json({asset_id:token,market:'test',timestamp:String(Date.now()),min_order_size:'1',tick_size:'0.001',
+      bids:[{price:'0.3',size:'888'}],asks:[{price,size:'999'}]})
+  })
+  const f = await readFrame(pair)
+  assert.deepEqual(tokens.sort(),['1','2'])
+  assert.equal(f.holder?.ask,62.5)
+  assert.equal(f.higher?.spread,4.5)
+  assert.equal(f.askGap,28)
+  assert.doesNotMatch(JSON.stringify(f),/size|volume/i)
+})
+
+test('a short-lived crossing during HOLD analysis schedules another look even after recovery',async t=>{
+  const db = new Database(':memory:')
+  t.after(()=>db.close())
+  const store = new StopStore(db)
+  store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
+  store.save({...store.get('w','1')!,state:'reviewing'})
+  db.prepare("INSERT INTO weather_stop_reviews(wallet,token) VALUES('w','1')").run()
+  let now=start, price=62, calls=0
+  t.mock.method(Date,'now',()=>now)
+  const tape = new StopTape('1',async()=>pair,async()=>frame(now,price,97-price))
+  const channel = new StopChannel(store,50,{
+    tape:()=>tape,blocked:()=>false,balance:async()=>assert.fail(),book:async()=>assert.fail(),
+    decide:async(_,input)=>{
+      calls++
+      if(calls===1) {
+        now+=3000;price=42;await tape.sample()
+        now+=3000;price=62;await tape.sample()
+      } else assert.equal(input.wake,'timer')
+      return hold
+    },
+  })
+  const step = ()=>channel.step(store.get('w','1')!)
+  await step()
+  assert.equal(store.review('w','1')?.due,now)
+  await step()
+  assert.equal(calls,2)
+  now+=29999;await step();assert.equal(calls,2)
+  now++;await step();assert.equal(calls,3)
+})
+
+test('temporary metadata gaps break continuity but retain observed holder history',async()=>{
+  let now=start
+  const tape=new StopTape('1',async()=>now===start+2500 ? marketPair('1',[]) : pair,
+    async p=>p.higher ? frame(now) : {...frame(now),higher:null,askGap:null})
+  await tape.sample()
+  now+=2500;await tape.sample()
+  now+=2500;await tape.sample()
+  const h=history60m(tape.frames,now)
+  assert.equal(h.samples,3)
+  assert.equal(h.leadingSeconds,0)
+  assert.equal(h.leaderTimeline[1].leader,'unknown')
+})

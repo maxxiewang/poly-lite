@@ -1,11 +1,12 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import type { Appointment } from '../../weather-stop-loss/review'
 import { RefreshCw } from 'lucide-react'
 
 type Position = {
   token: string; title: string; state: string; remainingShares: number; orderId: string | null; note: string
-  review?: { due: number; metar: string | null; reason: string | null; percent: number | null; target: number | null }
+  review?: { appointment?: Appointment | null; due: number; metar: string | null; reason: string | null; percent: number | null; target: number | null }
 }
 type Snapshot = {
   enabled: boolean; initialized: boolean; thresholdCents: number; exitPercent: number
@@ -25,6 +26,7 @@ const labels: Record<string,string> = {
   dsh_review_due: '等待 DSH 判断',
   dsh_channel_open: '卖一达到唤醒阈值',
   dsh_hold: '继续持有',
+  dsh_exit_invalidated: '盘口已变化或不完整，退出决定失效',
   dsh_exit: '决定退出',
   exit_target_locked: '已锁定卖出目标',
   dsh_exit_sized: '已确认卖出份额',
@@ -52,6 +54,16 @@ const time = (at: number) => new Date(at).toLocaleString('zh-CN',{hour12:false})
 const panel = 'rounded-[7px] border border-border bg-surface'
 const muted = 'text-sm text-muted-foreground'
 
+function watchText(w: Appointment['marketWatches'][number]) {
+  switch (w.type) {
+    case 'HOLDER_ASK_BELOW': return '持仓卖一 ≤ ' + w.cents + '¢'
+    case 'HOLDER_ASK_ABOVE': return '持仓卖一 ≥ ' + w.cents + '¢'
+    case 'HIGHER_ASK_ABOVE': return '高一档卖一 ≥ ' + w.cents + '¢'
+    case 'ASK_GAP': return '持仓卖一减高一档卖一 ≤ ' + w.maxCents + '¢'
+    case 'HIGHER_LEADS': return '高一档卖一持续领先 ' + w.holdSeconds + ' 秒'
+  }
+}
+
 function PositionCard({p}: {p:Position}) {
   const plan = p.review
   const target = plan?.target
@@ -63,8 +75,14 @@ function PositionCard({p}: {p:Position}) {
     {target != null ? <div className="text-sm tabular-nums">计划卖出 <b>{target}</b> 份 · 剩余待卖 <b>{p.remainingShares}</b> 份{plan?.percent != null && ' · 本轮卖出比例 '+plan.percent+'%'}</div>
       : <p className={muted}>{['watching','reviewing','sizing'].includes(p.state) ? '监测持仓' : '账本余额'} {p.remainingShares} 份</p>}
     {plan?.reason && <p className="break-words text-sm">{plan.reason}</p>}
-    {p.state==='reviewing' && plan && plan.due>0 && <p className={muted}>下次复核 · {time(plan.due)}{plan.metar!==null && ' · 新机场气象报文可提前触发复核'}</p>}
-    {p.note && <p className={muted}>{label(p.note)}</p>}
+    {p.state==='reviewing' && plan && plan.due>0 && <div className="space-y-1 break-words text-sm">
+      <p className={muted}>下次复核 · {time(plan.due)}</p>
+      {plan.appointment && <p>复核重点 · {plan.appointment.nextCheck}</p>}
+      {(plan.metar !== null || !!plan.appointment?.marketWatches.length) && <p className={muted}>
+        提前复核 · {[...(plan.appointment?.marketWatches.map(watchText) ?? []), ...(plan.metar !== null ? ['收到新机场报文'] : [])].join(' 或 ')}
+      </p>}
+    </div>}
+    {p.note && !(p.note==='dsh_review_due' && plan?.due) && <p className={muted}>{label(p.note)}</p>}
     {p.orderId && <p className="break-all font-mono text-xs text-muted-foreground">订单编号 {p.orderId}</p>}
   </article>
 }
