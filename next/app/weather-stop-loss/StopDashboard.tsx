@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import {
   Activity, ArrowUpRight, Check, ChevronDown, ChevronRight, AlertCircle, Clock3,
   History, Layers3, ListFilter, Radar, RefreshCw, ShieldCheck, X,
@@ -164,10 +164,10 @@ function EventLog({events,names,market,setMarket,category,setCategory}:{
     </div>
     {!matches.length && <p className={'px-4 py-12 text-center text-sm '+muted}>{!events.length?'暂无复核或执行记录':'最近 50 条记录中没有符合条件的事件'}</p>}
     {Array.from(groups,([date,items])=><div key={date}>
-      <h3 className={'border-b border-border-muted bg-surface-muted px-4 py-2 text-xs font-medium sm:px-5 '+muted}>{date}</h3>
-      <ol>{items.map(e=><EventRow key={e.id} entry={e} name={e.token ? names.get(e.token) || '历史市场' : '系统'}/>)}</ol>
+      <h3 className={'border-b border-border-muted bg-surface-muted px-4 py-2 text-xs font-medium sm:px-5 '+muted}>记录日期 · {date}</h3>
+      <ol>{items.map(e=><EventRow key={e.id} entry={e} name={e.token ? names.get(e.token) || '城市和日期暂缺' : '系统'}/>)}</ol>
     </div>)}
-    {!!events.length && <p className={'px-5 py-3 text-center text-xs '+muted}>仅显示最近 50 条记录 · 时间为设备当地时间</p>}
+    {!!events.length && <p className={'px-5 py-3 text-center text-xs '+muted}>最近 50 条记录 · 记录时间按设备时区显示，市场日期按城市当地时间显示</p>}
   </section>
 }
 
@@ -185,14 +185,19 @@ function Content({data}:{data:Snapshot}) {
     else if (e.holding || !missing.has(e.token)) missing.set(e.token,e.holding)
   }
   const unknown = Array.from(missing.keys()).filter(t=>!names.has(t))
-  const historic = useQueries({queries:unknown.map(token=>({
-    queryKey:['stop-market',token],staleTime:300000,retry:false,refetchOnWindowFocus:false,
-    queryFn:async({signal}:{signal:AbortSignal})=>{
+  const historic = useQueries({queries:unknown.map(token=>queryOptions<{title:string | null;slug?:string} | null>({
+    queryKey:['stop-market',token],staleTime:300000,retry:false,
+    refetchInterval: query => query.state.data?.title ? false : 300000,
+    queryFn:async({signal})=>{
       const r=await fetch('/api/weather-stop-loss/market?token='+encodeURIComponent(token),{signal})
-      return r.ok ? (await r.json()).title as string | null : null
+      return r.ok ? await r.json() : null
     },
   }))})
-  unknown.forEach((token,i)=>names.set(token,marketName(historic[i].data ?? undefined,token,missing.get(token))))
+  unknown.forEach((token,i)=>{
+    const {data:info,isPending} = historic[i]
+    const label = isPending ? '正在查询市场…' : marketName(info?.title ?? undefined,token,missing.get(token),info?.slug)
+    names.set(token,label)
+  })
   for (const p of data.positions) if (!names.has(p.token)) names.set(p.token,marketName(p.title,p.token))
   const market = names.has(selection) ? selection : ''
   const rank = (p:Position) => attention(p)?0:executing(p)?1:p.state==='reviewing'?2:p.state==='done'?4:3

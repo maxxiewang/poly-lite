@@ -59,7 +59,7 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   assert.doesNotMatch(html,/等待 DSH 判断/)
   assert.match(html,/等待持仓修复/)
   assert.match(html,/持仓卖一 62.5¢/)
-  assert.equal(html.match(/成都 · 31°C · 9月3日/g)?.length,3) // selector + both timeline entries
+  assert.equal(html.match(/成都 · 9月3日 · 31°C/g)?.length,3) // selector + both timeline entries
   assert.doesNotMatch(html,new RegExp('>'+removed+'<'))
   assert.match(html,/移出监测/)
   assert.equal(data.events[0].id > data.events[1].id,true)
@@ -70,7 +70,9 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   t.mock.method(globalThis,'fetch',async (url:string)=>{
     calls.push(url)
     if (url.includes('markets-by-token')) return Response.json({condition_id:condition})
-    return Response.json([{conditionId:condition,version:'v2',question:title,positionIds:['555','556'],outcomes:['Yes','No']}])
+    if (new URL(url).searchParams.get('closed') !== 'any') return Response.json([])
+    return Response.json([{conditionId:condition,version:'v2',closed:true,question:title,
+      slug:'highest-temperature-in-chengdu-on-september-3-2026-31c',positionIds:['555','556'],outcomes:['Yes','No']}])
   })
   const lookup = (token:string)=>getMarket(new Request('http://localhost/api/weather-stop-loss/market?token='+token))
   store.event('another wallet','888','position_left_monitor')
@@ -79,18 +81,35 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   assert.equal(calls.length,0)
   store.event(wallet,'555','position_left_monitor')
   store.event(wallet,'556','position_left_monitor')
-  assert.equal((await (await lookup('555')).json()).title,title)
+  const historical = await (await lookup('555')).json()
+  assert.equal(historical.title,title)
   assert.equal((await (await lookup('555')).json()).title,title)
   assert.equal(calls.length,2)
   assert.equal((await (await lookup('556')).json()).title,null)
   assert.ok(calls.every(url=>!url.includes(wallet)))
+
+  // No current positions or stored names, and the log day differs from the market day.
+  const old = {token:'555',at:Date.parse('2026-09-06T12:00:00Z'),details:'{}'}
+  client.setQueryData(['weather-stop-loss'],{...data,positions:[],events:[
+    {...old,id:2,event:'position_left_monitor'},{...old,id:1,event:'dsh_hold'},
+  ]})
+  client.setQueryData(['stop-market','555'],historical)
+  const history = renderToStaticMarkup(React.createElement(QueryClientProvider,{client},React.createElement(StopDashboard)))
+  assert.equal(history.match(/成都 · 2026年9月3日 · 31°C/g)?.length,3)
+  assert.match(history,/记录日期 · 2026年9月/)
+  assert.doesNotMatch(history,/历史市场|城市和日期暂缺/)
 })
 
-test('unresolved markets stay distinguishable without a wall of digits',()=>{
+test('market labels put the local market day first and hide unresolved identifiers',()=>{
   const token='2'.repeat(72)
-  assert.equal(marketName('未命名市场',token,'12°C'),'历史市场 · 12°C · 2222…222222')
-  assert.equal(marketName('Will the highest temperature in Miami be between 62 and 63°F on December 11?',token),'迈阿密 · 62–63°F · 12月11日')
-  assert.equal(marketName('Will the highest temperature in London be -1°C or below on January 2, 2027?',token),'伦敦 · -1°C及以下 · 2027年1月2日')
+  assert.equal(marketName('未命名市场',token,'12°C'),'城市和日期暂缺 · 12°C')
+  assert.equal(marketName(token,token),'城市和日期暂缺')
+  assert.equal(marketName('0x'+'a'.repeat(64),token),'城市和日期暂缺')
+  assert.equal(marketName('Will the highest temperature in Miami be between 62 and 63°F on December 11?',token),'迈阿密 · 12月11日 · 62–63°F')
+  assert.equal(marketName('Will the highest temperature in London be -1°C or below on January 2, 2027?',token),'伦敦 · 2027年1月2日 · -1°C及以下')
+  const chicago = 'Will the highest temperature in Chicago be between 46-47°F on December 9?'
+  assert.equal(marketName(chicago,token,undefined,'highest-temperature-in-chicago-on-december-9-2026-46-47f'),'芝加哥 · 2026年12月9日 · 46–47°F')
+  assert.equal(marketName(chicago,token,undefined,'highest-temperature-in-chicago-on-december-10-2026-46-47f'),'芝加哥 · 12月9日 · 46–47°F')
   assert.equal(marketName('unexpected market name',token),'unexpected market name')
 })
 

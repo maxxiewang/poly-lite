@@ -48,21 +48,28 @@ export function watchText(w: Appointment['marketWatches'][number]) {
 }
 const monthNames = 'january february march april may june july august september october november december'.split(' ')
 const cityNames = new Map(weatherCities.map(c=>[c.nameEn.toLowerCase(),c.nameCn]))
-export const shortId = (s:string) => s.length > 13 ? s.slice(0,4)+'…'+s.slice(-6) : s
 export function hasMarketTitle(title: string | undefined, token: string): title is string {
-  return !!title?.trim() && title !== token && !/^\d{14,}$/.test(title.trim()) && title.trim() !== '未命名市场'
+  return !!title?.trim() && title.trim() !== token && !/^(?:\d{14,}|0x[a-f\d]{64})$/i.test(title.trim()) && title.trim() !== '未命名市场'
 }
-export function marketName(title:string | undefined, token:string | null, holding?:string) {
+function temperatureLabel(range:string) {
+  return range.replace(/^between (.+?) and (.+)$/i,'$1–$2').replace(/^between /i,'')
+    .replace(/^(-?\d+)-(-?\d+°[CF])$/i,'$1–$2')
+    .replace(/ or (below|lower)$/i,'及以下').replace(/ or (higher|above)$/i,'及以上')
+}
+export function marketName(title:string | undefined, token:string | null, holding?:string, slug?:string) {
   if (!token) return '系统'
   if (!hasMarketTitle(title,token))
-    return ['历史市场',holding,shortId(token)].filter(Boolean).join(' · ')
+    return ['城市和日期暂缺',holding && holding !== '持仓档' && temperatureLabel(holding)].filter(Boolean).join(' · ')
   const match = title.trim().match(/^Will the highest temperature in (.+?) be (.+?) on ([a-z]+) (\d{1,2})(?:,? (\d{4}))?\??$/i)
   if (!match) return title
   const [,city,range,month,day,year] = match
   const n = monthNames.indexOf(month.toLowerCase())+1
   if (!n) return title
-  const bucket = range.replace(/^between (.+?) and (.+)$/i,'$1–$2').replace(/^between /i,'').replace(/ or (below|lower)$/i,'及以下').replace(/ or (higher|above)$/i,'及以上')
-  return [cityNames.get(city.toLowerCase()) ?? city,bucket,(year ? year+'年' : '')+n+'月'+Number(day)+'日'].join(' · ')
+  // Questions often omit the year. The market slug includes it even for closed markets.
+  const date = slug?.match(/-on-([a-z]+)-(\d{1,2})-(\d{4})(?:-|$)/i)
+  const marketYear = year || (date && date[1].toLowerCase() === month.toLowerCase() && +date[2] === +day ? date[3] : '')
+  const marketDay = (marketYear ? marketYear+'年' : '')+n+'月'+Number(day)+'日'
+  return [cityNames.get(city.toLowerCase()) ?? city,marketDay,temperatureLabel(range)].join(' · ')
 }
 
 const dt = new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
