@@ -1,90 +1,239 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import type { Appointment } from '../../weather-stop-loss/review'
-import { RefreshCw } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import {
+  Activity, ArrowUpRight, Check, ChevronDown, ChevronRight, AlertCircle, Clock3,
+  History, Layers3, ListFilter, Radar, RefreshCw, ShieldCheck, X,
+} from 'lucide-react'
+import {
+  attention, categories, clock, day, describeEvent, executing, hasMarketTitle, marketName, noteText,
+  positionTone, price, shares, stateLabel, watchText, when,
+  type Category, type EventView, type Position, type Snapshot, type Tone,
+} from './stop-view'
 
-type Position = {
-  token: string; title: string; state: string; remainingShares: number; orderId: string | null; note: string
-  review?: { appointment?: Appointment | null; due: number; metar: string | null; reason: string | null; percent: number | null; target: number | null }
+const surface = 'min-w-0 rounded-xl border border-border bg-surface'
+const control = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600'
+const muted = 'text-muted-foreground'
+const tones: Record<Tone,string> = {
+  blue:'bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-200',
+  green:'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200',
+  red:'bg-rose-50 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200',
+  amber:'bg-amber-50 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200',
+  gray:'bg-slate-100 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300',
 }
-type Snapshot = {
-  enabled: boolean; initialized: boolean; thresholdCents: number; exitPercent: number
-  health: { fresh: boolean; at: number; phase: string } | null
-  positions: Position[]
-  events: { at: number; token: string | null; event: string; details: string }[]
+function Badge({tone,text}:{tone:Tone;text:string}) {
+  return <span className={'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold leading-4 '+tones[tone]}>
+    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current"/>{text}
+  </span>
 }
-const labels: Record<string,string> = {
-  watching: '监测中',
-  reviewing: 'DSH 复核中',
-  sizing: '计算卖出份额',
-  exiting: '退出中',
-  submitting: '正在提交卖单',
-  reconciling: '核对订单中',
-  unknown: '需要人工核对',
-  done: '本轮结束',
-  dsh_review_due: '等待 DSH 判断',
-  dsh_channel_open: '卖一达到唤醒阈值',
-  dsh_hold: '继续持有',
-  dsh_exit_invalidated: '盘口已变化或不完整，退出决定失效',
-  dsh_exit: '决定退出',
-  exit_target_locked: '已锁定卖出目标',
-  dsh_exit_sized: '已确认卖出份额',
-  sell_submitted: '已提交卖单',
-  order_reconciled: '已核对成交',
-  position_left_monitor: '已移出监测',
-  open_orders_block_exit: '等待挂单处理完毕',
-  no_sellable_balance: '无可卖份额',
-  empty_bid_book: '盘口无买单',
-  remaining_below_market_minimum: '低于最小下单量',
-  manual_control_paused: '手动管理中',
-  external_order_history_unknown: '外部订单待核对',
-  other_execution_pending: '其他订单处理中',
-  submission_unknown_manual_review: '提交结果需人工核对',
-  submission_unknown: '提交状态未知',
-  awaiting_order_finality: '等待订单最终状态',
-  order_rejected: '订单被拒绝',
-  awaiting_dsh_review: '等待 DSH 复核',
-  missing_order_id: '缺少订单编号',
-  invalid_fill: '成交数据异常',
-  invalid_reconciliation_state: '订单核对状态异常',
-}
-const label = (code: string) => labels[code] ?? code
-const time = (at: number) => new Date(at).toLocaleString('zh-CN',{hour12:false})
-const panel = 'rounded-[7px] border border-border bg-surface'
-const muted = 'text-sm text-muted-foreground'
 
-function watchText(w: Appointment['marketWatches'][number]) {
-  switch (w.type) {
-    case 'HOLDER_ASK_BELOW': return '持仓卖一 ≤ ' + w.cents + '¢'
-    case 'HOLDER_ASK_ABOVE': return '持仓卖一 ≥ ' + w.cents + '¢'
-    case 'HIGHER_ASK_ABOVE': return '高一档卖一 ≥ ' + w.cents + '¢'
-    case 'ASK_GAP': return '持仓卖一减高一档卖一 ≤ ' + w.maxCents + '¢'
-    case 'HIGHER_LEADS': return '高一档卖一持续领先 ' + w.holdSeconds + ' 秒'
+function service(data:Snapshot | undefined, error:boolean):[Tone,string] {
+  if (error) return ['red','刷新失败']
+  if (!data) return ['gray','加载中']
+  if (!data.enabled) return ['gray','服务已停用']
+  if (!data.health) return ['gray','等待心跳']
+  if (!data.health.fresh) return ['red','心跳超时']
+  switch (data.health.phase) {
+    case 'initialization_failed': return ['red','扫描失败，等待重试']
+    case 'discovering': return ['blue','扫描持仓中']
+    case 'stopping': return ['gray','正在停止']
+    default: return ['green','监测正常']
   }
 }
 
-function PositionCard({p}: {p:Position}) {
-  const plan = p.review
+function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selected:boolean;onSelect:()=>void}) {
+  const plan = p.review, appointment = plan?.appointment
+  const next = p.state==='reviewing' && plan && plan.due>0
   const target = plan?.target
-  return <article className={panel+' min-w-0 space-y-3 p-4'}>
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <h3 className="min-w-0 flex-1 break-words font-semibold">{p.title || p.token}</h3>
-      <span className="rounded-md bg-surface-muted px-2 py-1 text-xs font-medium text-muted-foreground">{label(p.state)}</span>
+  const quote = appointment?.baseline
+  const conditions = [...(appointment?.marketWatches.map(watchText) ?? []), ...(plan?.metar != null ? ['收到新机场报文'] : [])]
+  const note = p.note==='dsh_review_due' && next ? '' : noteText(p.note)
+  return <article className={surface+' space-y-3 p-4 sm:p-5 '+(selected?'ring-2 ring-teal-600 dark:ring-teal-400':'')}>
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <h3 className="break-words text-[15px] font-semibold leading-6" title={p.title}>{name}</h3>
+        <p className={'mt-1 text-[13px] '+muted}>{target!=null?'本轮目标 '+shares(target)+(plan?.percent!=null?' · '+plan.percent+'%':'') :
+          (p.state==='done'?'账本余量 ':'持有 ')+shares(p.remainingShares)}</p>
+      </div>
+      <Badge tone={positionTone(p)} text={stateLabel(p.state)}/>
     </div>
-    {target != null ? <div className="text-sm tabular-nums">计划卖出 <b>{target}</b> 份 · 剩余待卖 <b>{p.remainingShares}</b> 份{plan?.percent != null && ' · 本轮卖出比例 '+plan.percent+'%'}</div>
-      : <p className={muted}>{['watching','reviewing','sizing'].includes(p.state) ? '监测持仓' : '账本余额'} {p.remainingShares} 份</p>}
-    {plan?.reason && <p className="break-words text-sm">{plan.reason}</p>}
-    {p.state==='reviewing' && plan && plan.due>0 && <div className="space-y-1 break-words text-sm">
-      <p className={muted}>下次复核 · {time(plan.due)}</p>
-      {plan.appointment && <p>复核重点 · {plan.appointment.nextCheck}</p>}
-      {(plan.metar !== null || !!plan.appointment?.marketWatches.length) && <p className={muted}>
-        提前复核 · {[...(plan.appointment?.marketWatches.map(watchText) ?? []), ...(plan.metar !== null ? ['收到新机场报文'] : [])].join(' 或 ')}
-      </p>}
+    {target != null && <div className="space-y-2">
+      <div className="h-1.5 overflow-hidden rounded-full bg-border-muted"><div className="h-full rounded-full bg-teal-600" style={{width:(target ? Math.max(0,Math.min(100,(1-p.remainingShares/target)*100)) : 0)+'%'}}/></div>
+      <p className="text-[13px]">{p.state==='done'?'本轮结束':'剩余待卖 '+shares(p.remainingShares)}</p>
     </div>}
-    {p.note && !(p.note==='dsh_review_due' && plan?.due) && <p className={muted}>{label(p.note)}</p>}
-    {p.orderId && <p className="break-all font-mono text-xs text-muted-foreground">订单编号 {p.orderId}</p>}
+    {quote && <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
+      <p className={'mb-2 '+muted}>复核时盘口 · {when(quote.at,Date.now())}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {([['持仓卖一',quote.holder?.ask],['高一档卖一',quote.higher?.ask],['卖一差',quote.askGap]] as const).map(([key,value])=>
+          <div key={key}><p className={muted}>{key}</p><p className="mt-0.5 text-base font-semibold">{key==='卖一差' && value!=null && value>0?'+':''}{price(value)}</p></div>)}
+      </div>
+    </div>}
+    {plan?.reason && <p className="break-words text-sm leading-[1.7]">{plan.reason}</p>}
+    {note && <p className={'rounded-lg px-3 py-2 text-[13px] leading-5 '+tones[attention(p)?'red':'gray']}>{note}</p>}
+    {next && <div className="space-y-1.5 break-words border-t border-border-muted pt-3 text-[13px] leading-5">
+      <p className="flex items-center gap-1.5 font-medium"><Clock3 size={14} aria-hidden/>下次复核 · {when(plan.due,Date.now())}</p>
+      {appointment && <p><span className={muted}>复核重点　</span>{appointment.nextCheck}</p>}
+      {!!conditions.length && <p><span className={muted}>提前复核　</span>{conditions.join(' 或 ')}</p>}
+    </div>}
+    <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]">
+      <details className={'min-w-0 open:w-full '+muted}>
+        <summary className="cursor-pointer py-3">{p.orderId?'市场与订单编号':'市场编号'}</summary>
+        <p className="select-all break-all font-mono text-xs">Token · {p.token}</p>
+        {p.orderId && <p className="mt-2 select-all break-all font-mono text-xs">订单 · {p.orderId}</p>}
+      </details>
+      <button type="button" aria-pressed={selected} onClick={onSelect} className="flex min-h-11 items-center gap-1 font-medium text-[var(--yes-ink)] hover:underline">
+        {selected?'取消筛选':'查看相关事件'}<ChevronRight size={15} aria-hidden/>
+      </button>
+    </div>
   </article>
+}
+
+function EventRow({entry,name}:{entry:EventView;name:string}) {
+  const [open,setOpen] = useState(false)
+  const Icon = entry.tone==='red' ? AlertCircle : entry.event==='order_reconciled' ? Check :
+    entry.category==='监测' ? Radar : entry.category==='交易' || entry.tone==='amber' ? ArrowUpRight :
+      entry.event==='dsh_hold' ? ShieldCheck : Activity
+  return <li className="relative min-w-0">
+    <div aria-hidden className="absolute bottom-0 left-[30px] top-0 w-px bg-border-muted sm:left-[108px]"/>
+    <div className="relative grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-x-3 px-4 sm:grid-cols-[62px_28px_minmax(0,1fr)] sm:px-5">
+      <time dateTime={new Date(entry.at).toISOString()} className={'hidden pt-[22px] text-[13px] sm:block '+muted}>{clock(entry.at)}</time>
+      <span className={'mt-4 flex h-7 w-7 items-center justify-center rounded-full ring-4 ring-surface '+tones[entry.tone]}><Icon size={15} strokeWidth={2} aria-hidden/></span>
+      <div className="min-w-0 border-b border-border-muted">
+        <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open}
+          className="group block w-full min-w-0 rounded-md py-4 text-left focus-visible:outline-offset-2 focus-visible:outline-teal-600">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <Badge text={entry.label} tone={entry.tone}/>
+              <time className={'text-xs sm:hidden '+muted}>{clock(entry.at)}</time>
+              <span className="w-full break-words text-[14px] font-semibold leading-6 sm:w-auto sm:text-[15px]">{name}</span>
+            </div>
+            <ChevronDown aria-hidden size={16} className={'shrink-0 text-muted-foreground group-hover:text-foreground '+(open?'rotate-180':'')}/>
+          </div>
+          <span className={'mt-1.5 break-words text-sm leading-[1.7] '+(open?'block':'line-clamp-2')}>{entry.summary}</span>
+          {!!entry.facts.length && <span className={'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] '+muted}>
+            {entry.facts.map(f=><span key={f}>{f}</span>)}
+          </span>}
+        </button>
+        {open && <div className="mb-4 rounded-lg bg-surface-muted p-3 text-[13px] leading-5">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+            {entry.rows.map(([k,v],i)=><div className="contents" key={i}><dt className={muted}>{k}</dt><dd className="break-words [overflow-wrap:anywhere]">{v}</dd></div>)}
+            <dt className={muted}>记录时间</dt><dd>{day(entry.at)} {clock(entry.at)}</dd>
+          </dl>
+          <details className="mt-2 border-t border-border-muted pt-2">
+            <summary className={'cursor-pointer py-1 '+muted}>技术详情</summary>
+            {entry.token && <p className="my-2 select-all break-all font-mono text-xs">Token · {entry.token}</p>}
+            <pre className="whitespace-pre-wrap break-all text-xs leading-5">{entry.event}{'\n'}{entry.details}</pre>
+          </details>
+        </div>}
+      </div>
+    </div>
+  </li>
+}
+
+function EventLog({events,names,market,setMarket,category,setCategory}:{
+  events:EventView[];names:Map<string,string>;market:string;setMarket:(token:string)=>void
+  category:Category;setCategory:(category:Category)=>void
+}) {
+  const matches = events.filter(e=>(!market || e.token===market) && (category==='全部' || e.category===category))
+  const groups = new Map<string,EventView[]>()
+  for (const e of matches) {
+    const date=day(e.at)
+    if (!groups.has(date)) groups.set(date,[])
+    groups.get(date)!.push(e)
+  }
+  return <section id="stop-events" className={surface+' scroll-mt-20 self-start'}>
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold"><History aria-hidden size={18}/>最近事件 <span className={'text-sm font-normal '+muted}>{matches.length}</span></h2>
+      <div className="relative min-w-0 max-w-[56%] sm:max-w-full">
+        <ListFilter aria-hidden size={15} className="pointer-events-none absolute left-3 top-3.5 text-muted-foreground"/>
+        <select aria-label="按市场筛选事件" value={market} onChange={e=>setMarket(e.target.value)}
+          className={control+' w-full max-w-full truncate pl-9 pr-2 sm:max-w-[300px]'}>
+          <option value="">全部市场</option>
+          {Array.from(names,([token,name])=><option key={token} value={token}>{name}</option>)}
+        </select>
+      </div>
+    </div>
+    <div className="mt-1 flex items-center justify-between gap-2 border-b border-border px-4 sm:px-5">
+      <div className="flex gap-4 sm:gap-6" role="group" aria-label="事件分类">
+        {categories.map(c=><button key={c} type="button" aria-pressed={c===category} onClick={()=>setCategory(c)}
+          className={'min-h-11 border-b-2 text-sm '+(c===category?'border-[var(--terminal-accent)] font-semibold text-[var(--yes-ink)]':'border-transparent text-muted-foreground hover:text-foreground')}>{c}</button>)}
+      </div>
+      {(market || category!=='全部') && <button aria-label="清除事件筛选" className={'flex min-h-11 items-center gap-1 text-xs '+muted}
+        onClick={()=>{setMarket('');setCategory('全部')}}><X size={15} aria-hidden/><span className="hidden sm:inline">清除筛选</span></button>}
+    </div>
+    {!matches.length && <p className={'px-4 py-12 text-center text-sm '+muted}>{!events.length?'暂无复核或执行记录':'最近 50 条记录中没有符合条件的事件'}</p>}
+    {Array.from(groups,([date,items])=><div key={date}>
+      <h3 className={'border-b border-border-muted bg-surface-muted px-4 py-2 text-xs font-medium sm:px-5 '+muted}>{date}</h3>
+      <ol>{items.map(e=><EventRow key={e.id} entry={e} name={e.token ? names.get(e.token) || '历史市场' : '系统'}/>)}</ol>
+    </div>)}
+    {!!events.length && <p className={'px-5 py-3 text-center text-xs '+muted}>仅显示最近 50 条记录 · 时间为设备当地时间</p>}
+  </section>
+}
+
+function Content({data}:{data:Snapshot}) {
+  const [category,setCategory] = useState<Category>('全部')
+  const [selection,setSelection] = useState('')
+  const events = useMemo(()=>data.events.map(describeEvent),[data.events])
+  const names = new Map<string,string>()
+  const missing = new Map<string,string>()
+  for (const p of data.positions) {
+    if (hasMarketTitle(p.title,p.token)) names.set(p.token,marketName(p.title,p.token))
+  }
+  for (const e of events) if (e.token && !names.has(e.token)) {
+    if (hasMarketTitle(e.marketTitle,e.token)) names.set(e.token,marketName(e.marketTitle,e.token))
+    else if (e.holding || !missing.has(e.token)) missing.set(e.token,e.holding)
+  }
+  const unknown = Array.from(missing.keys()).filter(t=>!names.has(t))
+  const historic = useQueries({queries:unknown.map(token=>({
+    queryKey:['stop-market',token],staleTime:300000,retry:false,refetchOnWindowFocus:false,
+    queryFn:async({signal}:{signal:AbortSignal})=>{
+      const r=await fetch('/api/weather-stop-loss/market?token='+encodeURIComponent(token),{signal})
+      return r.ok ? (await r.json()).title as string | null : null
+    },
+  }))})
+  unknown.forEach((token,i)=>names.set(token,marketName(historic[i].data ?? undefined,token,missing.get(token))))
+  for (const p of data.positions) if (!names.has(p.token)) names.set(p.token,marketName(p.title,p.token))
+  const market = names.has(selection) ? selection : ''
+  const rank = (p:Position) => attention(p)?0:executing(p)?1:p.state==='reviewing'?2:p.state==='done'?4:3
+  const positions = [...data.positions].sort((a,b)=>rank(a)-rank(b))
+  const [showAll,setShowAll]=useState(false)
+  const counts = [
+    {name:'监测持仓',count:positions.filter(p=>p.state!=='done').length,Icon:Layers3,tone:'green'},
+    {name:'DSH 复核中',count:positions.filter(p=>p.state==='reviewing').length,Icon:Radar,tone:'blue'},
+    {name:'退出处理中',count:positions.filter(executing).length,Icon:ArrowUpRight,tone:'amber'},
+    {name:'需关注',count:positions.filter(attention).length,Icon:AlertCircle,tone:'red'},
+  ] as const
+  function select(token:string) {
+    setSelection(market===token?'':token)
+    setCategory('全部')
+    document.getElementById('stop-events')?.scrollIntoView({block:'start'})
+  }
+  return <>
+    <dl className={surface+' grid grid-cols-2 gap-y-4 py-4 sm:grid-cols-4 sm:py-5'}>
+      {counts.map(({name,count,Icon,tone},i)=><div key={name} className={'flex items-center gap-3 px-4 lg:px-6 '+(i%2?'border-l border-border-muted':i?'sm:border-l sm:border-border-muted':'')}>
+        <div className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl '+tones[tone]}><Icon size={20} aria-hidden/></div>
+        <div><dt className={'text-xs sm:text-[13px] '+muted}>{name}</dt><dd className="mt-0.5 text-2xl font-semibold leading-7">{count}</dd></div>
+      </div>)}
+    </dl>
+    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.8fr)]">
+      <section className="min-w-0 space-y-3">
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">持仓概览</h2>
+          <a className="text-sm font-medium text-[var(--yes-ink)] lg:hidden" href="#stop-events">跳至最近事件 ↓</a>
+        </div>
+        {positions.length===0 && <div className={surface+' px-4 py-8 text-center'}>
+          <Radar size={25} aria-hidden className="mx-auto mb-3 text-muted-foreground"/>
+          <p className="text-sm font-medium">{data.initialized?'当前没有监测持仓':'等待首次持仓扫描'}</p>
+          <p className={'mt-1 text-[13px] '+muted}>已移出的持仓仍可在最近事件中查看</p>
+        </div>}
+        {(showAll?positions:positions.slice(0,4)).map(p=>
+          <PositionCard key={p.token} p={p} name={names.get(p.token)!} selected={market===p.token} onSelect={()=>select(p.token)}/>)}
+        {positions.length>4 && <button className={control+' w-full'} onClick={()=>setShowAll(!showAll)}>{showAll?'收起持仓':'查看全部 '+positions.length+' 个持仓'}</button>}
+      </section>
+      <EventLog {...{events,names,market,setMarket:setSelection,category,setCategory}}/>
+    </div>
+  </>
 }
 
 export default function StopDashboard() {
@@ -97,37 +246,22 @@ export default function StopDashboard() {
     },
   })
   const data=query.data
-  const health=data?.health
-  const status=query.isError?'读取失败':!data?'加载中':!data.enabled?'已停用':!health?'尚未收到心跳':
-    !health.fresh?'心跳已超时':health.phase==='initialization_failed'?'持仓扫描失败，等待重试':
-    health.phase==='discovering'?'正在扫描持仓':health.phase==='stopping'?'正在停止':'监测中'
-  const names=new Map(data?.positions.map(p=>[p.token,p.title]))
-  return <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 py-3 sm:px-5 lg:px-8">
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div><h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">持仓止损</h1>
-        <p className={muted+' mt-1'}>每 10 秒刷新 · 最近心跳 {data?.health ? time(data.health.at) : '—'}</p></div>
-      <button type="button" disabled={query.isFetching} onClick={()=>void query.refetch()} className={panel+' flex min-h-[30px] items-center gap-1.5 px-2 text-xs font-medium hover:bg-surface-muted disabled:opacity-60'}>
-        <RefreshCw size={15} aria-hidden="true"/>{query.isFetching?'刷新中':'刷新'}</button>
+  const [tone,status]=service(data,query.isError)
+  return <div className="mx-auto w-full max-w-[1600px] space-y-5 px-3 py-5 tabular-nums sm:px-5 lg:px-8 lg:py-6">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">持仓止损</h1><Badge tone={tone} text={status}/></div>
+        {data && <p className={'mt-1.5 text-[13px] '+muted}>卖一 ≤ {data.thresholdCents}¢ 唤醒复核　·　退出时卖出 {data.exitPercent}% 可卖份额</p>}
+      </div>
+      <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+        <p className={'text-[13px] '+muted}>每 10 秒刷新{data?.health && ' · 最近心跳 '+when(data.health.at,Date.now())}</p>
+        <button type="button" disabled={query.isFetching} onClick={()=>void query.refetch()} className={control+' disabled:opacity-60'}>
+          <RefreshCw size={15} className={query.isFetching?'motion-safe:animate-spin':''} aria-hidden/>刷新
+        </button>
+      </div>
     </header>
-    {query.isError && <p role="alert" className="rounded border border-amber-500 p-3 text-sm">{data?'刷新失败，当前显示上次读取的数据。':'无法读取止损状态。'}请点击刷新重试。</p>}
-    <dl className={panel+' grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5'}>
-      {Object.entries({'服务状态':status,'卖一唤醒阈值':data?'≤ '+data.thresholdCents+'¢':'—','退出时卖出比例':data?data.exitPercent+'%':'—','DSH 复核中':data?String(data.positions.filter(p=>p.state==='reviewing').length):'—'}).map(([key,value])=>
-        <div key={key}><dt className={muted}>{key}</dt><dd className="mt-2 text-lg font-semibold tabular-nums">{value}</dd></div>)}
-    </dl>
-    {data && <>
-      <section><h2 className="mb-3 text-lg font-semibold">监测持仓 <span className={muted}>{data.positions.length}</span></h2>
-        {data.positions.length ? <div className="grid gap-3 md:grid-cols-2">{data.positions.map(p=><PositionCard key={p.token} p={p}/>)}</div>
-          : <p className={panel+' p-5 '+muted}>{data.initialized?'当前账本没有持仓。':'等待首次持仓扫描。'}</p>}
-      </section>
-      <section><h2 className="mb-3 text-lg font-semibold">最近事件</h2>
-        <div className={panel+' space-y-1'}>{data.events.length ? data.events.map((e,i)=>
-          <details key={[e.at,e.event,e.token,i].join('/')} className="min-w-0 px-4">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm"><strong>{label(e.event)}</strong>
-              <span className="ml-2 text-muted-foreground">{time(e.at)}</span>
-              {e.token && <span className="ml-2 break-all">{names.get(e.token) || e.token}</span>}</summary>
-            <pre className="mb-3 whitespace-pre-wrap break-all rounded bg-surface-muted p-3 text-xs">{e.details}</pre>
-          </details>) : <p className={'p-5 '+muted}>暂无执行或复核记录。</p>}</div>
-      </section>
-    </>}
+    {query.isError && <p role="alert" className={'rounded-lg p-3 text-sm '+tones.red}>{data?'刷新失败，当前显示上次读取的数据。':'无法读取止损状态，请点击刷新重试。'}</p>}
+    {query.isPending && <p role="status" className={surface+' p-8 text-center text-sm text-muted-foreground'}>正在读取持仓与复核记录…</p>}
+    {data && <Content data={data}/>}
   </div>
 }

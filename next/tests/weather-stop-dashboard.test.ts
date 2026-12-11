@@ -10,6 +10,8 @@ import StopDashboard from '../app/weather-stop-loss/StopDashboard'
 import { closeDatabase } from '../database/db'
 import { stopStore } from '../weather-stop-loss/store'
 import { GET } from '../app/api/weather-stop-loss/route'
+import { GET as getMarket } from '../app/api/weather-stop-loss/market/route'
+import { describeEvent, marketName } from '../app/weather-stop-loss/stop-view'
 
 test('isolated ledger exposes review conditions to the shared desktop and mobile dashboard', async t => {
   const dir = mkdtempSync(path.join(tmpdir(),'stop-dashboard-'))
@@ -34,7 +36,12 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   Object.assign(globalThis,{React})
   writeFileSync(env.DB_PATH,'')
   const store = stopStore()
-  store.sync(wallet,[{token:'123',conditionId:'fixture',title:'测试',size:5}])
+  const current = {token:'123',conditionId:'fixture',title:'测试',size:5}
+  const removed = '7'.repeat(76)
+  const title = 'Will the highest temperature in Chengdu be 31°C on September 3?'
+  store.sync(wallet,[current,{token:removed,conditionId:'gone',title,size:3}])
+  store.event(wallet,removed,'dsh_hold',{reason:'等待持仓修复',book:{ask:.625,bid:.59}})
+  store.sync(wallet,[current])
   store.save({...store.get(wallet,'123')!,state:'reviewing',note:'dsh_review_due'})
   store.db.prepare('INSERT INTO weather_stop_reviews(wallet,token,due,appointment) VALUES(?,?,?,?)')
     .run(wallet,'123',Date.now()+30000,JSON.stringify({nextCheck:'等待修复',marketWatches:[
@@ -50,4 +57,68 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   assert.match(html,/持仓卖一减高一档卖一 ≤ 10¢/)
   assert.match(html,/高一档卖一持续领先 60 秒/)
   assert.doesNotMatch(html,/等待 DSH 判断/)
+  assert.match(html,/等待持仓修复/)
+  assert.match(html,/持仓卖一 62.5¢/)
+  assert.equal(html.match(/成都 · 31°C · 9月3日/g)?.length,3) // selector + both timeline entries
+  assert.doesNotMatch(html,new RegExp('>'+removed+'<'))
+  assert.match(html,/移出监测/)
+  assert.equal(data.events[0].id > data.events[1].id,true)
+
+  // Only a token in this wallet's recent log can initiate a historical lookup.
+  const condition = '0x'+'a'.repeat(64)
+  const calls:string[]=[]
+  t.mock.method(globalThis,'fetch',async (url:string)=>{
+    calls.push(url)
+    if (url.includes('markets-by-token')) return Response.json({condition_id:condition})
+    return Response.json([{conditionId:condition,version:'v2',question:title,positionIds:['555','556'],outcomes:['Yes','No']}])
+  })
+  const lookup = (token:string)=>getMarket(new Request('http://localhost/api/weather-stop-loss/market?token='+token))
+  store.event('another wallet','888','position_left_monitor')
+  assert.equal((await lookup('888')).status,404)
+  assert.equal((await lookup('invalid')).status,400)
+  assert.equal(calls.length,0)
+  store.event(wallet,'555','position_left_monitor')
+  store.event(wallet,'556','position_left_monitor')
+  assert.equal((await (await lookup('555')).json()).title,title)
+  assert.equal((await (await lookup('555')).json()).title,title)
+  assert.equal(calls.length,2)
+  assert.equal((await (await lookup('556')).json()).title,null)
+  assert.ok(calls.every(url=>!url.includes(wallet)))
+})
+
+test('unresolved markets stay distinguishable without a wall of digits',()=>{
+  const token='2'.repeat(72)
+  assert.equal(marketName('未命名市场',token,'12°C'),'历史市场 · 12°C · 2222…222222')
+  assert.equal(marketName('Will the highest temperature in Miami be between 62 and 63°F on December 11?',token),'迈阿密 · 62–63°F · 12月11日')
+  assert.equal(marketName('Will the highest temperature in London be -1°C or below on January 2, 2027?',token),'伦敦 · -1°C及以下 · 2027年1月2日')
+  assert.equal(marketName('unexpected market name',token),'unexpected market name')
+})
+
+const entry={id:101,at:Date.now(),token:'123'}
+function event(name:string,details:unknown) {
+  return describeEvent({...entry,event:name,details:JSON.stringify(details)})
+}
+test('event summaries distinguish held, submitted, partial and completed targets',()=>{
+  const current={holder:{ask:63,bid:60},higher:{ask:32,bid:30}}
+  const hold=event('dsh_hold',{current,reason:'等待修复',nextCheck:'高一档是否持续领先',wake:'timer',
+    marketWatches:[{type:'HOLDER_ASK_ABOVE',cents:70}],wakeOnMetar:true})
+  assert.equal(hold.summary,'等待修复')
+  assert.deepEqual(hold.facts,['持仓卖一 63¢','高一档卖一 32¢'])
+  assert.ok(hold.rows.some(([k,v])=>k==='提前复核' && v==='持仓卖一 ≥ 70¢ 或 收到新机场报文'))
+  const invalid=event('dsh_exit_invalidated',{current,invalid:'ask_recovered',reason:'此前下跌',after:{holder:{ask:85},higher:{ask:11}}})
+  assert.match(invalid.summary,/回升/)
+  assert.ok(invalid.rows.some(([k,v])=>k==='返回时卖一' && v.includes('85¢')))
+  assert.match(event('sell_submitted',{shares:20,minPrice:.356}).summary,/20 份，最低价 35.6¢，等待成交确认/)
+  assert.match(event('order_reconciled',{filled:12.3,remaining:7.7}).summary,/12.3 份，仍需卖出 7.7 份/)
+  assert.match(event('order_reconciled',{filled:7.7,remaining:0}).summary,/本轮卖出目标已完成/)
+  assert.equal(event('submission_unknown',{}).category,'异常')
+  assert.match(event('submission_unknown',{}).summary,/人工核对/)
+})
+
+test('legacy and malformed entries do not fabricate a price or a fill',()=>{
+  assert.deepEqual(event('dsh_hold',{book:{ask:.62,bid:.4}}).facts,['持仓卖一 62¢'])
+  assert.deepEqual(event('dsh_hold',{current:{},due:1e30}).facts,[])
+  assert.doesNotMatch(event('order_reconciled',{}).summary,/已完成|0 份/)
+  assert.equal(describeEvent({...entry,event:'dsh_hold',details:'{'}).label,'继续持有')
+  assert.equal(event('unrecognized_action',{}).label,'监测记录')
 })

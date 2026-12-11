@@ -8,7 +8,7 @@ export async function GET() {
     const store = stopStore()
     return NextResponse.json({ enabled,exitPercent,thresholdCents:65,thresholdSide:'ask',sellFloor:'current_best_bid',scope:'current_weather_yes',
       initialized:store.initialized(wallet),health:store.health(wallet),
-      events:store.db.prepare('SELECT at,token,event,details FROM weather_stop_events WHERE wallet=? ORDER BY id DESC LIMIT 50').all(wallet),positions:store.positions(wallet).map(p => ({
+      events:store.db.prepare('SELECT id,at,token,event,details FROM weather_stop_events WHERE wallet=? ORDER BY id DESC LIMIT 50').all(wallet),positions:store.positions(wallet).map(p => ({
         token:p.token,title:p.title,initialShares:p.initial,remainingShares:p.remaining,state:p.state,
         review:store.review(wallet,p.token),orderId:p.order_id,note:p.note,updatedAt:p.updated_at,
       })) })

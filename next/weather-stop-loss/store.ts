@@ -78,7 +78,7 @@ export class StopStore {
         if (active.has(p.token) || this.lock(wallet,p.token) || ['unknown','submitting','reconciling'].includes(p.state)) continue
         this.db.prepare('DELETE FROM weather_stop_reviews WHERE wallet=? AND token=?').run(wallet,p.token)
         this.db.prepare('DELETE FROM weather_stop_positions WHERE wallet=? AND token=?').run(wallet,p.token)
-        this.event(wallet,p.token,'position_left_monitor')
+        this.event(wallet,p.token,'position_left_monitor',{ marketTitle:p.title, previousState:p.state })
       }
     }).immediate()
   }
