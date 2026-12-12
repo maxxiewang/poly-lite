@@ -9,13 +9,13 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle'
 export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' | 'stop' | 'logs' }) {
   const pathname = usePathname()
   const links = [
-    { href: '/', label: 'Closeout' },
     { href: '/weather', label: 'Weather' },
+    { href: '/weather-entry', label: 'Closeout' },
     { href: '/weather-stop-loss', label: 'Stoploss' },
     { href: '/sports-middle', label: 'Sports' },
     { href: '/logs', label: '日志' },
   ]
-  const activeHref = pathname === '/weather-entry' ? '/' : links.find((link) => pathname === link.href)?.href ?? null
+  const activeHref = pathname === '/' ? '/weather' : pathname
 
   return (
     <nav data-weather-terminal={terminal} className="fixed inset-x-0 top-0 z-50 border-b border-border bg-surface">

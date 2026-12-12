@@ -6,10 +6,10 @@ import { MobileNav } from '@/components/mobile/MobileNav'
 
 export default function MobileLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname()
-  const terminal = path === '/m/weather' ? 'market'
+  const terminal = path === '/m' || path === '/m/weather' ? 'market'
     : path === '/m/logs' ? 'logs'
     : path === '/m/weather-stop-loss' ? 'stop'
-    : path === '/m' || path === '/m/weather-entry' ? 'sweep' : undefined
+    : path === '/m/weather-entry' ? 'sweep' : undefined
 
   return (
     <div data-weather-terminal={terminal} className="mobile-shell min-h-screen bg-background flex flex-col pb-16 text-foreground">

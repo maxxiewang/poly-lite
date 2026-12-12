@@ -7,8 +7,8 @@ import { Activity, ScrollText, Radar, Shield, Thermometer } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 const navItems = [
-  { href: '/m', label: 'Closeout', icon: Radar },
   { href: '/m/weather', label: 'Weather', icon: Thermometer },
+  { href: '/m/weather-entry', label: 'Closeout', icon: Radar },
   { href: '/m/weather-stop-loss', label: '持仓止损', icon: Shield },
   { href: '/m/sports-middle', label: 'Sports', icon: Activity },
   { href: '/m/logs', label: '日志', icon: ScrollText },
@@ -16,10 +16,9 @@ const navItems = [
 
 export function MobileNav() {
   const pathname = usePathname()
-  const activeHref = navItems
-    .map((item) => item.href)
-    .sort((left, right) => right.length - left.length)
-    .find((href) => pathname === href || pathname.startsWith(`${href}/`)) ?? null
+  const activeHref = pathname === '/m' ? '/m/weather' : navItems.find(
+    ({ href }) => pathname === href || pathname.startsWith(`${href}/`)
+  )?.href
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border-muted bg-surface/95 backdrop-blur safe-area-pb">
