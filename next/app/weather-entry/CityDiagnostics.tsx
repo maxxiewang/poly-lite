@@ -5,6 +5,7 @@ import {entryConditions} from '@/weather-entry/condition-status'
 import type {DashboardData,EntryEvent,WatchedCityDay} from '@/weather-entry/status-types'
 import {translate} from './diagnostic-labels'
 import {diagnosticTimeline} from '@/weather-entry/diagnostic-timeline'
+import {MechanicalSignalEvidence} from './EntryConditions'
 const button='inline-flex min-h-11 items-center justify-center border border-border px-3 text-sm hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-40'
 const cents=(p:unknown)=>typeof p==='number'?`${+(p*100).toFixed(2)}¢`:'—'
 const tint={pass:'text-teal-700 dark:text-teal-400',fail:'text-amber-700 dark:text-amber-400',unknown:'text-muted-foreground'}
@@ -40,6 +41,7 @@ export function CityDiagnostics({cityId,day,title,onClose}:{cityId:number;day:st
   return()=>{disposed=true;active?.abort();clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',refresh)}
  },[query])
  const status=data?.status,market=status?.markets.find(m=>m.cityId===cityId&&m.day===day),order=data?.orders[0]
+ const signal=data?.mechanicalSignals?.[`${cityId}:${day}`]
  const age=data?.asOf?now-Date.parse(data.asOf):Infinity
  const stale=!Number.isFinite(age)||age>30000||age < -1000
  const healthy=!error&&!stale&&status?.phase==='running'&&status.connected
@@ -85,6 +87,7 @@ export function CityDiagnostics({cityId,day,title,onClose}:{cityId:number;day:st
     <p className="mt-2 text-xs text-muted-foreground">以上为整个入场服务的当前状态；不是所选历史日期的运行状态。连接正常不等于订单一定可提交。</p>
    </section>
    <section><h3 className="mb-2 font-medium">当前候选与五条条件</h3>
+    {signal&&<MechanicalSignalEvidence signal={signal} timezone={zone}/>}
     {market?.consumed?<p className="text-sm">当前城市日已占用或结束；以订单账本和时间线判断是否实际发单。</p>:checks.length?<>
      <p className="mb-2 text-sm">{market?.closest?.label} · 卖一 {cents(market?.closest?.ask)}</p>
      <ul className="divide-y divide-border border-y border-border">{checks.map(c=><li key={c.name} className="py-2 text-sm"><div className="flex justify-between gap-2"><span>{c.name} · {c.rule}</span><strong className={tint[c.state]}>{c.state==='pass'?'✓ 通过':c.state==='fail'?'× 未通过':'— 待确认'}</strong></div><p className="mt-1 text-xs text-muted-foreground">{c.detail}</p></li>)}</ul>

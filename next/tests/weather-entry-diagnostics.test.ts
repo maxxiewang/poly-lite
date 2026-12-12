@@ -75,3 +75,36 @@ test('timeline correlates guard reason with attempt and groups repeat failures w
  const timeline=diagnosticTimeline(rows)
  assert.equal(timeline.length,1);assert.equal(timeline[0].count,2);assert.equal(timeline[0].row.fields.reason,'socket_disconnected')
 })
+
+test('mechanical trigger evidence survives closed orders, expired snapshots and event filtering', async () => {
+ const {readDashboard}=await import('../weather-entry/status-reader')
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'entry-signals-'))
+ const filename=path.join(dir,'db.sqlite'),db=new Database(filename),journal=new OrderJournal(db)
+ const day='2026-11-15',key=`49:${day}`,at='2026-11-15T08:20:00Z'
+ try {
+  const evidence={at,bucket:'18°C',bestAsk:.93,bestBid:.91,spreadCents:2,historyMinimum:.66}
+  assert.equal(journal.recordSignal(key,evidence),true)
+  assert.equal(journal.recordSignal(key,{...evidence,at:'2026-11-15T08:21:00Z'}),false)
+  journal.claim(key,`weather-floor65:${key}`,'1',5)
+  journal.update(key,'closed','order',{})
+  journal.recordEvent(at,'older','pre_submit',{cityDay:key,signalId:`weather-floor65:${key}`,token:'1',reason:'ready',bucket:'18°C',bestAsk:.92})
+  const dshKey=`6:${day}`,dshId=`weather-dsh:${dshKey}:run`
+  journal.claim(dshKey,dshId,'2',5)
+  journal.recordEvent(at,'dsh','pre_submit',{cityDay:dshKey,signalId:dshId,token:'2',reason:'ready',bucket:'20°C'})
+
+  const history=readDashboard(filename,{day,event:'order_reconciled',before:1})
+  assert.equal(history.status,null)
+  assert.equal(history.events.length,0)
+  assert.equal(history.orders.find(order=>order.key===key)?.status,'closed')
+  assert.deepEqual(history.mechanicalSignals,{[key]:{...evidence,source:'signal'}})
+  assert.equal(readDashboard(filename,{city:6,day,detail:true}).mechanicalSignals?.[key],undefined)
+  assert.deepEqual(readDashboard(filename,{city:49,day:'2026-11-16'}).mechanicalSignals,{})
+
+  db.exec('DROP TABLE weather_entry_signals')
+  const legacy=readDashboard(filename,{day}).mechanicalSignals
+  assert.equal(legacy?.[key]?.source,'legacy_book_check')
+  assert.equal(legacy?.[key]?.at,at)
+  assert.equal(legacy?.[key]?.bestAsk,.92)
+  assert.equal(legacy?.[dshKey],undefined)
+ } finally {db.close();fs.rmSync(dir,{recursive:true,force:true})}
+})

@@ -1,10 +1,38 @@
 import { isAbsolute } from 'node:path'
 import { existsSync } from 'node:fs'
 import Database from 'better-sqlite3'
-import type { DashboardData, EntryEvent, EntryOrder, WorkerStatus } from './status-types'
+import { candidates } from './markets'
+import type { DashboardData, EntryEvent, EntryOrder, MechanicalSignal, WorkerStatus } from './status-types'
 
 const empty = { asOf: null, status: null, orders: [], events: [], hasMoreEvents: false }
 type Query = { city?: number; event?: string; before?: number; day?: string; detail?: boolean; download?: boolean }
+
+function mechanicalSignals(db: Database.Database, keys: Set<string>) {
+  const tableExists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'weather_entry_signals'").get()
+  const recorded = tableExists ? db.prepare('SELECT payload FROM weather_entry_signals WHERE city_key = ?').pluck() : undefined
+  const legacy = db.prepare(`SELECT e.at, e.fields FROM weather_entry_claims c JOIN weather_entry_events e ON e.city_key = c.key
+    WHERE c.key = ? AND c.signal_id = 'weather-floor65:' || c.key
+      AND e.event = 'pre_submit' AND json_extract(e.fields, '$.reason') = 'ready'
+      AND json_extract(e.fields, '$.signalId') = c.signal_id
+      AND json_extract(e.fields, '$.token') = c.token
+    ORDER BY e.id LIMIT 1`)
+  const result: Record<string, MechanicalSignal> = {}
+  for (const key of Array.from(keys)) {
+    const payload = recorded?.get(key) as string | undefined
+    const previous = payload ? undefined : legacy.get(key) as { at: string; fields: string } | undefined
+    const evidence = payload ?? previous?.fields
+    if (!evidence) continue
+    const fields = JSON.parse(evidence) as Record<string, unknown>
+    const at = previous?.at ?? fields.at
+    if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || typeof fields.bucket !== 'string') continue
+    result[key] = { at, bucket: fields.bucket, source: previous ? 'legacy_book_check' : 'signal',
+      bestAsk: typeof fields.bestAsk === 'number' ? fields.bestAsk : undefined,
+      bestBid: typeof fields.bestBid === 'number' ? fields.bestBid : undefined,
+      spreadCents: typeof fields.spreadCents === 'number' ? fields.spreadCents : undefined,
+      historyMinimum: typeof fields.historyMinimum === 'number' ? fields.historyMinimum : undefined }
+  }
+  return result
+}
 
 export function readDashboard(filename: string | undefined, filters: Query = {}): DashboardData {
   if (!filename || !isAbsolute(filename)) return { ...empty, state: 'unconfigured' }
@@ -49,6 +77,11 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
         for (const market of snapshot.markets) delete market.bucketProgress
       }
     }
+    const signalKeys = new Set(candidates().filter(({ city }) => !filters.city || city.id === filters.city)
+      .map(({ city, day }) => `${city.id}:${filters.day ?? day}`))
+    for (const market of snapshot?.markets ?? []) {
+      if ((!filters.city || market.cityId === filters.city) && (!filters.day || market.day === filters.day)) signalKeys.add(market.key)
+    }
     const coverage = detailKey ? db.prepare(`SELECT min(at) AS earliest,max(at) AS latest,count(*) AS count
       FROM weather_entry_events WHERE city_key=?`).get(detailKey) as {earliest:string|null;latest:string|null;count:number} : undefined
     const serviceRows = detailKey ? db.prepare(`SELECT id,at,run_id AS runId,event,city_key AS cityKey,fields
@@ -58,6 +91,7 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
       ORDER BY id DESC LIMIT 100`).all(detailKey) as (Omit<EntryEvent,'fields'> & {fields:string})[] : []
     return { coverage, serviceEvents:serviceRows.map(row=>({...row,fields:JSON.parse(row.fields)})), state: status ? 'ready' : 'waiting', asOf: status?.updated_at ?? null,
       status: snapshot,
+      mechanicalSignals: mechanicalSignals(db, signalKeys),
       orders: orders.map(order => ({ ...order, details: order.details ? JSON.parse(order.details) : null })),
       events: rows.slice(0, eventLimit).map(row => {
         const fields = JSON.parse(row.fields) as EntryEvent['fields']

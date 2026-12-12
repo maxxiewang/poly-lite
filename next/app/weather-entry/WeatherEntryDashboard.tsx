@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { HoverDetails } from './HoverDetails'
-import { EntryConditions } from './EntryConditions'
+import { EntryConditions, MechanicalSignalEvidence } from './EntryConditions'
 import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
 import { marketWatchLight } from '@/weather-entry/display-candidate'
 import type { HistoryFloorEvidence } from '@/weather-entry/price-history'
-import type { DashboardData, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
+import type { DashboardData, MechanicalSignal, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 
 import { translate } from './diagnostic-labels'
 import { CityCurveButton } from './CityCurveButton'
@@ -26,7 +26,7 @@ const table = 'w-full whitespace-nowrap text-left text-[13px] tabular-nums [&_th
 const control = 'sweep-control [color-scheme:light] dark:[color-scheme:dark] min-h-9 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-40'
 const marketLink = 'inline-flex items-center text-[13px] font-medium text-teal-700 underline decoration-teal-700/30 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-teal-400'
 
-type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string; clock: string }
+type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string; clock: string; signal?: MechanicalSignal }
 type WatchLight = ReturnType<typeof marketWatchLight>
 const lightColors: Record<WatchLight['color'], string> = {
   green: 'text-emerald-700 dark:text-emerald-400',
@@ -137,6 +137,15 @@ function LatestDecision({ market, light }: { market: WatchedCityDay | null; ligh
   </>
 }
 
+function SignalStatus({ row, light, status, unavailable }: { row: MarketRow; light: WatchLight; status: WorkerStatus | null; unavailable: boolean }) {
+  return <>
+    <EntryConditions market={row.market} status={status} unavailable={unavailable} />
+    {(row.market || !row.signal) && <LatestDecision market={row.market} light={light} />}
+    {row.signal ? <MechanicalSignalEvidence signal={row.signal} timezone={row.item.timezone} />
+      : showsDayEnded(row.market, light) && <p className="text-xs text-muted-foreground">暂无原五条规则的触发记录</p>}
+  </>
+}
+
 function MarketLink({ row, className }: { row: MarketRow; className: string }) {
   if (!row.market?.slug) return null
   return <a href={'https://polymarket.com/event/' + encodeURIComponent(row.market.slug)}
@@ -172,8 +181,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
     {market?.accepting && !market.consumed && <div className="mt-2 min-w-0 border-b border-border-muted pb-2 text-[13px] text-muted-foreground"><CandidateSummary market={market} compact /></div>}
     <div className="mt-2 min-w-0 text-[13px] leading-5">
       <span className="sr-only">最新判定 / 执行</span>
-      <EntryConditions market={market} status={status ?? null} unavailable={unavailable} />
-      <LatestDecision market={market} light={light} />
+      <SignalStatus row={row} light={light} status={status} unavailable={unavailable} />
     </div>
   </li>
 }
@@ -237,8 +245,10 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
     const clock = local.slice(11, 16)
     const rows = markets.filter(market => market.cityId === item.id &&
       (day ? market.day === day : allDates || market.day === localDay)).sort((a, b) => a.day.localeCompare(b.day))
-    return rows.length ? rows.map(market => ({ item, market, localDay: market.day, today: localDay, clock }))
-      : [{ item, market: null, localDay: day || localDay, today: localDay, clock }]
+    return rows.length ? rows.map(market => ({ item, market, localDay: market.day, today: localDay, clock,
+      signal: data?.mechanicalSignals?.[market.key] }))
+      : [{ item, market: null, localDay: day || localDay, today: localDay, clock,
+        signal: data?.mechanicalSignals?.[`${item.id}:${day || localDay}`] }]
   })
   const connectionLabel = stale ? '行情状态已过期' : status?.connected ? '行情已连接' : status ? '行情未连接' : '行情待确认'
   const runDetails = [
@@ -341,7 +351,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 : <span className="text-muted-foreground">—</span>}
             </td>
             <td className="align-top"><CandidateSummary market={market} /></td>
-            <td><EntryConditions market={market} status={status ?? null} unavailable={snapshotUnavailable} /><LatestDecision market={market} light={light} /></td>
+            <td><SignalStatus row={row} light={light} status={status ?? null} unavailable={snapshotUnavailable} /></td>
           </tr>
           </tbody>
         })}

@@ -1,12 +1,29 @@
 import React from 'react'
 import { HoverDetails } from './HoverDetails'
 import { entryConditions } from '@/weather-entry/condition-status'
-import type { WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
+import type { MechanicalSignal, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
 const colors = {pass:'text-teal-700 dark:text-teal-400',fail:'text-amber-700 dark:text-amber-400',unknown:'text-muted-foreground'}
 const words = {pass:'通过',fail:'未通过',unknown:'待确认'}
 const marks = {pass:'✓',fail:'×',unknown:'—'}
 const time = (at:number) => new Date(at).toLocaleString('zh-CN',{hour12:false})
 const cents = (p:number) => `${Number((p*100).toFixed(2))}¢`
+
+export function MechanicalSignalEvidence({ signal, timezone }: { signal: MechanicalSignal; timezone: string }) {
+  const localTime = new Date(signal.at).toLocaleString('zh-CN', { timeZone: timezone, hour12: false })
+  return <div className="mt-1 whitespace-normal text-xs leading-5">
+    <div className="font-medium text-teal-700 dark:text-teal-400">
+      {signal.source === 'signal' ? '原五条规则已触发' : '原五条规则复查通过（旧日志）'} · {signal.bucket}
+    </div>
+    <div className="text-muted-foreground"><time dateTime={signal.at} title={timezone}>{localTime}</time>（城市当地）</div>
+    <div className="flex flex-wrap gap-x-2 text-muted-foreground">
+      {signal.bestAsk !== undefined && <span>卖一 {cents(signal.bestAsk)}</span>}
+      {signal.bestBid !== undefined && <span>买一 {cents(signal.bestBid)}</span>}
+      {signal.spreadCents !== undefined && <span>价差 {Number(signal.spreadCents.toFixed(2))}¢</span>}
+      {signal.historyMinimum !== undefined && <span>前 1 小时最低 {cents(signal.historyMinimum)}</span>}
+    </div>
+  </div>
+}
+
 export function EntryConditions({market,status,unavailable=false,now=Date.now()}:{market:WatchedCityDay|null;status:WorkerStatus|null;unavailable?:boolean;now?:number}) {
   if (!market?.closest || market.consumed || !market.accepting) return null
   const candidate=market.closest

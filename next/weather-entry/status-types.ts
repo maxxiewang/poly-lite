@@ -85,6 +85,16 @@ export type EntryOrder = {
   details: Record<string, unknown> | null
 }
 
+export type MechanicalSignal = {
+  at: string
+  bucket: string
+  bestAsk?: number
+  bestBid?: number
+  spreadCents?: number
+  historyMinimum?: number
+  source: 'signal' | 'legacy_book_check'
+}
+
 export type DashboardData = {
   state: 'unconfigured' | 'waiting' | 'ready' | 'unavailable'
   asOf: string | null
@@ -92,6 +102,7 @@ export type DashboardData = {
   orders: EntryOrder[]
   events: EntryEvent[]
   hasMoreEvents: boolean
+  mechanicalSignals?: Record<string, MechanicalSignal>
   coverage?: { earliest: string | null; latest: string | null; count: number }
   serviceEvents?: EntryEvent[]
 }
