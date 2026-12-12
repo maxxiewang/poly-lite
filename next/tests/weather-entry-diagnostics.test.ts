@@ -97,6 +97,7 @@ test('mechanical trigger evidence survives closed orders, expired snapshots and 
   assert.equal(history.events.length,0)
   assert.equal(history.orders.find(order=>order.key===key)?.status,'closed')
   assert.deepEqual(history.mechanicalSignals,{[key]:{...evidence,source:'signal'}})
+  assert.deepEqual(readDashboard(filename,{summary:true,day}).mechanicalSignals,history.mechanicalSignals)
   assert.equal(readDashboard(filename,{city:6,day,detail:true}).mechanicalSignals?.[key],undefined)
   assert.deepEqual(readDashboard(filename,{city:49,day:'2026-11-16'}).mechanicalSignals,{})
 

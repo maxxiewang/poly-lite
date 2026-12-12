@@ -310,6 +310,11 @@ test('status reader preserves order details and filters log history by local cit
     assert.equal(second.events.length, 2)
     assert.equal(second.hasMoreEvents, false)
     assert.equal(readDashboard(filename, { city: 3 }).events[0].event, 'order_result_unknown')
+    const summary = readDashboard(filename, { summary: true })
+    assert.deepEqual(summary.status, first.status)
+    assert.deepEqual(summary.events, [])
+    assert.deepEqual(summary.orders, [])
+    assert.equal(summary.hasMoreEvents, false)
   } finally { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'existing_project_table'").get()); db.close(); rmSync(directory, { recursive: true, force: true }) }
 })
 

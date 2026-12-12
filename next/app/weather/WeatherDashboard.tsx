@@ -3,6 +3,7 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBrand } from '@/components/mobile/MobileBrand'
 import { cities as entryCities } from '@/weather-entry/cities'
+import type { DashboardData as EntryDashboardData } from '@/weather-entry/status-types'
 import dynamic from 'next/dynamic'
 import { AnalystComparison } from './AnalystComparison'
 import { AlertTriangle, BarChart3, LineChart, RefreshCw } from 'lucide-react'
@@ -14,6 +15,7 @@ import { hasWeatherBacktest } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, StatusPill, TableHeader, TableRow } from './weather-ui'
 import { formatMetarTemperature, highestMetarReport, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
+import { SignalStatus } from '../weather-entry/SignalStatus'
 
 const WeatherBacktestDialog = dynamic(() => import('./WeatherBacktestDialog').then((module) => module.WeatherBacktestDialog))
 
@@ -88,8 +90,14 @@ function topTierPriceCents(card: WeatherCard) {
   return price == null ? null : Math.round(price * 100)
 }
 
-function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: { card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpLoadFailed: boolean; onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void }) {
+function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnavailable, onOpenOpinion, onOpenReports, onOpenBacktest, onOpenNwp }: {
+  card: WeatherCard; now: Date; nwpOverview: NwpCityOverview | null; nwpLoadFailed: boolean;
+  entryData: EntryDashboardData | null; entryUnavailable: boolean;
+  onOpenOpinion: () => void; onOpenReports: (tab?: 'metar' | 'taf') => void; onOpenBacktest?: () => void; onOpenNwp: () => void;
+}) {
   const { city } = card
+  const watchesEntry = entryCities.some(item => item.id === city.id)
+  const entryKey = `${city.id}:${card.date}`
   const high = highestMetarReport(card.metarRows)
   const latestReport = card.metarRows[0]
   const highTemperature = formatTemperature(high?.tempC ?? null)
@@ -124,9 +132,16 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, onOpenOpinion, onOpen
           </div>
         </div>
       </header>
-      {entryCities.some(c => c.id === city.id) && <AnalystComparison cityId={city.id} date={card.date} timezone={city.timezone} />}
+      {watchesEntry && <AnalystComparison cityId={city.id} date={card.date} timezone={city.timezone} />}
 
       {forecastRow}
+
+      {watchesEntry && <section aria-label="五条条件 / 信号状态" className="space-y-1 border-b border-border-muted px-3 py-2 text-[13px] leading-5">
+        <h3 className="text-xs font-medium text-muted-foreground">五条条件 / 信号状态</h3>
+        <SignalStatus market={entryData?.status?.markets.find(market => market.key === entryKey) ?? null}
+          signal={entryData?.mechanicalSignals?.[entryKey]} timezone={city.timezone}
+          status={entryData?.status ?? null} unavailable={entryUnavailable} />
+      </section>}
 
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
 
@@ -164,6 +179,8 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
   const [opinionDialog, setOpinionDialog] = useState<{ card: WeatherCard } | null>(null)
   const [nwpOverviews, setNwpOverviews] = useState<Record<number, NwpCityOverview>>({})
   const [nwpOverviewError, setNwpOverviewError] = useState(false)
+  const [entryData, setEntryData] = useState<EntryDashboardData | null>(null)
+  const [entryError, setEntryError] = useState(false)
   const [tafFallbacks, setTafFallbacks] = useState<Record<string, TafSummary>>({})
   const refreshInFlightRef = useRef<AbortController | null>(null)
   // 首帧的 hiddenRegions 还是默认空值，此时写回会覆盖掉上次保存的筛选，因此第一次写入必须跳过。
@@ -200,6 +217,37 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
   }, [hiddenRegions])
 
   const dashboardReady = data !== null
+  useEffect(() => {
+    if (!dashboardReady) return
+    const controller = new AbortController()
+    let inFlight = false
+    const load = async () => {
+      if (inFlight || document.hidden) return
+      inFlight = true
+      try {
+        const response = await fetch('/api/weather-entry/status?summary=1', { cache: 'no-store', signal: controller.signal })
+        if (!response.ok) throw new Error('Closeout 状态读取失败')
+        const payload = await response.json() as EntryDashboardData
+        if (!controller.signal.aborted) {
+          setEntryData(payload)
+          setEntryError(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setEntryError(true)
+      } finally {
+        inFlight = false
+      }
+    }
+    void load()
+    const interval = window.setInterval(load, 5_000)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      controller.abort()
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [dashboardReady])
+
   useEffect(() => {
     if (!dashboardReady) return
     const controller = new AbortController()
@@ -286,6 +334,8 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
   const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
   const errorCount = visibleCards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
+  const entryUnavailable = entryError || entryData?.state === 'unconfigured' || entryData?.state === 'unavailable' ||
+    Boolean(entryData?.asOf && Date.now() - Date.parse(entryData.asOf) > 20_000)
   const regionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key).length])) as Record<WeatherCity['region'], number>, [cityList])
   const filteredRegionCounts = useMemo(() => Object.fromEntries(REGION_OPTIONS.map(({ key }) => [key, cityList.filter((city) => city.region === key && (!expanded || matchesScoreFilter(city.experience.score, scoreFilter))).length])) as Record<WeatherCity['region'], number>, [cityList, expanded, scoreFilter])
   const filteredCityCount = useMemo(() => cityList.filter((city) => !expanded || matchesScoreFilter(city.experience.score, scoreFilter)).length, [cityList, expanded, scoreFilter])
@@ -333,7 +383,12 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
           return (
             <section key={region.key}>
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now} nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError} onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })} onOpenNwp={() => setNwpDialog({ card })} onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
+                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now}
+                  nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError}
+                  entryData={entryData} entryUnavailable={entryUnavailable}
+                  onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })}
+                  onOpenNwp={() => setNwpDialog({ card })}
+                  onOpenBacktest={hasWeatherBacktest(card.city.id) ? () => setBacktestDialog({ city: card.city, topTierPriceCents: topTierPriceCents(card) }) : undefined} />)}
               </div>
               {data && !regionCards.length ? <ConsoleMessage text="该区域暂无返回城市数据" /> : null}
             </section>

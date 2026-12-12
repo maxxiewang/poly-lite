@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { HoverDetails } from './HoverDetails'
-import { EntryConditions, MechanicalSignalEvidence } from './EntryConditions'
+import { SignalStatus, showsDayEnded } from './SignalStatus'
 import { ChevronDown } from 'lucide-react'
 import { cities } from '@/weather-entry/strategy'
 import { marketWatchLight } from '@/weather-entry/display-candidate'
@@ -28,13 +27,6 @@ const marketLink = 'inline-flex items-center text-[13px] font-medium text-teal-7
 
 type MarketRow = { item: typeof cities[number]; market: WatchedCityDay | null; localDay: string; today: string; clock: string; signal?: MechanicalSignal }
 type WatchLight = ReturnType<typeof marketWatchLight>
-const lightColors: Record<WatchLight['color'], string> = {
-  green: 'text-emerald-700 dark:text-emerald-400',
-  yellow: 'text-amber-700 dark:text-amber-400',
-  red: 'text-rose-700 dark:text-rose-400',
-  gray: 'text-muted-foreground',
-}
-
 function Details({ value, title = '展开' }: { value: unknown; title?: string }) {
   return <details><summary className="cursor-pointer">{title}</summary>
     <pre className="max-w-[32rem] whitespace-pre-wrap break-all text-xs">{JSON.stringify(value, null, 2)}</pre>
@@ -101,51 +93,6 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
   </>
 }
 
-function showsDayEnded(market: WatchedCityDay | null, light: WatchLight) {
-  return Boolean(market?.endEvidence) || light.label === '本日结束'
-}
-
-function LatestDecision({ market, light }: { market: WatchedCityDay | null; light: WatchLight }) {
-  const decision = market?.decision
-  if (showsDayEnded(market, light)) {
-    const ended = market?.endEvidence
-    return <div className="flex items-baseline gap-2 whitespace-nowrap text-xs leading-5">
-      <span className="inline-flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-400"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />本日结束</span>
-      <HoverDetails label="详情">
-        {ended ? <div className="space-y-1">
-          <p className="font-medium">盘口已接近终值</p>
-          <p className="font-mono tabular-nums">{ended.label} · 买一 {cents(ended.bid)} · {ended.ask === null ? '无卖盘' : '卖一 ' + cents(ended.ask)}</p>
-          <p className="text-muted-foreground">其余 {ended.otherBuckets} 档卖一均 ≤0.1¢ · 连续两次确认</p>
-          <p className="text-muted-foreground">确认时间：{time(ended.confirmedAt)} · 策略结束，非交易所结算</p>
-        </div> : <div className="space-y-1">
-          <p className="font-medium">{translate(decision?.reason ?? market?.outcome ?? 'summarized')}</p>
-          {decision && <><p>{decision.bucket ?? '—'} · {translate(decision.event)}</p><p className="text-muted-foreground">判断时间：{time(decision.at)}</p></>}
-        </div>}
-      </HoverDetails>
-    </div>
-  }
-  return <>
-    <div className="flex flex-wrap items-baseline gap-x-2">
-      {(!market?.closest || market.consumed || !market.accepting) && <span className={'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ' + lightColors[light.color]}>
-        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /><span className="sr-only">当前状态 </span>{light.label}
-      </span>}
-      {decision && <span className="min-w-0 break-words"><span className="text-muted-foreground">上次信号检查：</span>{translate(decision.event)} · {translate(decision.reason)}</span>}
-      {!decision && market?.outcome && translate(market.outcome) !== light.label && <span>{translate(market.outcome)}</span>}
-    </div>
-    {decision && <div className="text-xs text-muted-foreground">{decision.bucket ?? '—'} · 判断时间：{time(decision.at)}</div>}
-
-  </>
-}
-
-function SignalStatus({ row, light, status, unavailable }: { row: MarketRow; light: WatchLight; status: WorkerStatus | null; unavailable: boolean }) {
-  return <>
-    <EntryConditions market={row.market} status={status} unavailable={unavailable} />
-    {(row.market || !row.signal) && <LatestDecision market={row.market} light={light} />}
-    {row.signal ? <MechanicalSignalEvidence signal={row.signal} timezone={row.item.timezone} />
-      : showsDayEnded(row.market, light) && <p className="text-xs text-muted-foreground">暂无原五条规则的触发记录</p>}
-  </>
-}
-
 function MarketLink({ row, className }: { row: MarketRow; className: string }) {
   if (!row.market?.slug) return null
   return <a href={'https://polymarket.com/event/' + encodeURIComponent(row.market.slug)}
@@ -181,7 +128,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
     {market?.accepting && !market.consumed && <div className="mt-2 min-w-0 border-b border-border-muted pb-2 text-[13px] text-muted-foreground"><CandidateSummary market={market} compact /></div>}
     <div className="mt-2 min-w-0 text-[13px] leading-5">
       <span className="sr-only">最新判定 / 执行</span>
-      <SignalStatus row={row} light={light} status={status} unavailable={unavailable} />
+      <SignalStatus market={market} signal={row.signal} timezone={item.timezone} status={status} unavailable={unavailable} />
     </div>
   </li>
 }
@@ -351,7 +298,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 : <span className="text-muted-foreground">—</span>}
             </td>
             <td className="align-top"><CandidateSummary market={market} /></td>
-            <td><SignalStatus row={row} light={light} status={status ?? null} unavailable={snapshotUnavailable} /></td>
+            <td><SignalStatus market={market} signal={row.signal} timezone={item.timezone} status={status ?? null} unavailable={snapshotUnavailable} /></td>
           </tr>
           </tbody>
         })}

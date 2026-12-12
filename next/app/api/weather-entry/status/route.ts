@@ -18,6 +18,7 @@ export function GET(request: NextRequest) {
     const data = readDashboard(getDatabasePath(), {
       detail: params.get('detail') === '1',
       download: params.get('download') === '1',
+      summary: params.get('summary') === '1',
       city: cities.some(item => item.id === city) ? city : undefined,
       before: Number.isSafeInteger(before) && before > 0 ? before : undefined,
       event: /^[a-z_]{1,50}$/.test(event) ? event : undefined,
