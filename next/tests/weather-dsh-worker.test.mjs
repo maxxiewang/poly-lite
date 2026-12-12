@@ -57,9 +57,17 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         asks: [{ price: token === '101' ? (strong ? '0.72' : '0.60') : token === '103' ? (thresholdReached ? '0.80' : '0.79') : '0.27', size: '126' }],
       }))
     }
-    if (req.url.startsWith('/prices-history?')) return res.end(JSON.stringify({ history:
-      Array.from({ length: 20 }, (_, i) => ({ t: Math.floor(Date.now() / 1000) - (20 - i) * 60, p: .58 })),
-    }))
+    if (req.url.startsWith('/v2/prices-history?')) {
+      const params = new URL(req.url, 'http://localhost').searchParams
+      assert.equal(Number(params.get('end')) - Number(params.get('start')), 8 * 3600)
+      assert.equal(params.get('bucket_seconds'), '60')
+      return res.end(JSON.stringify({
+        data: Array.from({ length: 20 }, (_, i) => ({
+          timestamp: Number(params.get('end')) - (20 - i) * 60, price: .58, resolution_seconds: 60,
+        })),
+        pagination: { next_cursor: null },
+      }))
+    }
     if (req.url.startsWith('/api/weather-dashboard/nwp')) return res.end('{}')
     if (req.url.startsWith('/api/weather-entry/status')) return res.end(JSON.stringify({ state: 'unconfigured' }))
     for await (const chunk of req) {
@@ -153,7 +161,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
     const realFetch = globalThis.fetch
     globalThis.fetch = (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input)
-      if (url.hostname === 'clob.polymarket.com') {
+      if (url.hostname === 'clob.polymarket.com' || url.hostname === 'data-api.polymarket.com') {
         return realFetch(new URL(url.pathname + url.search, process.env.WEATHER_API_BASE_URL), init)
       }
       if (url.hostname !== '127.0.0.1') throw Error('Unexpected online request in offline fixture')

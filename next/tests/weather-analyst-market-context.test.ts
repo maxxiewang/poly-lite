@@ -93,3 +93,27 @@ test('缺少token时显式记为缺口而不是推断无信号', async () => {
   assert.equal(context.buckets[0].history60m, null)
   assert.deepEqual(context.gaps.map((gap) => gap.priority), ['P1'])
 })
+
+test('DSH 的 v2 历史只使用已完成的分钟桶，并在请求失败时保留 HTTP 状态', async t => {
+  const startOfMinute = now / 1000
+  const at = now + 30_000
+  let response = Response.json({
+    data: [
+      { timestamp: startOfMinute - 60, price: .78, resolution_seconds: 60 },
+      { timestamp: startOfMinute, price: .40, resolution_seconds: 60 },
+      { timestamp: startOfMinute + 20, price: 1, resolution_seconds: 0 },
+    ],
+    pagination: { has_more: false, next_cursor: null },
+  })
+  t.mock.method(globalThis, 'fetch', async () => response)
+  const settings = { markets: [{ label: '68-69°F', yesPrice: .8, yesTokenId: '123' }],
+    timezone: 'America/Chicago', now: at, fetchBook: async () => book }
+  const market = await buildMarketContext(settings)
+  const trajectory = market.buckets[0].history60m?.trajectory
+  assert.equal(trajectory?.samples, 1)
+  assert.equal(trajectory?.minimumCents, 78)
+  response = new Response(null, { status: 429 })
+  const failed = await buildMarketContext(settings)
+  assert.equal(failed.buckets[0].history60m, null)
+  assert.match(failed.gaps[0].text, /price_history_http_error.*HTTP 429/)
+})

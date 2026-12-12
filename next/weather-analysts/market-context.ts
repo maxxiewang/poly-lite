@@ -1,6 +1,6 @@
 import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { entryConditions, type EntryCondition } from '../weather-entry/condition-status'
-import { fetchClobPriceHistory, type HistoryPoint } from '../weather-entry/price-history'
+import { fetchMinutePriceHistory, type HistoryPoint } from '../weather-entry/price-history'
 import type { BucketProgress } from '../weather-entry/status-types'
 
 export type ContextMarket = {
@@ -16,7 +16,7 @@ export type ContextMarket = {
 export type ContextGap = { priority: 'P0' | 'P1' | 'P2'; text: string }
 
 type BookReader = typeof fetchClobOrderBook
-type HistoryReader = typeof fetchClobPriceHistory
+type HistoryReader = typeof fetchMinutePriceHistory
 
 const MAX_AGE_MS = 5 * 60_000
 const PLATFORM_LOOKBACK_SECONDS = 8 * 3600
@@ -48,6 +48,9 @@ async function captured<T>(promise: Promise<T>) {
   try {
     return { value: await promise }
   } catch (error) {
+    if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
+      return { error: error.message + ' (HTTP ' + error.status + ')' }
+    }
     return { error: error instanceof Error ? error.message : '未知错误' }
   }
 }
@@ -188,7 +191,7 @@ export async function buildMarketContext(input: {
 }) {
   const now = input.now ?? Date.now()
   const fetchBook = input.fetchBook ?? fetchClobOrderBook
-  const fetchHistory = input.fetchHistory ?? fetchClobPriceHistory
+  const fetchHistory = input.fetchHistory ?? fetchMinutePriceHistory
   const gaps: ContextGap[] = []
   const ranked = [...input.markets]
     .filter((market) => market.label)
@@ -224,7 +227,7 @@ export async function buildMarketContext(input: {
       ...base,
       book: bookValue ? bookSummary(bookValue) : null,
       history60m: historyValue?.length ? {
-        source: 'Polymarket CLOB prices-history（显示价代理）',
+        source: 'Polymarket Data API v2 prices-history（1 分钟桶，显示价代理）',
         trajectory: trajectory(historyValue, now, input.timezone),
       } : null,
       precedingPath: historyValue?.length ? precedingPath(historyValue, now, input.timezone) : null,

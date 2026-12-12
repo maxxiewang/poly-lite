@@ -570,11 +570,14 @@ test('history prefetch shares a single request per token and expires cached cove
   context.mock.method(globalThis, 'fetch', async (url: string) => {
     requests++
     const endpoint = new URL(url)
-    assert.equal(endpoint.pathname, '/prices-history')
-    assert.equal(endpoint.searchParams.get('market'), '123')
-    assert.equal(endpoint.searchParams.get('fidelity'), '1')
-    assert.ok(Number(endpoint.searchParams.get('startTs')) <= end - 3900)
-    return Response.json({ history: Array.from({ length: 60 }, (_, i) => ({ t: end - (60 - i) * 60, p: .86 })) })
+    assert.equal(endpoint.origin + endpoint.pathname, 'https://data-api.polymarket.com/v2/prices-history')
+    assert.equal(endpoint.searchParams.get('token_id'), '123')
+    assert.equal(endpoint.searchParams.get('bucket_seconds'), '60')
+    assert.equal(Number(endpoint.searchParams.get('end')) - Number(endpoint.searchParams.get('start')), 3962)
+    return Response.json({
+      data: Array.from({ length: 61 }, (_, i) => ({ timestamp: end - (61 - i) * 60, price: .86, resolution_seconds: 60 })),
+      pagination: { next_cursor: null },
+    })
   })
   const cache = new PriceHistoryCache()
   await Promise.all([cache.refresh('123'), cache.refresh('123')])
@@ -629,6 +632,8 @@ test('Data API history rejects coarse buckets, bad prices, and a repeated cursor
   await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
   data = []
   cursor = 'repeat'
+  await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ data: [], pagination: { has_more: true, next_cursor: null } }))
   await assert.rejects(fetchDataApiPriceHistory('123', 12_000), /invalid_price_history/)
 })
 

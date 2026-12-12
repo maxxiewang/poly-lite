@@ -104,19 +104,22 @@ export function fetchClobPriceHistory(token: string, end: number, signal = Abort
 
 type DataPricePoint = { timestamp: number; price: number; resolution_seconds: number }
 
-export async function fetchDataApiPriceHistory(token: string, end: number, signal = AbortSignal.timeout(10_000)) {
+export async function fetchDataApiPriceHistory(token: string, end: number, signal = AbortSignal.timeout(10_000), lookbackSeconds = LOOKBACK_SECONDS) {
   const url = new URL('https://data-api.polymarket.com/v2/prices-history')
-  const start = end - LOOKBACK_SECONDS
+  const start = end - lookbackSeconds
   url.search = new URLSearchParams({ token_id: token, start: String(start), end: String(end), bucket_seconds: '60' }).toString()
   const history: HistoryPoint[] = []
   const exactPoints: HistoryPoint[] = []
   const cursors = new Set<string>()
   for (;;) {
     const page = await fetchHistoryJson(url, signal) as {
-      data?: DataPricePoint[]; pagination?: { next_cursor?: unknown }
+      data?: DataPricePoint[]; pagination?: { next_cursor?: unknown; has_more?: boolean }
     } | null
     const cursor = page?.pagination?.next_cursor
     if (!Array.isArray(page?.data) || (cursor !== null && (typeof cursor !== 'string' || !cursor))) {
+      throw new Error('invalid_price_history')
+    }
+    if (page.pagination?.has_more !== undefined && page.pagination.has_more !== (cursor !== null)) {
       throw new Error('invalid_price_history')
     }
     for (const point of page.data) {
@@ -139,6 +142,12 @@ export async function fetchDataApiPriceHistory(token: string, end: number, signa
     points: parsePriceHistory({ history }).filter(({ t }) => t >= start && t < end),
     exactPoints: parsePriceHistory({ history: exactPoints }),
   }
+}
+
+// Only minute buckets feed strategy history. Unbucketed points may include settlement.
+export async function fetchMinutePriceHistory(token: string, end: number, signal = AbortSignal.timeout(1_500), lookbackSeconds = LOOKBACK_SECONDS) {
+  const { points } = await fetchDataApiPriceHistory(token, end, signal, lookbackSeconds)
+  return points
 }
 
 export class PriceHistoryCache {
@@ -178,7 +187,7 @@ export class PriceHistoryCache {
     const now = Date.now()
     this.attempts.set(token, now)
     const end = Math.ceil(now / 1000)
-    const request = fetchClobPriceHistory(token, end).then(points => {
+    const request = fetchMinutePriceHistory(token, end).then(points => {
       this.entries.set(token, { points, fetchedAt: Date.now() })
     }).finally(() => this.pending.delete(token))
     this.pending.set(token, request)
