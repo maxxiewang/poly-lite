@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildMarketContext } from '../weather-analysts/market-context'
+import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
 import type { HistoryPoint } from '../weather-entry/price-history'
 
 const now = Date.UTC(2026, 10, 30, 12, 0, 0)
@@ -92,6 +92,47 @@ test('缺少token时显式记为缺口而不是推断无信号', async () => {
   assert.equal(context.buckets[0].book, null)
   assert.equal(context.buckets[0].history60m, null)
   assert.deepEqual(context.gaps.map((gap) => gap.priority), ['P1'])
+})
+
+test('同档复核补读排名外候选，不用其他档的报价，也不改变前五档行情', async () => {
+  const settings = {
+    now, timezone: 'Asia/Shanghai',
+    markets: Array.from({ length: 6 }, (_, i) => ({ label: (6+i)+'°C', yesPrice: .9 - i/10, yesTokenId: String(i+1) })),
+    gateCandidate: { label: '11°C', spreadCapCents: 30 },
+    fetchBook: async (token: string) => token === '6' ? { ...book, bestBid: {price:.58,size:1} } : book,
+    fetchHistory: async () => points.map(p => ({ ...p, p: .815 })),
+  }
+  const result = await buildMarketContext(settings)
+  assert.equal(result.buckets.length, 5)
+  assert.ok(!result.buckets.some(b => b.label === '11°C'))
+  const review = result.gateRecheck
+  assert.ok(review && 'conditions' in review)
+  assert.equal(review.coveredMinutes, 60)
+  assert.equal(review.minimumCents, 81.5)
+  assert.deepEqual(review.conditions.map(c => c.state), ['pass', 'fail', 'fail'])
+  const partial = (await buildMarketContext({ ...settings, fetchHistory: async () => points.slice(-1),
+    fetchBook: async () => ({ ...book, bookTimestampUtc: new Date(now-40_000).toISOString() }) })).gateRecheck
+  assert.ok(partial && 'conditions' in partial)
+  assert.deepEqual(partial.conditions.map(c => c.state), ['unknown','unknown','unknown'])
+  assert.match(partial.bookIssue ?? '', /过期/)
+  const ambiguous = await buildMarketContext({ ...settings, markets:[...settings.markets, settings.markets[5]] })
+  assert.match(ambiguous.gateRecheck && 'issue' in ambiguous.gateRecheck ? ambiguous.gateRecheck.issue : '', /唯一匹配/)
+})
+
+test('DSH 上送保留 Closeout 当时的候选、缓存时间和缺数原因', async () => {
+  const closest = { label:'11°C', ask:.91, samples:60, minimum:.815, historyFetchedAt:now-121_000,
+    bookCheck:{ bid:.58, ask:.91, fetchedAt:now-31_000 } }
+  const gate = await readStandardGate({ cityId:6, date:'2026-11-30', origin:'http://localhost', now,
+    fetcher:async () => Response.json({ state:'ready', asOf:new Date(now).toISOString(),
+      status:{phase:'running', connected:true, maxPrice:.98, maxSpreadCents:30, markets:[
+        {cityId:6, day:'2026-11-30', accepting:true, threshold:.90, closest, bucketProgress:[closest]},
+      ]} }) })
+  assert.ok(gate.available)
+  assert.equal(gate.candidate, '11°C')
+  assert.equal(gate.candidateEvidence?.minimumCents, 81.5)
+  assert.deepEqual(gate.unknownConditions, ['② 历史底线','④ 买一底线','⑤ 买卖价差'])
+  assert.match(gate.conditions[1].detail, /超过120秒/)
+  assert.match(gate.conditions[3].detail, /超过30秒/)
 })
 
 test('DSH 的 v2 历史只使用已完成的分钟桶，并在请求失败时保留 HTTP 状态', async t => {

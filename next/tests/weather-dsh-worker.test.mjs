@@ -206,6 +206,8 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               ? ['system', 'user', 'assistant', 'user', 'assistant'] : ['system', 'user', 'assistant'])
             const input = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
             assert.ok(turns[1].content.endsWith(JSON.stringify(input)))
+            assert.equal(input.market.gateRecheck.label, input.reviewAsk.label)
+            assert.deepEqual(input.market.gateRecheck.conditions.map(c => c.name), ['② 历史底线', '④ 买一底线', '⑤ 买卖价差'])
             assert.equal(JSON.parse(turns.at(-1).content).judgment, last.outcome.judgment)
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')

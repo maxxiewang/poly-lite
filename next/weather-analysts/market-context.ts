@@ -1,6 +1,6 @@
 import { fetchClobOrderBook } from '../services/polymarket/order-book'
-import { entryConditions, type EntryCondition } from '../weather-entry/condition-status'
-import { fetchMinutePriceHistory, type HistoryPoint } from '../weather-entry/price-history'
+import { entryConditions, historyAndBookConditions, type EntryCondition } from '../weather-entry/condition-status'
+import { fetchMinutePriceHistory, historicalWindow, type HistoryPoint } from '../weather-entry/price-history'
 import type { BucketProgress } from '../weather-entry/status-types'
 
 export type ContextMarket = {
@@ -188,6 +188,7 @@ export async function buildMarketContext(input: {
   now?: number
   fetchBook?: BookReader
   fetchHistory?: HistoryReader
+  gateCandidate?: { label: string; spreadCapCents?: number }
 }) {
   const now = input.now ?? Date.now()
   const fetchBook = input.fetchBook ?? fetchClobOrderBook
@@ -201,7 +202,11 @@ export async function buildMarketContext(input: {
       || (right.liquidity ?? -1) - (left.liquidity ?? -1))
     .slice(0, TOP_BUCKETS)
   const series: { label: string; points: HistoryPoint[] }[] = []
-  const buckets = await mapLimit(ranked, 3, async (market, index) => {
+  const target = input.gateCandidate
+  const matches = target ? input.markets.filter(m => m.label === target.label) : []
+  const candidate = matches.length === 1 ? matches[0] : undefined
+  const requested = candidate && !ranked.includes(candidate) ? [...ranked, candidate] : ranked
+  const results = await mapLimit(requested, 3, async (market, index) => {
     const base = {
       label: market.label,
       displayYesPriceCents: market.yesPrice === null ? null : cents(market.yesPrice),
@@ -210,7 +215,7 @@ export async function buildMarketContext(input: {
     const token = market.yesTokenId ?? null
     if (!token) {
       gaps.push({ priority: 'P1', text: `${market.label}：缺少 YES CLOB token，无法读取真实盘口` })
-      return { ...base, book: null, history60m: null, precedingPath: null }
+      return { ...base, book: null, history60m: null, precedingPath: null, review: null }
     }
     const end = Math.ceil(now / 1000)
     const [book, history] = await Promise.all([
@@ -221,10 +226,29 @@ export async function buildMarketContext(input: {
     if ('error' in history) gaps.push({ priority: 'P0', text: `${market.label}：历史不可用（${history.error}）` })
     const bookValue = 'value' in book ? book.value : null
     const historyValue = 'value' in history ? history.value : null
-    if (historyValue?.length) series[index] = { label: market.label, points: historyValue }
-    else if (historyValue) gaps.push({ priority: 'P1', text: `${market.label}：没有历史显示价样本` })
+    if (historyValue?.length && index < ranked.length) series[index] = { label: market.label, points: historyValue }
+    else if (historyValue?.length === 0) gaps.push({ priority: 'P1', text: `${market.label}：没有历史显示价样本` })
+    const checkedAt = input.now ?? Date.now()
+    const bookAt = bookValue ? Date.parse(bookValue.bookTimestampUtc) : null
+    const usableBook = bookValue?.freshness === 'recent' && bookAt !== null && checkedAt - bookAt <= bookValue.maxAgeMs
+    const coverage = market === candidate && historyValue ? historicalWindow(historyValue, now, checkedAt) : null
+    const quote = usableBook ? { bid: bookValue.bestBid?.price ?? null, ask: bookValue.bestAsk?.price ?? null, fetchedAt: bookAt } : undefined
+    const review = market === candidate && target ? {
+      label: market.label, token, historyAsOf: new Date(now).toISOString(), checkedAt: new Date(checkedAt).toISOString(),
+      coveredMinutes: coverage?.samples ?? null, minimumCents: coverage?.minimum == null ? null : cents(coverage.minimum),
+      historySource: 'Polymarket Data API v2 /prices-history', bookSource: 'Polymarket CLOB /book',
+      bookAt: bookValue?.bookTimestampUtc ?? null, bestBidCents: quote?.bid == null ? null : cents(quote.bid),
+      bestAskCents: quote?.ask == null ? null : cents(quote.ask),
+      spreadCents: quote?.ask != null && quote.bid != null ? cents(quote.ask - quote.bid) : null,
+      spreadCapCents: target.spreadCapCents ?? null,
+      conditions: historyAndBookConditions({ samples: coverage?.samples ?? 0, minimum: coverage?.minimum ?? null,
+        historyFetchedAt: coverage?.fetchedAt, bookCheck: quote }, target.spreadCapCents, checkedAt),
+      historyIssue: 'error' in history ? history.error : !historyValue?.length ? '没有历史样本' : null,
+      bookIssue: 'error' in book ? book.error : !usableBook ? '盘口已过期' : null,
+    } : null
     return {
       ...base,
+      review,
       book: bookValue ? bookSummary(bookValue) : null,
       history60m: historyValue?.length ? {
         source: 'Polymarket Data API v2 prices-history（1 分钟桶，显示价代理）',
@@ -233,7 +257,10 @@ export async function buildMarketContext(input: {
       precedingPath: historyValue?.length ? precedingPath(historyValue, now, input.timezone) : null,
     }
   })
+  const review = results.find(row => row.review)?.review
+  const buckets = results.slice(0, ranked.length).map(({ review: _review, ...bucket }) => bucket)
   return {
+    ...(target && { gateRecheck: review ?? { label: target.label, issue: candidate ? '候选档缺少 YES token' : '候选档无法唯一匹配' } }),
     generatedAt: new Date(now).toISOString(),
     cityLocalTime: localTime(input.timezone, now),
     ranking: `按 Gamma 显示 YES 价降序，最多 ${TOP_BUCKETS} 档`,
@@ -313,6 +340,14 @@ export async function readStandardGate(input: {
     maxPriceCents: cap === null ? null : cents(cap),
     spreadCapCents: spreadCap ?? null,
     candidate: market.closest?.label ?? null,
+    candidateEvidence: market.closest ? {
+      coveredMinutes: market.closest.samples,
+      minimumCents: market.closest.minimum == null ? null : cents(market.closest.minimum),
+      historyFetchedAt: market.closest.historyFetchedAt ?? null,
+      bookFetchedAt: market.closest.bookCheck?.fetchedAt ?? null,
+      bestBidCents: market.closest.bookCheck?.bid == null ? null : cents(market.closest.bookCheck.bid),
+      bestAskCents: market.closest.bookCheck?.ask == null ? null : cents(market.closest.bookCheck.ask),
+    } : null,
     conditions,
     passed: conditions.every((condition: EntryCondition) => condition.state === 'pass'),
     unknownConditions: conditions.filter((condition: EntryCondition) => condition.state === 'unknown').map((condition) => condition.name),

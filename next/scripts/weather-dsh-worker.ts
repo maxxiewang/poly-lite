@@ -244,12 +244,17 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
   await save(day)
   watch?.acknowledge(pending)
   try {
+    const standardRequest = readStandardGate({ cityId: city.id, date: card.date, origin })
     const [nwp, standard, marketResult] = await Promise.all([
       backend.nwpPeaks(city.id).catch(() => ({ error: '预报数据不可用' })),
-      readStandardGate({ cityId: city.id, date: card.date, origin }),
-      buildMarketContext({
-        markets: card.allMarkets,
-        timezone: city.timezone,
+      standardRequest,
+      standardRequest.then(gate => {
+        const label = (gate.available && gate.candidate) || reviewAsk.label
+        const spreadCapCents = gate.available ? gate.spreadCapCents ?? undefined : undefined
+        return buildMarketContext({
+          markets: card.allMarkets, timezone: city.timezone,
+          gateCandidate: label ? { label, spreadCapCents } : undefined,
+        })
       }).catch((error: unknown) => ({
         error: error instanceof Error ? error.message : '市场证据构建失败',
       })),
