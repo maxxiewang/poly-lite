@@ -4,7 +4,7 @@ import { statSync } from 'node:fs'
 type Leg = { status: string; order_id: string | null; details: string | null }
 type Claim = Leg & { signal_id: string; reserved: number; updated_at: string; token: string }
 type Gtd = Leg & { shares: number; price: number; expires_at: number }
-type Event = { at: string; event: string; fields: string }
+type Event = { id: number; run_id: string; at: string; event: string; fields: string }
 
 export function readLedger(file: string, keys: string[]) {
   if (!statSync(file, { throwIfNoEntry: false })) return null
@@ -13,9 +13,9 @@ export function readLedger(file: string, keys: string[]) {
     return db.transaction(() => {
       const claim = db.prepare('SELECT * FROM weather_entry_claims WHERE key=?')
       const gtd = db.prepare('SELECT * FROM weather_entry_gtd WHERE key=?')
-      const attempt = db.prepare("SELECT at,event,fields FROM weather_entry_events WHERE city_key=? AND event='dsh_order_attempt' AND run_id=? ORDER BY id DESC LIMIT 1")
+      const attempt = db.prepare("SELECT id,run_id,at,event,fields FROM weather_entry_events WHERE city_key=? AND event='dsh_order_attempt' AND run_id=? ORDER BY id DESC LIMIT 1")
       const skipped = db.prepare("SELECT 1 FROM weather_entry_events WHERE city_key=? AND event='gtd_skipped' AND run_id=? LIMIT 1")
-      const events = db.prepare('SELECT at,event,fields FROM weather_entry_events WHERE city_key=? ORDER BY id DESC LIMIT 20')
+      const events = db.prepare('SELECT id,run_id,at,event,fields FROM weather_entry_events WHERE city_key=? ORDER BY at,id')
       return new Map(keys.map(key => {
         const fak = claim.get(key) as Claim | undefined
         return [key, {

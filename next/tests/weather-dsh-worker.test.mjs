@@ -193,6 +193,12 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           const last = analysts.dsh.at(-1)
           if (last.outcome.status === 'failed') throw Error('turn failure')
           if (analysts.dsh.length === n && last.outcome.status === 'completed') {
+            const turns = JSON.parse(await readFile(path.join(home, 'data', 'interactions', '12345', last.id + '.json'), 'utf8'))
+            assert.deepEqual(turns.map(t => t.role), n === 1
+              ? ['system', 'user', 'assistant', 'user', 'assistant'] : ['system', 'user', 'assistant'])
+            const input = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
+            assert.ok(turns[1].content.endsWith(JSON.stringify(input)))
+            assert.equal(JSON.parse(turns.at(-1).content).judgment, last.outcome.judgment)
             assert.equal(modelCalls, n + 1)
             assert.equal(last.trigger, n === 1 ? 'start' : n === 4 ? 'market' : 'weather')
             if (n === 1) {

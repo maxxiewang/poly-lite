@@ -313,7 +313,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       reason,
     }
     await atomicJson(snapshotFile(run.id), input)
-    const d = await analyze(day.eventId, input)
+    const d = await analyze(day.eventId, input, run.id)
     const finishedAt = iso()
     const conditions = d.marketWatches ?? []
     const marketWatches = resolveWatchPlans(conditions, card.allMarkets, Date.parse(finishedAt))

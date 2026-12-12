@@ -27,7 +27,8 @@ test('read-only log preserves independent leg outcomes and the original attempt 
     assert.equal(row.fak?.signal_id,'first')
     assert.equal(legStatus(row.fak!), '结果未知，待核对')
     assert.equal(legStatus(row.gtd!), '已结束 · 零成交')
-    assert.equal(row.events.length,20)
+    assert.equal(row.events.length,22)
+    assert.equal(row.events[0].run_id,'first')
     assert.equal(row.attempt?.event,'dsh_order_attempt')
   } finally { rmSync(dir,{recursive:true,force:true}) }
 })
