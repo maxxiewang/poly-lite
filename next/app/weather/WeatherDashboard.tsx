@@ -15,7 +15,7 @@ import { hasWeatherBacktest } from './backtest-studies'
 import { weatherCities, type WeatherCity } from './cities'
 import { ConsoleMessage, StatusPill, TableHeader, TableRow } from './weather-ui'
 import { formatMetarTemperature, highestMetarReport, metarTemperatureSourceLabel, type MetarRow } from './metar-temperature'
-import { SignalStatus } from '../weather-entry/SignalStatus'
+import { CompactSignalStatus } from '../weather-entry/SignalStatus'
 
 const WeatherBacktestDialog = dynamic(() => import('./WeatherBacktestDialog').then((module) => module.WeatherBacktestDialog))
 
@@ -136,12 +136,9 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
 
       {forecastRow}
 
-      {watchesEntry && <section aria-label="五条条件 / 信号状态" className="space-y-1 border-b border-border-muted px-3 py-2 text-[13px] leading-5">
-        <h3 className="text-xs font-medium text-muted-foreground">五条条件 / 信号状态</h3>
-        <SignalStatus market={entryData?.status?.markets.find(market => market.key === entryKey) ?? null}
-          signal={entryData?.mechanicalSignals?.[entryKey]} timezone={city.timezone}
-          status={entryData?.status ?? null} unavailable={entryUnavailable} />
-      </section>}
+      {watchesEntry && <CompactSignalStatus market={entryData?.status?.markets.find(market => market.key === entryKey) ?? null}
+        signal={entryData?.mechanicalSignals?.[entryKey]} timezone={city.timezone}
+        status={entryData?.status ?? null} unavailable={entryUnavailable} />}
 
       {card.errors.length ? <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-[13px] leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{card.errors.join('；')}</div> : null}
 
