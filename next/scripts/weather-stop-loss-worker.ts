@@ -5,6 +5,7 @@ import { root as dshDirectory } from '../weather-analysts/files'
 import { normalizeConfirmedMatchedShares } from './polymarket-order-utils.mjs'
 import { startStopHeartbeat } from '../weather-stop-loss/heartbeat'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
+import { readBreach } from '../weather-stop-loss/market'
 import { StopChannel } from '../weather-stop-loss/channel'
 import { assess } from '../weather-stop-loss/review'
 import { StopEngine } from '../weather-stop-loss/engine'
@@ -77,7 +78,7 @@ async function main() {
     if (!running || busy.size >= 4 || busy.has(token) || Date.now() < (nextCheck.get(token) ?? 0)) return
     busy.add(token)
     const position = store.get(wallet,token)!
-    const review = ['watching','reviewing','sizing'].includes(position.state)
+    const review = ['watching','paused','reviewing','sizing'].includes(position.state)
     const task = async () => {
       if (review) await channel.step(position)
       if (!review || store.get(wallet,token)?.state==='exiting') await engine.step(wallet,token)
@@ -85,7 +86,12 @@ async function main() {
     void task().catch(error => {
       log('position_check_failed',{ token,...stopErrorDetails(error) })
       nextCheck.set(token,Date.now()+(review ? 30000 : 5000))
-    }).finally(() => { busy.delete(token); nextCheck.set(token,Math.max(nextCheck.get(token) ?? 0,Date.now()+(store.get(wallet,token)?.note === 'order_rejected' ? 15000 : 2000))) })
+    }).finally(() => {
+      busy.delete(token)
+      const current = store.get(wallet,token)
+      const delay = current?.state === 'paused' ? 60000 : current?.note === 'order_rejected' ? 15000 : 2000
+      nextCheck.set(token,Math.max(nextCheck.get(token) ?? 0,Date.now()+delay))
+    })
   }
   let refreshAt=0, refreshed=false, discoveryOK=false
   let phase = 'discovering'
@@ -101,7 +107,7 @@ async function main() {
     if (now>=refreshAt) {
       phase='discovering'
       try {
-        const selected=await discoverStopPositions(wallet,{ ...publicDiscovery,managed:deps.blocked })
+        const selected=await discoverStopPositions(wallet,{ ...publicDiscovery,managed:deps.blocked,breach:readBreach })
         store.sync(wallet,selected)
         channel.sync(store.positions(wallet))
         sample()

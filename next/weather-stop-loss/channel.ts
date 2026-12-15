@@ -3,6 +3,10 @@ import type { StopStore, StopPosition } from './store'
 import { StopTape } from './history'
 import { type assess, invalidExit, marketWake, reviewInput, type Appointment } from './review'
 
+function noBuyer(askCents: number | null | undefined, bid: number | null) {
+  return bid === null && askCents != null && askCents > 0 && askCents <= 0.1
+}
+
 export class StopChannel {
   private firstAsk = new Map<string,number>()
   constructor(private store:StopStore, private percent:number, private deps:{
@@ -37,13 +41,39 @@ export class StopChannel {
     }
   }
 
+  private pause(wallet:string, token:string, askCents:number) {
+    this.store.db.transaction(() => {
+      const current = this.store.get(wallet,token)
+      if (!current || !['watching','reviewing'].includes(current.state) || this.deps.blocked(token)) return
+      this.store.save({...current,state:'paused',note:'no_buyer_at_floor'})
+      this.store.db.prepare('UPDATE weather_stop_reviews SET due=0,metar=NULL,appointment=NULL,reason=NULL WHERE wallet=? AND token=?')
+        .run(wallet,token)
+      this.store.event(wallet,token,'dsh_paused',{askCents,marketTitle:current.title})
+    }).immediate()
+    this.tapes.delete(token)
+    this.firstAsk.delete(token)
+  }
+
   async step(p:StopPosition) {
     const {wallet,token} = p
     if (this.deps.blocked(token)) return
     if (p.state === 'sizing') { await this.sizeExit(p); return }
     let plan = this.store.review(wallet,token)
+    if (p.state === 'paused') {
+      const book = await this.deps.book(token)
+      if (book.bid == null && !(book.ask != null && book.ask > 0.001)) return
+      this.store.db.transaction(() => {
+        const current = this.store.get(wallet,token)
+        if (current?.state !== 'paused' || this.deps.blocked(token)) return
+        this.store.save({...current,state:plan?'reviewing':'watching',note:plan?'dsh_review_due':''})
+        this.store.event(wallet,token,'dsh_resumed',{marketTitle:current.title})
+      }).immediate()
+      return
+    }
     if (p.state === 'watching') {
       const book = await this.deps.book(token)
+      if (this.store.get(wallet,token)?.state !== 'watching' || this.deps.blocked(token)) return
+      if (book.ask != null && noBuyer(book.ask*100,book.bid)) return this.pause(wallet,token,book.ask*100)
       if (!shouldTrigger(book)) { this.firstAsk.delete(token); return }
       const first = this.firstAsk.get(token)
       const now = Date.now()
@@ -60,6 +90,8 @@ export class StopChannel {
     if (!plan) return
     const tape = this.tape(token)
     const current = await tape.latest()
+    if (this.tapes.get(token) !== tape || !current.holder) return
+    if (noBuyer(current.holder.ask,current.holder.bid)) return this.pause(wallet,token,current.holder.ask!)
     const pair = tape.pair!
     const higher = pair.higher?.yesTokenId ?? null
     const wake = plan.due <= Date.now() ? (plan.due ? 'timer' : 'review_due')
@@ -72,6 +104,7 @@ export class StopChannel {
     const after = await tape.latest(result.action === 'EXIT')
     const fresh = this.store.get(wallet,token)
     if (this.tapes.get(token) !== tape || fresh?.state !== 'reviewing' || this.deps.blocked(token)) return
+    if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
     const evidence = { wake, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
     if (result.action === 'HOLD') {
       const at = Date.now()

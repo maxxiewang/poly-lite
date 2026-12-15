@@ -1,5 +1,6 @@
 import { marketTradingAssets } from '../scripts/polymarket-market-protocol.mjs'
 import { fetchCurrentPolymarketPositions, type PolymarketCurrentPosition } from '../services/polymarket/current-positions-client'
+import type { Breach } from './breach'
 import { weatherYes } from './logic'
 import { stopErrorDetails } from './diagnostics'
 
@@ -8,6 +9,7 @@ export type DiscoveryDependencies = {
   positions(wallet:string):Promise<PolymarketCurrentPosition[]>
   market(conditionId:string):Promise<unknown>
   managed(token:string):boolean
+  breach?(token:string,label:string,rules:string):Promise<Breach|null>
 }
 export const publicDiscovery: DiscoveryDependencies = {
   positions:wallet => fetchCurrentPolymarketPositions(wallet),
@@ -30,7 +32,7 @@ export async function discoverStopPositions(wallet:string,deps:DiscoveryDependen
     step({ stage:'positions_received',count:positions.length })
     const candidates=positions.filter(weatherYes)
     step({ stage:'weather_yes_filtered',count:candidates.length })
-    const selected:{ token:string;conditionId:string;title:string;size:number }[]=[]
+    const selected:{ token:string;conditionId:string;title:string;size:number;breach?:Breach }[]=[]
     for (const p of candidates) {
       step({ stage:'manual_control_lookup',token:p.asset })
       if (deps.managed(p.asset)) continue
@@ -45,7 +47,9 @@ export async function discoverStopPositions(wallet:string,deps:DiscoveryDependen
       if (!Array.isArray(outcomes) || tokens.length !== outcomes.length
         || !outcomes.every(o=>typeof o==='string') || tokens[outcomes.findIndex((o:string)=>o.toLowerCase()==='yes')]!==p.asset) throw new Error('market_identity_mismatch')
       if (m.closed===true || m.active!==true || m.acceptingOrders!==true) continue
-      selected.push({ token:p.asset,conditionId:p.conditionId,title:p.title,size:p.size })
+      const breach = typeof m.groupItemTitle==='string' && typeof m.description==='string'
+        ? await deps.breach?.(p.asset,m.groupItemTitle,m.description) : null
+      selected.push({ token:p.asset,conditionId:p.conditionId,title:p.title,size:p.size,...(breach ? {breach} : {}) })
     }
     step({ stage:'discovery_complete',count:selected.length })
     return selected

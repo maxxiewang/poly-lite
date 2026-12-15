@@ -1,3 +1,4 @@
+import { routineBreach } from './breach'
 import { weatherCities } from '../app/weather/cities'
 import { cityClock } from '../weather-mcp/backend'
 import { sampleMarket, type WatchMarket } from '../weather-analysts/market-watch'
@@ -7,7 +8,7 @@ type Card = {
   city: { id: number }
   date: string
   allMarkets: WatchMarket[]
-  metarRows: { observedAtUtc: string }[]
+  metarRows: { observedAtUtc: string; rawText?:string }[]
   dataQuality?: { metarStaleFallback?: boolean }
 }
 
@@ -64,7 +65,7 @@ export function reportClock(pair: Pair, now: number) {
 
 // Share the dashboard lookup across positions. A refresh must not stall an established quote stream.
 let snapshot: Card[] | undefined, refresh: Promise<void> | undefined, until = 0
-export async function readPair(token: string) {
+async function readCards() {
   if (!refresh && Date.now() >= until) {
     refresh = fetch(new URL('/api/weather-dashboard?scope=market', process.env.WEATHER_API_BASE_URL || 'http://127.0.0.1:3000'),
       { signal: AbortSignal.timeout(15000) }).then(async r => {
@@ -78,7 +79,21 @@ export async function readPair(token: string) {
       })
   }
   if (!snapshot) await refresh
-  return marketPair(token, snapshot ?? [])
+  return snapshot ?? []
+}
+
+export async function readPair(token:string) {
+  return marketPair(token,await readCards())
+}
+
+export async function readBreach(token:string, label:string, rules:string) {
+  const range = bounds(label)
+  if (!range || range.unit!=='F' || !Number.isFinite(range.high)) return null
+  const cards = (await readCards()).filter(c=>c.allMarkets.some(m=>m.yesTokenId===token && m.label===label))
+  const card = cards[0]
+  if (cards.length!==1 || card.dataQuality?.metarStaleFallback!==false) return null
+  const city = weatherCities.find(c=>c.id===card.city.id)
+  return city ? routineBreach(rules,city.airportCode,city.timezone,card.date,range.high,card.metarRows,Date.now()) : null
 }
 
 export type Quote = { at: number; ask: number | null; bid: number | null; spread: number | null }
