@@ -67,15 +67,6 @@ export function marketWake(plan: Appointment, frames: Frame[], higherToken: stri
   return null
 }
 
-// Only invalidate an old opinion. This check can never initiate an exit.
-export function invalidExit(before: Frame, after: Frame, samePair: boolean) {
-  if (!samePair || before.askGap == null || after.askGap == null ||
-      !before.holder?.bid || !after.holder?.bid || !before.higher?.bid || !after.higher?.bid) return 'incomplete_pair'
-  if (before.askGap < 0 && after.askGap >= 0) return 'lead_recovered'
-  if (after.holder.ask! - before.holder.ask! >= 10 || after.askGap - before.askGap >= 10) return 'ask_recovered'
-  return null
-}
-
 export function reviewInput(pair: Pair, current: Frame, frames: Frame[], wake: string, prior: {
   reason: string | null; appointment: Appointment | null
 }, madisHistory:MadisReading[] = []) {

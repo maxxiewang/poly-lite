@@ -123,11 +123,10 @@ export class StopTape {
     return frame
   }
 
-  async latest(force = false) {
+  async latest() {
     const last = this.frames.at(-1)
-    if (!force && last && Date.now() - last.at <= 2500 &&
+    if (last && Date.now() - last.at <= 2500 &&
         [last.holder, last.higher].every(q => !q || Date.now() - q.at <= MAX_BOOK_AGE_MS)) return last
-    if (force && this.pending) await this.pending
     return this.sample()
   }
 }

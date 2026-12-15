@@ -2,7 +2,7 @@ import { STOP_PRICE, shouldTrigger, sellShares, type Book } from './logic'
 import type { StopStore, StopPosition } from './store'
 import { centsDiff } from './market'
 import { StopTape } from './history'
-import { type assess, invalidExit, marketWake, reviewInput, type Appointment } from './review'
+import { type assess, marketWake, reviewInput, type Appointment } from './review'
 
 function noBuyer(askCents: number | null | undefined, bid: number | null) {
   return bid === null && askCents != null && askCents > 0 && askCents <= 0.1
@@ -123,14 +123,13 @@ export class StopChannel {
     const input = reviewInput(pair,current,tape.frames,wake,plan,tape.madisHistory())
     const result = await this.deps.decide(token,input)
     if (this.tapes.get(token) !== tape || this.deps.blocked(token)) return
-    const after = await tape.latest(result.action === 'EXIT')
-    const fresh = this.store.get(wallet,token)
-    if (this.tapes.get(token) !== tape || fresh?.state !== 'reviewing' || this.deps.blocked(token)) return
-    if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
-    const seen = { madisAt:madisAt ?? previous?.madisAt,
-      dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
-    const evidence = { wake, drop, weather:input.weather, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
+    const evidence = { wake, drop, weather:input.weather, current, holding:input.holding, challenger:input.challenger, gap:input.gap }
     if (result.action === 'HOLD') {
+      const after = await tape.latest()
+      if (this.tapes.get(token)!==tape || this.store.get(wallet,token)?.state!=='reviewing' || this.deps.blocked(token)) return
+      if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
+      const seen = { madisAt:madisAt ?? previous?.madisAt,
+        dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
       const at = Date.now()
       const appointment: Appointment = { at, baseline:current, higherToken:higher, ...seen,
         nextCheck:result.nextCheck, marketWatches:result.marketWatches ?? [] }
@@ -141,24 +140,13 @@ export class StopChannel {
       this.store.db.transaction(() => {
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=?,reason=?,appointment=? WHERE wallet=? AND token=?')
           .run(due,result.wakeOnMetar ? pair.latestMetar : null,result.reason,JSON.stringify(appointment),wallet,token)
-        this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,...evidence})
+        this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,after,...evidence})
       }).immediate()
       return
     }
-    const invalid = invalidExit(current,after,higher === tape.pair?.higher?.yesTokenId)
-    if (invalid) {
-      // Keep the original review open. No exit intent or percentage has been committed.
-      const at = Date.now()
-      const retry: Appointment = { at, baseline:current, higherToken:higher, ...seen, marketWatches:[],
-        nextCheck:'上次退出决定已失效，请用最新双档盘口重新判断。' }
-      this.store.db.transaction(() => {
-        this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=NULL,appointment=?,reason=? WHERE wallet=? AND token=?')
-          .run(at + (invalid === 'incomplete_pair' ? 30000 : 2000),JSON.stringify(retry),
-            '退出决定已失效。此前判断为' + result.reason,wallet,token)
-        this.store.event(wallet,token,'dsh_exit_invalidated',{...evidence,invalid,reason:result.reason})
-      }).immediate()
-      return
-    }
+    // Commit the decision without another pair fetch. Execution checks the current bid separately.
+    const fresh = this.store.get(wallet,token)
+    if (fresh?.state !== 'reviewing') return
     this.store.db.transaction(() => {
       this.store.db.prepare('UPDATE weather_stop_reviews SET due=0,metar=NULL,appointment=NULL,reason=?,percent=? WHERE wallet=? AND token=?')
         .run(result.reason,this.percent,wallet,token)

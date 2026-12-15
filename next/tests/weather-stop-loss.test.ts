@@ -236,3 +236,38 @@ test('KORD routine METAR above 35°F ends review once, without touching committe
   assert.equal(s.db.prepare('SELECT * FROM weather_stop_events').all().length,1)
   assert.equal(s.calls.length,0)
 })
+
+test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alone',async t=>{
+  const { StopChannel }=await import('../weather-stop-loss/channel')
+  const { stopConfig }=await import('../weather-stop-loss/config')
+  const { exitPercent }=stopConfig({NODE_ENV:'test',POLYMARKET_FUNDER_ADDRESS:'0x'+'1'.repeat(40),WEATHER_STOP_LOSS_EXIT_PERCENT:'80'})
+  assert.equal(exitPercent,50)
+  let balance=100
+  const fills=[20,30]
+  const s=setup({balance:async()=>balance,reconcile:async()=>{
+    const filled=fills.shift()!
+    balance-=filled
+    return {terminal:true,filled}
+  }})
+  t.after(()=>s.db.close())
+  s.db.exec('UPDATE weather_stop_reviews SET target=NULL')
+  s.store.save({...s.position(),state:'reviewing',remaining:100})
+  const channel=new StopChannel(s.store,exitPercent,{...s.deps,
+    tape:token=>new StopTape(token,async()=>marketPair(token,[]),async()=>({
+      at:Date.now(),holder:{at:Date.now(),ask:45,bid:40,spread:5},higher:null,askGap:null})),
+    decide:async()=>({action:'EXIT',reason:'test'})})
+  await channel.step(s.position())
+  assert.equal(s.store.review(s.wallet,s.token)?.target,50)
+  const sync=()=>s.store.sync(s.wallet,[{token:s.token,conditionId:'condition',title:'test',size:balance}])
+  for (let i=0;i<2;i++) {
+    await s.engine.step(s.wallet,s.token)
+    await s.engine.step(s.wallet,s.token)
+    sync()
+  }
+  await s.engine.step(s.wallet,s.token)
+  assert.deepEqual(s.calls,[{shares:50,floor:.3},{shares:30,floor:.3}])
+  assert.equal(balance,50)
+  assert.equal(s.position().state,'done')
+  assert.deepEqual(s.db.prepare('SELECT event FROM weather_stop_events ORDER BY id').pluck().all(),
+    ['dsh_exit','exit_target_locked','sell_submitted','order_reconciled','sell_submitted','order_reconciled'])
+})

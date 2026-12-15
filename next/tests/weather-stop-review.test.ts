@@ -4,7 +4,7 @@ import Database from 'better-sqlite3'
 import { StopChannel } from '../weather-stop-loss/channel'
 import { StopTape, history60m } from '../weather-stop-loss/history'
 import { marketPair, readFrame, reportClock, type Frame } from '../weather-stop-loss/market'
-import { decision, invalidExit, marketWake, reviewInput, type Appointment, type Decision } from '../weather-stop-loss/review'
+import { decision, marketWake, reviewInput, type Appointment, type Decision } from '../weather-stop-loss/review'
 import { StopStore } from '../weather-stop-loss/store'
 
 const start = Date.parse('2026-12-10T14:58:00Z')
@@ -90,14 +90,7 @@ test('all five watches respect identity, new observations and uninterrupted elap
   assert.ok(wake(watch,[low,frame(start+8000,40,55)]))
 })
 
-test('stale EXIT is discarded on a repaired lead, a sharp recovery or missing evidence',()=>{
-  assert.equal(invalidExit(frame(start,45,51),frame(start+2000,50,49),true),'lead_recovered')
-  assert.equal(invalidExit(frame(start,25,72),frame(start+2000,40,60),true),'ask_recovered')
-  assert.equal(invalidExit(frame(start),frame(start+2000),false),'incomplete_pair')
-  assert.equal(invalidExit(frame(start),frame(start+2000,55,42),true),null)
-})
-
-test('old reviews survive migration; quotes continue during analysis and reversal cannot reach sizing',async t=>{
+test('old reviews survive migration; EXIT goes straight to sizing even if quotes recovered during analysis',async t=>{
   const db = new Database(':memory:')
   t.after(()=>db.close())
   db.exec(`CREATE TABLE weather_stop_reviews(wallet TEXT,token TEXT,due INTEGER DEFAULT 0,metar TEXT,reason TEXT,percent REAL,target REAL,PRIMARY KEY(wallet,token));
@@ -111,7 +104,7 @@ test('old reviews survive migration; quotes continue during analysis and reversa
   t.mock.method(Date,'now',()=>now)
   const tape = new StopTape('1',async()=>pair,async()=>frame(now,ask,higher))
   const channel = new StopChannel(store,50,{
-    tape:()=>tape, blocked:()=>false,balance:async()=>{throw new Error('must not size')},
+    tape:()=>tape, blocked:()=>false,balance:async()=>10,
     book:async()=>({bid:.3,ask:ask/100,tick:.01,minSize:1,at:now}),
     decide:async(_,input)=>{
       calls++
@@ -125,7 +118,8 @@ test('old reviews survive migration; quotes continue during analysis and reversa
       now+=3000;ask=86;higher=12
       channel.sample(()=>assert.fail())
       await tape.sample()
-      return {action:'EXIT',reason:'old'}
+      t.mock.method(tape,'latest',async()=>assert.fail('unexpected pair recheck'))
+      return {action:'EXIT',reason:'exit'}
     },
   })
   channel.sync([position()])
@@ -136,9 +130,9 @@ test('old reviews survive migration; quotes continue during analysis and reversa
   assert.equal(new StopStore(db).review('w','1')?.appointment?.nextCheck,hold.nextCheck)
   now+=3000;ask=48;higher=50;await channel.step(position())
   assert.equal(calls,2)
-  assert.equal(position().state,'reviewing')
-  assert.equal(store.review('w','1')?.target,null)
-  assert.equal(db.prepare("SELECT count(*) FROM weather_stop_events WHERE event='dsh_exit_invalidated'").pluck().get(),1)
+  assert.equal(position().state,'exiting')
+  assert.equal(store.review('w','1')?.target,5)
+  assert.equal(db.prepare("SELECT count(*) FROM weather_stop_events WHERE event='dsh_exit'").pluck().get(),1)
 })
 
 test('real entry sampler converts REST decimals without leaking quantities or querying a third token', async t=>{
@@ -307,10 +301,4 @@ test('MADIS review context excludes stale data and keeps each market day separat
   const next=await sample()
   assert.deepEqual(next.madisHistory,[next.madis])
   assert.equal(first.madisHistory[0].observedAt,Date.parse('2026-12-14T21:15Z'))
-})
-
-test('a still-leading exit can pass validation but a strong recovery invalidates it',()=>{
-  const before=frame(start,78,20)
-  assert.equal(invalidExit(before,frame(start+3000,76,22),true),null)
-  assert.equal(invalidExit(before,frame(start+3000,89,10),true),'ask_recovered')
 })
