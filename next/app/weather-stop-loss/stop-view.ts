@@ -44,9 +44,9 @@ export function watchText(w: Appointment['marketWatches'][number]) {
   switch (w.type) {
     case 'HOLDER_ASK_BELOW': return '持仓卖一 ≤ ' + w.cents + '¢'
     case 'HOLDER_ASK_ABOVE': return '持仓卖一 ≥ ' + w.cents + '¢'
-    case 'HIGHER_ASK_ABOVE': return '高一档卖一 ≥ ' + w.cents + '¢'
-    case 'ASK_GAP': return '持仓卖一减高一档卖一 ≤ ' + w.maxCents + '¢'
-    case 'HIGHER_LEADS': return '高一档卖一持续领先 ' + w.holdSeconds + ' 秒'
+    case 'HIGHER_ASK_ABOVE': return '竞争档卖一 ≥ ' + w.cents + '¢'
+    case 'ASK_GAP': return '持仓卖一减竞争档卖一 ≤ ' + w.maxCents + '¢'
+    case 'HIGHER_LEADS': return '竞争档卖一持续领先 ' + w.holdSeconds + ' 秒'
   }
 }
 const monthNames = 'january february march april may june july august september october november december'.split(' ')
@@ -54,7 +54,7 @@ const cityNames = new Map(weatherCities.map(c=>[c.nameEn.toLowerCase(),c.nameCn]
 export function hasMarketTitle(title: string | undefined, token: string): title is string {
   return !!title?.trim() && title.trim() !== token && !/^(?:\d{14,}|0x[a-f\d]{64})$/i.test(title.trim()) && title.trim() !== '未命名市场'
 }
-function temperatureLabel(range:string) {
+export function temperatureLabel(range:string) {
   return range.replace(/^between (.+?) and (.+)$/i,'$1–$2').replace(/^between /i,'')
     .replace(/^(-?\d+)-(-?\d+°[CF])$/i,'$1–$2')
     .replace(/ or (below|lower)$/i,'及以下').replace(/ or (higher|above)$/i,'及以上')
@@ -93,11 +93,12 @@ function decode(details:string) {
 
 const wakeNames:Record<string,string> = {
   RAPID_DROP:'5 分钟卖一下跌至少 10¢', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
+  CHALLENGER_CHANGED:'竞争档已更换',
   timer:'定时复核',review_due:'进入复核',METAR:'新机场报文',HOLDER_ASK_BELOW:'持仓卖一下探',
-  HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'高一档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'高一档持续领先',
+  HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'竞争档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'竞争档持续领先',
 }
 const failures:Record<string,string> = {
-  incomplete_pair:'双档报价不完整或高一档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
+  incomplete_pair:'双档报价不完整或竞争档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
 }
 const problemTitles:Record<string,string> = {
   submission_unknown:'提交待核对',submission_unknown_manual_review:'需人工核对',order_rejected:'卖单被拒',
@@ -120,26 +121,28 @@ export function describeEvent(e:StopEvent) {
   const holderAsk = num(holder.ask) ?? (oldAsk === null ? null : oldAsk*100)
   const holderBid = num(holder.bid) ?? (oldBid === null ? null : oldBid*100)
   const higherAsk = num(higher.ask), higherBid = num(higher.bid)
-  const holding = str(d.holding), challenger = str(d.challenger)
+  const holding = str(d.holding), challenger = temperatureLabel(str(d.challenger))
   const facts = [
     holderAsk !== null && '持仓卖一 '+price(holderAsk),
-    higherAsk !== null && '高一档卖一 '+price(higherAsk),
+    higherAsk !== null && (challenger ? '竞争档 '+challenger+' ' : '竞争档')+'卖一 '+price(higherAsk),
     e.event==='dsh_hold' && due && '下次复核 '+when(due,e.at),
   ].filter((v):v is string=>typeof v==='string')
   const rows: [string,string][] = []
   const add = (key:string,value:string) => { if (value) rows.push([key,value]) }
   add('唤醒原因',wakeNames[str(d.wake)])
-  if (d.lostLead === true) add('重新复核','分析期间高一档已反超')
+  if (d.lostLead === true) add('重新复核','分析期间竞争档已反超')
   else if (d.crossed) add('重新复核',wakeNames[str(d.crossed)])
+  const afterChallenger = temperatureLabel(str(d.afterChallenger))
+  if (afterChallenger && afterChallenger !== challenger) add('返回时竞争档',afterChallenger)
   if (e.event==='position_left_monitor' && str(d.previousState)) add('移出前状态',stateLabel(str(d.previousState)))
-  if (holderAsk !== null || holderBid !== null) add(holding || '持仓档','卖一 '+price(holderAsk)+'　买一 '+price(holderBid))
-  if (higherAsk !== null || higherBid !== null) add(challenger || '高一档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
+  if (holderAsk !== null || holderBid !== null) add(temperatureLabel(holding) || '持仓档','卖一 '+price(holderAsk)+'　买一 '+price(holderBid))
+  if (higherAsk !== null || higherBid !== null) add(challenger || '竞争档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
   add('数据缺口',str(d.gap))
   if (e.event==='dsh_exit_invalidated') {
     const after = record(d.after)
     const askAfter = num(record(after.holder).ask), challengerAfter = num(record(after.higher).ask)
     if (askAfter !== null || challengerAfter !== null)
-      add('返回时卖一','持仓 '+price(askAfter)+'　高一档 '+price(challengerAfter))
+      add('返回时卖一','持仓 '+price(askAfter)+'　竞争档 '+price(challengerAfter))
     add('已失效的判断',reason)
   }
   add('复核重点',str(d.nextCheck))

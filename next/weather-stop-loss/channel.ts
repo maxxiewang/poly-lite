@@ -141,16 +141,18 @@ export class StopChannel {
       const seen = { madisAt:madisAt ?? previous?.madisAt,
         dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
       const at = Date.now()
-      const appointment: Appointment = { at, baseline:current, higherToken:higher, ...seen,
+      const appointment: Appointment = { at, baseline:current, higherToken:higher, challenger:input.challenger, ...seen,
         nextCheck:result.nextCheck, marketWatches:result.marketWatches ?? [] }
       // A crossing after the input snapshot may already have come and gone while DSH was running.
-      const crossed = marketWake({...appointment, at:current.at},tape.frames,tape.pair?.higher?.yesTokenId ?? null)
-      const lostLead = current.askGap != null && current.askGap >= 0 && after.askGap != null && after.askGap < 0
+      const afterRival = tape.pair?.higher
+      const crossed = marketWake({...appointment, at:current.at},tape.frames,afterRival?.yesTokenId ?? null)
+      const lostLead = higher === afterRival?.yesTokenId && current.askGap != null && current.askGap >= 0 &&
+        after.askGap != null && after.askGap < 0
       const due = at + (crossed || lostLead ? 0 : 1000 * result.reviewAfterSeconds)
       this.store.db.transaction(() => {
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=?,reason=?,appointment=? WHERE wallet=? AND token=?')
           .run(due,result.wakeOnMetar ? pair.latestMetar : null,result.reason,JSON.stringify(appointment),wallet,token)
-        this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,after,...evidence})
+        this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,after,afterChallenger:afterRival?.label ?? null,...evidence})
       }).immediate()
       return
     }

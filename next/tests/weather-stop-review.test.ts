@@ -9,7 +9,8 @@ import { StopStore } from '../weather-stop-loss/store'
 
 const start = Date.parse('2026-12-10T14:58:00Z')
 const card = { city:{id:23},date:'2026-12-10',metarRows:[{observedAtUtc:'2026-12-10T14:50:00Z',tempC:99}],
-  allMarkets:[{label:'66–67°F',yesTokenId:'3'}, {label:'62–63°F',yesTokenId:'1'}, {label:'64-65°F',yesTokenId:'2'}],
+  allMarkets:[{label:'66–67°F',yesTokenId:'3',yesPrice:.03}, {label:'62–63°F',yesTokenId:'1',yesPrice:.62},
+    {label:'64-65°F',yesTokenId:'2',yesPrice:.35}],
   taf:'weather-secret',yesPrice:.77 }
 const pair = marketPair('1',[card],start)
 function frame(at: number, ask = 62, high = 35): Frame {
@@ -18,14 +19,51 @@ function frame(at: number, ask = 62, high = 35): Frame {
 const hold: Decision = { action:'HOLD',reason:'等待修复',reviewAfterSeconds:30,nextCheck:'检查领先差距',
   wakeOnMetar:false,marketWatches:[{type:'ASK_GAP',maxCents:10}] }
 
-test('adjacent means whole temperature intervals, never dashboard rank or a skipped bucket',()=>{
+const atlanta = {city:{id:29},date:'2026-12-15',metarRows:[],allMarkets:[
+  {label:'60-61°F',yesTokenId:'1',yesPrice:.154},
+  {label:'62-63°F',yesTokenId:'2',yesPrice:.017},
+  {label:'58-59°F',yesTokenId:'3',yesPrice:.83},
+]}
+const atlantaAt = Date.parse('2026-12-15T07:29:13Z')
+const lowerPair = marketPair('1',[atlanta],atlantaAt)
+
+test('Atlanta 60–61°F compares with the stronger 58–59°F and sends only the two CLOB quotes',async t=>{
+  t.mock.method(Date,'now',()=>atlantaAt)
+  const current = await readFrame(lowerPair, async markets=>{
+    assert.deepEqual(markets.map(m=>m.yesTokenId),['1','3'])
+    return new Map(markets.map(({label,yesTokenId},i)=>[yesTokenId!,{token:yesTokenId!,label,at:atlantaAt,
+      bid:i ? 83 : 15.2,ask:i ? 84 : 15.6,bidSize:null,askSize:null}]))
+  })
+  const input = reviewInput(lowerPair,current,[current],'timer',{reason:null,appointment:null})
+  assert.equal(input.holding,'60-61°F')
+  assert.equal(input.challenger,'58-59°F')
+  assert.equal(input.challengerDirection,'lower')
+  assert.equal(input.current.higher?.ask,84)
+  assert.equal(input.current.askGap,-68.4)
+  assert.equal(input.weather.crossRisk,false)
+  assert.doesNotMatch(JSON.stringify(input),/62-63°F|yesPrice/)
+})
+
+test('rank all available alternative YES buckets in the same event, including open-ended ranges',()=>{
   assert.equal(pair.higher?.yesTokenId,'2')
-  const resolve = (...labels:string[])=>marketPair('1',[{...card,allMarkets:labels.map((label,i)=>({label,yesTokenId:String(i+1)}))}])
+  assert.equal(pair.challengerDirection,'higher')
+  const resolve = (...labels:string[])=>marketPair('1',[{...card,allMarkets:labels.map((label,i)=>({label,yesTokenId:String(i+1),yesPrice:.3}))}])
   assert.equal(resolve('-2°C or below','-1°C','0°C').higher?.label,'-1°C')
   assert.equal(resolve('−3–−2°C','-1°C or higher').higher?.yesTokenId,'2')
-  assert.equal(resolve('18°C','19°F','20°C').higher,null)
+  assert.equal(resolve('18°C','19°F','20°C').higher?.label,'20°C')
+  assert.equal(resolve('18°C or higher','17°C').higher?.label,'17°C')
+  const ranked = marketPair('1',[{...card,allMarkets:[...card.allMarkets,
+    {label:'68°F or higher',yesTokenId:'4',yesPrice:.5}]}])
+  assert.equal(ranked.higher?.label,'68°F or higher')
+  assert.equal(ranked.challengerDirection,'higher')
+  assert.equal(marketPair('1',[{...atlanta,allMarkets:atlanta.allMarkets.map(m=>({
+    ...m,acceptingOrders:m.yesTokenId!=='3'}))}]).higher?.yesTokenId,'2')
   assert.equal(resolve('18°C','19°C','19°C').higher,null)
   assert.equal(resolve('18°C or higher','19°C').higher,null)
+  assert.equal(marketPair('1',[card,atlanta]).higher,null)
+  assert.equal(marketPair('1',[{...card,allMarkets:[card.allMarkets[1],
+    {label:'60-61°F',yesTokenId:'3',yesPrice:null},{label:'66-67°F',yesTokenId:null,yesPrice:.95},
+    {label:'68-69°F',yesTokenId:'4',yesPrice:NaN}]}]).higher,null)
   assert.equal(marketPair('1',[]).higher,null)
   assert.equal(marketPair('1',[{...card,allMarkets:card.allMarkets.map(m=>({...m,acceptingOrders:false}))}]).higher,null)
 })
@@ -81,7 +119,8 @@ test('all five watches respect identity, new observations and uninterrupted elap
   assert.ok(wake({type:'HOLDER_ASK_ABOVE',cents:80},[frame(start+3000,80)]))
   assert.ok(wake({type:'HIGHER_ASK_ABOVE',cents:55},[low]))
   assert.ok(wake({type:'ASK_GAP',maxCents:0},[low]))
-  assert.equal(wake({type:'ASK_GAP',maxCents:0},[low],'3'),null)
+  assert.equal(wake({type:'ASK_GAP',maxCents:0},[low],'3'),'CHALLENGER_CHANGED')
+  assert.equal(wake({type:'ASK_GAP',maxCents:0},[{...low,higher:null,askGap:null}],'3'),null)
   assert.equal(wake({type:'HOLDER_ASK_BELOW',cents:70},[low]),null)
   const watch = {type:'HIGHER_LEADS' as const,holdSeconds:5}
   assert.equal(wake(watch,[low,{...low,at:start+8000}]),null)
@@ -180,6 +219,56 @@ test('a short-lived crossing during HOLD analysis schedules another look even af
   assert.equal(calls,2)
   now+=29999;await step();assert.equal(calls,2)
   now++;await step();assert.equal(calls,3)
+})
+
+test('switching challengers preserves held prices, resets opponent history and refreshes only active HOLD reviews',async t=>{
+  const db = new Database(':memory:')
+  t.after(()=>db.close())
+  const store = new StopStore(db)
+  store.sync('w',[{token:'1',title:'Atlanta',conditionId:'c',size:8.8}])
+  const upperPair = marketPair('1',[{...atlanta,allMarkets:atlanta.allMarkets.map(m=>({
+    ...m,yesPrice:m.yesTokenId==='2' ? .15 : .02}))}],atlantaAt)
+  let now=atlantaAt, rival=upperPair, ask=83
+  t.mock.method(Date,'now',()=>now)
+  const tape = new StopTape('1',async()=>rival,async()=>frame(now,ask,rival===upperPair ? 17 : 84))
+  const reviews:string[]=[]
+  const channel = new StopChannel(store,50,{
+    tape:()=>tape,blocked:()=>false,balance:async()=>assert.fail('no automatic EXIT'),
+    book:async()=>({bid:(ask-1)/100,ask:ask/100,tick:.001,minSize:5,at:now}),
+    decide:async(_,input)=>{
+      reviews.push(input.wake)
+      assert.equal(input.prior.latest,null)
+      if(reviews.length===1) {
+        assert.equal(input.challenger,'62-63°F')
+        // Rival changes while the model is still considering the old pair.
+        now+=3000; rival=lowerPair; await tape.sample()
+      } else if(reviews.length===2) {
+        assert.equal(input.challenger,'58-59°F')
+        assert.equal(input.history60m.askExtrema.holder.high?.[0],83)
+        assert.equal(input.history60m.askExtrema.higher.low?.[0],84)
+        assert.equal(input.history60m.leadingSeconds,0)
+      }
+      return {...hold,reviewAfterSeconds:600}
+    },
+  })
+  const step=()=>channel.step(store.get('w','1')!)
+  await step()
+  now+=3000; rival=lowerPair; await step()
+  assert.equal(reviews.length,0)
+  now+=3000; rival=upperPair; ask=72; await step()
+  assert.deepEqual(reviews,['RAPID_DROP'])
+  const first=JSON.parse(String(db.prepare("SELECT details FROM weather_stop_events WHERE event='dsh_hold'").pluck().get()))
+  assert.equal(first.crossed,'CHALLENGER_CHANGED')
+  assert.equal(first.lostLead,false)
+  assert.equal(first.afterChallenger,'58-59°F')
+  assert.equal(store.review('w','1')?.due,now)
+  await step()
+  assert.equal(store.review('w','1')?.appointment?.challenger,'58-59°F')
+  now+=3000; await step()
+  now+=3000; rival=upperPair; await step()
+  assert.deepEqual(reviews,['RAPID_DROP','timer','CHALLENGER_CHANGED'])
+  assert.equal(store.review('w','1')?.appointment?.higherToken,'2')
+  assert.equal(store.review('w','1')?.target,null)
 })
 
 test('temporary metadata gaps break continuity but retain observed holder history',async()=>{

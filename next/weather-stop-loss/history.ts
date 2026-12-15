@@ -72,7 +72,7 @@ export function history60m(frames: Frame[], now: number) {
     askExtrema: { format: '[卖一, 时间]', holder: extrema(rows, 'holder'), higher: extrema(rows, 'higher') },
     leaderTimeline: segments.slice(-20), lastSwitchAt,
     leadingSeconds: current && current.leader !== 'unknown' && current.leader !== 'tie' ? (current.to - current.from) / 1000 : null,
-    format: '每段从旧到新。每格 [持仓,高一档,末次卖一差,采样数,缺卖一对数]。各档 [末卖一,末买一,最低卖一,最高卖一,最低买一,最高买一]。null 为缺失。',
+    format: '每段从旧到新。每格 [持仓,竞争档,末次卖一差,采样数,缺卖一对数]。各档 [末卖一,末买一,最低卖一,最高卖一,最低买一,最高买一]。null 为缺失。',
     windows: [slices(rows, now, HOUR, 900000, 60000), slices(rows, now, 900000, 180000, 30000),
       slices(rows, now, 180000, 0, 5000)],
   }
@@ -102,9 +102,12 @@ export class StopTape {
   private async capture() {
     const pair = await this.resolve(this.token)
     const frame = await this.read(pair)
-    // Missing metadata creates a gap. Only a different competitor invalidates old comparisons.
+    // Never splice two competitors' quotes together. Keep the held leg for
+    // the five-minute drop check and the holder's own price watches.
     if (pair.higher) {
-      if (this.higherToken && this.higherToken !== pair.higher.yesTokenId) this.frames = []
+      if (this.higherToken && this.higherToken !== pair.higher.yesTokenId) {
+        this.frames = this.frames.map(({ at, holder }) => ({ at, holder, higher: null, askGap: null }))
+      }
       this.higherToken = pair.higher.yesTokenId
     }
     const row = pair.weather.madis

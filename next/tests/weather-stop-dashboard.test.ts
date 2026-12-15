@@ -44,8 +44,9 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   store.sync(wallet,[current])
   store.save({...store.get(wallet,'123')!,state:'reviewing',note:'dsh_review_due'})
   store.db.prepare('INSERT INTO weather_stop_reviews(wallet,token,due,appointment) VALUES(?,?,?,?)')
-    .run(wallet,'123',Date.now()+30000,JSON.stringify({nextCheck:'等待修复',marketWatches:[
-      {type:'ASK_GAP',maxCents:10},{type:'HIGHER_LEADS',holdSeconds:60}]}))
+    .run(wallet,'123',Date.now()+30000,JSON.stringify({nextCheck:'等待修复',challenger:'58-59°F',
+      baseline:{at:Date.now(),holder:{ask:15.6},higher:{ask:83},askGap:-67.4},marketWatches:[
+        {type:'ASK_GAP',maxCents:10},{type:'HIGHER_LEADS',holdSeconds:60},{type:'HIGHER_ASK_ABOVE',cents:85}]}))
   const response = await GET()
   assert.equal(response.status,200)
   const data = await response.json()
@@ -54,8 +55,11 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   client.setQueryData(['weather-stop-loss'],data)
   const html = renderToStaticMarkup(React.createElement(QueryClientProvider,{client},React.createElement(StopDashboard)))
   assert.match(html,/等待修复/)
-  assert.match(html,/持仓卖一减高一档卖一 ≤ 10¢/)
-  assert.match(html,/高一档卖一持续领先 60 秒/)
+  assert.match(html,/竞争档 58–59°F/)
+  assert.match(html,/持仓卖一减竞争档卖一 ≤ 10¢/)
+  assert.match(html,/竞争档卖一持续领先 60 秒/)
+  assert.match(html,/竞争档卖一 ≥ 85¢/)
+  assert.doesNotMatch(html,/高一档/)
   assert.doesNotMatch(html,/等待 DSH 判断/)
   assert.match(html,/等待持仓修复/)
   assert.match(html,/持仓卖一 62.5¢/)
@@ -119,10 +123,10 @@ function event(name:string,details:unknown) {
 }
 test('event summaries distinguish held, submitted, partial and completed targets',()=>{
   const current={holder:{ask:63,bid:60},higher:{ask:32,bid:30}}
-  const hold=event('dsh_hold',{current,reason:'等待修复',nextCheck:'高一档是否持续领先',wake:'timer',
+  const hold=event('dsh_hold',{current,reason:'等待修复',nextCheck:'竞争档是否持续领先',wake:'timer',
     marketWatches:[{type:'HOLDER_ASK_ABOVE',cents:70}],wakeOnMetar:true})
   assert.equal(hold.summary,'等待修复')
-  assert.deepEqual(hold.facts,['持仓卖一 63¢','高一档卖一 32¢'])
+  assert.deepEqual(hold.facts,['持仓卖一 63¢','竞争档卖一 32¢'])
   assert.ok(hold.rows.some(([k,v])=>k==='提前复核' && v==='持仓卖一 ≥ 70¢ 或 收到新机场报文'))
   const invalid=event('dsh_exit_invalidated',{current,invalid:'ask_recovered',reason:'此前下跌',after:{holder:{ask:85},higher:{ask:11}}})
   assert.match(invalid.summary,/回升/)
@@ -132,6 +136,20 @@ test('event summaries distinguish held, submitted, partial and completed targets
   assert.match(event('order_reconciled',{filled:7.7,remaining:0}).summary,/本轮卖出目标已完成/)
   assert.equal(event('submission_unknown',{}).category,'异常')
   assert.match(event('submission_unknown',{}).summary,/人工核对/)
+})
+
+test('a lower competing bucket and a replacement during review retain their own labels',()=>{
+  const current={holder:{ask:15.6,bid:15.2},higher:{ask:83,bid:81}}
+  const hold=event('dsh_hold',{current,holding:'60-61°F',challenger:'58-59°F',wake:'HIGHER_LEADS',
+    crossed:'CHALLENGER_CHANGED',afterChallenger:'64-65°F'})
+  assert.deepEqual(hold.facts,['持仓卖一 15.6¢','竞争档 58–59°F 卖一 83¢'])
+  const rows=Object.fromEntries(hold.rows)
+  assert.equal(rows['唤醒原因'],'竞争档持续领先')
+  assert.equal(rows['重新复核'],'竞争档已更换')
+  assert.equal(rows['60–61°F'],'卖一 15.6¢　买一 15.2¢')
+  assert.equal(rows['58–59°F'],'卖一 83¢　买一 81¢')
+  assert.equal(rows['返回时竞争档'],'64–65°F')
+  assert.equal(Object.fromEntries(event('dsh_exit',{wake:'CHALLENGER_CHANGED'}).rows)['唤醒原因'],'竞争档已更换')
 })
 
 test('legacy and malformed entries do not fabricate a price or a fill',()=>{

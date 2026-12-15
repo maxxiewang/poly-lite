@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import {
   attention, categories, clock, day, describeEvent, executing, hasMarketTitle, marketName, noteText,
-  positionTone, price, shares, stateLabel, watchText, when,
+  positionTone, price, shares, stateLabel, temperatureLabel, watchText, when,
   type Category, type EventView, type Position, type Snapshot, type Tone,
 } from './stop-view'
 
@@ -63,9 +63,12 @@ function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selecte
       <p className="text-[13px]">{p.state==='done'?'本轮结束':'剩余待卖 '+shares(p.remainingShares)}</p>
     </div>}
     {quote && <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
-      <p className={'mb-2 '+muted}>复核时盘口 · {when(quote.at,Date.now())}</p>
+      <div className={'mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 '+muted}>
+        <span>复核时盘口 · {when(quote.at,Date.now())}</span>
+        {appointment?.challenger && <span>竞争档 {temperatureLabel(appointment.challenger)}</span>}
+      </div>
       <div className="grid grid-cols-3 gap-2">
-        {([['持仓卖一',quote.holder?.ask],['高一档卖一',quote.higher?.ask],['卖一差',quote.askGap]] as const).map(([key,value])=>
+        {([['持仓卖一',quote.holder?.ask],['竞争档卖一',quote.higher?.ask],['卖一差',quote.askGap]] as const).map(([key,value])=>
           <div key={key}><p className={muted}>{key}</p><p className="mt-0.5 text-base font-semibold">{key==='卖一差' && value!=null && value>0?'+':''}{price(value)}</p></div>)}
       </div>
     </div>}

@@ -8,7 +8,7 @@ import { MAX_BOOK_AGE_MS } from './logic'
 type Card = {
   city: { id: number }
   date: string
-  allMarkets: WatchMarket[]
+  allMarkets: (WatchMarket & { yesPrice?: number | null })[]
   metarRows: { observedAtUtc: string; tempC?:number|null; rawText?:string }[]
   dataQuality?: { metarStaleFallback?: boolean }
 }
@@ -24,7 +24,25 @@ function bounds(label: string) {
     high: /higher|above/i.test(suffix) ? Infinity : +high }
 }
 
-// The dashboard ranks by displayed prices. Only a contiguous temperature boundary counts.
+// Rank by the dashboard's displayed YES price. Only the two selected CLOB
+// books supply quotes for the review, never the displayed price itself.
+function strongestChallenger(markets: Card['allMarkets'], token: string, held: NonNullable<ReturnType<typeof bounds>>) {
+  const candidates = markets.flatMap(m => {
+    const { yesTokenId, yesPrice, label } = m
+    if (!yesTokenId || yesTokenId === token || m.acceptingOrders === false ||
+        yesPrice == null || !Number.isFinite(yesPrice) || yesPrice < 0 || yesPrice > 1) return []
+    const other = bounds(label)
+    if (!other || other.unit !== held.unit || other.low > other.high) return []
+    const direction = other.high < held.low ? 'lower' : other.low > held.high ? 'higher' : null
+    return direction ? [{ label, yesTokenId, yesPrice, direction, other }] : []
+  })
+  // A tie keeps the dashboard's existing order.
+  const best = candidates.sort((a, b) => b.yesPrice - a.yesPrice)[0]
+  if (!best || candidates.some(c => c !== best && (c.yesTokenId === best.yesTokenId ||
+      (c.other.low === best.other.low && c.other.high === best.other.high)))) return null
+  return best
+}
+
 export function marketPair(token: string, cards: Card[], now = Date.now(), madis?:typeof cachedMadis) {
   const matches = cards.filter(c => c.allMarkets.some(m => m.yesTokenId === token))
   const card = matches.length === 1 ? matches[0] : undefined
@@ -32,13 +50,9 @@ export function marketPair(token: string, cards: Card[], now = Date.now(), madis
   const held = card?.allMarkets.filter(m => m.yesTokenId === token)
   const holder = held?.length === 1 ? held[0] : undefined
   const range = holder && bounds(holder.label)
-  const candidates = range && Number.isFinite(range.high) ? card!.allMarkets.filter(m => {
-    const other = bounds(m.label)
-    return other?.unit === range.unit && other.low === range.high + 1
-  }) : []
-  const next = candidates.length === 1 ? candidates[0] : undefined
-  const higher = next?.acceptingOrders !== false && next?.yesTokenId && next.yesTokenId !== token
-    ? { label: next.label, yesTokenId: next.yesTokenId } : null
+  const rival = card && range ? strongestChallenger(card.allMarkets, token, range) : null
+  // Keep the serialized "higher" keys compatible with existing appointments and events.
+  const higher = rival ? { label: rival.label, yesTokenId: rival.yesTokenId } : null
   const reports = card?.dataQuality?.metarStaleFallback ? [] : card?.metarRows ?? []
   const latest = Math.max(...reports.map(r => Date.parse(r.observedAtUtc)).filter(t => Number.isFinite(t) && t <= now))
   const today = city && card && cityClock(city.timezone,new Date(now)).localDate===card.date
@@ -59,8 +73,8 @@ export function marketPair(token: string, cards: Card[], now = Date.now(), madis
   return {
     weather:{ metar, madis:highFrequency, crossRisk },
     holder: { label: holder?.label ?? '持仓档', yesTokenId: token }, higher,
-    gap: !range ? '持仓档位资料缺失' : !Number.isFinite(range.high) ? '已是最高温档' :
-      !higher ? '缺少唯一可交易的相邻高一档' : null,
+    challengerDirection: rival?.direction ?? null,
+    gap: !range ? '持仓档位资料缺失' : !higher ? '缺少可识别的最强竞争档' : null,
     date: card?.date ?? null, city: city?.nameEn ?? null, timezone: city?.timezone ?? null,
     minutes: city?.metarReportMinutes ?? [], latestMetar: Number.isFinite(latest) ? new Date(latest).toISOString() : '',
   }
