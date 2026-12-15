@@ -257,10 +257,15 @@ test('MADIS wakes at 92 cents once per observation, then a 10 cent drop interrup
   const store=new StopStore(db)
   store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
   const wakes:string[]=[]
+  const windows:number[][]=[]
   const channel=new StopChannel(store,50,{
     tape:()=>new StopTape('1',async()=>marketPair('1',[chicago],now,()=>obs),async()=>frame(now,ask,6)),
     blocked:()=>false,balance:async()=>assert.fail(),book:async()=>({bid:.9,ask:ask/100,tick:.01,minSize:1,at:now}),
-    decide:async(_,input)=>{wakes.push(input.wake);return {...hold,reviewAfterSeconds:600}},
+    decide:async(_,input)=>{
+      wakes.push(input.wake)
+      windows.push(input.weather.madisHistory.map(row=>row.observedAt))
+      return {...hold,reviewAfterSeconds:600}
+    },
   })
   const step=()=>channel.step(store.get('w','1')!)
   await step()
@@ -271,5 +276,41 @@ test('MADIS wakes at 92 cents once per observation, then a 10 cent drop interrup
   assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP'])
   now+=300000;obs.observedAt+=300000;obs.receivedAt+=300000;await step()
   assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP','MADIS_RISK'])
+  const first=obs.observedAt-300000
+  assert.deepEqual(windows,[[first],[first],[first,obs.observedAt]])
   assert.equal(store.review('w','1')?.target,null)
+})
+
+test('MADIS review context excludes stale data and keeps each market day separate',async()=>{
+  let now=Date.parse('2026-12-14T21:20Z')
+  let date='2026-12-14'
+  let available=true
+  const tape=new StopTape('1',async()=>marketPair('1',[{city:{id:30},date,metarRows:[],
+    allMarkets:[{label:'34–35°F',yesTokenId:'1'}]}],now,station=>available
+      ? {station,observedAt:now-300000,receivedAt:now-150000,wholeC:2} : null),async()=>frame(now,80,17))
+  const sample=async()=>{
+    const current=await tape.sample()
+    return reviewInput(tape.pair!,current,tape.frames,'timer',{reason:null,appointment:null},tape.madisHistory()).weather
+  }
+  const first=await sample()
+  assert.equal(first.madisHistory.length,1)
+  available=false
+  now+=1200000
+  assert.deepEqual((await sample()).madisHistory,[])
+  available=true
+  now+=2400000
+  assert.equal((await sample()).madisHistory.length,1)
+  now=Date.parse('2026-12-15T05:55Z')
+  await sample()
+  date='2026-12-15'
+  now+=600000
+  const next=await sample()
+  assert.deepEqual(next.madisHistory,[next.madis])
+  assert.equal(first.madisHistory[0].observedAt,Date.parse('2026-12-14T21:15Z'))
+})
+
+test('a still-leading exit can pass validation but a strong recovery invalidates it',()=>{
+  const before=frame(start,78,20)
+  assert.equal(invalidExit(before,frame(start+3000,76,22),true),null)
+  assert.equal(invalidExit(before,frame(start+3000,89,10),true),'ask_recovered')
 })

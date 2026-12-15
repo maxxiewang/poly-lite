@@ -1,3 +1,4 @@
+import type { MadisReading } from './madis'
 import { readPair, readFrame, type Frame, type Pair } from './market'
 import { MAX_BOOK_AGE_MS } from './logic'
 
@@ -80,6 +81,14 @@ export function history60m(frames: Frame[], now: number) {
 // Independent of the review queue so a slow DSH reply cannot hide a rebound.
 export class StopTape {
   frames: Frame[] = []
+  private observations = new Map<number,MadisReading>()
+  private observationKey?: string
+
+  // Copy the window so sampling during a review cannot change the evidence logged for it.
+  madisHistory() {
+    return Array.from(this.observations.values()).sort((a,b)=>a.observedAt-b.observedAt)
+  }
+
   private higherToken?: string
   private pending?: Promise<Frame>
   pair?: Pair
@@ -98,6 +107,16 @@ export class StopTape {
       if (this.higherToken && this.higherToken !== pair.higher.yesTokenId) this.frames = []
       this.higherToken = pair.higher.yesTokenId
     }
+    const row = pair.weather.madis
+    if (row && pair.date) {
+      const key = pair.date + '/' + row.station
+      if (this.observationKey !== key) this.observations.clear()
+      this.observationKey = key
+      this.observations.set(row.observedAt,{...row})
+    }
+    this.observations.forEach((_,at)=>{
+      if (at <= frame.at - HOUR) this.observations.delete(at)
+    })
     this.pair = pair
     while (this.frames.length && this.frames[0].at <= frame.at - HOUR) this.frames.shift()
     this.frames.push(frame)

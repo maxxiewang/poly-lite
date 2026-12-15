@@ -120,7 +120,7 @@ export class StopChannel {
       : plan.metar !== null && pair.latestMetar && pair.latestMetar > plan.metar ? 'METAR'
       : (plan.appointment && marketWake(plan.appointment, tape.frames, higher)) || signal
     if (!wake || this.tapes.get(token) !== tape || this.deps.blocked(token)) return
-    const input = reviewInput(pair,current,tape.frames,wake,plan)
+    const input = reviewInput(pair,current,tape.frames,wake,plan,tape.madisHistory())
     const result = await this.deps.decide(token,input)
     if (this.tapes.get(token) !== tape || this.deps.blocked(token)) return
     const after = await tape.latest(result.action === 'EXIT')
@@ -129,7 +129,7 @@ export class StopChannel {
     if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
     const seen = { madisAt:madisAt ?? previous?.madisAt,
       dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
-    const evidence = { wake, drop, weather:pair.weather, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
+    const evidence = { wake, drop, weather:input.weather, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
     if (result.action === 'HOLD') {
       const at = Date.now()
       const appointment: Appointment = { at, baseline:current, higherToken:higher, ...seen,
