@@ -1,5 +1,6 @@
-import { shouldTrigger, sellShares, type Book } from './logic'
+import { STOP_PRICE, shouldTrigger, sellShares, type Book } from './logic'
 import type { StopStore, StopPosition } from './store'
+import { centsDiff } from './market'
 import { StopTape } from './history'
 import { type assess, invalidExit, marketWake, reviewInput, type Appointment } from './review'
 
@@ -70,33 +71,54 @@ export class StopChannel {
       }).immediate()
       return
     }
-    if (p.state === 'watching') {
-      const book = await this.deps.book(token)
-      if (this.store.get(wallet,token)?.state !== 'watching' || this.deps.blocked(token)) return
-      if (book.ask != null && noBuyer(book.ask*100,book.bid)) return this.pause(wallet,token,book.ask*100)
-      if (!shouldTrigger(book)) { this.firstAsk.delete(token); return }
+    if (p.state!=='watching' && p.state!=='reviewing') return
+    const watching = p.state==='watching'
+    const book = watching ? await this.deps.book(token) : null
+    if (this.store.get(wallet,token)?.state!==p.state || this.deps.blocked(token)) return
+    if (book?.ask!=null && noBuyer(book.ask*100,book.bid)) return this.pause(wallet,token,book.ask*100)
+    const tape = this.tape(token)
+    const current = await tape.latest()
+    if (this.tapes.get(token)!==tape || !current.holder || this.deps.blocked(token)) return
+    const pair = tape.pair!
+    const higher = pair.higher?.yesTokenId ?? null
+    const {ask,bid} = current.holder
+    if (noBuyer(ask,bid)) return this.pause(wallet,token,ask!)
+    const previous = watching ? null : plan?.appointment
+    const madisAt = pair.weather.crossRisk ? pair.weather.madis?.observedAt : undefined
+    const since = Math.max(current.holder.at-300000,previous?.dropResetAt ?? 0)
+    const peak = tape.frames.reduce((high,f)=>f.holder?.ask!=null && f.holder.at>=since && f.holder.at<=current.holder!.at
+      ? Math.max(high,f.holder.ask) : high,0)
+    const drop = ask==null ? 0 : centsDiff(peak,ask)
+    let signal = drop>=10 ? 'RAPID_DROP'
+      : madisAt && madisAt>(previous?.madisAt ?? 0) ? 'MADIS_RISK' : null
+
+    // Only the fixed price threshold requires a second REST observation.
+    const low = book ? shouldTrigger(book) : ask!=null && ask<=STOP_PRICE*100
+    const armed = watching || (previous && tape.frames.some(f=>f.at>=previous.baseline.at &&
+      f.holder?.ask!=null && f.holder.ask>STOP_PRICE*100))
+    if (!low || !armed || signal) this.firstAsk.delete(token)
+    else {
       const first = this.firstAsk.get(token)
       const now = Date.now()
-      if (first === undefined || now-first > 20000) { this.firstAsk.set(token,now); return }
-      if (now-first < 5000) return
-      this.firstAsk.delete(token)
+      if (first===undefined || now-first>20000) this.firstAsk.set(token,now)
+      else if (now-first>=5000) {
+        this.firstAsk.delete(token)
+        signal='LOW_ASK'
+      }
+    }
+    if (watching) {
+      if (!signal) return
       this.store.db.transaction(() => {
         this.store.save({...p,state:'reviewing',note:'dsh_review_due'})
         this.store.db.prepare('INSERT OR REPLACE INTO weather_stop_reviews(wallet,token) VALUES (?,?)').run(wallet,token)
-        this.store.event(wallet,token,'dsh_channel_open',{ask:book.ask})
+        this.store.event(wallet,token,'dsh_channel_open',{ask:book?.ask,wake:signal,drop,weather:pair.weather})
       }).immediate()
       plan = this.store.review(wallet,token)
     }
     if (!plan) return
-    const tape = this.tape(token)
-    const current = await tape.latest()
-    if (this.tapes.get(token) !== tape || !current.holder) return
-    if (noBuyer(current.holder.ask,current.holder.bid)) return this.pause(wallet,token,current.holder.ask!)
-    const pair = tape.pair!
-    const higher = pair.higher?.yesTokenId ?? null
-    const wake = plan.due <= Date.now() ? (plan.due ? 'timer' : 'review_due')
+    const wake = watching ? signal : plan.due <= Date.now() ? (plan.due ? 'timer' : 'review_due')
       : plan.metar !== null && pair.latestMetar && pair.latestMetar > plan.metar ? 'METAR'
-      : plan.appointment && marketWake(plan.appointment, tape.frames, higher)
+      : (plan.appointment && marketWake(plan.appointment, tape.frames, higher)) || signal
     if (!wake || this.tapes.get(token) !== tape || this.deps.blocked(token)) return
     const input = reviewInput(pair,current,tape.frames,wake,plan)
     const result = await this.deps.decide(token,input)
@@ -105,10 +127,12 @@ export class StopChannel {
     const fresh = this.store.get(wallet,token)
     if (this.tapes.get(token) !== tape || fresh?.state !== 'reviewing' || this.deps.blocked(token)) return
     if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
-    const evidence = { wake, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
+    const seen = { madisAt:madisAt ?? previous?.madisAt,
+      dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
+    const evidence = { wake, drop, weather:pair.weather, current, after, holding:input.holding, challenger:input.challenger, gap:input.gap }
     if (result.action === 'HOLD') {
       const at = Date.now()
-      const appointment: Appointment = { at, baseline:current, higherToken:higher,
+      const appointment: Appointment = { at, baseline:current, higherToken:higher, ...seen,
         nextCheck:result.nextCheck, marketWatches:result.marketWatches ?? [] }
       // A crossing after the input snapshot may already have come and gone while DSH was running.
       const crossed = marketWake({...appointment, at:current.at},tape.frames,tape.pair?.higher?.yesTokenId ?? null)
@@ -125,7 +149,7 @@ export class StopChannel {
     if (invalid) {
       // Keep the original review open. No exit intent or percentage has been committed.
       const at = Date.now()
-      const retry: Appointment = { at, baseline:current, higherToken:higher, marketWatches:[],
+      const retry: Appointment = { at, baseline:current, higherToken:higher, ...seen, marketWatches:[],
         nextCheck:'上次退出决定已失效，请用最新双档盘口重新判断。' }
       this.store.db.transaction(() => {
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=NULL,appointment=?,reason=? WHERE wallet=? AND token=?')

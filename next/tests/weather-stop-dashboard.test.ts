@@ -49,7 +49,7 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   const response = await GET()
   assert.equal(response.status,200)
   const data = await response.json()
-  assert.equal(data.thresholdCents,65)
+  assert.equal(data.thresholdCents,75)
   assert.equal(data.thresholdSide,'ask')
   client.setQueryData(['weather-stop-loss'],data)
   const html = renderToStaticMarkup(React.createElement(QueryClientProvider,{client},React.createElement(StopDashboard)))

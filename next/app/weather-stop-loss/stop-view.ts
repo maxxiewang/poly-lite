@@ -91,6 +91,7 @@ function decode(details:string) {
 }
 
 const wakeNames:Record<string,string> = {
+  RAPID_DROP:'5 分钟卖一下跌至少 10¢', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
   timer:'定时复核',review_due:'进入复核',METAR:'新机场报文',HOLDER_ASK_BELOW:'持仓卖一下探',
   HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'高一档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'高一档持续领先',
 }
@@ -158,7 +159,7 @@ export function describeEvent(e:StopEvent) {
   }
   switch (e.event) {
     case 'position_left_monitor': return event('监测','gray','移出监测','扫描时已不在监测范围内。是否卖出请查看成交核对记录。')
-    case 'dsh_channel_open': return event('复核','blue','触发复核',ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。')
+    case 'dsh_channel_open': return event('复核','blue','触发复核',wakeNames[str(d.wake)] || (ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。'))
     case 'temperature_exceeded': return event('监测','gray','实测越界',str(d.station)+' '+str(d.observedAt)+' 实测 '+num(d.fahrenheit)+'°F，超过持仓上限 '+num(d.upper)+'°F。已停止复核，未据此卖出。')
     case 'dsh_paused': return event('监测','gray','复核暂停',messages.no_buyer_at_floor)
     case 'dsh_resumed': return event('监测','blue','恢复监测','买单出现或卖一回升，恢复原监测流程。')

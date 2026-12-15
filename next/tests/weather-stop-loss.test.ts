@@ -21,8 +21,8 @@ function setup(overrides: Partial<StopDependencies> = {}) {
   }
   return { db,store,wallet,token,calls,deps,engine:new StopEngine(store,deps),position:() => store.get(wallet,token)! }
 }
-test('fresh best ask inclusive 65; no ask, stale/future/malformed books never signal',() => {
-  const raw = { asset_id:'t',timestamp:'10000',asks:[{ price:'.65',size:'5' }],bids:[{ price:'.30',size:'4' }],tick_size:'.001',min_order_size:'1' }
+test('fresh best ask inclusive 75; no ask, stale/future/malformed books never signal',() => {
+  const raw = { asset_id:'t',timestamp:'10000',asks:[{ price:'.75',size:'5' }],bids:[{ price:'.30',size:'4' }],tick_size:'.001',min_order_size:'1' }
   assert.equal(shouldTrigger(parseBook(raw,'t',10000)),true)
   assert.equal(shouldTrigger(parseBook({ ...raw,asks:[] },'t',10000)),false)
   assert.throws(() => parseBook(raw,'t',16000),/stale/)
@@ -101,7 +101,7 @@ test('ask confirmation, persistent HOLD appointment and one percentage target',a
   const s=setup()
   s.db.exec('DELETE FROM weather_stop_reviews')
   s.store.save({...s.position(),state:'watching'})
-  let now=1_000_000, ask=.98, calls=0, metar='A'
+  let now=1_000_000, ask=.80, calls=0, metar='A'
   t.mock.method(Date,'now',()=>now)
   const deps={...s.deps,book:async()=>({bid:.4,ask,tick:.01,minSize:1,at:now}),
     tape:(token:string)=>new StopTape(token, async()=>({...marketPair(token,[]), latestMetar:metar,
@@ -111,7 +111,9 @@ test('ask confirmation, persistent HOLD appointment and one percentage target',a
       : {action:'EXIT' as const,reason:'new report'}}
   let channel=new StopChannel(s.store,80,deps)
   await channel.step(s.position());assert.equal(calls,0)
-  ask=.65;await channel.step(s.position());now+=5000;await channel.step(s.position())
+  ask=.75;await channel.step(s.position());now+=4999;await channel.step(s.position())
+  assert.equal(calls,0)
+  now++;await channel.step(s.position())
   assert.equal(calls,1)
   channel=new StopChannel(s.store,80,deps);ask=.90;await channel.step(s.position());assert.equal(calls,1)
   now+=3000;metar='B'

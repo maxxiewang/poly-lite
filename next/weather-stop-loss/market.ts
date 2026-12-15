@@ -1,3 +1,4 @@
+import { cachedMadis, type MadisReading } from './madis'
 import { routineBreach } from './breach'
 import { weatherCities } from '../app/weather/cities'
 import { cityClock } from '../weather-mcp/backend'
@@ -8,7 +9,7 @@ type Card = {
   city: { id: number }
   date: string
   allMarkets: WatchMarket[]
-  metarRows: { observedAtUtc: string; rawText?:string }[]
+  metarRows: { observedAtUtc: string; tempC?:number|null; rawText?:string }[]
   dataQuality?: { metarStaleFallback?: boolean }
 }
 
@@ -24,7 +25,7 @@ function bounds(label: string) {
 }
 
 // The dashboard ranks by displayed prices. Only a contiguous temperature boundary counts.
-export function marketPair(token: string, cards: Card[], now = Date.now()) {
+export function marketPair(token: string, cards: Card[], now = Date.now(), madis?:typeof cachedMadis) {
   const matches = cards.filter(c => c.allMarkets.some(m => m.yesTokenId === token))
   const card = matches.length === 1 ? matches[0] : undefined
   const city = weatherCities.find(c => c.id === card?.city.id)
@@ -40,7 +41,23 @@ export function marketPair(token: string, cards: Card[], now = Date.now()) {
     ? { label: next.label, yesTokenId: next.yesTokenId } : null
   const reports = card?.dataQuality?.metarStaleFallback ? [] : card?.metarRows ?? []
   const latest = Math.max(...reports.map(r => Date.parse(r.observedAtUtc)).filter(t => Number.isFinite(t) && t <= now))
+  const today = city && card && cityClock(city.timezone,new Date(now)).localDate===card.date
+  const report = reports.find(r=>Date.parse(r.observedAtUtc)===latest)
+  const temp = report?.tempC
+  const metar = today && range && typeof temp==='number' && Number.isFinite(temp) && now-latest<=75*60000 &&
+    cityClock(city.timezone,new Date(latest)).localDate===card.date
+    ? { observedAt:latest, celsius:temp, rounded:Math.round(range.unit==='F'?temp*9/5+32:temp), unit:range.unit } : null
+  let highFrequency:MadisReading|null=null
+  if (today && city.country==='美国' && range?.unit==='F' && Number.isFinite(range.high)) {
+    const row=madis?.(city.airportCode,now)
+    if (row && row.station===city.airportCode && row.observedAt<=row.receivedAt && row.receivedAt<=now &&
+        now-row.observedAt<=15*60000 && cityClock(city.timezone,new Date(row.observedAt)).localDate===card.date)
+      highFrequency=row
+  }
+  // A rounded Celsius observation represents [C-0.5,C+0.5). Can that interval reach the next whole F bucket?
+  const crossRisk=!!(highFrequency && range && (highFrequency.wholeC*2+1)*9+320 > range.high*10+5)
   return {
+    weather:{ metar, madis:highFrequency, crossRisk },
     holder: { label: holder?.label ?? '持仓档', yesTokenId: token }, higher,
     gap: !range ? '持仓档位资料缺失' : !Number.isFinite(range.high) ? '已是最高温档' :
       !higher ? '缺少唯一可交易的相邻高一档' : null,
@@ -83,7 +100,7 @@ async function readCards() {
 }
 
 export async function readPair(token:string) {
-  return marketPair(token,await readCards())
+  return marketPair(token,await readCards(),Date.now(),cachedMadis)
 }
 
 export async function readBreach(token:string, label:string, rules:string) {

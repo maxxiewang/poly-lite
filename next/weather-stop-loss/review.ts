@@ -21,6 +21,7 @@ export const decision = z.discriminatedUnion('action', [
 export type Decision = z.infer<typeof decision>
 type Watch = z.infer<typeof watch>
 export type Appointment = {
+  dropResetAt?:number; madisAt?:number
   at: number; nextCheck: string; marketWatches: Watch[]; higherToken: string | null; baseline: Frame
 }
 
@@ -82,7 +83,7 @@ export function reviewInput(pair: Pair, current: Frame, frames: Frame[], wake: s
   return {
     city: pair.city, marketDate: pair.date, clock: reportClock(pair, current.at), wake,
     holding: pair.holder.label, challenger: pair.higher?.label ?? null, gap: pair.gap,
-    current, history60m: history60m(frames, current.at),
+    weather:pair.weather, current, history60m: history60m(frames, current.at),
     prior: { latest: a && samePair ? { at: a.at, reason: prior.reason, nextCheck: a.nextCheck, previous: a.baseline } : null },
   }
 }
@@ -91,7 +92,7 @@ const prompt = `你负责复核最高温 YES 持仓。只看持仓档 holder 和
 只判断原持仓是否真的失去优势，以及下一次何时、看什么。先回答 prior.latest 在等什么，哪些事实支持或推翻上轮判断。给出具体时间和报价。
 卖一是主要依据，askGap 为持仓卖一减高一档卖一（美分）。同侧比较。买一只辅助确认，单侧撤单不能证明失势。价差过宽时降低置信度。两档领先只指这两档之间。
 看此前高位、急跌和反弹的速度、修复是否充分、多次修复是否减弱。下跌无需平台。高一档卖一是否同步上移、买一是否跟随、领先交换能否维持、持仓能否夺回。一次急跌或一次交叉不足以确认转换，一次反弹也未必修复。
-65¢ 仅唤醒。卖出面对买盘。缺样、缺档、证据不足时 HOLD 并预约。禁止推测成交、挂单动机和天气。预计报时只是日程，不保证到达。离下一报远、价差大、优势未转换时无需着急。
+75¢、5分钟急跌10¢、美国 MADIS 跨档风险均仅唤醒。weather.metar 是近期机场观测，weather.madis.wholeC 为粗粒度整数摄氏度，不能确认跨档或用于结算。结合报文时间和盘口判断，不得仅因天气预警退出。卖出面对买盘。缺样、缺档、证据不足时 HOLD 并预约。禁止推测成交、挂单动机和未观测天气。预计报时只是日程，不保证到达。离下一报远、价差大、优势未转换时无需着急。
 只输出一个 JSON 对象。明确失势才输出 {"action":"EXIT","reason":"说明失势证据和不再等待的理由"}。
 否则输出 {"action":"HOLD","reason":"判断和证据缺口","nextCheck":"下次验证什么","reviewAfterSeconds":60,"wakeOnMetar":false,"marketWatches":[]}。
 复核间隔为 1–86400 整秒，急变时可约几十秒，稳定后可延长。可订阅新报文。可选最多三个提前唤醒条件，选本轮尚未满足且值得复看的价位。

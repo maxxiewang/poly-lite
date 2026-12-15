@@ -116,6 +116,7 @@ test('old reviews survive migration; quotes continue during analysis and reversa
     decide:async(_,input)=>{
       calls++
       if(calls===1) {
+        assert.equal(input.wake,'RAPID_DROP')
         assert.equal(input.history60m.askExtrema.holder.high?.[0],89)
         return hold
       }
@@ -130,8 +131,7 @@ test('old reviews survive migration; quotes continue during analysis and reversa
   channel.sync([position()])
   await tape.sample()
   now+=3000;ask=65;higher=30;await channel.step(position())
-  now+=4999;await channel.step(position());assert.equal(calls,0)
-  now++;await channel.step(position())
+  assert.equal(calls,1) // 89 → 65 triggers the rapid drop immediately
   assert.equal(store.review('w','1')?.due,now+30000)
   assert.equal(new StopStore(db).review('w','1')?.appointment?.nextCheck,hold.nextCheck)
   now+=3000;ask=48;higher=50;await channel.step(position())
@@ -199,4 +199,77 @@ test('temporary metadata gaps break continuity but retain observed holder histor
   assert.equal(h.samples,3)
   assert.equal(h.leadingSeconds,0)
   assert.equal(h.leaderTimeline[1].leader,'unknown')
+})
+
+test('US MADIS uses rounding uncertainty, station identity, freshness and local date',()=>{
+  const at=Date.parse('2026-12-14T21:20Z')
+  const chicago={city:{id:30},date:'2026-12-14',metarRows:[],allMarkets:[{label:'34–35°F',yesTokenId:'1'}]}
+  const obs={station:'KORD',observedAt:at-300000,receivedAt:at-150000,wholeC:2}
+  const risk=(row=obs)=>marketPair('1',[chicago],at,()=>row).weather.crossRisk
+  assert.equal(risk(),true)
+  assert.equal(risk({...obs,wholeC:1}),false)
+  assert.equal(risk({...obs,station:'KATL'}),false)
+  assert.equal(risk({...obs,observedAt:at-901000}),false)
+  assert.equal(risk({...obs,receivedAt:at+1}),false)
+  assert.equal(marketPair('1',[{...chicago,date:'2026-12-13'}],at,()=>obs).weather.crossRisk,false)
+  assert.equal(marketPair('1',[chicago],at,()=>null).weather.crossRisk,false)
+})
+
+test('Qingdao, Chongqing and Panama City keep in-bucket observations as context without waking before the hour',async t=>{
+  let now=Date.parse('2026-12-14T06:49:55Z')
+  t.mock.method(Date,'now',()=>now)
+  for (const id of [49,6,47]) {
+    now=Date.parse('2026-12-14T06:49:55Z')
+    const local={city:{id},date:'2026-12-14',metarRows:[{observedAtUtc:'2026-12-14T06:00Z',tempC:28}],
+      allMarkets:[{label:'28°C',yesTokenId:'1'}]}
+    const resolve=async()=>marketPair('1',[local],now,()=>assert.fail('non US'))
+    assert.equal(marketPair('1',[{...local,dataQuality:{metarStaleFallback:true}}],now).weather.metar,null)
+    const db=new Database(':memory:')
+    t.after(()=>db.close())
+    const store=new StopStore(db)
+    store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
+    const wakes:string[]=[]
+    const channel=new StopChannel(store,50,{
+      tape:()=>new StopTape('1',resolve,async()=>frame(now,90,8)),blocked:()=>false,balance:async()=>assert.fail(),
+      book:async()=>({bid:.88,ask:.9,tick:.01,minSize:1,at:now}),
+      decide:async(_,input)=>{wakes.push(input.wake);return hold},
+    })
+    const step=()=>channel.step(store.get('w','1')!)
+    await step()
+    assert.deepEqual(wakes,[])
+    now+=5000;await step()
+    now+=3000;await step()
+    assert.deepEqual(wakes,[])
+    assert.equal(store.get('w','1')?.state,'watching')
+    const input=reviewInput(await resolve(),frame(now),[frame(now)],'timer',{reason:null,appointment:null})
+    assert.equal(input.weather.metar?.celsius,28)
+    assert.equal(input.clock.secondsToNextReport,597)
+  }
+})
+
+test('MADIS wakes at 92 cents once per observation, then a 10 cent drop interrupts HOLD',async t=>{
+  let now=Date.parse('2026-12-14T21:20Z'), ask=92
+  t.mock.method(Date,'now',()=>now)
+  const chicago={city:{id:30},date:'2026-12-14',metarRows:[],allMarkets:[{label:'34–35°F',yesTokenId:'1'}]}
+  const obs={station:'KORD',observedAt:now-300000,receivedAt:now-150000,wholeC:2}
+  const db=new Database(':memory:')
+  t.after(()=>db.close())
+  const store=new StopStore(db)
+  store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
+  const wakes:string[]=[]
+  const channel=new StopChannel(store,50,{
+    tape:()=>new StopTape('1',async()=>marketPair('1',[chicago],now,()=>obs),async()=>frame(now,ask,6)),
+    blocked:()=>false,balance:async()=>assert.fail(),book:async()=>({bid:.9,ask:ask/100,tick:.01,minSize:1,at:now}),
+    decide:async(_,input)=>{wakes.push(input.wake);return {...hold,reviewAfterSeconds:600}},
+  })
+  const step=()=>channel.step(store.get('w','1')!)
+  await step()
+  now+=5000;await step()
+  assert.deepEqual(wakes,['MADIS_RISK'])
+  now+=5000;ask=82;await step()
+  now+=5000;await step()
+  assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP'])
+  now+=300000;obs.observedAt+=300000;obs.receivedAt+=300000;await step()
+  assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP','MADIS_RISK'])
+  assert.equal(store.review('w','1')?.target,null)
 })
