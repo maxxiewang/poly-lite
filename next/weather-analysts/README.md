@@ -48,7 +48,9 @@ DSH 可以提出合计最多 3 项单档或竞争档监控。竞争档监控中�
 
 每轮 `outcome.entryDecision` 保存 WAIT 或 BUY_YES。BUY_YES 给出唯一的开放 YES 档位、依据、失效理由及截止时间。有效期自输入快照计算，为模型指定的 1–15 分钟。缺少当轮认知或候选档行情时只发布 WAIT。旧档案没有此字段时不会产生信号。
 
-DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical；旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。`WEATHER_DSH_MAX_PRICE_CENTS` 默认 99，按盘口 tick 向下对齐。
+DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical。旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。
+
+FAK 和 GTD 共用 `WEATHER_DSH_MAX_PRICE_CENTS`，默认 95¢（含），按盘口 tick 向下对齐。卖一超过上限时，FAK 仍按上限提交，撮合时只吃限价以内的卖盘。符合挂单条件的 GTD 独立提交，挂价同样不超过上限。卖一恰好为 95¢ 时，默认配置允许 FAK 在 95¢ 成交，GTD 则挂在卖一以下。
 
 每个城市当地市场日只消费首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。按提交准备时目标 YES 的卖一分档：低于 95¢ 用 `WEATHER_DSH_FAK_AMOUNT_USD` 和 `WEATHER_DSH_GTD_SHARES`（默认 7 USD、7 份）；达到 95¢ 或没有卖一时用 `WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD` 和 `WEATHER_DSH_HIGH_ASK_GTD_SHARES`（默认 5 USD、5 份）。修改配置后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、失败、进程重启及换档均不追加第二组。
 

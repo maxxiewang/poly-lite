@@ -28,7 +28,7 @@ test('DSH consumes the first publication independently and persists both legs ac
         guard.beforeSubmit()
         assert.equal(input.amount, 4.25)
         assert.equal(input.maxSpend, 4.25)
-        assert.equal(input.maxPrice, .99)
+        assert.equal(input.maxPrice, .95)
         assert.equal(input.tokenId, '123')
         assert.equal(input.gtd.price, .74)
         assert.equal(input.gtd.shares, 8)
@@ -58,6 +58,7 @@ test('DSH consumes the first publication independently and persists both legs ac
     api.fak = async (input, guard) => {
       guard?.beforeSubmit()
       assert.equal(input.amount, 4.25)
+      assert.equal(input.maxPrice, .95)
       soloOrders++
       return { orderId: 'solo' }
     }
@@ -66,16 +67,25 @@ test('DSH consumes the first publication independently and persists both legs ac
     assert.equal(soloOrders, 1)
     assert.equal(journal.pending().find(row => row.order_id === 'solo')?.status, 'acknowledged')
     day.cityId = 100
-    for (const price of [.949, .95, .951, null]) {
+    for (const [price, bid, tick, expectedGtd] of [
+      [.949, .948, .001, .948],
+      [.95, .94, .01, .94],
+      [.951, .95, .001, .95],
+      [.97, .96, .01, .95],
+      [.98, .94, .01, .95],
+      [null, .96, .01, .95],
+    ] as const) {
       day.cityId++
       const below = price !== null && price < .95
-      api.book = async () => ({ bestBid: .90, best: price === null ? undefined : {price, size: 10},
-        tick: .001, minSize: 5, at: Date.now() })
+      api.book = async () => ({ bestBid: bid, best: price === null ? undefined : {price, size: 10},
+        tick, minSize: 5, at: Date.now() })
       let submitted = false
       api.pair = async (input, guard, record) => {
         guard.beforeSubmit()
         assert.equal(input.amount, below ? 4.25 : 5)
         assert.equal(input.maxSpend, input.amount)
+        assert.equal(input.maxPrice, .95)
+        assert.equal(input.gtd.price, expectedGtd)
         assert.equal(input.gtd.shares, below ? 8 : 5)
         submitted = true
         const result = {fak: {orderId: 'fak'}, gtd: {orderId: 'gtd'}}
@@ -98,7 +108,8 @@ test('DSH consumes the first publication independently and persists both legs ac
 })
 
 test('DSH order config defaults and invalid live sizes', () => {
-  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .99 })
+  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95 })
+  assert.equal(readDshOrderConfig({ WEATHER_DSH_MAX_PRICE_CENTS: '94' }).maxPrice, .94)
   for (const key of ['WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
     for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
       assert.throws(() => readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', [key]: value }), new RegExp(key))
