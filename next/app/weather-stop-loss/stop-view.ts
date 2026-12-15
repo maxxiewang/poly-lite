@@ -21,6 +21,7 @@ const states: Record<string,string> = {
 }
 const messages: Record<string,string> = {
   temperature_exceeded:'常规 METAR 实测温度已超过持仓档上限，本轮停止复核，未据此卖出。等待市场结算。',
+  no_seller_at_ceiling:'买一达到 99.9¢ 或以上且无卖单，暂停 DSH。每分钟检查一次盘口。',
   no_buyer_at_floor:'卖一低至 0.1¢ 或以下且无买单，暂停 DSH。每分钟检查一次盘口，买单出现或卖一回升后恢复。',
   open_orders_block_exit:'仍有未处理的挂单，卖出暂停。', no_sellable_balance:'当前没有可卖份额，等待余额更新。',
   empty_bid_book:'盘口暂无买单，等待可用的买一报价。', remaining_below_market_minimum:'剩余待卖份额低于市场最小委托量。',
@@ -35,7 +36,7 @@ export const stateLabel = (state:string) => states[state] ?? '状态待确认'
 export const noteText = (note:string) => messages[note]
 export const executing = (p:Position) => ['sizing','exiting','submitting','reconciling'].includes(p.state)
 export const attention = (p:Position) => p.state === 'unknown' || (p.state !== 'done' && !!messages[p.note] &&
-  !['no_buyer_at_floor','awaiting_dsh_review','dsh_review_due','awaiting_order_finality','other_execution_pending'].includes(p.note))
+  !['no_seller_at_ceiling','no_buyer_at_floor','awaiting_dsh_review','dsh_review_due','awaiting_order_finality','other_execution_pending'].includes(p.note))
 export function positionTone(p:Position):Tone {
   return attention(p) ? 'red' : p.state==='reviewing' ? 'blue' : executing(p) ? 'amber' : p.state==='done' ? 'gray' : 'green'
 }
@@ -161,8 +162,8 @@ export function describeEvent(e:StopEvent) {
     case 'position_left_monitor': return event('监测','gray','移出监测','扫描时已不在监测范围内。是否卖出请查看成交核对记录。')
     case 'dsh_channel_open': return event('复核','blue','触发复核',wakeNames[str(d.wake)] || (ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。'))
     case 'temperature_exceeded': return event('监测','gray','实测越界',str(d.station)+' '+str(d.observedAt)+' 实测 '+num(d.fahrenheit)+'°F，超过持仓上限 '+num(d.upper)+'°F。已停止复核，未据此卖出。')
-    case 'dsh_paused': return event('监测','gray','复核暂停',messages.no_buyer_at_floor)
-    case 'dsh_resumed': return event('监测','blue','恢复监测','买单出现或卖一回升，恢复原监测流程。')
+    case 'dsh_paused': return event('监测','gray','复核暂停',d.note==='no_seller_at_ceiling' ? messages.no_seller_at_ceiling : messages.no_buyer_at_floor)
+    case 'dsh_resumed': return event('监测','blue','恢复监测','盘口已脱离单边极值，恢复原监测流程。')
     case 'dsh_hold': return event('复核','green','继续持有',reason || 'DSH 决定继续持有，等待下一次复核。')
     case 'dsh_exit': return event('复核','amber','决定退出',reason || 'DSH 已决定退出，等待核定卖出份额。')
     case 'dsh_exit_invalidated': return event('复核','amber','退出失效',(failures[str(d.invalid)] || '盘口变化或证据不足')+'，取消本次退出决定，等待复核。')

@@ -4,8 +4,14 @@ import { centsDiff } from './market'
 import { StopTape } from './history'
 import { type assess, marketWake, reviewInput, type Appointment } from './review'
 
-function noBuyer(askCents: number | null | undefined, bid: number | null) {
-  return bid === null && askCents != null && askCents > 0 && askCents <= 0.1
+function pauseReason(ask: number | null, bid: number | null) {
+  if (bid === null && ask !== null && ask > 0 && ask <= 0.1) return 'no_buyer_at_floor'
+  if (ask === null && bid !== null && bid >= 99.9) return 'no_seller_at_ceiling'
+  return null
+}
+
+function bookCents(book: Book) {
+  return { ask: book.ask == null ? null : book.ask*100, bid: book.bid == null ? null : book.bid*100 }
 }
 
 export class StopChannel {
@@ -42,17 +48,20 @@ export class StopChannel {
     }
   }
 
-  private pause(wallet:string, token:string, askCents:number) {
+  private pauseIfNeeded(wallet:string, token:string, {ask,bid}:{ask:number|null;bid:number|null}) {
+    const note = pauseReason(ask,bid)
+    if (!note) return false
     this.store.db.transaction(() => {
       const current = this.store.get(wallet,token)
       if (!current || !['watching','reviewing'].includes(current.state) || this.deps.blocked(token)) return
-      this.store.save({...current,state:'paused',note:'no_buyer_at_floor'})
+      this.store.save({...current,state:'paused',note})
       this.store.db.prepare('UPDATE weather_stop_reviews SET due=0,metar=NULL,appointment=NULL,reason=NULL WHERE wallet=? AND token=?')
         .run(wallet,token)
-      this.store.event(wallet,token,'dsh_paused',{askCents,marketTitle:current.title})
+      this.store.event(wallet,token,'dsh_paused',{note,askCents:ask,bidCents:bid,marketTitle:current.title})
     }).immediate()
     this.tapes.delete(token)
     this.firstAsk.delete(token)
+    return true
   }
 
   async step(p:StopPosition) {
@@ -62,7 +71,8 @@ export class StopChannel {
     let plan = this.store.review(wallet,token)
     if (p.state === 'paused') {
       const book = await this.deps.book(token)
-      if (book.bid == null && !(book.ask != null && book.ask > 0.001)) return
+      const {ask,bid} = bookCents(book)
+      if ((ask === null && bid === null) || pauseReason(ask,bid)) return
       this.store.db.transaction(() => {
         const current = this.store.get(wallet,token)
         if (current?.state !== 'paused' || this.deps.blocked(token)) return
@@ -75,14 +85,14 @@ export class StopChannel {
     const watching = p.state==='watching'
     const book = watching ? await this.deps.book(token) : null
     if (this.store.get(wallet,token)?.state!==p.state || this.deps.blocked(token)) return
-    if (book?.ask!=null && noBuyer(book.ask*100,book.bid)) return this.pause(wallet,token,book.ask*100)
+    if (book && this.pauseIfNeeded(wallet,token,bookCents(book))) return
     const tape = this.tape(token)
     const current = await tape.latest()
     if (this.tapes.get(token)!==tape || !current.holder || this.deps.blocked(token)) return
     const pair = tape.pair!
     const higher = pair.higher?.yesTokenId ?? null
-    const {ask,bid} = current.holder
-    if (noBuyer(ask,bid)) return this.pause(wallet,token,ask!)
+    if (this.pauseIfNeeded(wallet,token,current.holder)) return
+    const {ask} = current.holder
     const previous = watching ? null : plan?.appointment
     const madisAt = pair.weather.crossRisk ? pair.weather.madis?.observedAt : undefined
     const since = Math.max(current.holder.at-300000,previous?.dropResetAt ?? 0)
@@ -127,7 +137,7 @@ export class StopChannel {
     if (result.action === 'HOLD') {
       const after = await tape.latest()
       if (this.tapes.get(token)!==tape || this.store.get(wallet,token)?.state!=='reviewing' || this.deps.blocked(token)) return
-      if (after.holder && noBuyer(after.holder.ask,after.holder.bid)) return this.pause(wallet,token,after.holder.ask!)
+      if (after.holder && this.pauseIfNeeded(wallet,token,after.holder)) return
       const seen = { madisAt:madisAt ?? previous?.madisAt,
         dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
       const at = Date.now()

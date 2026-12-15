@@ -141,3 +141,8 @@ test('legacy and malformed entries do not fabricate a price or a fill',()=>{
   assert.equal(describeEvent({...entry,event:'dsh_hold',details:'{'}).label,'继续持有')
   assert.equal(event('unrecognized_action',{}).label,'监测记录')
 })
+
+test('one-sided pauses distinguish Houston from legacy floor events',()=>{
+  assert.match(event('dsh_paused',{note:'no_seller_at_ceiling'}).summary,/99\.9¢/)
+  assert.match(event('dsh_paused',{askCents:0.1}).summary,/0\.1¢/)
+})

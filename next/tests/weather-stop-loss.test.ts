@@ -271,3 +271,38 @@ test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alo
   assert.deepEqual(s.db.prepare('SELECT event FROM weather_stop_events ORDER BY id').pluck().all(),
     ['dsh_exit','exit_target_locked','sell_submitted','order_reconciled','sell_submitted','order_reconciled'])
 })
+
+test('Houston 99.9 cent bid without asks stops scheduled reviews and remains paused across restart',async t=>{
+  const { StopChannel } = await import('../weather-stop-loss/channel')
+  const s=setup()
+  t.after(()=>s.db.close())
+  s.db.exec("UPDATE weather_stop_reviews SET target=NULL,due=1,metar='old',appointment='{}',reason='hold'")
+  s.store.save({...s.position(),state:'reviewing'})
+  let bid:number|null=.999, samples=0
+  const deps={...s.deps,book:async()=>({at:Date.now(),ask:null,bid,tick:.001,minSize:1}),
+    tape:(token:string)=>new StopTape(token,async()=>marketPair(token,[]),async()=>{
+      samples++
+      return {at:Date.now(),holder:{at:Date.now(),ask:null,bid:99.9,spread:null},higher:null,askGap:null}
+    }),
+    decide:async()=>assert.fail('no DSH call on ceiling book')}
+  let channel=new StopChannel(s.store,50,deps)
+  await channel.step(s.position())
+  assert.equal(s.position().state,'paused')
+  assert.equal(s.position().note,'no_seller_at_ceiling')
+  assert.equal(s.store.review(s.wallet,s.token)?.appointment,null)
+  assert.equal(s.store.review(s.wallet,s.token)?.due,0)
+  channel=new StopChannel(s.store,50,deps)
+  channel.sync([s.position()])
+  channel.sample(()=>assert.fail())
+  await channel.step(s.position())
+  assert.equal(s.position().state,'paused')
+  bid=null
+  await channel.step(s.position())
+  assert.equal(s.position().state,'paused')
+  assert.equal(samples,1)
+  assert.equal(s.db.prepare('SELECT * FROM weather_stop_events').all().length,1)
+  bid=.98
+  await channel.step(s.position())
+  assert.equal(s.position().state,'reviewing')
+  assert.equal(s.calls.length,0)
+})
