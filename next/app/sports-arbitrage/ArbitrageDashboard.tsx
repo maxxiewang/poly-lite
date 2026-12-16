@@ -5,6 +5,7 @@ import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
 import { initialFilter, thresholds, meets, roiLabel } from '@/sports-arbitrage/filters'
 import ProfitFilter from './ProfitFilter'
 import OpportunityHistory from './OpportunityHistory'
+import type { WorkerStatus } from '@/sports-arbitrage/worker-status'
 import type { Snapshot } from '@/sports-arbitrage/scan'
 
 const teal = 'text-teal-700 dark:text-teal-400'
@@ -102,6 +103,8 @@ function TradingPanel({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at
 export default function ArbitrageDashboard() {
   const [data, setData] = useState<Snapshot>()
   const [lastAt, setLastAt] = useState<number | null>()
+  const [worker, setWorker] = useState<WorkerStatus>()
+  const [serverAt, setServerAt] = useState(0)
   const [archive, setArchive] = useState(false)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -124,7 +127,14 @@ export default function ArbitrageDashboard() {
         signal: AbortSignal.timeout(30000),
       })
       if (!r.ok) throw Error()
-      const result: { snapshot: Snapshot | null; lastAt: number | null } = await r.json()
+      const result: {
+        snapshot: Snapshot | null
+        lastAt: number | null
+        worker?: WorkerStatus | null
+        serverAt?: number
+      } = await r.json()
+      setWorker(result.worker ?? undefined)
+      setServerAt(result.serverAt ?? Date.now())
       setLastAt(result.lastAt)
       setRevision((v) => v + 1)
       const s = result.snapshot
@@ -148,6 +158,7 @@ export default function ArbitrageDashboard() {
       setError(false)
     } catch {
       setData(undefined)
+      setWorker(undefined)
       setError(true)
     } finally {
       lock.current = false
@@ -188,6 +199,25 @@ export default function ArbitrageDashboard() {
         (row) => matches(row) && row.quotes.some((q) => q.q === n && profitable(q) && meets(q, filter)),
       ),
   )
+  const unavailable = error
+    ? '快照读取失败'
+    : lastAt === undefined
+      ? '读取中'
+      : !worker
+        ? lastAt
+          ? '快照已过期'
+          : '未收到 Worker 状态，请检查 sports-arbitrage-live 日志'
+        : worker.phase === 'failed'
+          ? 'Worker 运行失败'
+          : worker.phase === 'stopped'
+            ? 'Worker 已停止'
+            : serverAt - worker.at > 10000
+              ? 'Worker 心跳中断'
+              : worker.phase === 'starting'
+                ? 'Worker 启动中'
+                : worker.phase === 'scanning'
+                  ? '首轮扫描中 · ' + Math.max(0, Math.floor((serverAt - worker.started) / 1000)) + ' 秒'
+                  : '快照已过期'
   const partial = data && Object.keys(data.errors).length > 0
   const stats = [
     ['扫描市场', rows.length, new Set(rows.map((r) => r.slug)).size + ' 场 NBA 比赛'],
@@ -226,6 +256,14 @@ export default function ArbitrageDashboard() {
           </button>
         </div>
       </header>
+      {worker?.blocked && (
+        <div
+          role="alert"
+          className="mt-4 break-words rounded-lg bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300"
+        >
+          <b>{worker.phase === 'failed' ? '扫描失败' : '实盘已禁用'}</b> · {worker.blocked}
+        </div>
+      )}
       {data?.trial?.recent && <TradingPanel trial={data.trial} at={data.at} />}
       <section className="mt-6 rounded-xl border border-border bg-surface">
         <div
@@ -246,7 +284,14 @@ export default function ArbitrageDashboard() {
                 />
                 {source}
                 <span className={issue ? amber : 'text-muted-foreground'}>
-                  {issue || (active ? '已响应' : data ? '未执行' : '等待中')}
+                  {issue ||
+                    (active
+                      ? '已响应'
+                      : data
+                        ? '未执行'
+                        : worker?.phase === 'scanning'
+                          ? '扫描中'
+                          : '暂无快照')}
                 </span>
               </span>
             )
@@ -254,13 +299,7 @@ export default function ArbitrageDashboard() {
           <span className="text-xs tabular-nums text-muted-foreground sm:ml-auto">
             {data
               ? '快照 ' + time(data.at) + ' · 目录扫描耗时 ' + (data.duration / 1000).toFixed(1) + 's'
-              : error
-                ? '快照读取失败'
-                : lastAt === undefined
-                  ? '正在读取市场和盘口…'
-                  : lastAt
-                    ? '快照过期 · ' + time(lastAt)
-                    : '等待后台首轮扫描'}
+              : unavailable}
           </span>
         </div>
         {data?.live && (
@@ -298,7 +337,9 @@ export default function ArbitrageDashboard() {
               <div className={'my-1 text-3xl font-semibold tabular-nums ' + (i === 4 ? teal : '')}>
                 {data ? value : '—'}
               </div>
-              <div className="text-xs text-muted-foreground">{data ? hint : '加载中'}</div>
+              <div className="text-xs text-muted-foreground">
+                {data ? hint : lastAt === undefined && !error ? '加载中' : '暂无数据'}
+              </div>
             </div>
           ))}
         </div>
@@ -334,7 +375,7 @@ export default function ArbitrageDashboard() {
       )}
       {!data && !error && lastAt !== undefined && (
         <p className={'mt-4 text-sm ' + amber}>
-          {lastAt ? '后台状态已过期，已隐藏旧候选。' : '还未收到 Worker 快照。'} 历史留痕仍可查询。
+          {lastAt ? '上次快照 ' + time(lastAt) + '，已隐藏旧候选。' : ''} 历史留痕仍可查询。
         </p>
       )}
       {(error || partial || (data && !data.coverage.complete)) && (

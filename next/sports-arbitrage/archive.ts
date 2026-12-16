@@ -28,6 +28,7 @@ export function openArchive(dir = join(process.cwd(), 'sports-arbitrage', 'state
   const db = new Database(join(dir, 'opportunities.sqlite'))
   db.pragma('journal_mode = WAL')
   db.exec(`
+    CREATE TABLE IF NOT EXISTS sports_worker(id INTEGER PRIMARY KEY, details TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS latest(id INTEGER PRIMARY KEY, at INTEGER, snapshot TEXT);
     CREATE TABLE IF NOT EXISTS periods(
       id INTEGER PRIMARY KEY, identity TEXT NOT NULL, firstAt INTEGER, lastAt INTEGER,
