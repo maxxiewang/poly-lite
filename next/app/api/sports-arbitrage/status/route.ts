@@ -5,7 +5,7 @@ export async function GET() {
   const db = openArchive()
   try {
     const snapshot = latestScan(db)
-    const fresh = snapshot && Date.now() - snapshot.at <= staleMs
+    const fresh = snapshot && Date.now() - snapshot.at <= (snapshot.live ? 10000 : staleMs)
     return Response.json(
       { snapshot: fresh ? snapshot : null, lastAt: snapshot?.at ?? null },
       { headers: { 'Cache-Control': 'no-store' } },

@@ -1,3 +1,4 @@
+import { gzipSync, gunzipSync } from 'node:zlib'
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -10,6 +11,7 @@ export type Period = {
   id: number
   firstAt: number
   lastAt: number
+  endAt: number | null
   count: number
   peak: number
   state: 'open' | 'ended' | 'gap'
@@ -35,26 +37,48 @@ export function openArchive(dir = join(process.cwd(), 'sports-arbitrage', 'state
     CREATE TABLE IF NOT EXISTS observations(
       period INTEGER, at INTEGER, quote TEXT, PRIMARY KEY(period,at));
   `)
+  db.transaction(() => {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('periods') WHERE name='endAt'").get())
+      db.exec('ALTER TABLE periods ADD COLUMN endAt INTEGER')
+  }).immediate()
   return db
 }
 
 export function saveScan(db: Database.Database, s: Snapshot) {
+  db.transaction(() => {
+    const prev = db.prepare('SELECT at FROM latest WHERE id=1').get() as { at: number } | undefined
+    if (prev && prev.at >= s.at) return
+    recordRows(db, s.rows)
+    publish(db, s)
+  }).immediate()
+}
+export function publish(db: Database.Database, s: Snapshot) {
+  db.prepare('INSERT OR REPLACE INTO latest VALUES(1,?,?)').run(
+    s.at,
+    gzipSync(JSON.stringify(s), { level: 1 }),
+  )
+}
+
+// Stream updates for a single market must not close other markets' intervals.
+export function recordRows(db: Database.Database, rows: Row[], partial = false) {
   const add =
     db.prepare(`INSERT INTO periods(identity,firstAt,lastAt,state,count,peak,market,first,last,size,kind,search)
     VALUES(?,?,?,'open',1,?,?,?,?,?,?,?)`)
   const update = db.prepare('UPDATE periods SET lastAt=?,count=count+1,peak=max(peak,?),last=? WHERE id=?')
   const observe = db.prepare('INSERT INTO observations VALUES(?,?,?)')
-  const close = db.prepare('UPDATE periods SET state=? WHERE id=?')
+  const close = db.prepare('UPDATE periods SET state=?,endAt=? WHERE id=?')
   db.transaction(() => {
-    const prev = db.prepare('SELECT at FROM latest WHERE id=1').get() as { at: number } | undefined
-    if (prev && prev.at >= s.at) return
+    if (!rows.length && partial) return
+    const affected = new Set(rows.map((row) => row.id))
     const active = db.prepare("SELECT identity,id,lastAt FROM periods WHERE state='open'").all() as {
       identity: string
       id: number
       lastAt: number
     }[]
-    const open = new Map(active.map((x) => [x.identity, x]))
-    for (const { quotes, ...market } of s.rows) {
+    const open = new Map(
+      active.filter((x) => !partial || affected.has(JSON.parse(x.identity)[0])).map((x) => [x.identity, x]),
+    )
+    for (const { quotes, ...market } of rows) {
       for (const q of quotes) {
         const key = JSON.stringify([
           market.id,
@@ -67,13 +91,13 @@ export function saveScan(db: Database.Database, s: Snapshot) {
         ])
         let prior = open.get(key)
         open.delete(key)
-        const at = market.observedAt
+        const at = Math.max(market.observedAt, (prior?.lastAt ?? -1) + 1)
         if (prior && at - prior.lastAt > staleMs) {
-          close.run('gap', prior.id)
+          close.run('gap', null, prior.id)
           prior = undefined
         }
         if (!(q.positive && q.pnl > 0 && q.total > 0 && q.total < q.q)) {
-          if (prior) close.run('ended', prior.id)
+          if (prior) close.run('ended', at, prior.id)
           continue
         }
         const json = JSON.stringify(q)
@@ -100,14 +124,17 @@ export function saveScan(db: Database.Database, s: Snapshot) {
       }
     }
     // An absent quote may be a feed failure. Never infer a loss from a gap.
-    for (const x of Array.from(open.values())) close.run('gap', x.id)
-    db.prepare('INSERT OR REPLACE INTO latest VALUES(1,?,?)').run(s.at, JSON.stringify(s))
+    for (const x of Array.from(open.values())) close.run('gap', null, x.id)
   }).immediate()
 }
 
 export function latestScan(db: Database.Database): Snapshot | null {
-  const row = db.prepare('SELECT snapshot FROM latest WHERE id=1').get() as { snapshot: string } | undefined
-  return row ? JSON.parse(row.snapshot) : null
+  const row = db.prepare('SELECT snapshot FROM latest WHERE id=1').get() as
+    | { snapshot: string | Buffer }
+    | undefined
+  return row
+    ? JSON.parse(typeof row.snapshot === 'string' ? row.snapshot : gunzipSync(row.snapshot).toString())
+    : null
 }
 
 export function archivePage(db: Database.Database, page = 1, term = '', kind = '', size = 0): ArchivePage {
@@ -119,7 +146,7 @@ export function archivePage(db: Database.Database, page = 1, term = '', kind = '
     }
     const rows = db
       .prepare(
-        'SELECT id,firstAt,lastAt,count,peak,state,market,first,last FROM periods ' +
+        'SELECT id,firstAt,lastAt,endAt,count,peak,state,market,first,last FROM periods ' +
           where +
           ' ORDER BY lastAt DESC,id DESC LIMIT 20 OFFSET ?',
       )

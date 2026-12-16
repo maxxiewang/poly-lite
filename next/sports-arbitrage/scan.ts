@@ -28,8 +28,8 @@ type Gamma = {
   feesEnabled?: boolean
   feeSchedule?: { rate: number; exponent: number }
 }
-type Book = { marketId: number; asks: Level[]; bids: Level[] }
-type PolyBook = { asset_id: string; asks: { price: string; size: string }[]; min_order_size: string }
+export type Book = { updateTimestampMs?: number; marketId: number; asks: Level[]; bids: Level[] }
+export type PolyBook = { asset_id: string; asks: { price: string; size: string }[]; min_order_size: string }
 const kinds = { SPORTS_MONEYLINE: '胜负', SPORTS_SPREADS: '让分', SPORTS_TOTALS: '大小分' }
 const clean = (s: string) => s?.toLowerCase().replace(/\s+/g, ' ').trim()
 const idOf = (m: Market) =>
@@ -89,7 +89,8 @@ function chunks<T>(items: T[], size: number) {
   )
 }
 type Source = 'Predict' | 'Gamma' | 'CLOB'
-export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetch) {
+export type Audit = { predict: Map<number, Book>; poly: Map<string, PolyBook> }
+export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetch, audit?: Audit) {
   const start = Date.now()
   const errors: Partial<Record<Source, string>> = {}
   const calls = { Predict: 0, Gamma: 0, CLOB: 0 }
@@ -225,13 +226,15 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         for (const book of result) poly.set(book.asset_id, { book, at: Date.now() })
       }),
     ])
+    if (audit) {
+      predict.forEach(({ book }, id) => audit.predict.set(id, book))
+      poly.forEach(({ book }, id) => audit.poly.set(id, book))
+    }
     const at = Date.now()
     return batchRows.map(({ m, g, tokens }) => {
-      const p = predict.get(m.id)
-      const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
       const labels = [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.name ?? '—')
       const fees = g?.feesEnabled === false ? { rate: 0, exponent: 1 } : g?.feeSchedule
-      let reason = !idOf(m)
+      const blocked = !idOf(m)
         ? '关联 ID 缺失或多重'
         : !unique.has(idOf(m))
           ? '重复关联'
@@ -241,59 +244,15 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
               : '未找到对应市场'
             : !tokens
               ? '规则或方向待核验'
-              : !p
-                ? 'Predict 缺盘口'
-                : sides.every((side) => side.length) &&
-                    sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
-                  ? 'Predict 盘口交叉'
-                  : !fees || m.feeExponent !== 1
-                    ? '费率待核验'
-                    : ''
-      const quotes = []
-      if (!reason && tokens && p && fees) {
-        for (const i of [0, 1]) {
-          const a = poly.get(tokens[1 - i])
-          if (!a) {
-            reason = 'CLOB 缺盘口'
-            continue
-          }
-          if (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000) {
-            reason = '快照不同步'
-            continue
-          }
-          const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
-          for (const q of [5, 10, 25, 50, 100, 500]) {
-            const r = estimateHedge({
-              netShares: q,
-              polyAsks: asks,
-              polyFees: fees,
-              polyMinShares: Number(a.book.min_order_size),
-              predictAsks: sides[i],
-              predictBps: m.feeRateBps,
-              extraUsd: 0,
-              payouts: [[0.5, 0.5]],
-            })
-            if (r)
-              quotes.push({
-                q,
-                i,
-                total: r.totalUsd,
-                pnl: r.worstUsd,
-                positive: r.positive,
-                polyPrice: r.poly.spend / q,
-                predictPrice: r.predict.spend / r.predict.gross,
-                polyFee: r.poly.fee,
-                withheld: r.predict.withheld,
-              })
-          }
-        }
-      }
-      return {
+              : !fees || m.feeExponent !== 1
+                ? '费率待核验'
+                : ''
+      const meta = {
+        blocked,
         id: m.id,
         conditionId: idOf(m),
         polySlug: g?.slug,
-        observedAt: at,
-        hasBook: !!p,
+
         polyFees: fees,
         tokens,
         slug: m.categorySlug,
@@ -302,25 +261,108 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         linked: !!idOf(m),
         matched: !!tokens,
         labels,
-        prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
         delay: m.speedBump?.liveDelayMs,
         bps: m.feeRateBps,
-        quotes,
-        reason: reason || '深度或最小订单限制',
       }
+      return priceMarket(meta, predict.get(m.id), poly, at)
     })
   }
   const groups = chunks(matches, 100)
   const rows: Awaited<ReturnType<typeof price>> = []
   for (const block of chunks(groups, 4)) rows.push(...(await Promise.all(block.map(price))).flat())
+  const coverage = { pages, fetched, duplicates, excluded, complete, ...coverageOf(rows) }
+  const at = Date.now()
+  return { at, duration: at - start, coverage, errors, calls, rows }
+}
+type Meta = {
+  id: number
+  conditionId: string
+  polySlug?: string
+  polyFees?: { rate: number; exponent: number }
+  tokens: string[] | null
+  slug: string
+  question: string
+  kind: string
+  linked: boolean
+  matched: boolean
+  labels: string[]
+  delay?: number
+  bps: number
+  blocked?: string
+}
+export function priceMarket(
+  meta: Meta,
+  p: { book: Book; at: number } | undefined,
+  poly: Map<string, { book: PolyBook; at: number }>,
+  at: number,
+  stream = false,
+) {
+  const { tokens, polyFees: fees } = meta
+  const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
+  let reason =
+    meta.blocked ||
+    (!p
+      ? 'Predict 缺盘口'
+      : sides.every((side) => side.length) &&
+          sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
+        ? 'Predict 盘口交叉'
+        : '')
+  const quotes = []
+  if (!reason && tokens && p && fees) {
+    for (const i of [0, 1]) {
+      const a = poly.get(tokens[1 - i])
+      if (!a) {
+        reason = 'CLOB 缺盘口'
+        continue
+      }
+      // REST samples need near-simultaneous reads. A synced stream retains
+      // unchanged levels until a change, disconnect, gap or failed audit.
+      if (!stream && (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000)) {
+        reason = '快照不同步'
+        continue
+      }
+      const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
+      for (const q of [5, 10, 25, 50, 100, 500]) {
+        const r = estimateHedge({
+          netShares: q,
+          polyAsks: asks,
+          polyFees: fees,
+          polyMinShares: Number(a.book.min_order_size),
+          predictAsks: sides[i],
+          predictBps: meta.bps,
+          extraUsd: 0,
+          payouts: [[0.5, 0.5]],
+        })
+        if (r)
+          quotes.push({
+            q,
+            i,
+            total: r.totalUsd,
+            pnl: r.worstUsd,
+            positive: r.positive,
+            polyPrice: r.poly.spend / q,
+            predictPrice: r.predict.spend / r.predict.gross,
+            polyFee: r.poly.fee,
+            withheld: r.predict.withheld,
+          })
+      }
+    }
+  }
+  return {
+    ...meta,
+    observedAt: at,
+    hasBook: !!p,
+    prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
+    quotes,
+    reason: reason || '深度或最小订单限制',
+  }
+}
+
+export type LiveRow = ReturnType<typeof priceMarket>
+export function coverageOf(rows: LiveRow[]) {
   const reasons: Record<string, number> = {}
   for (const row of rows) if (!row.quotes.length) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1
-  const coverage = {
-    pages,
-    fetched,
-    duplicates,
-    excluded,
-    complete,
+  return {
     reasons,
     books: rows.filter((r) => r.hasBook).length,
     priced: rows.filter((r) => r.quotes.length).length,
@@ -331,7 +373,17 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
       priced: rows.filter((r) => r.kind === kind && r.quotes.length).length,
     })),
   }
-  const at = Date.now()
-  return { at, duration: at - start, coverage, errors, calls, rows }
 }
-export type Snapshot = Awaited<ReturnType<typeof scan>>
+export type FeedStatus = {
+  connected: number
+  connections: number
+  books: number
+  target: number
+  updates: number
+  retries: number
+  last: number
+  failures: number
+}
+export type Snapshot = Awaited<ReturnType<typeof scan>> & {
+  live?: { catalogAt: number; predict: FeedStatus; poly: FeedStatus; calculations: number }
+}

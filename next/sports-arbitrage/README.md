@@ -53,6 +53,8 @@
 
 在 next 目录使用 Node 24 运行 `node --env-file=.env.local --import tsx scripts/sports-arbitrage-live.ts --watch`。去掉 --watch 可单次扫描。生产部署由 PM2 单实例 sports-arbitrage-live 执行，密钥通过运行环境或未跟踪的 .env.production.local 注入。
 
-每轮按 Predict SPORTS_NBA 开放市场游标读至末页，去重后保留胜负、让分、大小分，按关联 ID 查询 Gamma。分页失败和重复游标均标记未完成。目录完整不等于可估价，缺失关联、规则不一致、报价不同步及数量不足的盘口不会判为盈利。每轮结束后等待 20 秒，Predict 限流时等待 60 秒。
+每轮按 Predict SPORTS_NBA 开放市场游标读至末页，去重后保留胜负、让分、大小分，按关联 ID 查询 Gamma。分页失败和重复游标均标记未完成。目录完整不等于可估价，缺失关联、规则不一致、报价不同步及数量不足的盘口不会判为盈利。常驻模式每 60 秒启动一次全量目录和 REST 盘口复核，不重叠执行。Predict 限流后至少等待 60 秒。单次扫描仍使用 REST。
 
-Worker 和 Next 应用共享本机 sports-arbitrage/state/opportunities.sqlite。/sports-arbitrage 的“盈利盘口留痕”支持搜索、分页、筛选和逐次报价明细。每个规模、方向单独归档正价差观察值，非正报价结束区间，缺报或两次间隔超过 120 秒记观测中断。前端暂停只影响页面刷新。此版本保存估算均价、费用、利润和市场标识，未保存逐档订单簿，尚未接入 WebSocket、延迟复核和双平台最终结算。
+常驻模式订阅 [Predict 行情及交易状态](https://dev.predict.fun/websocket) 和已匹配的 Polymarket 两侧 token。Predict 全量替换订单簿，平台可能合并连续更新。Poly 依据 [NEX 序号规则](https://docs.polymarket.com/nex/market-feed-sequencing) 按资产处理快照、增量及漏包重订。仅当连接健康、初始盘口已到达、市场状态与费率可核验时才对对应方向估价。流式计算沿用未变档位，REST 的 500 毫秒和 2 秒阈值只用于轮询快照。心跳超时、断线或序列缺口会清除受影响缓存。每轮比对复核期间没有收到变更的本地盘口，出现差异时重订。持续两分钟没有刷新目录则停用旧订阅。
+
+Worker 和 Next 应用共享 sports-arbitrage/state/opportunities.sqlite。正价差变化按到达顺序每 50 毫秒批量写入，目录复核时额外记录当前状态。实时看板快照每 2 秒发布，网页每 3 秒读取，超过 10 秒未发布则隐藏旧候选。关闭或暂停网页不影响 Worker。盈利盘口留痕按方向、规模独立保存均价、费用和预计利润。失去正价差记录首次观察到的消失时间，缺报记中断。观测跨度不代表实际可成交时长。尚未保存逐档历史深度或接入双平台最终结算。

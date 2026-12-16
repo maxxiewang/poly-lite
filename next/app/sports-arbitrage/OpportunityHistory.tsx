@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
 
 const control = 'min-h-11 rounded-lg border border-border bg-surface px-3 text-sm disabled:opacity-50'
-const date = (at: number) => new Date(at).toLocaleString('zh-CN', { hour12: false })
+const date = (at: number) =>
+  new Date(at).toLocaleString('zh-CN', { hour12: false }) + '.' + String(at % 1000).padStart(3, '0')
 const usd = (v: number) => '$' + v.toFixed(5)
 const cents = (v: number) => (100 * v).toFixed(2) + '¢'
 const state = { open: '最近观测为正', ended: '价差已消失', gap: '观测中断' }
@@ -35,8 +36,15 @@ function Replay({ period: p }: { period: Period }) {
         Predict #{p.market.id} · Poly {p.market.conditionId} · {p.market.slug}
       </div>
       <p>
-        首次 {date(p.firstAt)} · 最近 {date(p.lastAt)} · 观测跨度 {Math.floor((p.lastAt - p.firstAt) / 1000)}{' '}
-        秒
+        首次 {date(p.firstAt)} · 最近 {date(p.lastAt)}
+        {p.endAt != null ? (
+          <>
+            {' '}
+            · 消失 {date(p.endAt)} · 首次至消失 {p.endAt - p.firstAt} ms
+          </>
+        ) : (
+          <> · 观测跨度 {p.lastAt - p.firstAt} ms</>
+        )}
       </p>
       {error
         ? '明细读取失败'

@@ -55,8 +55,13 @@ export default function ArbitrageDashboard() {
       setData(s)
       setHistory((old) =>
         [
-          { at: s.at, duration: s.duration, count: s.rows.length, failed: Object.keys(s.errors) },
-          ...old.filter((v) => v.at !== s.at),
+          {
+            at: s.live?.catalogAt ?? s.at,
+            duration: s.duration,
+            count: s.rows.length,
+            failed: Object.keys(s.errors),
+          },
+          ...old.filter((v) => v.at !== (s.live?.catalogAt ?? s.at)),
         ].slice(0, 10),
       )
       setError(false)
@@ -73,7 +78,7 @@ export default function ArbitrageDashboard() {
     void refresh()
     const timer = setInterval(() => {
       if (!document.hidden) void refresh()
-    }, 20000)
+    }, 3000)
     return () => clearInterval(timer)
   }, [paused, refresh])
   const rows = error ? [] : (data?.rows ?? [])
@@ -112,7 +117,7 @@ export default function ArbitrageDashboard() {
           <div className={'text-xs font-semibold tracking-widest ' + teal}>NBA / POLYMARKET × PREDICT</div>
           <h1 className="mt-1 text-2xl font-semibold">同盘口对冲扫描</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            只读快照 · {paused ? '仅暂停页面刷新' : '页面可见时每 20 秒刷新'} · 不提交订单
+            只读快照 · {paused ? '仅暂停页面刷新' : '行情推送触发重算 · 页面每 3 秒刷新'} · 不提交订单
           </p>
         </div>
         <div className="flex gap-2">
@@ -126,7 +131,7 @@ export default function ArbitrageDashboard() {
             onClick={refresh}
           >
             <RefreshCw size={15} className={busy ? 'motion-safe:animate-spin' : ''} />
-            {busy ? '扫描中' : '刷新快照'}
+            {busy ? '读取中' : '刷新快照'}
           </button>
         </div>
       </header>
@@ -135,6 +140,7 @@ export default function ArbitrageDashboard() {
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-muted px-5 py-4 text-sm"
           role="status"
         >
+          <span className="text-xs text-muted-foreground">REST 复核</span>
           {(['Predict', 'Gamma', 'CLOB'] as const).map((source) => {
             const issue = data?.errors[source]
             const active = data?.calls[source]
@@ -155,7 +161,7 @@ export default function ArbitrageDashboard() {
           })}
           <span className="text-xs tabular-nums text-muted-foreground sm:ml-auto">
             {data
-              ? '快照 ' + time(data.at) + ' · 耗时 ' + (data.duration / 1000).toFixed(1) + 's'
+              ? '快照 ' + time(data.at) + ' · 目录扫描耗时 ' + (data.duration / 1000).toFixed(1) + 's'
               : error
                 ? '快照读取失败'
                 : lastAt === undefined
@@ -165,6 +171,34 @@ export default function ArbitrageDashboard() {
                     : '等待后台首轮扫描'}
           </span>
         </div>
+        {data?.live && (
+          <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border-muted px-5 py-3 text-xs tabular-nums">
+            {[data.live.predict, data.live.poly].map((feed, i) => (
+              <div key={i}>
+                <b>{i ? 'Polymarket' : 'Predict'} WS </b>
+                <span
+                  className={
+                    feed.target && feed.connected === feed.connections && feed.books === feed.target
+                      ? teal
+                      : amber
+                  }
+                >
+                  {!feed.target
+                    ? '等待可订阅市场'
+                    : `连接 ${feed.connected}/${feed.connections} · 盘口 ${feed.books}/${feed.target}`}
+                </span>
+                <div className="mt-1 text-muted-foreground">
+                  消息 {feed.updates} · 重连 {feed.retries} · 异常 {feed.failures} ·{' '}
+                  {feed.last ? time(feed.last) : '尚无推送'}
+                </div>
+              </div>
+            ))}
+            <div className="text-muted-foreground">
+              目录更新 {time(data.live.catalogAt)}
+              <div className="mt-1">累计重算 {data.live.calculations} 次</div>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-5 p-5 sm:grid-cols-5">
           {stats.map(([title, value, hint], i) => (
             <div key={title}>
@@ -208,7 +242,7 @@ export default function ArbitrageDashboard() {
       )}
       {!data && !error && lastAt !== undefined && (
         <p className={'mt-4 text-sm ' + amber}>
-          {lastAt ? '后台快照超过两分钟未更新，已隐藏旧候选。' : '还未收到 Worker 快照。'} 历史留痕仍可查询。
+          {lastAt ? '后台状态已过期，已隐藏旧候选。' : '还未收到 Worker 快照。'} 历史留痕仍可查询。
         </p>
       )}
       {(error || partial || (data && !data.coverage.complete)) && (
@@ -374,7 +408,7 @@ export default function ArbitrageDashboard() {
           </p>
           <section className="mt-6 rounded-xl border border-border bg-surface p-5">
             <h2 className="font-semibold">
-              本次浏览记录 <span className="text-xs font-normal text-muted-foreground">最近 10 轮</span>
+              本次目录扫描记录 <span className="text-xs font-normal text-muted-foreground">最近 10 轮</span>
             </h2>
             {history.map((h) => (
               <div key={h.at} className="mt-3 flex flex-wrap gap-3 text-sm tabular-nums">
