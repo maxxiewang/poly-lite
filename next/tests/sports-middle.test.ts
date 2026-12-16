@@ -278,3 +278,35 @@ test('transport failure after submission triggers trade lookup and stays unknown
   assert.equal(saved.submitted, true)
   assert.equal(lookups, 2)
 })
+
+test('charges once per consumed level and prices the cap for all five shares', () => {
+  const pair = findMiddlePairs(event([
+    market('a', 'totals', 42.5, ['Over', 'Under']),
+    market('b', 'totals', 43.5, ['Over', 'Under']),
+  ]))[0]
+  const books = new Map<string, OrderBook>([
+    ['a-0', { asks: [{ price: '.46', size: '4' }, { price: '.48', size: '1' }] }],
+    ['b-1', book(.53)],
+  ])
+  const quote = quoteMiddlePair(pair, books)!
+  assert.deepEqual(quote.legs[0].levels.map(level => level.feeUsd), [.04968, .01248])
+  assert.equal(quote.legs[1].levels[0].feeUsd, .06228)
+  assert.equal(quote.legs[0].fees.source, 'default')
+  assert.ok(Math.abs(quote.allInCost * 5 - 5.09444) < 1e-9)
+  assert.ok(Math.abs(quote.cappedAllInCost * 5 - 5.17468) < 1e-9)
+})
+
+test('uses each market fee schedule independently and rejects invalid rates', () => {
+  const a = market('a', 'totals', 42.5, ['Over', 'Under'])
+  const b = market('b', 'totals', 43.5, ['Over', 'Under'])
+  a.feesEnabled = false
+  b.feesEnabled = true
+  b.feeSchedule = { rate: '0.02', exponent: 2, takerOnly: true }
+  const books = new Map([['a-0', book(.50)], ['b-1', book(.50)]])
+  const quote = () => quoteMiddlePair(findMiddlePairs(event([a, b]))[0], books)
+  const result = quote()!
+  assert.deepEqual(result.legs.map(leg => leg.levels[0].feeUsd), [0, .00625])
+  assert.equal(result.cappedAllInCost, result.allInCost)
+  b.feeSchedule.rate = 'invalid'
+  assert.equal(quote(), null)
+})
