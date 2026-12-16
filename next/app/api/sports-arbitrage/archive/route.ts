@@ -8,7 +8,17 @@ export async function GET(request: Request) {
     size = Number(p.get('size'))
   const kind = p.get('kind') ?? '',
     term = p.get('term') ?? ''
+  const min = Number(p.get('min') ?? 0),
+    budget = Number(p.get('budget') ?? 0),
+    metric = p.get('metric') ?? 'usd',
+    basis = p.get('basis') ?? 'peak'
   if (
+    !Number.isFinite(min) ||
+    min < 0 ||
+    !Number.isFinite(budget) ||
+    budget < 0 ||
+    (metric !== 'usd' && metric !== 'roi' && metric !== 'cents') ||
+    (basis !== 'first' && basis !== 'peak' && basis !== 'last') ||
     !Number.isSafeInteger(page) ||
     page < 1 ||
     page > 10000000 ||
@@ -20,9 +30,14 @@ export async function GET(request: Request) {
     return Response.json({ error: '查询参数无效' }, { status: 400 })
   const db = openArchive()
   try {
-    return Response.json(id ? observations(db, id, page) : archivePage(db, page, term, kind, size), {
-      headers: { 'Cache-Control': 'no-store' },
-    })
+    return Response.json(
+      id
+        ? observations(db, id, page)
+        : archivePage(db, page, term, kind, size, { min, budget, metric, basis }),
+      {
+        headers: { 'Cache-Control': 'no-store' },
+      },
+    )
   } finally {
     db.close()
   }

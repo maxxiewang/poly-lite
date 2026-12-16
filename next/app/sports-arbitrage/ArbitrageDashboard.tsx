@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
+import { initialFilter, thresholds, meets } from '@/sports-arbitrage/filters'
+import ProfitFilter from './ProfitFilter'
 import OpportunityHistory from './OpportunityHistory'
 import type { Snapshot } from '@/sports-arbitrage/scan'
 
@@ -27,6 +29,7 @@ export default function ArbitrageDashboard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [paused, setPaused] = useState(false)
+  const [filter, setFilter] = useState(initialFilter)
   const [size, setSize] = useState(5)
   const [kind, setKind] = useState('')
   const [term, setTerm] = useState('')
@@ -93,10 +96,19 @@ export default function ArbitrageDashboard() {
       .join(' ')
       .toLowerCase()
       .includes(term.trim().toLowerCase())
-  const filtered = wins.filter(({ row }) => matches(row)).sort((a, b) => b.best.pnl - a.best.pnl)
+  const candidates = wins.filter(({ row }) => matches(row))
+  const counts = thresholds.map(
+    (min) => candidates.filter(({ best }) => meets(best, { ...filter, min })).length,
+  )
+  const filtered = candidates
+    .filter(({ best }) => meets(best, filter))
+    .sort((a, b) => b.best.pnl - a.best.pnl)
   const otherSizes = sizes.filter(
     (n) =>
-      n !== size && rows.some((row) => matches(row) && row.quotes.some((q) => q.q === n && profitable(q))),
+      n !== size &&
+      rows.some(
+        (row) => matches(row) && row.quotes.some((q) => q.q === n && profitable(q) && meets(q, filter)),
+      ),
   )
   const partial = data && Object.keys(data.errors).length > 0
   const stats = [
@@ -314,6 +326,16 @@ export default function ArbitrageDashboard() {
                 ))}
               </select>
             </div>
+            <div className="px-4">
+              <ProfitFilter
+                filter={filter}
+                counts={quoted.length ? counts : undefined}
+                change={(f) => {
+                  setFilter(f)
+                  setLimit(30)
+                }}
+              />
+            </div>
             <div className="hidden grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr] gap-3 bg-surface-muted px-5 py-3 text-xs text-muted-foreground md:grid">
               <span>比赛 / 盘口</span>
               <span>Predict · 买入均价</span>
@@ -362,13 +384,15 @@ export default function ArbitrageDashboard() {
                     · {r.linked ? '有单一关联 ID' : '关联待核验'} · 费率 {r.bps} bps · 滚球延迟{' '}
                     {r.delay ?? '未知'} ms
                   </p>
-                  {directions.map((q) => (
-                    <p key={q.i}>
-                      Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
-                      {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
-                      {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
-                    </p>
-                  ))}
+                  {directions
+                    .filter((q) => meets(q, filter))
+                    .map((q) => (
+                      <p key={q.i}>
+                        Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
+                        {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
+                        {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
+                      </p>
+                    ))}
                 </div>
               </details>
             ))}
@@ -387,7 +411,7 @@ export default function ArbitrageDashboard() {
                       : '当前筛选条件下没有正价差机会'}
                 {otherSizes.length > 0 && (
                   <span className="mt-3 block">
-                    其他净份额有正价差
+                    其他净份额达到门槛
                     {otherSizes.map((n) => (
                       <button key={n} className={control + ' ml-2 ' + teal} onClick={() => setSize(n)}>
                         {n} 份

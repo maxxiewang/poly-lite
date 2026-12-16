@@ -101,3 +101,33 @@ test('per-direction, per-size archive survives restart, separates gaps and never
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('thresholds count periods before pagination and apply budget to the selected quote', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arb-profit-'))
+  const db = openArchive(dir)
+  try {
+    const start = Date.now() - 30000
+    for (let i = 0; i < 12; i++) {
+      saveScan(db, snapshot(start + i * 1000, 1.1554))
+      saveScan(db, snapshot(start + i * 1000 + 100, 4))
+      saveScan(db, snapshot(start + i * 1000 + 200, 2.5))
+      saveScan(db, snapshot(start + i * 1000 + 300, 0))
+    }
+    const filter = { min: 4, metric: 'usd', budget: 496, basis: 'peak' } as const
+    const result = archivePage(db, 2, 'HOME', '胜负', 500, filter)
+    assert.deepEqual(result.counts, [24, 24, 24, 24, 0, 0])
+    assert.equal(result.total, 24)
+    assert.equal(result.periods.length, 4)
+    assert.equal(archivePage(db, 1, '', '', 500, { ...filter, budget: 495.99 }).total, 0)
+    assert.equal(archivePage(db, 1, '', '', 500, { ...filter, budget: 0, basis: 'first' }).total, 0)
+    assert.deepEqual(
+      archivePage(db, 1, '', '', 500, { ...filter, budget: 0, basis: 'last' }).counts,
+      [24, 24, 0, 0, 0, 0],
+    )
+    assert.equal(archivePage(db, 1, '', '', 500, { ...filter, metric: 'roi', min: 0.806 }).total, 24)
+    assert.equal(archivePage(db, 1, '', '', 500, { ...filter, metric: 'cents', min: 0.806 }).total, 0)
+  } finally {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

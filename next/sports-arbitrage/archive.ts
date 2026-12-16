@@ -1,3 +1,4 @@
+import { thresholds, type Filter, type Basis } from './filters'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
@@ -19,7 +20,7 @@ export type Period = {
   first: Quote
   last: Quote
 }
-export type ArchivePage = { periods: Period[]; total: number; pages: number }
+export type ArchivePage = { periods: Period[]; total: number; pages: number; counts: number[] }
 export const staleMs = 120000
 
 export function openArchive(dir = join(process.cwd(), 'sports-arbitrage', 'state')) {
@@ -137,26 +138,50 @@ export function latestScan(db: Database.Database): Snapshot | null {
     : null
 }
 
-export function archivePage(db: Database.Database, page = 1, term = '', kind = '', size = 0): ArchivePage {
-  const where = "WHERE (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0"
-  const args = [size, size, kind, kind, term.trim().toLowerCase()]
+export function archivePage(
+  db: Database.Database,
+  page = 1,
+  term = '',
+  kind = '',
+  size = 0,
+  filter: Filter & { basis: Basis } = { basis: 'peak', metric: 'usd', min: 0, budget: 0 },
+): ArchivePage {
+  const column = filter.basis === 'first' ? 'first' : 'last'
+  const profit = filter.basis === 'peak' ? 'peak' : `json_extract(${column},'$.pnl')`
+  // In a fully hedged pair the minimum modeled payout is the net share count.
+  const cost = filter.basis === 'peak' ? '(size-peak)' : `json_extract(${column},'$.total')`
+  const metric =
+    filter.metric === 'usd'
+      ? profit
+      : filter.metric === 'roi'
+        ? `(100.0*${profit}/${cost})`
+        : `(100.0*${profit}/size)`
+  const base = `WHERE (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0 AND (?=0 OR ${cost}<=?+1e-9)`
+  const args = [size, size, kind, kind, term.trim().toLowerCase(), filter.budget, filter.budget]
+  const where = base + ` AND ${metric}+1e-9>=?`
   return db.transaction(() => {
-    const { total } = db.prepare('SELECT COUNT(*) total FROM periods ' + where).get(...args) as {
-      total: number
-    }
+    const fields = [filter.min, ...thresholds]
+      .map((_, i) => `COUNT(*) FILTER (WHERE ${metric}+1e-9>=?) AS n${i}`)
+      .join(',')
+    const result = db
+      .prepare('SELECT ' + fields + ' FROM periods ' + base)
+      .get(filter.min, ...thresholds, ...args) as Record<string, number>
+    const total = result.n0
+    const counts = thresholds.map((_, i) => result['n' + (i + 1)])
     const rows = db
       .prepare(
         'SELECT id,firstAt,lastAt,endAt,count,peak,state,market,first,last FROM periods ' +
           where +
           ' ORDER BY lastAt DESC,id DESC LIMIT 20 OFFSET ?',
       )
-      .all(...args, (page - 1) * 20) as (Omit<Period, 'market' | 'first' | 'last'> & {
+      .all(...args, filter.min, (page - 1) * 20) as (Omit<Period, 'market' | 'first' | 'last'> & {
       market: string
       first: string
       last: string
     })[]
     return {
       total,
+      counts,
       pages: Math.ceil(total / 20),
       periods: rows.map((r) => ({
         ...r,

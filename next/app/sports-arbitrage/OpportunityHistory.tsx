@@ -1,4 +1,6 @@
 'use client'
+import ProfitFilter from './ProfitFilter'
+import { initialFilter, type Basis } from '@/sports-arbitrage/filters'
 import { useEffect, useState } from 'react'
 import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
 
@@ -92,6 +94,8 @@ function Pager({ page, pages, change }: { page: number; pages: number; change: (
   )
 }
 export default function OpportunityHistory({ revision }: { revision: number }) {
+  const [filter, setFilter] = useState(initialFilter)
+  const [basis, setBasis] = useState<Basis>('peak')
   const [term, setTerm] = useState(''),
     [kind, setKind] = useState(''),
     [size, setSize] = useState('0')
@@ -102,7 +106,16 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
   useEffect(() => {
     let active = true
     const timer = setTimeout(() => {
-      const params = new URLSearchParams({ page: String(page), term, kind, size })
+      const params = new URLSearchParams({
+        page: String(page),
+        term,
+        kind,
+        size,
+        basis,
+        metric: filter.metric,
+        min: String(filter.min),
+        budget: String(filter.budget),
+      })
       fetch('/api/sports-arbitrage/archive?' + params, { cache: 'no-store' })
         .then((r) => {
           if (!r.ok) throw Error()
@@ -122,7 +135,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
       active = false
       clearTimeout(timer)
     }
-  }, [term, page, kind, size, revision])
+  }, [term, page, kind, size, basis, filter, revision])
   function reset(n = 1) {
     setPage(n)
     select(undefined)
@@ -177,7 +190,31 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
             </option>
           ))}
         </select>
+        <select
+          className={control}
+          aria-label="留痕利润口径"
+          value={basis}
+          onChange={(e) => {
+            reset()
+            setBasis(e.target.value as Basis)
+          }}
+        >
+          <option value="peak">峰值达标</option>
+          <option value="first">首次达标</option>
+          <option value="last">最近达标</option>
+        </select>
       </div>
+      <ProfitFilter
+        filter={filter}
+        counts={error ? undefined : data?.counts}
+        change={(f) => {
+          reset()
+          setFilter(f)
+        }}
+      />
+      <p className="mb-3 text-xs text-muted-foreground">
+        每个连续区间计一条。峰值为事后最高报价，最近指最后一次正价差。展开可查看完整过程。
+      </p>
       {error
         ? '留痕查询失败，请刷新重试'
         : !data
@@ -202,7 +239,10 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
                       首次 +{usd(p.first.pnl)}
                       <span className="block text-xs">{date(p.firstAt)}</span>
                     </span>
-                    <span className="text-teal-700 dark:text-teal-400">峰值 +{usd(p.peak)}</span>
+                    <span className="text-teal-700 dark:text-teal-400">
+                      峰值 +{usd(p.peak)}
+                      <span className="block text-xs">峰值成本 {usd(p.first.q - p.peak)}</span>
+                    </span>
                     <span>
                       最近 +{usd(p.last.pnl)}
                       <span className="block text-xs">{date(p.lastAt)}</span>
