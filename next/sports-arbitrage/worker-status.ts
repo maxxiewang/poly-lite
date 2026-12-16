@@ -1,23 +1,47 @@
 import type Database from 'better-sqlite3'
 import { Blocked } from './execution'
 
-const required = [
-  'PREDICT_API_KEY',
-  'PREDICT_ACCOUNT',
-  'PREDICT_PRIVATE_KEY',
-  'POLY_PRIVATE_KEY',
-  'POLY_FUNDER',
-  'POLY_SIGNATURE_TYPE',
-  'POLY_API_KEY',
-  'POLY_API_SECRET',
-  'POLY_API_PASSPHRASE',
-].map((k) => 'SPORTS_ARB_' + k)
+type Env = Record<string, string | undefined>
+
+// Choose one complete identity per venue. Never mix an override signer with a shared funder.
+export function tradingConfig(env: Env) {
+  const predict = ['ACCOUNT', 'PRIVATE_KEY'].some((k) => env['SPORTS_ARB_PREDICT_' + k]?.trim())
+    ? 'SPORTS_ARB_PREDICT_'
+    : 'PREDICT_FUN_'
+  const poly = Object.keys(env).some((k) => k.startsWith('SPORTS_ARB_POLY_') && env[k]?.trim())
+    ? 'SPORTS_ARB_POLY_'
+    : 'POLYMARKET_'
+  const funder =
+    poly === 'SPORTS_ARB_POLY_'
+      ? 'SPORTS_ARB_POLY_FUNDER'
+      : env.POLYMARKET_FUNDER_ADDRESS?.trim()
+        ? 'POLYMARKET_FUNDER_ADDRESS'
+        : 'POLYMARKET_WALLET_ADDRESS'
+  const names = {
+    PREDICT_API_KEY: env.SPORTS_ARB_PREDICT_API_KEY?.trim()
+      ? 'SPORTS_ARB_PREDICT_API_KEY'
+      : 'PREDICT_FUN_API_KEY',
+    PREDICT_ACCOUNT: predict + 'ACCOUNT',
+    PREDICT_PRIVATE_KEY: predict + 'PRIVATE_KEY',
+    POLY_PRIVATE_KEY: poly + 'PRIVATE_KEY',
+    POLY_FUNDER: funder,
+    POLY_SIGNATURE_TYPE: poly + 'SIGNATURE_TYPE',
+  }
+  const api = ['API_KEY', 'API_SECRET', 'API_PASSPHRASE'].map((k) => poly + k)
+  const required = Object.values(names)
+  if (api.some((k) => env[k]?.trim())) required.push(...api)
+  const missing = required.filter((k) => !env[k]?.trim())
+  const values: Env = {}
+  for (const [name, k] of Object.entries(names)) values[name] = env[k]?.trim()
+  const [key, secret, passphrase] = api.map((k) => env[k]?.trim())
+  return { missing, values, creds: key && secret && passphrase ? { key, secret, passphrase } : undefined }
+}
 
 export function tradingBlock(mode: string, env: Record<string, string | undefined>) {
   if (!['paper', 'live'].includes(mode) || (mode === 'live') !== (env.SPORTS_ARB_ENABLED === 'true'))
     return '体育交易模式与开关不一致'
   if (mode === 'live') {
-    const missing = required.filter((k) => !env[k]?.trim())
+    const { missing } = tradingConfig(env)
     if (missing.length) return '缺少 ' + missing.join('、')
   }
 }

@@ -1,3 +1,4 @@
+import { tradingConfig } from './worker-status'
 import { AddressesByChainId, ChainId, OrderBuilder, Side as PredictSide } from '@predictdotfun/sdk'
 import {
   AssetType,
@@ -20,8 +21,8 @@ import { predictNoAsks } from './quote'
 
 type Env = Record<string, string | undefined>
 const need = (env: Env, name: string) => {
-  const value = env['SPORTS_ARB_' + name]?.trim()
-  check(value, '缺少体育专用配置 ' + name)
+  const value = env[name]?.trim()
+  check(value, '缺少配置 ' + name)
   return value
 }
 function privateKey(env: Env, name: string): `0x${string}` {
@@ -62,27 +63,17 @@ export function capPrice(asks: [number, number][], q: number) {
   throw new Blocked('盘口深度不足')
 }
 
-export function createBroker(env: Env): Prepare {
+export async function createBroker(source: Env): Promise<Prepare> {
+  const { missing, values: env, creds } = tradingConfig(source)
+  check(!missing.length, '缺少 ' + missing.join('、'))
   const key = need(env, 'PREDICT_API_KEY')
   const account = getAddress(need(env, 'PREDICT_ACCOUNT'))
   const predictKey = privateKey(env, 'PREDICT_PRIVATE_KEY')
   const polyKey = privateKey(env, 'POLY_PRIVATE_KEY')
-  check(polyKey.toLowerCase() !== predictKey.toLowerCase(), '两平台必须使用独立签名钱包')
   const funder = getAddress(need(env, 'POLY_FUNDER'))
-  const signatureType = SignatureTypeV2[need(env, 'POLY_SIGNATURE_TYPE') as keyof typeof SignatureTypeV2]
+  const signatureType =
+    SignatureTypeV2[need(env, 'POLY_SIGNATURE_TYPE').toUpperCase() as keyof typeof SignatureTypeV2]
   check(typeof signatureType === 'number', 'Poly 签名类型无效')
-  const normalize = (v?: string) => v?.trim().replace(/^0x/i, '').toLowerCase()
-  check(
-    ![predictKey, polyKey].some((k) => normalize(env.PREDICT_FUN_PRIVATE_KEY) === normalize(k)),
-    '请使用已更换的体育签名密钥',
-  )
-  check(
-    ![predictKey, polyKey].some((k) => normalize(env.POLYMARKET_PRIVATE_KEY) === normalize(k)) &&
-      ![env.POLYMARKET_FUNDER_ADDRESS, env.POLYMARKET_WALLET_ADDRESS].some(
-        (a) => normalize(a) === normalize(funder),
-      ),
-    '禁止复用天气交易钱包',
-  )
   const signer = createWalletClient({
     account: privateKeyToAccount(polyKey),
     chain: polygon,
@@ -92,7 +83,7 @@ export function createBroker(env: Env): Prepare {
     signatureType !== SignatureTypeV2.EOA || signer.account.address.toLowerCase() === funder.toLowerCase(),
     'Poly EOA 与资金地址不匹配',
   )
-  const poly = new ClobClient({
+  const options = {
     host: 'https://clob.polymarket.com',
     chain: Chain.POLYGON,
     signer,
@@ -100,12 +91,26 @@ export function createBroker(env: Env): Prepare {
     funderAddress: funder,
     throwOnError: true,
     retryOnError: false,
-    creds: {
-      key: need(env, 'POLY_API_KEY'),
-      secret: need(env, 'POLY_API_SECRET'),
-      passphrase: need(env, 'POLY_API_PASSPHRASE'),
-    },
-  })
+  }
+  // Only derive an existing credential. Never create or rotate keys on a shared wallet.
+  async function derive() {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const result = await Promise.race([
+        new ClobClient(options).deriveApiKey(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error()), 8000)
+        }),
+      ])
+      if (result?.key && result.secret && result.passphrase) return result
+    } catch {
+      // SDK errors may contain request headers.
+    } finally {
+      clearTimeout(timer)
+    }
+    throw new Blocked('Poly 现有 API 凭据派生失败，请检查网络和签名账户，或配置完整 API 凭据')
+  }
+  const poly = new ClobClient({ ...options, creds: creds ?? (await derive()) })
   const provider = new JsonRpcProvider('https://bsc-dataseed.bnbchain.org/', 56)
   const wallet = new Wallet(predictKey, provider)
   async function predict<T>(path: string, jwt?: string, body?: unknown): Promise<T> {

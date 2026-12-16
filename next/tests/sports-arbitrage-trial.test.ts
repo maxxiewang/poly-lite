@@ -172,7 +172,7 @@ test('when several lines qualify at once only the largest rechecked profit consu
   }
 })
 
-test('Predict SDK rounds gross shares up and depth sets the worst price', () => {
+test('Predict SDK rounds gross shares up and depth sets the worst price', async () => {
   const quantityWei = marketSize(5, 200)
   assert.equal(quantityWei, parseEther('5.1021'))
   const order = OrderBuilder.make(56).getMarketOrderAmounts(
@@ -192,7 +192,7 @@ test('Predict SDK rounds gross shares up and depth sets the worst price', () => 
     0.52,
   )
   assert.throws(() => capPrice([[0.5, 4]], 5))
-  assert.throws(() => createBroker({}))
+  await assert.rejects(createBroker({}))
 })
 
 for (const scenario of [
@@ -401,11 +401,52 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   t.mock.method(sdk, 'getTrades', async () => [
     { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
   ])
-  const plan = await createBroker(env)(
-    { initial: signal, confirmed: signal, config: { ...config, mode: 'live' } },
-    row,
-  )
+  const prepare = await createBroker(env)
+  const plan = await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
   assert.equal(sent, false)
   assert.equal(plan.costCap.toFixed(6), '4.756403')
   for (const leg of [plan.predict, plan.poly]) assert.equal(await leg.verify(await leg.send()), true)
+})
+
+test('shared wallet uses existing Poly credentials without changing the environment or creating keys', async (t) => {
+  const a = Wallet.createRandom(),
+    b = Wallet.createRandom()
+  const env = Object.freeze({
+    PREDICT_FUN_API_KEY: 'fake',
+    PREDICT_FUN_ACCOUNT: a.address,
+    PREDICT_FUN_PRIVATE_KEY: a.privateKey,
+    POLYMARKET_PRIVATE_KEY: b.privateKey,
+    POLYMARKET_WALLET_ADDRESS: b.address,
+    POLYMARKET_SIGNATURE_TYPE: 'EOA',
+  })
+  const derive = t.mock.method(ClobClient.prototype, 'deriveApiKey', async () => ({
+    key: 'fake',
+    secret: 'fake',
+    passphrase: 'fake',
+  }))
+  const create = t.mock.method(ClobClient.prototype, 'createApiKey', async () => {
+    throw Error('unexpected creation')
+  })
+  assert.equal(typeof (await createBroker(env)), 'function')
+  assert.equal(derive.mock.callCount(), 1)
+  await assert.rejects(createBroker({ ...env, POLYMARKET_API_KEY: 'incomplete' }), /POLYMARKET_API_SECRET/)
+  await assert.rejects(
+    createBroker({ ...env, SPORTS_ARB_POLY_PRIVATE_KEY: a.privateKey }),
+    /SPORTS_ARB_POLY_FUNDER/,
+  )
+  assert.equal(
+    typeof (await createBroker({
+      ...env,
+      POLYMARKET_API_KEY: 'a',
+      POLYMARKET_API_SECRET: 'b',
+      POLYMARKET_API_PASSPHRASE: 'c',
+    })),
+    'function',
+  )
+  assert.equal(derive.mock.callCount(), 1)
+  derive.mock.mockImplementation(async () => {
+    throw new Error('sensitive SDK details')
+  })
+  await assert.rejects(createBroker(env), /凭据派生失败/)
+  assert.equal(create.mock.callCount(), 0)
 })

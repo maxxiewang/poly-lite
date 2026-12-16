@@ -81,7 +81,8 @@ for (const hasKey of [true, false]) {
       assert.equal(worker?.phase, hasKey ? 'running' : 'failed', output)
       assert.ok(!JSON.stringify(worker).includes('fake-market'))
       if (hasKey) {
-        assert.match(worker!.blocked!, /SPORTS_ARB_PREDICT_API_KEY/)
+        assert.match(worker!.blocked!, /PREDICT_FUN_ACCOUNT/)
+        assert.doesNotMatch(worker!.blocked!, /PREDICT_FUN_API_KEY/)
         const snapshot = latestScan(db)
         assert.equal(snapshot?.calls.Predict, 1)
         assert.equal(snapshot?.coverage.complete, true)

@@ -71,12 +71,12 @@ Worker 和 Next 应用共享 sports-arbitrage/state/opportunities.sqlite。正�
 
 ## 实盘启用与对账
 
-仅 sports-arbitrage-live 的 --watch 路径支持实盘。只运行 deploy.sh 仍默认模拟。为保持天气隔离，在服务器 next/.env.sports.local 配置以下变量，仅允许运行用户读取，勿提交 Git。Worker 只解析 SPORTS_ARB_ 前缀。交易钱包、授权与可用余额需单独准备，已提交过的密钥应更换。程序不会自动充值或授权。
+体育 Worker 独立运行，使用自己的 SQLite、冷却和限额。可沿用现有钱包，余额和可用授权由各业务共享，体育订单会占用可用资金。不要提交密钥，已经提交的密钥应先轮换。
 
-- SPORTS_ARB_PREDICT_API_KEY、SPORTS_ARB_PREDICT_ACCOUNT（Predict 账户地址）、SPORTS_ARB_PREDICT_PRIVATE_KEY（该账户的有效签名密钥）
-- SPORTS_ARB_POLY_FUNDER、SPORTS_ARB_POLY_PRIVATE_KEY、SPORTS_ARB_POLY_SIGNATURE_TYPE（按实际账户填 EOA、POLY_PROXY、POLY_GNOSIS_SAFE 或 POLY_1271）
-- SPORTS_ARB_POLY_API_KEY、SPORTS_ARB_POLY_API_SECRET、SPORTS_ARB_POLY_API_PASSPHRASE（匹配体育签名账户）
-- SPORTS_ARB_MODE=live 和 SPORTS_ARB_ENABLED=true 同时启用。仅重启 sports-arbitrage-live。启动日志 sports mode live 表示启用提交路径，账户、授权、深度等检查在出现达标候选后执行。停止开新单可停止该 Worker。恢复模拟需移除两个开关并以 paper 配置重启。暂停网页不会停止下单。
+- Predict 沿用 PREDICT_FUN_API_KEY、PREDICT_FUN_ACCOUNT、PREDICT_FUN_PRIVATE_KEY。
+- Poly 沿用 POLYMARKET_PRIVATE_KEY、POLYMARKET_SIGNATURE_TYPE 和 POLYMARKET_FUNDER_ADDRESS（未填时取 POLYMARKET_WALLET_ADDRESS）。POLYMARKET_API_KEY、POLYMARKET_API_SECRET、POLYMARKET_API_PASSPHRASE 可以整组省略，此时仅派生已有 API 凭据。失败后保持扫描，修正后重启体育 Worker。
+- 兼容已配置的 SPORTS_ARB_PREDICT_ 和 SPORTS_ARB_POLY_ 覆盖项。每个平台的签名身份须完整，不会将覆盖的私钥与默认资金地址混用。next/.env.sports.local 可选，仅解析 SPORTS_ARB_ 前缀。
+- SPORTS_ARB_MODE=live 和 SPORTS_ARB_ENABLED=true 同时启用时，更新并重启 sports-arbitrage-live 后就可能真实提交订单。恢复模拟用 paper 和 false。页面暂停不影响 Worker。
 
 完整目录且两个行情源连接健康时，仅跳过未通过 REST 复核的盘口。按 trial.json 限制复核实时信号，历史响铃不追单。重新取两侧订单簿，以签名金额和预计手续费检查预算与最低收益率。Predict 按最大扣份率向上取整，可能多出少量份额。预算不含链上额外费用、跨链、汇率变化和单边风险。
 
@@ -84,4 +84,4 @@ live_signals 与模拟隔离。sports_execution 记录发单前登记、最高�
 
 ### 排查无快照
 
-启动时 Worker 会单独记录心跳、首轮扫描进度和配置缺项。实盘配置不完整或交易初始化失败时，若仍有 Predict 行情 Key，日志会显示 `sports mode scan-only`。此时保留扫描和盈利留痕，关闭下单及模拟登记。旧的 `PREDICT_FUN_API_KEY` 可以用于行情，不能替代体育实盘配置。如果两种行情 Key 都没有，页面会提示扫描失败。修改配置后只需重启体育 Worker。
+启动时 Worker 会单独记录心跳、首轮扫描进度和配置缺项。实盘配置不完整或交易初始化失败时，若仍有 Predict 行情 Key，日志会显示 `sports mode scan-only`。此时保留扫描和盈利留痕，关闭下单及模拟登记。如果两种行情 Key 都没有，页面会提示扫描失败。修改配置后只需重启体育 Worker。
