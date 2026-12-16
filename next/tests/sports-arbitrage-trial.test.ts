@@ -4,6 +4,12 @@ import Database from 'better-sqlite3'
 import settings from '../sports-arbitrage/trial.json'
 import { createTrial } from '../sports-arbitrage/trial'
 import { priceMarket, coverageOf, type Snapshot } from '../sports-arbitrage/scan'
+import { createExecution, type Prepare } from '../sports-arbitrage/execution'
+import { capPrice, marketSize, createBroker } from '../sports-arbitrage/broker'
+import { OrderBuilder, Side } from '@predictdotfun/sdk'
+import { parseEther } from 'ethers'
+import { Wallet, JsonRpcProvider, toBeHex } from 'ethers'
+import { ClobClient, getContractConfig } from '@polymarket/clob-client-v2'
 
 const config = {
   ...settings,
@@ -164,4 +170,242 @@ test('when several lines qualify at once only the largest rechecked profit consu
   } finally {
     db.close()
   }
+})
+
+test('Predict SDK rounds gross shares up and depth sets the worst price', () => {
+  const quantityWei = marketSize(5, 200)
+  assert.equal(quantityWei, parseEther('5.1021'))
+  const order = OrderBuilder.make(56).getMarketOrderAmounts(
+    { side: Side.BUY, quantityWei, slippageBps: BigInt(0) },
+    { marketId: 1, asks: [[0.43, 100]], bids: [], updateTimestampMs: 1 },
+  )
+  assert.equal(order.makerAmount, parseEther('2.193903'))
+  assert.equal(order.takerAmount, quantityWei)
+  assert.equal(
+    capPrice(
+      [
+        [0.52, 10],
+        [0.5, 3],
+      ],
+      5,
+    ),
+    0.52,
+  )
+  assert.throws(() => capPrice([[0.5, 4]], 5))
+  assert.throws(() => createBroker({}))
+})
+
+for (const scenario of [
+  'success',
+  'partial',
+  'lost receipt',
+  'over budget',
+  'low ROI',
+  'expired',
+  'changed',
+  'stop',
+  'competition',
+]) {
+  test('live execution offline / ' + scenario, async (t) => {
+    const db = new Database(':memory:')
+    t.after(() => db.close())
+    const sent: string[] = []
+    const stop = new AbortController()
+    const leg = (name: string) => ({
+      send: async () => {
+        sent.push(name)
+        if (name === 'poly' && scenario === 'lost receipt') throw Error('lost')
+        return name
+      },
+      verify: async (id: string) => id === name && !(scenario === 'partial' && name === 'predict'),
+    })
+    const prepare: Prepare = async () => {
+      if (scenario === 'stop') stop.abort()
+      return {
+        expires: scenario === 'expired' ? 0 : Date.now() + 2000,
+        costCap: scenario === 'over budget' ? 5.01 : scenario === 'low ROI' ? 4.9 : 4.756403,
+        predictHash: 'mock',
+        predict: leg('predict'),
+        poly: leg('poly'),
+      }
+    }
+    const build = () => createExecution(db, prepare, stop.signal, () => scenario !== 'changed')
+    const execution = build()
+    const second = build()
+    const liveConfig = { ...config, mode: 'live' }
+    const start = Date.now() - 4000
+    for (const actor of scenario === 'competition' ? [execution, second] : [execution]) {
+      const trial = createTrial(db, liveConfig, actor)
+      assert.equal(trial(snapshot(start - 1000)).pending, 0)
+      for (const offset of [0, 2000, 4000]) {
+        const s = snapshot(start + offset)
+        s.rows[0].auditReady = true
+        s.errors.Gamma = 'unrelated gap'
+        trial(s)
+      }
+    }
+    await Promise.all([execution.drain(), second.drain()])
+    const submits = ['success', 'partial', 'lost receipt', 'competition'].includes(scenario)
+    assert.deepEqual(sent, submits ? ['predict', 'poly'] : [])
+    const review = ['partial', 'lost receipt'].includes(scenario)
+    const status = build().status()
+    assert.equal(status.locked, review)
+    assert.equal(status.last?.state, submits ? (review ? 'review' : 'verified') : undefined)
+    assert.equal(db.prepare('SELECT * FROM live_signals').all().length, Number(submits))
+    assert.equal(createTrial(db, config)(snapshot(Date.now())).recent.length, 0)
+    if (submits) {
+      db.prepare("UPDATE sports_execution SET state='sending'").run()
+      assert.equal(build().status().locked, true)
+    }
+  })
+}
+
+test('broker sends the two FOK payloads to offline transports and reconciles both fills', async (t) => {
+  const a = Wallet.createRandom(),
+    b = Wallet.createRandom()
+  const env = {
+    SPORTS_ARB_PREDICT_API_KEY: 'fake',
+    SPORTS_ARB_PREDICT_ACCOUNT: a.address,
+    SPORTS_ARB_PREDICT_PRIVATE_KEY: a.privateKey,
+    SPORTS_ARB_POLY_PRIVATE_KEY: b.privateKey,
+    SPORTS_ARB_POLY_FUNDER: b.address,
+    SPORTS_ARB_POLY_SIGNATURE_TYPE: 'EOA',
+    SPORTS_ARB_POLY_API_KEY: 'fake',
+    SPORTS_ARB_POLY_API_SECRET: 'ZmFrZQ==',
+    SPORTS_ARB_POLY_API_PASSPHRASE: 'fake',
+  }
+  const row = snapshot(Date.now()).rows[0]
+  const condition = '0x' + 'a'.repeat(64)
+  Object.assign(row, {
+    conditionId: condition,
+    protocol: 'v1',
+    tokens: ['11', '12'],
+    predictTokens: ['21', '22'],
+    auditReady: true,
+    labels: ['Under 225.5', 'Over 225.5'],
+  })
+  const signal = {
+    condition,
+    market: 1,
+    game: row.slug,
+    at: Date.now(),
+    question: row.question,
+    predict: row.labels[0],
+    poly: row.labels[1],
+    quote: row.quotes.find((q) => q.q === 5)!,
+  }
+  const shared = { question: row.question, description: 'same rules' }
+  const builder = OrderBuilder.make(56)
+  Object.assign(builder, {
+    predictAccount: a.address,
+    signer: a,
+    checkApprovals: async () => [{ satisfied: true }],
+    balanceOf: async () => parseEther('10'),
+    signPredictAccountMessage: async () => 'mock',
+    signTypedDataOrder: async (data: { message: object }) => ({ ...data.message, signature: 'mock' }),
+  })
+  t.mock.method(OrderBuilder, 'make', () => builder)
+  let sent = false,
+    hash = ''
+  t.mock.method(JsonRpcProvider.prototype, 'call', async () => toBeHex(parseEther(sent ? '5' : '0'), 32))
+  t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
+    const result = (data: unknown) => Response.json({ success: true, data })
+    if (url.includes('gamma-api.'))
+      return Response.json([
+        {
+          ...shared,
+          version: 'v1',
+          slug: row.slug,
+          conditionId: condition,
+          active: true,
+          closed: false,
+          acceptingOrders: true,
+          sportsMarketType: 'totals',
+          outcomes: '["Under","Over"]',
+          clobTokenIds: '["11","12"]',
+          feeSchedule: row.polyFees,
+        },
+      ])
+    if (url.endsWith('auth/message')) return result({ message: 'mock' })
+    if (url.endsWith('/auth')) return result({ token: 'fake' })
+    if (url.endsWith('markets/1'))
+      return result({
+        ...shared,
+        id: 1,
+        categorySlug: row.slug,
+        marketType: 'SPORTS_TOTALS',
+        polymarketConditionIds: [condition],
+        tradingStatus: 'OPEN',
+        feeRateBps: 200,
+        feeExponent: 1,
+        isNegRisk: false,
+        isYieldBearing: false,
+        outcomes: row.labels.map((name, i) => ({ name, indexSet: i + 1, onChainId: row.predictTokens![i] })),
+      })
+    if (url.endsWith('/orderbook'))
+      return result({ marketId: 1, asks: [[0.43, 100]], bids: [], updateTimestampMs: Date.now() })
+    if (url.endsWith('/orders')) {
+      const { data } = JSON.parse(String(opts.body))
+      assert.equal(data.isFillOrKill, true)
+      assert.equal(data.order.tokenId, '21')
+      assert.equal(data.order.makerAmount, String(parseEther('2.193903')))
+      sent = true
+      hash = data.order.hash
+      return result({ orderHash: hash, orderId: 'p' })
+    }
+    if (url.endsWith('/orders/' + hash))
+      return result({
+        order: { hash, tokenId: '21' },
+        marketId: 1,
+        id: 'p',
+        amountFilled: String(parseEther('5.1021')),
+        status: 'FILLED',
+      })
+    throw Error('unexpected request')
+  })
+  const sdk = ClobClient.prototype
+  t.mock.method(sdk, 'getClobMarketInfo', async () => ({
+    c: condition,
+    t: [{ t: '12' }],
+    fd: { r: 0.05, e: 1 },
+    mts: 0.01,
+    ao: true,
+  }))
+  t.mock.method(sdk, 'getTickSize', async () => '0.01')
+  t.mock.method(sdk, 'getBalanceAllowance', async () => ({
+    balance: '9000000',
+    allowances: { [getContractConfig(137).exchangeV2]: '9000000' },
+  }))
+  t.mock.method(sdk, 'getOrderBook', async () => ({
+    market: condition,
+    asset_id: '12',
+    min_order_size: '5',
+    tick_size: '0.01',
+    neg_risk: false,
+    timestamp: String(Date.now()),
+    asks: [{ price: '0.50', size: '50' }],
+  }))
+  t.mock.method(sdk, 'postOrder', async (order: { tokenId: string }, type: string) => {
+    assert.equal(order.tokenId, '12')
+    assert.equal(type, 'FOK')
+    return { success: true, orderID: 'c' }
+  })
+  t.mock.method(sdk, 'getOrder', async () => ({
+    id: 'c',
+    asset_id: '12',
+    market: condition,
+    side: 'BUY',
+    size_matched: '5',
+    associate_trades: ['t'],
+  }))
+  t.mock.method(sdk, 'getTrades', async () => [
+    { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
+  ])
+  const plan = await createBroker(env)(
+    { initial: signal, confirmed: signal, config: { ...config, mode: 'live' } },
+    row,
+  )
+  assert.equal(sent, false)
+  assert.equal(plan.costCap.toFixed(6), '4.756403')
+  for (const leg of [plan.predict, plan.poly]) assert.equal(await leg.verify(await leg.send()), true)
 })

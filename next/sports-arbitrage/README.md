@@ -2,13 +2,13 @@
 
 目标是回答三个问题。同场同线的反向合约能否覆盖所有结算结果？扣费后，盘口能支持多少净份额？等待两边撮合延迟后，报价是否仍存在？
 
-本阶段限定为只读研究，独立于 /sports-middle。先用 NBA 全场二项胜负、半分让分和半分大小分验证规则。其他联赛逐项增加结算模板。赛前与滚球分开统计。排除 Middle、三项胜负、整数走盘、组合单和主观比分预估。以下为拟议实现，计算原型见 quote.ts。
+默认只模拟，可单独启用体育实盘，独立于 /sports-middle。先用 NBA 全场二项胜负、半分让分和半分大小分验证规则。其他联赛逐项增加结算模板。赛前与滚球分开统计。排除 Middle、三项胜负、整数走盘、组合单和主观比分预估。以下为拟议实现，计算原型见 quote.ts。
 
 ## 接口抽样与已知限制
 
 2026-12-16 本地使用服务端环境变量 PREDICT_FUN_API_KEY 请求 Predict 主网。GET /v1/markets?first=100&marketVariant=SPORTS_NBA&status=OPEN 的首批 100 项来自 2 场比赛，含 2 胜负、65 让分、33 大小分。100 项均有一个 polymarketConditionIds 值，feeRateBps 均为 200。按这批 ID 请求 GET /v1/markets/orderbooks，返回 100 份，其中 94 份双边有量。两个端点的响应均显示 250 次/分钟。这是首批快照，不能推断全市场关联率、双边可交易率或利润。Gamma 与 CLOB 在本机连接超时，未验证对应关系。
 
-仅服务端进程持有 Key，通过 x-api-key 请求头传入。日志、浏览器、归档及错误信息不得包含密钥。研究数据独立存放于本地 SQLite，禁止回退至生产数据库。无钱包、签名、交易或转账接口。
+仅服务端进程持有 Key，通过 x-api-key 请求头传入。日志、浏览器、归档及错误信息不得包含密钥。研究数据独立存放于本地 SQLite，禁止回退至生产数据库。扫描模块不签名，实盘提交仅在独立的体育 Worker 中进行。
 
 ## 从比赛到可比较的合约
 
@@ -59,12 +59,25 @@
 
 Worker 和 Next 应用共享 sports-arbitrage/state/opportunities.sqlite。正价差变化按到达顺序每 50 毫秒批量写入，目录复核时额外记录当前状态。实时看板快照每 2 秒发布，网页每 3 秒读取，超过 10 秒未发布则隐藏旧候选。关闭或暂停网页不影响 Worker。盈利盘口留痕按方向、规模独立保存均价、费用和预计利润。失去正价差记录首次观察到的消失时间，缺报记中断。观测跨度不代表实际可成交时长。尚未保存逐档历史深度或接入双平台最终结算。
 
-## 多次对冲模拟复核
+## 多次对冲复核
 
-现有 sports-arbitrage-live 的 --watch 进程启动时读取 trial.json，只接受 paper 模式，无下单调用。maxTotalUsd 是双边合计含估算手续费的美元上限，minRoiPercent 是未四舍五入的预计利润除以总成本的百分数。修改后重启该 Worker 生效，不改变前端手动筛选。只评估现有净份额档位，不按预算比例放大。稳定币按等值估算，未计额外资金成本、实际撮合和单边失败损失。
+现有 sports-arbitrage-live 的 --watch 进程启动时读取 trial.json，默认 paper 模式，不提交订单。maxTotalUsd 是双边合计含估算手续费的美元上限，minRoiPercent 是未四舍五入的预计利润除以总成本的百分数。修改后重启该 Worker 生效，不改变前端手动筛选。只评估现有净份额档位，不按预算比例放大。稳定币按等值估算，未计额外资金成本、实际撮合和单边失败损失。
 
 首次达标后按快照复核，等待时间取 minWaitMs、Predict 滚球延迟与 Poly secondsDelay 换算毫秒的最大值。缺少延迟参数时使用已知值和配置下限。两边本地接收时间均须在等待后，距快照不超过 maxBookAgeMs，相差不超过 maxSkewMs。复核仅表示采样时仍达标，采样间可能跳价。
 
 同次复核从可用净份额档位中选择预算内、达到收益率门槛且预计美元利润最高的一组。两边以扣费后净份额相等为目标。资金上限无需用完，盘口深度不足或不够最小订单时跳过。页面记录两笔买入的估算成本，不模拟部分成交或实际订单状态。
 
 同一 Polymarket condition 仅记录一次，反向和切换份额不重复计入。同一比赛的不同盘口共享 maxPerGame 和 gameCooldownMs，所有比赛共享 globalCooldownMs 和滚动 24 小时 maxRolling24h。冷却结束后重新采样复核。限制由同一 SQLite 文件中的 paper_signals 表和写事务保证，重启和跨天不清空，清库或分库会失去统一限制。该表仅记录模拟信号，不能作为实际成交或实盘资金台账。
+
+## 实盘启用与对账
+
+仅 sports-arbitrage-live 的 --watch 路径支持实盘。只运行 deploy.sh 仍默认模拟。为保持天气隔离，在服务器 next/.env.sports.local 配置以下变量，仅允许运行用户读取，勿提交 Git。Worker 只解析 SPORTS_ARB_ 前缀。交易钱包、授权与可用余额需单独准备，已提交过的密钥应更换。程序不会自动充值或授权。
+
+- SPORTS_ARB_PREDICT_API_KEY、SPORTS_ARB_PREDICT_ACCOUNT（Predict 账户地址）、SPORTS_ARB_PREDICT_PRIVATE_KEY（该账户的有效签名密钥）
+- SPORTS_ARB_POLY_FUNDER、SPORTS_ARB_POLY_PRIVATE_KEY、SPORTS_ARB_POLY_SIGNATURE_TYPE（按实际账户填 EOA、POLY_PROXY、POLY_GNOSIS_SAFE 或 POLY_1271）
+- SPORTS_ARB_POLY_API_KEY、SPORTS_ARB_POLY_API_SECRET、SPORTS_ARB_POLY_API_PASSPHRASE（匹配体育签名账户）
+- SPORTS_ARB_MODE=live 和 SPORTS_ARB_ENABLED=true 同时启用。仅重启 sports-arbitrage-live。启动日志 sports mode live 表示启用提交路径，账户、授权、深度等检查在出现达标候选后执行。停止开新单可停止该 Worker。恢复模拟需移除两个开关并以 paper 配置重启。暂停网页不会停止下单。
+
+完整目录且两个行情源连接健康时，仅跳过未通过 REST 复核的盘口。按 trial.json 限制复核实时信号，历史响铃不追单。重新取两侧订单簿，以签名金额和预计手续费检查预算与最低收益率。Predict 按最大扣份率向上取整，可能多出少量份额。预算不含链上额外费用、跨链、汇率变化和单边风险。
+
+live_signals 与模拟隔离。sports_execution 记录发单前登记、最高预计成本、Predict 哈希、两边订单号及核对状态。两边并发提交 FOK，各自要求全部成交，否则取消。两平台无法共同保证成交。verified 表示已核实两边成交数量，不表示最终结算或已实现利润。review 或重启遗留 sending 均停止新开仓。请在两个平台按时间、市场、订单号与持仓逐笔核对，可能有未对冲头寸。没有自动平仓、补单或解锁。不要删除数据库或切换目录绕过锁定。

@@ -21,14 +21,16 @@ function profitLabel(value: number) {
   return value < 0.000005 ? '<$0.00001' : '+$' + value.toFixed(5)
 }
 
-function PaperTrial({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at: number }) {
+function TradingPanel({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at: number }) {
+  const execution = trial.execution
   const full = trial.recent.length >= trial.maxRolling24h
   const capped = trial.games.length > 0 && trial.games.every((g) => g.count >= trial.maxPerGame)
   return (
     <section className="mt-5 space-y-2 rounded-xl border border-border bg-surface px-5 py-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">
-          多次对冲模拟 · 近 24 小时 {trial.recent.length}/{trial.maxRolling24h} 笔
+          {execution ? '实盘对冲 · 提交记录' : '多次对冲模拟'} · 近 24 小时 {trial.recent.length}/
+          {trial.maxRolling24h} 笔
         </h2>
         <span className={teal}>
           {full
@@ -40,18 +42,33 @@ function PaperTrial({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at: 
                 : '等待复核 ' + trial.pending + ' 条'}
         </span>
       </div>
+      {execution && (
+        <div
+          role="status"
+          className={execution.locked ? 'font-semibold text-red-600 dark:text-red-400' : amber}
+        >
+          实盘 · {execution.message}
+          {execution.last && (
+            <p className="text-xs">
+              最近登记 {time(execution.last.at)} · 成本上限 ${execution.last.costCap.toFixed(5)} · Predict{' '}
+              {execution.last.predictOk ? '已核实' : '未核实'} · Poly{' '}
+              {execution.last.polyOk ? '已核实' : '未核实'}
+            </p>
+          )}
+        </div>
+      )}
       <p>
         每笔两边合计 ≤ ${trial.maxTotalUsd}（含费） · 预计收益率 ≥ {trial.minRoiPercent}% · 同场间隔至少{' '}
         {trial.gameCooldownMs / 60000} 分钟
       </p>
       <p className="text-xs text-muted-foreground">
         按当前配置，每场最多 {trial.maxPerGame} 笔（合计 ${(trial.maxPerGame * trial.maxTotalUsd).toFixed(2)}
-        ） · 近 24 小时已模拟投入 $
+        ） · 近 24 小时{execution ? '登记报价合计' : '已模拟投入'} $
         {trial.recent.reduce((sum, pair) => sum + pair.confirmed.quote.total, 0).toFixed(2)}
       </p>
       {trial.games.map((g) => (
         <p key={g.game} className="text-xs text-muted-foreground">
-          {g.game} · 已模拟 {g.count}/{trial.maxPerGame} 笔{' '}
+          {g.game} · {execution ? '已登记' : '已模拟'} {g.count}/{trial.maxPerGame} 笔{' '}
           {g.count >= trial.maxPerGame ? ' · 本场停止' : g.until > at ? ' · 冷却至 ' + time(g.until) : ''}
         </p>
       ))}
@@ -69,13 +86,14 @@ function PaperTrial({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at: 
               首次 {time(initial.at)} {roiLabel(initial.quote)} → 复核 {time(c.at)} {roiLabel(c.quote)}
             </p>
             <p>
-              含费总投入 ${c.quote.total.toFixed(5)} · 预计利润 {profitLabel(c.quote.pnl)}
+              报价含费总投入 ${c.quote.total.toFixed(5)} · 预计利润 {profitLabel(c.quote.pnl)}
             </p>
           </div>
         )
       })}
       <p className="text-xs text-muted-foreground">
-        同一盘口只记一次。按等净份额复核，独立于下方筛选。仅模拟报价，不代表成交。
+        同一盘口只记一次。按等净份额复核，独立于下方筛选。
+        {execution ? '登记报价和预计利润不代表实际成交，异常时暂停并人工核对。' : '仅模拟报价，不代表成交。'}
       </p>
     </section>
   )
@@ -189,7 +207,8 @@ export default function ArbitrageDashboard() {
           <div className={'text-xs font-semibold tracking-widest ' + teal}>NBA / POLYMARKET × PREDICT</div>
           <h1 className="mt-1 text-2xl font-semibold">同盘口对冲扫描</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            只读快照 · {paused ? '仅暂停页面刷新' : '行情推送触发重算 · 页面每 3 秒刷新'} · 不提交订单
+            {data?.trial?.execution ? '实盘监控' : '行情监控'} ·{' '}
+            {paused ? '仅暂停页面刷新' : '行情推送触发重算 · 页面每 3 秒刷新'} · 页面暂停不影响后台
           </p>
         </div>
         <div className="flex gap-2">
@@ -207,7 +226,7 @@ export default function ArbitrageDashboard() {
           </button>
         </div>
       </header>
-      {data?.trial?.recent && <PaperTrial trial={data.trial} at={data.at} />}
+      {data?.trial?.recent && <TradingPanel trial={data.trial} at={data.at} />}
       <section className="mt-6 rounded-xl border border-border bg-surface">
         <div
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-muted px-5 py-4 text-sm"

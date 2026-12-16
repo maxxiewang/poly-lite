@@ -176,7 +176,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
       <h2 className="text-base font-semibold">盈利盘口留痕 {data && '· ' + data.total + ' 条'}</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         假设两边都按当时报价买足，且按相同规则正常结算。预计利润 = 结算收回金额 − 两边含费总投入。收益率 =
-        预计利润 ÷ 总投入。这里只模拟，未下单。
+        预计利润 ÷ 总投入。留痕只记录报价，是否提交请查看上方对冲记录。
       </p>
       <div className="my-4 flex flex-wrap gap-3">
         <input

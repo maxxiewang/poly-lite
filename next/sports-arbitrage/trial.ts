@@ -16,8 +16,9 @@ type Picked = {
   at: number
   quote: Quote
 }
-type RecordPair = { initial: Picked; confirmed: Picked; config: Config }
+export type RecordPair = { initial: Picked; confirmed: Picked; config: Config }
 export type TrialStatus = {
+  execution?: import('./execution').ExecutionStatus
   maxRolling24h: number
   maxPerGame: number
   gameCooldownMs: number
@@ -29,7 +30,11 @@ export type TrialStatus = {
   pending: number
 }
 
-export function createTrial(db: Database.Database, config: Config = settings) {
+export function createTrial(
+  db: Database.Database,
+  config: Config = settings,
+  execution?: import('./execution').Execution,
+) {
   const {
     mode,
     maxPerGame,
@@ -43,12 +48,12 @@ export function createTrial(db: Database.Database, config: Config = settings) {
     maxSkewMs,
   } = config
   if (
-    mode !== 'paper' ||
+    mode !== (execution ? 'live' : 'paper') ||
     ![maxTotalUsd, minRoiPercent, minWaitMs, maxBookAgeMs, maxSkewMs].every(
       (x) => Number.isFinite(x) && x > 0,
     )
   )
-    throw Error('Invalid paper trial configuration')
+    throw Error('Invalid trial configuration')
   const limits = {
     mode,
     maxPerGame,
@@ -61,7 +66,7 @@ export function createTrial(db: Database.Database, config: Config = settings) {
     maxBookAgeMs,
     maxSkewMs,
   }
-  const ledger = trialLimits(db, limits)
+  const ledger = trialLimits(db, limits, !!execution)
   let lastAt = 0
   let pending = new Map<string, Picked>()
   return (s: Snapshot): TrialStatus => {
@@ -73,6 +78,7 @@ export function createTrial(db: Database.Database, config: Config = settings) {
       maxRolling24h,
       gameCooldownMs,
       pending: pending.size,
+      execution: execution?.status(),
       blockedUntil: quota.until,
       games: Array.from(new Set(s.rows.map((row) => row.slug).filter(Boolean)), quota.gameStatus),
       recent: quota.recent.map((r) => JSON.parse(r.detail)),
@@ -90,10 +96,10 @@ export function createTrial(db: Database.Database, config: Config = settings) {
       s.live &&
       feeds?.every((f) => f.connected > 0 && f.connected === f.connections) &&
       s.at - s.live.catalogAt <= 120000 &&
-      s.coverage.complete &&
-      !Object.keys(s.errors).length
+      s.coverage.complete
     ) {
       for (const row of s.rows) {
+        if ((execution || Object.keys(s.errors).length) && !row.auditReady) continue
         if (!row.slug || !row.matched || !row.linked || row.blocked || !row.tokens) continue
         for (const q of row.quotes) {
           const predictAt = row.bookTimes?.predict,
@@ -145,7 +151,10 @@ export function createTrial(db: Database.Database, config: Config = settings) {
     const winner = ready[0]
     if (winner) {
       const { game, condition } = winner.confirmed
-      ledger.claim({ at: s.at, game, condition, detail: JSON.stringify(winner) })
+      const claim = () =>
+        ledger.claim({ at: execution ? Date.now() : s.at, game, condition, detail: JSON.stringify(winner) })
+      if (execution) execution.offer(winner, s.rows.find((row) => row.id === winner.confirmed.market)!, claim)
+      else claim()
       pending.clear()
       quota = ledger.read(s.at)
     }

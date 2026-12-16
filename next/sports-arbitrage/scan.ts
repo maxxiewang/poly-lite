@@ -1,7 +1,9 @@
 import { estimateHedge, predictNoAsks } from './quote'
 
 type Level = [number, number]
-type Market = {
+export type Market = {
+  isNegRisk?: boolean
+  isYieldBearing?: boolean
   id: number
   categorySlug: string
   question: string
@@ -11,10 +13,17 @@ type Market = {
   feeRateBps: number
   feeExponent: number
   polymarketConditionIds?: string[]
-  outcomes: { indexSet: number; name: string; variantData?: { team?: { name: string } } }[]
+  outcomes: {
+    onChainId?: string
+    indexSet: number
+    name: string
+    variantData?: { team?: { name: string } }
+  }[]
   speedBump?: { liveDelayMs?: number }
 }
-type Gamma = {
+export type Gamma = {
+  version?: string
+  positionIds?: string | string[]
   conditionId: string
   question: string
   description: string
@@ -63,7 +72,10 @@ export function matchMarket(m: Market, g: Gamma) {
   )
     return null
   const names = pair(g.outcomes).map(clean)
-  const tokens = pair(g.clobTokenIds)
+  const tokens =
+    g.version === 'v2'
+      ? pair(Array.isArray(g.positionIds) ? JSON.stringify(g.positionIds) : (g.positionIds ?? ''))
+      : pair(g.clobTokenIds)
   if (!tokens.length || !names.length || m.outcomes.length !== 2) return null
   const total = m.marketType === 'SPORTS_TOTALS'
   if (m.marketType !== 'SPORTS_MONEYLINE' && !/\d+\.5\b/.test(m.question)) return null
@@ -105,7 +117,7 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
       const r = await request(url, {
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(8000),
         ...(source === 'Predict' ? { headers: { 'x-api-key': key! } } : {}),
         ...(body ? { method: 'POST', body, headers: { 'Content-Type': 'application/json' } } : {}),
       })
@@ -171,7 +183,7 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
   const gamma = new Map<string, Gamma>()
   const batches = chunks(Array.from(unique), 30)
   await Promise.all(
-    Array.from({ length: Math.min(8, batches.length) }, async () => {
+    Array.from({ length: Math.min(4, batches.length) }, async () => {
       while (batches.length) {
         const batch = batches.shift()!
 
@@ -253,6 +265,9 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         id: m.id,
         conditionId: idOf(m),
         polySlug: g?.slug,
+        auditReady: predict.has(m.id) && !!tokens?.every((token) => poly.has(token)),
+        predictTokens: [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.onChainId),
+        protocol: g?.version,
 
         polyFees: fees,
         tokens,
@@ -280,6 +295,9 @@ type Meta = {
   id: number
   conditionId: string
   polySlug?: string
+  auditReady?: boolean
+  predictTokens?: (string | undefined)[]
+  protocol?: string
   polyFees?: { rate: number; exponent: number }
   tokens: string[] | null
   slug: string

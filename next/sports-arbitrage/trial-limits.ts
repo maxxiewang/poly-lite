@@ -11,7 +11,7 @@ const day = 24 * 60 * 60 * 1000
 
 // Quotas are shared by workers using the same archive. A condition consumes one
 // slot regardless of direction, share size, reconnects or repeated price updates.
-export function trialLimits(db: Database.Database, limits: Limits) {
+export function trialLimits(db: Database.Database, limits: Limits, live = false) {
   const { maxPerGame, maxRolling24h, gameCooldownMs, globalCooldownMs } = limits
   if (
     ![maxPerGame, maxRolling24h, gameCooldownMs, globalCooldownMs].every(
@@ -19,18 +19,19 @@ export function trialLimits(db: Database.Database, limits: Limits) {
     )
   )
     throw Error('Invalid trial limits')
+  const table = live ? 'live_signals' : 'paper_signals'
   db.exec(`
-    CREATE TABLE IF NOT EXISTS paper_signals (
+    CREATE TABLE IF NOT EXISTS ${table} (
       at INTEGER NOT NULL, game TEXT NOT NULL, condition TEXT PRIMARY KEY, detail TEXT NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS paper_signals_time ON paper_signals(at);
-    CREATE INDEX IF NOT EXISTS paper_signals_game ON paper_signals(game,at);
+    CREATE INDEX IF NOT EXISTS ${table}_time ON ${table}(at);
+    CREATE INDEX IF NOT EXISTS ${table}_game ON ${table}(game,at);
   `)
-  const history = db.prepare('SELECT * FROM paper_signals WHERE at > ? ORDER BY at DESC')
-  const gameHistory = db.prepare('SELECT count(*) AS n, max(at) AS last FROM paper_signals WHERE game=?')
-  const seen = db.prepare('SELECT 1 FROM paper_signals WHERE condition=?')
+  const history = db.prepare(`SELECT * FROM ${table} WHERE at > ? ORDER BY at DESC`)
+  const gameHistory = db.prepare(`SELECT count(*) AS n, max(at) AS last FROM ${table} WHERE game=?`)
+  const seen = db.prepare(`SELECT 1 FROM ${table} WHERE condition=?`)
   const insert = db.prepare(
-    'INSERT INTO paper_signals(at,game,condition,detail) VALUES(@at,@game,@condition,@detail)',
+    `INSERT INTO ${table}(at,game,condition,detail) VALUES(@at,@game,@condition,@detail)`,
   )
   function read(at: number) {
     const recent = history.all(at - day) as Entry[]
