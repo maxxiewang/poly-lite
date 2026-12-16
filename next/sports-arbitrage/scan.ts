@@ -1,0 +1,270 @@
+import { estimateHedge, predictNoAsks } from './quote'
+
+type Level = [number, number]
+type Market = {
+  id: number
+  categorySlug: string
+  question: string
+  description: string
+  marketType: string
+  tradingStatus: string
+  feeRateBps: number
+  feeExponent: number
+  polymarketConditionIds?: string[]
+  outcomes: { indexSet: number; name: string; variantData?: { team?: { name: string } } }[]
+  speedBump?: { liveDelayMs?: number }
+}
+type Gamma = {
+  conditionId: string
+  question: string
+  description: string
+  slug: string
+  sportsMarketType: string
+  active: boolean
+  acceptingOrders: boolean
+  closed: boolean
+  outcomes: string
+  clobTokenIds: string
+  feesEnabled?: boolean
+  feeSchedule?: { rate: number; exponent: number }
+}
+type Book = { marketId: number; asks: Level[]; bids: Level[] }
+type PolyBook = { asset_id: string; asks: { price: string; size: string }[]; min_order_size: string }
+const kinds = { SPORTS_MONEYLINE: '胜负', SPORTS_SPREADS: '让分', SPORTS_TOTALS: '大小分' }
+const clean = (s: string) => s?.toLowerCase().replace(/\s+/g, ' ').trim()
+const idOf = (m: Market) =>
+  m.polymarketConditionIds?.length === 1 ? m.polymarketConditionIds[0].toLowerCase() : ''
+function pair(value: string): string[] {
+  try {
+    const a = JSON.parse(value)
+    return Array.isArray(a) && a.length === 2 && a.every((x) => typeof x === 'string' && x) && a[0] !== a[1]
+      ? a
+      : []
+  } catch {
+    return []
+  }
+}
+
+// Conservative first pass. Do not infer opposite sides from condition ID alone.
+export function matchMarket(m: Market, g: Gamma) {
+  if (
+    !idOf(m) ||
+    idOf(m) !== g.conditionId.toLowerCase() ||
+    !g.active ||
+    g.closed ||
+    !g.acceptingOrders ||
+    !g.slug.startsWith(m.categorySlug) ||
+    m.marketType !== 'SPORTS_' + g.sportsMarketType?.toUpperCase() ||
+    !m.description ||
+    clean(m.description) !== clean(g.description) ||
+    !m.question ||
+    clean(m.question) !== clean(g.question)
+  )
+    return null
+  const names = pair(g.outcomes).map(clean)
+  const tokens = pair(g.clobTokenIds)
+  if (!tokens.length || !names.length || m.outcomes.length !== 2) return null
+  const total = m.marketType === 'SPORTS_TOTALS'
+  if (m.marketType !== 'SPORTS_MONEYLINE' && !/\d+\.5\b/.test(m.question)) return null
+  const indices = [1, 2].map((index) => {
+    const outcome = m.outcomes.find((o) => o.indexSet === index)
+    if (!outcome) return -1
+    const name = clean(outcome.name)
+    if (total) {
+      const line = m.question.match(/(\d+\.5)\b/)?.[1]
+      if (name !== 'over ' + line && name !== 'under ' + line) return -1
+      return names.indexOf(name.split(' ')[0])
+    }
+    const team = outcome.variantData?.team?.name
+    if (team) return names.indexOf(clean(team))
+    return names.indexOf(name)
+  })
+  if (indices.includes(-1) || indices[0] === indices[1]) return null
+  return indices.map((i) => tokens[i])
+}
+
+function chunks<T>(items: T[], size: number) {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size),
+  )
+}
+type Source = 'Predict' | 'Gamma' | 'CLOB'
+export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetch) {
+  const start = Date.now()
+  const errors: Partial<Record<Source, string>> = {}
+  const calls = { Predict: 0, Gamma: 0, CLOB: 0 }
+  async function read<T>(source: Source, url: string, body?: string): Promise<T | null> {
+    calls[source]++
+    if (source === 'Predict' && !key) {
+      errors.Predict = '未配置 API Key'
+      return null
+    }
+    try {
+      const r = await request(url, {
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(4500),
+        ...(source === 'Predict' ? { headers: { 'x-api-key': key! } } : {}),
+        ...(body ? { method: 'POST', body, headers: { 'Content-Type': 'application/json' } } : {}),
+      })
+      if (!r.ok) {
+        errors[source] = 'HTTP ' + r.status
+        return null
+      }
+      return (await r.json()) as T
+    } catch (e) {
+      errors[source] = e instanceof Error && e.name === 'TimeoutError' ? '连接超时' : '请求失败'
+      return null
+    }
+  }
+  const markets = new Map<number, Market>()
+  let cursor = ''
+  for (let i = 0; i < 3; i++) {
+    const page = await read<{ data: Market[]; cursor?: string }>(
+      'Predict',
+      'https://api.predict.fun/v1/markets?first=100&marketVariant=SPORTS_NBA&status=OPEN' +
+        (cursor ? '&after=' + encodeURIComponent(cursor) : ''),
+    )
+    if (!Array.isArray(page?.data)) {
+      errors.Predict ??= '无法读取市场'
+      break
+    }
+    for (const m of page.data)
+      if (m.marketType in kinds && m.tradingStatus === 'OPEN' && m.categorySlug.startsWith('nba-'))
+        markets.set(m.id, m)
+    cursor = page.cursor ?? ''
+    if (!cursor) break
+  }
+  const list = Array.from(markets.values())
+  const ids = list.map(idOf).filter(Boolean)
+  const unique = new Set(ids.filter((v, i) => ids.indexOf(v) === i && ids.lastIndexOf(v) === i))
+  const gamma = new Map<string, Gamma>()
+  await Promise.all(
+    chunks(Array.from(unique), 30).map(async (batch) => {
+      const data = await read<Gamma[]>(
+        'Gamma',
+        'https://gamma-api.polymarket.com/markets?limit=100&' +
+          batch.map((id) => 'condition_ids=' + encodeURIComponent(id)).join('&'),
+      )
+      if (!Array.isArray(data)) {
+        errors.Gamma ??= '无法读取市场'
+        return
+      }
+      for (const g of data) gamma.set(g.conditionId.toLowerCase(), g)
+    }),
+  )
+  const matches = list.map((m) => {
+    const g = gamma.get(idOf(m))
+    return { m, g, tokens: g && unique.has(idOf(m)) ? matchMarket(m, g) : null }
+  })
+  const predict = new Map<number, { book: Book; at: number }>()
+  const poly = new Map<string, { book: PolyBook; at: number }>()
+  await Promise.all([
+    ...chunks(list, 100).map(async (batch) => {
+      const result = await read<{ data: Book[] }>(
+        'Predict',
+        'https://api.predict.fun/v1/markets/orderbooks?ids=' + batch.map((m) => m.id).join(','),
+      )
+      if (!Array.isArray(result?.data)) {
+        errors.Predict ??= '盘口缺失'
+        return
+      }
+      for (const book of result.data) predict.set(book.marketId, { book, at: Date.now() })
+    }),
+    ...chunks(
+      matches.flatMap((x) => x.tokens ?? []),
+      100,
+    ).map(async (batch) => {
+      const result = await read<PolyBook[]>(
+        'CLOB',
+        'https://clob.polymarket.com/books',
+        JSON.stringify(batch.map((token_id) => ({ token_id }))),
+      )
+      if (!Array.isArray(result)) {
+        errors.CLOB ??= '盘口缺失'
+        return
+      }
+      for (const book of result) poly.set(book.asset_id, { book, at: Date.now() })
+    }),
+  ])
+  const at = Date.now()
+  const rows = matches.map(({ m, g, tokens }) => {
+    const p = predict.get(m.id)
+    const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
+    const labels = [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.name ?? '—')
+    const fees = g?.feesEnabled === false ? { rate: 0, exponent: 1 } : g?.feeSchedule
+    let reason = !idOf(m)
+      ? '关联 ID 缺失或多重'
+      : !unique.has(idOf(m))
+        ? '重复关联'
+        : !g
+          ? errors.Gamma
+            ? 'Gamma 数据缺失'
+            : '未找到对应市场'
+          : !tokens
+            ? '规则或方向待核验'
+            : !p
+              ? 'Predict 缺盘口'
+              : sides.every((side) => side.length) &&
+                  sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
+                ? 'Predict 盘口交叉'
+                : !fees || m.feeExponent !== 1
+                  ? '费率待核验'
+                  : ''
+    const quotes = []
+    if (!reason && tokens && p && fees) {
+      for (const i of [0, 1]) {
+        const a = poly.get(tokens[1 - i])
+        if (!a) {
+          reason = 'CLOB 缺盘口'
+          continue
+        }
+        if (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000) {
+          reason = '快照不同步'
+          continue
+        }
+        const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
+        for (const q of [5, 10, 25, 50, 100, 500]) {
+          const r = estimateHedge({
+            netShares: q,
+            polyAsks: asks,
+            polyFees: fees,
+            polyMinShares: Number(a.book.min_order_size),
+            predictAsks: sides[i],
+            predictBps: m.feeRateBps,
+            extraUsd: 0,
+            payouts: [[0.5, 0.5]],
+          })
+          if (r)
+            quotes.push({
+              q,
+              i,
+              total: r.totalUsd,
+              pnl: r.worstUsd,
+              positive: r.positive,
+              polyPrice: r.poly.spend / q,
+              predictPrice: r.predict.spend / r.predict.gross,
+              polyFee: r.poly.fee,
+              withheld: r.predict.withheld,
+            })
+        }
+      }
+    }
+    return {
+      id: m.id,
+      slug: m.categorySlug,
+      question: m.question,
+      kind: kinds[m.marketType as keyof typeof kinds],
+      linked: !!idOf(m),
+      matched: !!tokens,
+      labels,
+      prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
+      delay: m.speedBump?.liveDelayMs,
+      bps: m.feeRateBps,
+      quotes,
+      reason: reason || '深度或最小订单限制',
+    }
+  })
+  return { at, duration: Date.now() - start, more: !!cursor, errors, calls, rows }
+}
+export type Snapshot = Awaited<ReturnType<typeof scan>>
