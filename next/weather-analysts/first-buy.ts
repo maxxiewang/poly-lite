@@ -1,5 +1,5 @@
 import type { readDshOrderConfig } from './order-config'
-import type { CityDayRecord } from './record'
+import { DSH_INPUT_VERSION, type CityDayRecord } from './record'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DshOrderJournal, isDshTimeout } from './order-journal'
 import { getAsk } from '../weather-entry/markets'
@@ -20,7 +20,8 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
   const run = recovering ? runs.at(-1) : runs.find(r => r.trigger !== 'settlement' &&
     r.outcome.status === 'completed' && r.outcome.entryDecision?.action === 'BUY_YES')
   if (!run || run.trigger === 'settlement' || run.outcome.status !== 'completed' ||
-      run.outcome.entryDecision?.action !== 'BUY_YES' || !(Date.parse(run.outcome.finishedAt) >= enabledSince)) return
+      run.outcome.inputVersion !== DSH_INPUT_VERSION || run.outcome.entryDecision?.action !== 'BUY_YES' ||
+      !(Date.parse(run.outcome.finishedAt) >= enabledSince)) return
   const { token, expiresAt } = run.outcome.entryDecision
   const deadlineMs = Date.parse(expiresAt)
   if (recovering) {

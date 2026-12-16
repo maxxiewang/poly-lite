@@ -252,7 +252,9 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
       entryCities.some(entry => entry.id === city.id) ? { ...market, description, resolutionSource } : market)
 
   return {
-    city, date, eventHref, eventId: event?.id ?? null, eventClosed: event?.closed ?? false, eventTitle: event?.title || null, metarRows,
+    city, date, eventHref, eventId: event?.id ?? null, eventClosed: event?.closed ?? false, eventTitle: event?.title || null,
+    // The airport cache (including outage fallback) may have been filled before local midnight.
+    metarRows: metarRows.filter(row => row.observedAtLocal.slice(0, 10) === date),
     markets: allMarkets.slice(0, 3), allMarkets, errors, backtest,
     dataQuality: {
       marketFetchedAt: marketResult.fetchedAt,

@@ -96,6 +96,12 @@ test('dashboard preserves top-three UI, exposes all active bins and marks stale 
     assert.equal(card.taf.maxima[0].tempC, 23)
     assert.equal(tafRequests, 0)
     const originalFetchedAt = state.__weatherDashboardMetarCache!.get('ZUCK')!
+    // Simulate a cache filled before local midnight, still within its 60 s TTL.
+    const current = originalFetchedAt.value
+    originalFetchedAt.value = [{ ...card.metarRows[0], observedAtLocal: '2000-01-01 23:59' }]
+    const rollover = await (await GET(new NextRequest('http://localhost/api/weather-dashboard?scope=entry&refresh=1'))).json()
+    assert.deepEqual(rollover.cards.find((item: { city: { id: number } }) => item.city.id === 6).metarRows, [])
+    originalFetchedAt.value = current
     originalFetchedAt.fetchedAt -= 120_000
     failMetar = true
     const second = await (await GET(request())).json()

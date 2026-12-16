@@ -16,6 +16,7 @@ import { publishEntry } from '../weather-analysts/entry-decision'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
 import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
 import { MarketWatch, resolveWatchPlans, sampleMarket, type WatchMarket } from '../weather-analysts/market-watch'
+import { reviewReports, type DshReport } from '../weather-analysts/metar'
 import { weatherConflict } from '../weather-analysts/weather-conflict'
 
 type City = (typeof cities)[number]
@@ -34,7 +35,7 @@ type Card = {
     volume?: number | null
     liquidity?: number | null
   } & WatchMarket)[]
-  metarRows: { observedAtUtc: string; observedAtLocal?: string; tempC?: number | null; rawText?: string }[]
+  metarRows: DshReport[]
   taf: unknown
   dataQuality?: { marketFetchedAt?: string | null; metarStaleFallback?: boolean }
   errors: string[]
@@ -148,14 +149,15 @@ async function readReviewAsk(markets: Card['allMarkets']) {
   return { label: markets.find(m => m.yesTokenId === book.tokenId)?.label, token: book.tokenId,
     askCents: Number((book.bestAsk.price * 100).toFixed(2)), bookAt: book.bookTimestampUtc, observedAt: book.fetchedAtUtc }
 }
-async function review(city: City, card: Card, watch?: MarketWatch) {
-  if (
-    !card.eventId ||
-    !/^\d+$/.test(card.eventId) ||
-    card.eventClosed ||
-    card.date !== cityClock(city.timezone, new Date()).localDate
-  )
-    return
+async function review(city: City, source: Card, watch?: MarketWatch) {
+  const nowAtPoll = new Date()
+  if (!source.eventId || !/^\d+$/.test(source.eventId) || source.eventClosed ||
+      source.date !== cityClock(city.timezone, nowAtPoll).localDate || source.dataQuality?.metarStaleFallback) return
+
+  // Gate both pending order checks and every wake path on the same local-day evidence.
+  const metarRows = reviewReports(source.metarRows, city.airportCode, city.timezone, source.date, nowAtPoll.getTime())
+  if (!metarRows.length) return
+  const card = { ...source, metarRows }
   const day =
     (await readDay(city.id, card.date)) ??
     ({
@@ -208,7 +210,6 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       const watches = outcome.wakeOn ?? previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
       if (
         watches.includes('METAR') &&
-        !card.dataQuality?.metarStaleFallback &&
         prior &&
         card.metarRows[0]?.observedAtUtc &&
         Date.parse(card.metarRows[0].observedAtUtc) > (Date.parse(prior.card?.metarRows?.[0]?.observedAtUtc ?? '') || 0)
@@ -226,7 +227,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     }
   }
   const reviewAsk = await readReviewAsk(card.allMarkets)
-  if (!reviewAsk) return
+  if (!reviewAsk || cityClock(city.timezone, new Date()).localDate !== card.date) return
   if (!last) {
     const observed = cityClock(city.timezone, new Date(reviewAsk.observedAt))
     reason = `${observed.localTime} 首次观察到卖一达标：${reviewAsk.label} ${reviewAsk.askCents}¢（门槛 80¢）`
@@ -267,7 +268,8 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       : marketResult
     const metar = metarState(card, city)
     const clock = clockState(city)
-    const lastCompleted = [...runs].reverse().find((item) => item.id !== run.id && item.outcome.status === 'completed')
+    if (clock.localDate !== card.date) throw new AnalystReplyError('当地市场日已结束，取消本轮分析')
+    const lastCompleted = runs.findLast(item => item.outcome.status === 'completed' && item.outcome.inputVersion === DSH_INPUT_VERSION)
     const previousSnapshot = lastCompleted
       ? await readFile(path.join(root, 'inputs', day.eventId, lastCompleted.id + '.json'), 'utf8')
         .then((body) => JSON.parse(body) as Snapshot)
@@ -320,6 +322,8 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     await atomicJson(snapshotFile(run.id), input)
     const d = await analyze(day.eventId, input, run.id)
     const finishedAt = iso()
+    if (cityClock(city.timezone, new Date(finishedAt)).localDate !== card.date)
+      throw new AnalystReplyError('分析期间已跨当地市场日，丢弃本轮结果')
     const conditions = d.marketWatches ?? []
     const marketWatches = resolveWatchPlans(conditions, card.allMarkets, Date.parse(finishedAt))
     const decision = d.entryDecision

@@ -1,7 +1,6 @@
 import { parseMetarTemperature } from '../app/weather/metar-temperature'
 import type { WatchMarket } from './market-watch'
-
-type Report = { observedAtUtc: string; tempC?: number | null; rawText?: string }
+import { marketDayReports, type DshReport } from './metar'
 
 function settlementStation(raw: string) {
   try {
@@ -21,11 +20,10 @@ export function weatherConflict(input: {
   airport: string
   timezone: string
   date: string
-  reports: readonly Report[]
+  reports: readonly DshReport[]
   now: number
 }) {
   const { market, airport, timezone, date, reports, now } = input
-  const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' })
   const bucket = market.label.trim().match(/^(?:(-?\d+)\s*(?:°\s*([CF]))?\s*[-–—]\s*)?(-?\d+)\s*°\s*([CF])(?:\s+or\s+below)?$/i)
   const rules = market.description ?? ''
   if (!bucket) return null
@@ -49,20 +47,8 @@ export function weatherConflict(input: {
   if (!stations.length || stations.some(station => station !== airport) ||
       (market.resolutionSource && settlementStation(market.resolutionSource) !== airport)) return null
 
-  for (const row of reports) {
-    const published = Date.parse(row.observedAtUtc)
-    if (!Number.isFinite(published) || published > now || now - published > 120 * 60_000 ||
-        localDate.format(new Date(published)) !== date) continue
-    const raw = row.rawText?.trim().toUpperCase() ?? ''
-    const header = raw.match(/^(?:(METAR|SPECI)\s+)?(?:COR\s+)?([A-Z0-9]{4})\s+(\d{2})(\d{2})(\d{2})Z\b/)
-    if (!header || header[2] !== airport || /\b(?:NIL|COR)\b/.test(raw)) continue
-    const [, type, , day, hour, minute] = header
-    if (Number(hour) > 23 || Number(minute) > 59) continue
-    const midnight = Math.floor(published / 86_400_000) * 86_400_000
-    const observed = [-1, 0, 1].map(offset => new Date(midnight + offset * 86_400_000 + Number(hour) * 3_600_000 + Number(minute) * 60_000))
-      .find(t => t.getUTCDate() === Number(day) && Math.abs(t.getTime() - published) <= 60 * 60_000)
-    if (!observed || observed.getTime() > now || now - observed.getTime() > 120 * 60_000 || localDate.format(observed) !== date) continue
-
+  for (const { row, published, observed, raw, type } of marketDayReports(reports, airport, timezone, date, now)) {
+    if (now - published > 120 * 60_000 || now - observed.getTime() > 120 * 60_000 || /\bCOR\b/.test(raw)) continue
     const temperature = parseMetarTemperature(raw)
     if (temperature.tempC === null) continue
     const errorC = temperature.tempCSource === 'metar_tenths' ? 0.05 : 0.5

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { DshOrderJournal as OrderJournal } from '../weather-analysts/order-journal'
 import { submitFirstDshBuy } from '../weather-analysts/first-buy'
-import type { CityDayRecord } from '../weather-analysts/record'
+import { DSH_INPUT_VERSION, type CityDayRecord } from '../weather-analysts/record'
 
 test('DSH consumes the first publication independently and persists both legs across journal reopening', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-14T12:00:00Z') })
@@ -14,7 +14,7 @@ test('DSH consumes the first publication independently and persists both legs ac
   try {
     const day = { cityId: 49, marketDate: now.toISOString().slice(0, 10), timezone: 'UTC', analysts: { dsh: [
       { id: 'wait', outcome: { status: 'completed', entryDecision: { action: 'WAIT' } } },
-      ...['123', '456'].map(token => ({ id: token, outcome: { status: 'completed', finishedAt: now.toISOString(),
+      ...['123', '456'].map(token => ({ id: token, outcome: { status: 'completed', inputVersion: DSH_INPUT_VERSION, finishedAt: now.toISOString(),
         entryDecision: { action: 'BUY_YES', token, expiresAt: new Date(+now + 60000).toISOString() } } })),
     ] } } as CityDayRecord
     const key = '49:' + day.marketDate
@@ -150,7 +150,7 @@ test('DSH sizes by local preparation hour and keeps the ask cap before 08:00', a
     t.after(()=>db.close())
     const marketDate = new Intl.DateTimeFormat('en-CA',{timeZone:timezone}).format(new Date())
     const day = { cityId: 1, marketDate, timezone, analysts: { dsh: [
-      { id: 'a', outcome: { status: 'completed', finishedAt: utc,
+      { id: 'a', outcome: { status: 'completed', inputVersion: DSH_INPUT_VERSION, finishedAt: utc,
         entryDecision: { action: 'BUY_YES', token: '1', expiresAt: new Date(Date.now()+60000).toISOString() } } },
     ] } } as CityDayRecord
     const sent:number[][] = []

@@ -4,7 +4,7 @@ import Database from 'better-sqlite3'
 import { DshOrderJournal } from '../weather-analysts/order-journal'
 import { submitFirstDshBuy } from '../weather-analysts/first-buy'
 import { readDshOrderConfig } from '../weather-analysts/order-config'
-import type { CityDayRecord } from '../weather-analysts/record'
+import { DSH_INPUT_VERSION, type CityDayRecord } from '../weather-analysts/record'
 
 const start = Date.parse('2026-12-16T04:13:35.357Z')
 const key = '49:2026-12-16'
@@ -27,6 +27,7 @@ function fixture(t: TestContext) {
       trigger: 'market',
       outcome: {
         status: 'completed',
+        inputVersion: DSH_INPUT_VERSION,
         finishedAt: new Date().toISOString(),
         entryDecision: {
           action: 'BUY_YES',
@@ -68,6 +69,16 @@ function fixture(t: TestContext) {
     )
   return { db, journal, day, api, sent, fire, publish }
 }
+
+test('DSH never claims a pre-upgrade BUY that lacked the market-day METAR gate', async t => {
+  const { day, journal, fire, sent } = fixture(t)
+  const first = day.analysts.dsh[0].outcome
+  assert.ok(first.status === 'completed')
+  first.inputVersion = 2
+  await fire()
+  assert.equal(journal.hasClaim(key), false)
+  assert.deepEqual(sent, [])
+})
 
 test('DSH retries only book/warm timeouts, refreshes ask and submits once', async (t) => {
   const { db, api, sent, fire } = fixture(t)
