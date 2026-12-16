@@ -1,6 +1,6 @@
 'use client'
 import ProfitFilter from './ProfitFilter'
-import { initialFilter, type Basis } from '@/sports-arbitrage/filters'
+import { initialFilter, roiLabel, type Basis } from '@/sports-arbitrage/filters'
 import { useEffect, useState } from 'react'
 import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
 
@@ -9,7 +9,32 @@ const date = (at: number) =>
   new Date(at).toLocaleString('zh-CN', { hour12: false }) + '.' + String(at % 1000).padStart(3, '0')
 const usd = (v: number) => '$' + v.toFixed(5)
 const cents = (v: number) => (100 * v).toFixed(2) + '¢'
-const state = { open: '最近观测为正', ended: '价差已消失', gap: '观测中断' }
+const state = { open: '最近观测为正', ended: '价差已消失', gap: '数据中断，后续未知' }
+function ReturnSummary({ period: p, basis }: { period: Period; basis: Basis }) {
+  const peak = { q: p.first.q, total: p.first.q - p.peak, pnl: p.peak }
+  return (
+    <span className="grid grid-cols-3 gap-2 text-center tabular-nums">
+      {(
+        [
+          ['first', '首次', p.first],
+          ['peak', '最高', peak],
+          ['last', '最后', p.last],
+        ] as const
+      ).map(([key, label, quote]) => (
+        <span
+          key={key}
+          className={
+            basis === key ? 'rounded-lg bg-surface-muted py-2 text-teal-700 dark:text-teal-400' : 'py-2'
+          }
+        >
+          <span className="block text-xs">{label}收益率</span>
+          <strong className="block mt-1">{roiLabel(quote)}</strong>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function Replay({ period: p }: { period: Period }) {
   const [page, setPage] = useState(1)
   const [list, setList] = useState<Observation[]>()
@@ -38,7 +63,8 @@ function Replay({ period: p }: { period: Period }) {
         Predict #{p.market.id} · Poly {p.market.conditionId} · {p.market.slug}
       </div>
       <p>
-        首次 {date(p.firstAt)} · 最近 {date(p.lastAt)}
+        首次预计赚 {usd(p.first.pnl)}（{date(p.firstAt)}） · 最后一次正价差预计赚 {usd(p.last.pnl)}（
+        {date(p.lastAt)}）
         {p.endAt != null ? (
           <>
             {' '}
@@ -62,7 +88,10 @@ function Replay({ period: p }: { period: Period }) {
                   Poly {cents(q.polyPrice)} · 费 {usd(q.polyFee)}
                 </span>
                 <span>总成本 {usd(q.total)}</span>
-                <span>预计利润 +{usd(q.pnl)}</span>
+                <span>
+                  预计利润 +{usd(q.pnl)} · 收益率 {roiLabel(q)}
+                </span>
+                {q.pnl === p.peak && <b className="text-teal-700 dark:text-teal-400">本段最高收益率</b>}
               </div>
             ))}
       {p.count > 50 && (
@@ -146,7 +175,8 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
     <section className="mt-6 rounded-xl border border-border bg-surface p-4 text-sm">
       <h2 className="text-base font-semibold">盈利盘口留痕 {data && '· ' + data.total + ' 条'}</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        仅记录扣费后为正的快照，同盘口、同方向、同净份额连续出现合并。不同规模共用深度，利润不可相加。无实际成交。
+        假设两边都按当时报价买足，且按相同规则正常结算。预计利润 = 结算收回金额 − 两边含费总投入。收益率 =
+        预计利润 ÷ 总投入。这里只模拟，未下单。
       </p>
       <div className="my-4 flex flex-wrap gap-3">
         <input
@@ -199,9 +229,9 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
             setBasis(e.target.value as Basis)
           }}
         >
-          <option value="peak">峰值达标</option>
-          <option value="first">首次达标</option>
-          <option value="last">最近达标</option>
+          <option value="peak">按最高收益率筛选</option>
+          <option value="first">按首次记录筛选</option>
+          <option value="last">按最后一次正价差筛选</option>
         </select>
       </div>
       <ProfitFilter
@@ -213,7 +243,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
         }}
       />
       <p className="mb-3 text-xs text-muted-foreground">
-        每个连续区间计一条。峰值为事后最高报价，最近指最后一次正价差。展开可查看完整过程。
+        同一盘口、方向和份额的连续正价差合并为一条。“最高”取这段记录中收益率最高的一次，“最后”取最后一次正价差。多次报价和不同份额的利润不能相加。
       </p>
       {error
         ? '留痕查询失败，请刷新重试'
@@ -224,32 +254,25 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
             : data.periods.map((p) => (
                 <div key={p.id} className="border-t border-border-muted">
                   <button
-                    className="grid w-full gap-2 py-4 text-left md:grid-cols-[2fr_1fr_1fr_1fr_1.2fr]"
+                    className="grid w-full gap-2 py-4 text-left lg:grid-cols-[1.5fr_1.4fr_1fr] lg:items-center"
                     aria-expanded={selected === p.id}
                     onClick={() => select(selected === p.id ? undefined : p.id)}
                   >
                     <span>
                       <b>{p.market.question}</b>
                       <span className="block text-xs text-muted-foreground">
-                        {p.market.kind} · {p.first.q} 净份 · Predict {p.market.labels[p.first.i]} + Poly{' '}
-                        {p.market.labels[1 - p.first.i]}
+                        {p.market.kind} · 两边各 {p.first.q} 净份 · Predict {p.market.labels[p.first.i]} +
+                        Poly {p.market.labels[1 - p.first.i]}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        首次 {date(p.firstAt)} · 记录 {p.count} 次
                       </span>
                     </span>
-                    <span>
-                      首次 +{usd(p.first.pnl)}
-                      <span className="block text-xs">{date(p.firstAt)}</span>
-                    </span>
-                    <span className="text-teal-700 dark:text-teal-400">
-                      峰值 +{usd(p.peak)}
-                      <span className="block text-xs">峰值成本 {usd(p.first.q - p.peak)}</span>
-                    </span>
-                    <span>
-                      最近 +{usd(p.last.pnl)}
-                      <span className="block text-xs">{date(p.lastAt)}</span>
-                    </span>
-                    <span>
-                      {state[p.state]} · {p.count} 次
-                      <span className="block text-xs text-muted-foreground">
+                    <ReturnSummary period={p} basis={basis} />
+                    <span className="flex flex-wrap items-center justify-between gap-1 lg:flex-col lg:items-end">
+                      {state[p.state]}
+                      <span className="text-xs text-muted-foreground">最后记录 {date(p.lastAt)}</span>
+                      <span className="text-xs text-teal-700 dark:text-teal-400">
                         {selected === p.id ? '收起' : '查看逐次报价'}
                       </span>
                     </span>

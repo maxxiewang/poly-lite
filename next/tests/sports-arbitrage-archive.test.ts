@@ -1,3 +1,4 @@
+import { initialFilter, meets, roiLabel } from '../sports-arbitrage/filters'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -126,6 +127,39 @@ test('thresholds count periods before pagination and apply budget to the selecte
     )
     assert.equal(archivePage(db, 1, '', '', 500, { ...filter, metric: 'roi', min: 0.806 }).total, 24)
     assert.equal(archivePage(db, 1, '', '', 500, { ...filter, metric: 'cents', min: 0.806 }).total, 0)
+  } finally {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('compare fee-adjusted returns across sizes at the default 4% threshold', () => {
+  for (const scale of [1, 0.01]) {
+    const quote = { pnl: 21.07698 * scale, total: 478.92302 * scale, q: 500 * scale }
+    assert.equal(roiLabel(quote), '+4.40%')
+    assert.ok(meets(quote, initialFilter))
+    assert.ok(!meets(quote, { ...initialFilter, min: 5 }))
+  }
+  assert.ok(!meets({ pnl: 4, total: 496, q: 500 }, initialFilter))
+})
+
+test('ROI presets count matching periods across all sizes before listing results', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arb-roi-'))
+  const db = openArchive(dir)
+  try {
+    const scan = snapshot(Date.now(), 1)
+    for (const quote of scan.rows[0].quotes) {
+      quote.pnl = (21.07698 * quote.q) / 500
+      quote.total = quote.q - quote.pnl
+    }
+    saveScan(db, scan)
+    for (const basis of ['first', 'peak', 'last'] as const) {
+      const filter = { ...initialFilter, basis }
+      const result = archivePage(db, 1, '', '', 0, filter)
+      assert.deepEqual(result.counts, [12, 12, 12, 12, 0, 0])
+      assert.equal(result.periods.length, 12)
+      assert.equal(archivePage(db, 1, '', '', 0, { ...filter, min: 5 }).total, 0)
+    }
   } finally {
     db.close()
     rmSync(dir, { recursive: true, force: true })

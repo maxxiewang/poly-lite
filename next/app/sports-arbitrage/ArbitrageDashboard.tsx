@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
-import { initialFilter, thresholds, meets } from '@/sports-arbitrage/filters'
+import { initialFilter, thresholds, meets, roiLabel } from '@/sports-arbitrage/filters'
 import ProfitFilter from './ProfitFilter'
 import OpportunityHistory from './OpportunityHistory'
 import type { Snapshot } from '@/sports-arbitrage/scan'
@@ -341,7 +341,7 @@ export default function ArbitrageDashboard() {
               <span>Predict · 买入均价</span>
               <span>Poly · 对冲均价</span>
               <span>含费成本 / 组</span>
-              <span>预计利润 / 收益率</span>
+              <span>预计收益率</span>
             </div>
             {filtered.slice(0, limit).map(({ row: r, best, directions }) => (
               <details key={r.id} className="border-b border-border-muted text-sm tabular-nums">
@@ -367,8 +367,8 @@ export default function ArbitrageDashboard() {
                     {cents(best.total / size)}
                   </div>
                   <div className={teal}>
-                    <strong>{profitLabel(best.pnl)}</strong>
-                    <span className="ml-2 text-xs">{((100 * best.pnl) / best.total).toFixed(3)}% ⌄</span>
+                    <strong>{roiLabel(best)}</strong>
+                    <span className="ml-2 text-xs">⌄</span>
                   </div>
                 </summary>
                 <div className="space-y-2 bg-surface-muted px-5 py-4 text-xs leading-5">
@@ -390,7 +390,8 @@ export default function ArbitrageDashboard() {
                       <p key={q.i}>
                         Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
                         {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
-                        {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
+                        {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}{' '}
+                        · 收益率 {roiLabel(q)}
                       </p>
                     ))}
                 </div>

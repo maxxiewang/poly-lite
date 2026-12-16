@@ -55,7 +55,14 @@ export default function ProfitFilter({
           />
         </label>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium" aria-live="polite">
+          {f.min === 0
+            ? '全部正收益'
+            : (f.metric === 'roi' ? '收益率' : f.metric === 'usd' ? '预计利润' : '每组利润') +
+              ' ≥ ' +
+              label(f.min)}
+        </span>
         {thresholds.map((n, i) => (
           <button
             key={n}
@@ -74,7 +81,8 @@ export default function ProfitFilter({
         ))}
       </div>
       <p className="text-xs leading-5 text-muted-foreground">
-        各档统计达到或超过门槛的数量，不能相加。总成本只筛选已有净份额档位，不按预算缩放。
+        收益率 +4% 表示按该报价每投入 $100 预计赚
+        $4。不同份额的成交均价可能不同。各档统计达到或超过门槛的数量，不能相加。总成本仅筛选已有份额。
       </p>
     </div>
   )
