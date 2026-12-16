@@ -57,6 +57,16 @@ module.exports = {
       env: { NODE_ENV: 'production', ...(process.env.DB_PATH ? { DB_PATH: process.env.DB_PATH } : {}) },
     },
     {
+      name: 'sports-arbitrage-live',
+      script: 'node',
+      args: '--env-file=.env.production --env-file-if-exists=.env.production.local --import tsx scripts/sports-arbitrage-live.ts --watch',
+      cwd: __dirname,
+      instances: 1,
+      restart_delay: 10000,
+      kill_timeout: 60000,
+      env: { NODE_ENV: 'production' },
+    },
+    {
       name: 'sports-middle-live',
       script: 'node',
       args: '--env-file=.env.production --import tsx scripts/sports-middle-live.ts --watch',

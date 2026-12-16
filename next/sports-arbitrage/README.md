@@ -48,3 +48,11 @@
 交付顺序为双平台只读探测和映射审计、离线报价与异常情景验证、实时复核与独立归档、前端及双边结算核对。验证需覆盖方向翻转、错线、错场、规则变化、双边 0.5、单侧作废、缺档、过期、断线恢复及重复计数。
 
 参考 [Predict 市场](https://dev.predict.fun/api/markets/get-markets)、[盘口](https://dev.predict.fun/concepts/order-book)、[费用](https://dev.predict.fun/trading/fees)、[速率限制](https://dev.predict.fun/resources/rate-limits)、[Polymarket 费用](https://docs.polymarket.com/trading/fees)。
+
+## 当前运行方式
+
+在 next 目录使用 Node 24 运行 `node --env-file=.env.local --import tsx scripts/sports-arbitrage-live.ts --watch`。去掉 --watch 可单次扫描。生产部署由 PM2 单实例 sports-arbitrage-live 执行，密钥通过运行环境或未跟踪的 .env.production.local 注入。
+
+每轮按 Predict SPORTS_NBA 开放市场游标读至末页，去重后保留胜负、让分、大小分，按关联 ID 查询 Gamma。分页失败和重复游标均标记未完成。目录完整不等于可估价，缺失关联、规则不一致、报价不同步及数量不足的盘口不会判为盈利。每轮结束后等待 20 秒，Predict 限流时等待 60 秒。
+
+Worker 和 Next 应用共享本机 sports-arbitrage/state/opportunities.sqlite。/sports-arbitrage 的“盈利盘口留痕”支持搜索、分页、筛选和逐次报价明细。每个规模、方向单独归档正价差观察值，非正报价结束区间，缺报或两次间隔超过 120 秒记观测中断。前端暂停只影响页面刷新。此版本保存估算均价、费用、利润和市场标识，未保存逐档订单簿，尚未接入 WebSocket、延迟复核和双平台最终结算。

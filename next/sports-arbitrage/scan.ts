@@ -118,8 +118,14 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
     }
   }
   const markets = new Map<number, Market>()
+  const cursors = new Set<string>()
   let cursor = ''
-  for (let i = 0; i < 3; i++) {
+  let pages = 0,
+    fetched = 0,
+    duplicates = 0,
+    excluded = 0
+  let complete = false
+  while (true) {
     const page = await read<{ data: Market[]; cursor?: string }>(
       'Predict',
       'https://api.predict.fun/v1/markets?first=100&marketVariant=SPORTS_NBA&status=OPEN' +
@@ -129,142 +135,203 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
       errors.Predict ??= '无法读取市场'
       break
     }
-    for (const m of page.data)
-      if (m.marketType in kinds && m.tradingStatus === 'OPEN' && m.categorySlug.startsWith('nba-'))
-        markets.set(m.id, m)
+    pages++
+    fetched += page.data.length
+    for (const m of page.data) {
+      if (!Object.hasOwn(kinds, m.marketType) || m.tradingStatus !== 'OPEN') {
+        excluded++
+        continue
+      }
+      if (markets.has(m.id)) duplicates++
+      markets.set(m.id, m)
+    }
     cursor = page.cursor ?? ''
-    if (!cursor) break
+    if (!cursor) {
+      complete = true
+      break
+    }
+    if (typeof cursor !== 'string' || cursors.has(cursor) || !page.data.length) {
+      errors.Predict = '分页游标异常'
+      break
+    }
+    cursors.add(cursor)
   }
   const list = Array.from(markets.values())
-  const ids = list.map(idOf).filter(Boolean)
-  const unique = new Set(ids.filter((v, i) => ids.indexOf(v) === i && ids.lastIndexOf(v) === i))
+  const unique = new Set<string>()
+  const seen = new Set<string>()
+  for (const id of list.map(idOf).filter(Boolean)) {
+    if (seen.has(id)) unique.delete(id)
+    else {
+      seen.add(id)
+      unique.add(id)
+    }
+  }
   const gamma = new Map<string, Gamma>()
+  const batches = chunks(Array.from(unique), 30)
   await Promise.all(
-    chunks(Array.from(unique), 30).map(async (batch) => {
-      const data = await read<Gamma[]>(
-        'Gamma',
-        'https://gamma-api.polymarket.com/markets?limit=100&' +
-          batch.map((id) => 'condition_ids=' + encodeURIComponent(id)).join('&'),
-      )
-      if (!Array.isArray(data)) {
-        errors.Gamma ??= '无法读取市场'
-        return
+    Array.from({ length: Math.min(8, batches.length) }, async () => {
+      while (batches.length) {
+        const batch = batches.shift()!
+
+        const data = await read<Gamma[]>(
+          'Gamma',
+          'https://gamma-api.polymarket.com/markets?limit=100&' +
+            batch.map((id) => 'condition_ids=' + encodeURIComponent(id)).join('&'),
+        )
+        if (!Array.isArray(data)) {
+          errors.Gamma ??= '无法读取市场'
+          continue
+        }
+        for (const g of data) gamma.set(g.conditionId.toLowerCase(), g)
       }
-      for (const g of data) gamma.set(g.conditionId.toLowerCase(), g)
     }),
   )
   const matches = list.map((m) => {
     const g = gamma.get(idOf(m))
     return { m, g, tokens: g && unique.has(idOf(m)) ? matchMarket(m, g) : null }
   })
-  const predict = new Map<number, { book: Book; at: number }>()
-  const poly = new Map<string, { book: PolyBook; at: number }>()
-  await Promise.all([
-    ...chunks(list, 100).map(async (batch) => {
-      const result = await read<{ data: Book[] }>(
-        'Predict',
-        'https://api.predict.fun/v1/markets/orderbooks?ids=' + batch.map((m) => m.id).join(','),
-      )
-      if (!Array.isArray(result?.data)) {
-        errors.Predict ??= '盘口缺失'
-        return
-      }
-      for (const book of result.data) predict.set(book.marketId, { book, at: Date.now() })
-    }),
-    ...chunks(
-      matches.flatMap((x) => x.tokens ?? []),
-      100,
-    ).map(async (batch) => {
-      const result = await read<PolyBook[]>(
-        'CLOB',
-        'https://clob.polymarket.com/books',
-        JSON.stringify(batch.map((token_id) => ({ token_id }))),
-      )
-      if (!Array.isArray(result)) {
-        errors.CLOB ??= '盘口缺失'
-        return
-      }
-      for (const book of result) poly.set(book.asset_id, { book, at: Date.now() })
-    }),
-  ])
-  const at = Date.now()
-  const rows = matches.map(({ m, g, tokens }) => {
-    const p = predict.get(m.id)
-    const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
-    const labels = [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.name ?? '—')
-    const fees = g?.feesEnabled === false ? { rate: 0, exponent: 1 } : g?.feeSchedule
-    let reason = !idOf(m)
-      ? '关联 ID 缺失或多重'
-      : !unique.has(idOf(m))
-        ? '重复关联'
-        : !g
-          ? errors.Gamma
-            ? 'Gamma 数据缺失'
-            : '未找到对应市场'
-          : !tokens
-            ? '规则或方向待核验'
-            : !p
-              ? 'Predict 缺盘口'
-              : sides.every((side) => side.length) &&
-                  sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
-                ? 'Predict 盘口交叉'
-                : !fees || m.feeExponent !== 1
-                  ? '费率待核验'
-                  : ''
-    const quotes = []
-    if (!reason && tokens && p && fees) {
-      for (const i of [0, 1]) {
-        const a = poly.get(tokens[1 - i])
-        if (!a) {
-          reason = 'CLOB 缺盘口'
-          continue
+  // Price each batch immediately. A slow later batch must not age out earlier pairs.
+  async function price(batchRows: typeof matches) {
+    const predict = new Map<number, { book: Book; at: number }>()
+    const poly = new Map<string, { book: PolyBook; at: number }>()
+    await Promise.all([
+      ...chunks(
+        batchRows.map((x) => x.m),
+        100,
+      ).map(async (batch) => {
+        const result = await read<{ data: Book[] }>(
+          'Predict',
+          'https://api.predict.fun/v1/markets/orderbooks?ids=' + batch.map((m) => m.id).join(','),
+        )
+        if (!Array.isArray(result?.data)) {
+          errors.Predict ??= '盘口缺失'
+          return
         }
-        if (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000) {
-          reason = '快照不同步'
-          continue
+        for (const book of result.data) predict.set(book.marketId, { book, at: Date.now() })
+      }),
+      ...chunks(
+        batchRows.flatMap((x) => x.tokens ?? []),
+        100,
+      ).map(async (batch) => {
+        const result = await read<PolyBook[]>(
+          'CLOB',
+          'https://clob.polymarket.com/books',
+          JSON.stringify(batch.map((token_id) => ({ token_id }))),
+        )
+        if (!Array.isArray(result)) {
+          errors.CLOB ??= '盘口缺失'
+          return
         }
-        const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
-        for (const q of [5, 10, 25, 50, 100, 500]) {
-          const r = estimateHedge({
-            netShares: q,
-            polyAsks: asks,
-            polyFees: fees,
-            polyMinShares: Number(a.book.min_order_size),
-            predictAsks: sides[i],
-            predictBps: m.feeRateBps,
-            extraUsd: 0,
-            payouts: [[0.5, 0.5]],
-          })
-          if (r)
-            quotes.push({
-              q,
-              i,
-              total: r.totalUsd,
-              pnl: r.worstUsd,
-              positive: r.positive,
-              polyPrice: r.poly.spend / q,
-              predictPrice: r.predict.spend / r.predict.gross,
-              polyFee: r.poly.fee,
-              withheld: r.predict.withheld,
+        for (const book of result) poly.set(book.asset_id, { book, at: Date.now() })
+      }),
+    ])
+    const at = Date.now()
+    return batchRows.map(({ m, g, tokens }) => {
+      const p = predict.get(m.id)
+      const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
+      const labels = [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.name ?? '—')
+      const fees = g?.feesEnabled === false ? { rate: 0, exponent: 1 } : g?.feeSchedule
+      let reason = !idOf(m)
+        ? '关联 ID 缺失或多重'
+        : !unique.has(idOf(m))
+          ? '重复关联'
+          : !g
+            ? errors.Gamma
+              ? 'Gamma 数据缺失'
+              : '未找到对应市场'
+            : !tokens
+              ? '规则或方向待核验'
+              : !p
+                ? 'Predict 缺盘口'
+                : sides.every((side) => side.length) &&
+                    sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
+                  ? 'Predict 盘口交叉'
+                  : !fees || m.feeExponent !== 1
+                    ? '费率待核验'
+                    : ''
+      const quotes = []
+      if (!reason && tokens && p && fees) {
+        for (const i of [0, 1]) {
+          const a = poly.get(tokens[1 - i])
+          if (!a) {
+            reason = 'CLOB 缺盘口'
+            continue
+          }
+          if (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000) {
+            reason = '快照不同步'
+            continue
+          }
+          const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
+          for (const q of [5, 10, 25, 50, 100, 500]) {
+            const r = estimateHedge({
+              netShares: q,
+              polyAsks: asks,
+              polyFees: fees,
+              polyMinShares: Number(a.book.min_order_size),
+              predictAsks: sides[i],
+              predictBps: m.feeRateBps,
+              extraUsd: 0,
+              payouts: [[0.5, 0.5]],
             })
+            if (r)
+              quotes.push({
+                q,
+                i,
+                total: r.totalUsd,
+                pnl: r.worstUsd,
+                positive: r.positive,
+                polyPrice: r.poly.spend / q,
+                predictPrice: r.predict.spend / r.predict.gross,
+                polyFee: r.poly.fee,
+                withheld: r.predict.withheld,
+              })
+          }
         }
       }
-    }
-    return {
-      id: m.id,
-      slug: m.categorySlug,
-      question: m.question,
-      kind: kinds[m.marketType as keyof typeof kinds],
-      linked: !!idOf(m),
-      matched: !!tokens,
-      labels,
-      prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
-      delay: m.speedBump?.liveDelayMs,
-      bps: m.feeRateBps,
-      quotes,
-      reason: reason || '深度或最小订单限制',
-    }
-  })
-  return { at, duration: Date.now() - start, more: !!cursor, errors, calls, rows }
+      return {
+        id: m.id,
+        conditionId: idOf(m),
+        polySlug: g?.slug,
+        observedAt: at,
+        hasBook: !!p,
+        polyFees: fees,
+        tokens,
+        slug: m.categorySlug,
+        question: m.question,
+        kind: kinds[m.marketType as keyof typeof kinds],
+        linked: !!idOf(m),
+        matched: !!tokens,
+        labels,
+        prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
+        delay: m.speedBump?.liveDelayMs,
+        bps: m.feeRateBps,
+        quotes,
+        reason: reason || '深度或最小订单限制',
+      }
+    })
+  }
+  const groups = chunks(matches, 100)
+  const rows: Awaited<ReturnType<typeof price>> = []
+  for (const block of chunks(groups, 4)) rows.push(...(await Promise.all(block.map(price))).flat())
+  const reasons: Record<string, number> = {}
+  for (const row of rows) if (!row.quotes.length) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1
+  const coverage = {
+    pages,
+    fetched,
+    duplicates,
+    excluded,
+    complete,
+    reasons,
+    books: rows.filter((r) => r.hasBook).length,
+    priced: rows.filter((r) => r.quotes.length).length,
+    both: rows.filter((r) => r.quotes.some((q) => q.i === 0) && r.quotes.some((q) => q.i === 1)).length,
+    types: Object.values(kinds).map((kind) => ({
+      kind,
+      total: rows.filter((r) => r.kind === kind).length,
+      priced: rows.filter((r) => r.kind === kind && r.quotes.length).length,
+    })),
+  }
+  const at = Date.now()
+  return { at, duration: at - start, coverage, errors, calls, rows }
 }
 export type Snapshot = Awaited<ReturnType<typeof scan>>

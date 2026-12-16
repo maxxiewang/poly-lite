@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
+import OpportunityHistory from './OpportunityHistory'
 import type { Snapshot } from '@/sports-arbitrage/scan'
 
 const teal = 'text-teal-700 dark:text-teal-400'
@@ -20,6 +21,9 @@ function profitLabel(value: number) {
 
 export default function ArbitrageDashboard() {
   const [data, setData] = useState<Snapshot>()
+  const [lastAt, setLastAt] = useState<number | null>()
+  const [archive, setArchive] = useState(false)
+  const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -39,7 +43,15 @@ export default function ArbitrageDashboard() {
         signal: AbortSignal.timeout(30000),
       })
       if (!r.ok) throw Error()
-      const s: Snapshot = await r.json()
+      const result: { snapshot: Snapshot | null; lastAt: number | null } = await r.json()
+      setLastAt(result.lastAt)
+      setRevision((v) => v + 1)
+      const s = result.snapshot
+      if (!s) {
+        setError(false)
+        setData(undefined)
+        return
+      }
       setData(s)
       setHistory((old) =>
         [
@@ -100,7 +112,7 @@ export default function ArbitrageDashboard() {
           <div className={'text-xs font-semibold tracking-widest ' + teal}>NBA / POLYMARKET × PREDICT</div>
           <h1 className="mt-1 text-2xl font-semibold">同盘口对冲扫描</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            只读快照 · {paused ? '已暂停自动刷新' : '页面可见时每 20 秒刷新'} · 不提交订单
+            只读快照 · {paused ? '仅暂停页面刷新' : '页面可见时每 20 秒刷新'} · 不提交订单
           </p>
         </div>
         <div className="flex gap-2">
@@ -144,7 +156,13 @@ export default function ArbitrageDashboard() {
           <span className="text-xs tabular-nums text-muted-foreground sm:ml-auto">
             {data
               ? '快照 ' + time(data.at) + ' · 耗时 ' + (data.duration / 1000).toFixed(1) + 's'
-              : '正在读取市场和盘口…'}
+              : error
+                ? '快照读取失败'
+                : lastAt === undefined
+                  ? '正在读取市场和盘口…'
+                  : lastAt
+                    ? '快照过期 · ' + time(lastAt)
+                    : '等待后台首轮扫描'}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-5 p-5 sm:grid-cols-5">
@@ -159,7 +177,41 @@ export default function ArbitrageDashboard() {
           ))}
         </div>
       </section>
-      {(error || partial || data?.more) && (
+      {data && (
+        <section className="mt-3 rounded-xl border border-border bg-surface p-4 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <b className={data.coverage.complete ? teal : amber}>
+              NBA 开放市场目录 · {data.coverage.complete ? '已遍历' : '未扫完'} {data.coverage.pages} 页
+            </b>
+            <span>
+              返回 {data.coverage.fetched} · 重复 {data.coverage.duplicates} · 非目标 {data.coverage.excluded}
+            </span>
+            <span>Predict 有盘口 {data.coverage.books}</span>
+            <span>
+              可估价 {data.coverage.priced} / {rows.length} · 双向可估 {data.coverage.both}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+            <span>可估价 / 市场数（任一份额）</span>
+            {data.coverage.types.map((t) => (
+              <span key={t.kind}>
+                {t.kind} {t.priced} / {t.total}
+              </span>
+            ))}
+            {Object.entries(data.coverage.reasons).map(([k, n]) => (
+              <span key={k}>
+                {k} {n}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+      {!data && !error && lastAt !== undefined && (
+        <p className={'mt-4 text-sm ' + amber}>
+          {lastAt ? '后台快照超过两分钟未更新，已隐藏旧候选。' : '还未收到 Worker 快照。'} 历史留痕仍可查询。
+        </p>
+      )}
+      {(error || partial || (data && !data.coverage.complete)) && (
         <div
           className={'mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 px-4 py-3 text-sm ' + amber}
           role="status"
@@ -168,155 +220,175 @@ export default function ArbitrageDashboard() {
           <span>
             {error ? '本轮请求失败，已清空候选。 ' : ''}
             {partial ? '部分数据源异常，缺失报价未计入结果。 ' : ''}
-            {data?.more ? '仅扫描 NBA 前 3 页，最多 300 个市场。' : ''}
+            {data && !data.coverage.complete ? '市场分页未完成，本轮仅显示部分结果。' : ''}
           </span>
         </div>
       )}
-      <section className="mt-6 rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-3 p-4">
-          <h2 className="mr-auto font-semibold">
-            扣费后正价差{' '}
-            <span className="ml-1 text-sm font-normal text-muted-foreground">{filtered.length}</span>
-          </h2>
-          <label className={control + ' flex w-full items-center gap-2 sm:w-56'}>
-            <Search size={16} />
-            <input
-              className="w-full min-w-0 bg-transparent"
-              aria-label="搜索盘口"
-              placeholder="球队、盘口或市场 ID"
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-            />
-          </label>
-          <select
-            aria-label="盘口类型"
-            className={control}
-            value={kind}
-            onChange={(e) => setKind(e.target.value)}
+      <div className="mt-5 flex gap-2">
+        {['当前正价差', '盈利盘口留痕'].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={archive === !!i}
+            className={control + (archive === !!i ? ' font-semibold border-teal-600 ' + teal : '')}
+            onClick={() => setArchive(!!i)}
           >
-            <option value="">全部类型</option>
-            {['胜负', '让分', '大小分'].map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-          <select
-            aria-label="每腿净份额"
-            className={control}
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-          >
-            {sizes.map((q) => (
-              <option value={q} key={q}>
-                {q} 净份 / 腿
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="hidden grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr] gap-3 bg-surface-muted px-5 py-3 text-xs text-muted-foreground md:grid">
-          <span>比赛 / 盘口</span>
-          <span>Predict · 买入均价</span>
-          <span>Poly · 对冲均价</span>
-          <span>含费成本 / 组</span>
-          <span>预计利润 / 收益率</span>
-        </div>
-        {filtered.slice(0, limit).map(({ row: r, best, directions }) => (
-          <details key={r.id} className="border-b border-border-muted text-sm tabular-nums">
-            <summary className="grid cursor-pointer list-none grid-cols-2 items-center gap-3 px-5 py-4 hover:bg-surface-muted md:grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr]">
-              <div className="col-span-2 md:col-span-1">
-                <div className="font-medium">{r.question}</div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {r.kind} · {r.slug.slice(4).toUpperCase()}
-                </div>
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground md:hidden">Predict 买入均价</span>
-                <div>
-                  {r.labels[best.i]} {cents(best.predictPrice)}
-                </div>
-              </div>
-              <div>
-                <span className="block text-xs text-muted-foreground md:hidden">Poly 对冲均价</span>
-                {r.labels[1 - best.i]} {cents(best.polyPrice)}
-              </div>
-              <div>
-                <span className="mr-1 text-xs text-muted-foreground md:hidden">含费 / 组</span>
-                {cents(best.total / size)}
-              </div>
-              <div className={teal}>
-                <strong>{profitLabel(best.pnl)}</strong>
-                <span className="ml-2 text-xs">{((100 * best.pnl) / best.total).toFixed(3)}% ⌄</span>
-              </div>
-            </summary>
-            <div className="space-y-2 bg-surface-muted px-5 py-4 text-xs leading-5">
-              <p>
-                <a
-                  className={teal + ' underline'}
-                  href={'https://predict.fun/market/' + encodeURIComponent(r.slug)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Predict #{r.id} ↗
-                </a>{' '}
-                · {r.linked ? '有单一关联 ID' : '关联待核验'} · 费率 {r.bps} bps · 滚球延迟{' '}
-                {r.delay ?? '未知'} ms
-              </p>
-              {directions.map((q) => (
-                <p key={q.i}>
-                  Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
-                  {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
-                  {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
-                </p>
-              ))}
-            </div>
-          </details>
-        ))}
-        {!filtered.length && (
-          <p className="p-8 text-center text-sm text-muted-foreground">
-            {!data
-              ? error
-                ? '请求失败，请重新刷新'
-                : '正在扫描…'
-              : !quoted.length
-                ? '当前净份额缺少可估价的双边报价，无法判断是否盈利'
-                : !wins.length
-                  ? `本轮已估价 ${quoted.length} 个市场，每腿 ${size} 净份暂无扣费后正价差`
-                  : '当前筛选条件下没有正价差机会'}
-            {otherSizes.length > 0 && (
-              <span className="mt-3 block">
-                其他净份额有正价差
-                {otherSizes.map((n) => (
-                  <button key={n} className={control + ' ml-2 ' + teal} onClick={() => setSize(n)}>
-                    {n} 份
-                  </button>
-                ))}
-              </span>
-            )}
-          </p>
-        )}
-        {filtered.length > limit && (
-          <button className={'min-h-11 w-full text-sm ' + teal} onClick={() => setLimit(limit + 30)}>
-            再显示 30 条
+            {name}
           </button>
-        )}
-      </section>
-      <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        点击盘口查看费用与方向。按两侧净份额相等、稳定币等值估算，含吃单费，未计兑换、调拨和撮合延迟。快照价差不代表可成交收益。
-      </p>
-      <section className="mt-6 rounded-xl border border-border bg-surface p-5">
-        <h2 className="font-semibold">
-          本次浏览记录 <span className="text-xs font-normal text-muted-foreground">最近 10 轮</span>
-        </h2>
-        {history.map((h) => (
-          <div key={h.at} className="mt-3 flex flex-wrap gap-3 text-sm tabular-nums">
-            <span>{time(h.at)}</span>
-            <span>{h.count} 个市场</span>
-            <span>{(h.duration / 1000).toFixed(1)}s</span>
-            <span className={h.failed.length ? amber : teal}>
-              {h.failed.length ? h.failed.join(' / ') + ' 异常' : '请求完成'}
-            </span>
-          </div>
         ))}
-      </section>
+      </div>
+      {archive ? (
+        <OpportunityHistory revision={revision} />
+      ) : (
+        <>
+          <section className="mt-6 rounded-xl border border-border bg-surface">
+            <div className="flex flex-wrap items-center gap-3 p-4">
+              <h2 className="mr-auto font-semibold">
+                扣费后正价差{' '}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">{filtered.length}</span>
+              </h2>
+              <label className={control + ' flex w-full items-center gap-2 sm:w-56'}>
+                <Search size={16} />
+                <input
+                  className="w-full min-w-0 bg-transparent"
+                  aria-label="搜索盘口"
+                  placeholder="球队、盘口或市场 ID"
+                  value={term}
+                  onChange={(e) => setTerm(e.target.value)}
+                />
+              </label>
+              <select
+                aria-label="盘口类型"
+                className={control}
+                value={kind}
+                onChange={(e) => setKind(e.target.value)}
+              >
+                <option value="">全部类型</option>
+                {['胜负', '让分', '大小分'].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+              <select
+                aria-label="每腿净份额"
+                className={control}
+                value={size}
+                onChange={(e) => setSize(Number(e.target.value))}
+              >
+                {sizes.map((q) => (
+                  <option value={q} key={q}>
+                    {q} 净份 / 腿
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="hidden grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr] gap-3 bg-surface-muted px-5 py-3 text-xs text-muted-foreground md:grid">
+              <span>比赛 / 盘口</span>
+              <span>Predict · 买入均价</span>
+              <span>Poly · 对冲均价</span>
+              <span>含费成本 / 组</span>
+              <span>预计利润 / 收益率</span>
+            </div>
+            {filtered.slice(0, limit).map(({ row: r, best, directions }) => (
+              <details key={r.id} className="border-b border-border-muted text-sm tabular-nums">
+                <summary className="grid cursor-pointer list-none grid-cols-2 items-center gap-3 px-5 py-4 hover:bg-surface-muted md:grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr]">
+                  <div className="col-span-2 md:col-span-1">
+                    <div className="font-medium">{r.question}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {r.kind} · {r.slug.slice(4).toUpperCase()}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground md:hidden">Predict 买入均价</span>
+                    <div>
+                      {r.labels[best.i]} {cents(best.predictPrice)}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block text-xs text-muted-foreground md:hidden">Poly 对冲均价</span>
+                    {r.labels[1 - best.i]} {cents(best.polyPrice)}
+                  </div>
+                  <div>
+                    <span className="mr-1 text-xs text-muted-foreground md:hidden">含费 / 组</span>
+                    {cents(best.total / size)}
+                  </div>
+                  <div className={teal}>
+                    <strong>{profitLabel(best.pnl)}</strong>
+                    <span className="ml-2 text-xs">{((100 * best.pnl) / best.total).toFixed(3)}% ⌄</span>
+                  </div>
+                </summary>
+                <div className="space-y-2 bg-surface-muted px-5 py-4 text-xs leading-5">
+                  <p>
+                    <a
+                      className={teal + ' underline'}
+                      href={'https://predict.fun/market/' + encodeURIComponent(r.slug)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Predict #{r.id} ↗
+                    </a>{' '}
+                    · {r.linked ? '有单一关联 ID' : '关联待核验'} · 费率 {r.bps} bps · 滚球延迟{' '}
+                    {r.delay ?? '未知'} ms
+                  </p>
+                  {directions.map((q) => (
+                    <p key={q.i}>
+                      Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
+                      {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
+                      {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
+                    </p>
+                  ))}
+                </div>
+              </details>
+            ))}
+            {!filtered.length && (
+              <p className="p-8 text-center text-sm text-muted-foreground">
+                {!data
+                  ? error
+                    ? '请求失败，请重新刷新'
+                    : lastAt === undefined
+                      ? '正在扫描…'
+                      : '暂无有效后台快照'
+                  : !quoted.length
+                    ? '当前净份额缺少可估价的双边报价，无法判断是否盈利'
+                    : !wins.length
+                      ? `本轮已估价 ${quoted.length} 个市场，每腿 ${size} 净份暂无扣费后正价差`
+                      : '当前筛选条件下没有正价差机会'}
+                {otherSizes.length > 0 && (
+                  <span className="mt-3 block">
+                    其他净份额有正价差
+                    {otherSizes.map((n) => (
+                      <button key={n} className={control + ' ml-2 ' + teal} onClick={() => setSize(n)}>
+                        {n} 份
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </p>
+            )}
+            {filtered.length > limit && (
+              <button className={'min-h-11 w-full text-sm ' + teal} onClick={() => setLimit(limit + 30)}>
+                再显示 30 条
+              </button>
+            )}
+          </section>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">
+            点击盘口查看费用与方向。按两侧净份额相等、稳定币等值估算，含吃单费，未计兑换、调拨和撮合延迟。快照价差不代表可成交收益。
+          </p>
+          <section className="mt-6 rounded-xl border border-border bg-surface p-5">
+            <h2 className="font-semibold">
+              本次浏览记录 <span className="text-xs font-normal text-muted-foreground">最近 10 轮</span>
+            </h2>
+            {history.map((h) => (
+              <div key={h.at} className="mt-3 flex flex-wrap gap-3 text-sm tabular-nums">
+                <span>{time(h.at)}</span>
+                <span>{h.count} 个市场</span>
+                <span>{(h.duration / 1000).toFixed(1)}s</span>
+                <span className={h.failed.length ? amber : teal}>
+                  {h.failed.length ? h.failed.join(' / ') + ' 异常' : '请求完成'}
+                </span>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
     </div>
   )
 }

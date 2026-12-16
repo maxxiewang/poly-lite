@@ -1,16 +1,16 @@
-import { scan, type Snapshot } from '@/sports-arbitrage/scan'
-
+import { latestScan, openArchive, staleMs } from '@/sports-arbitrage/archive'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-let latest: Snapshot | undefined
-let pending: Promise<Snapshot> | undefined
 export async function GET() {
-  if (!latest || Date.now() - latest.at > 10_000) {
-    pending ??= scan().finally(() => {
-      pending = undefined
-    })
-    latest = await pending
+  const db = openArchive()
+  try {
+    const snapshot = latestScan(db)
+    const fresh = snapshot && Date.now() - snapshot.at <= staleMs
+    return Response.json(
+      { snapshot: fresh ? snapshot : null, lastAt: snapshot?.at ?? null },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  } finally {
+    db.close()
   }
-  return Response.json(latest, { headers: { 'Cache-Control': 'no-store' } })
 }

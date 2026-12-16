@@ -85,3 +85,32 @@ test('missing key, Gamma outage or mismatched terms do not create candidates', a
     assert.deepEqual(s.rows[0].prices, [0.52, 0.5])
   }
 })
+
+test('cursor traversal covers page four, deduplicates IDs and reports a stuck or failed page', async () => {
+  for (const mode of ['complete', 'repeat', 'failed']) {
+    let n = 0
+    const s = await scan('private-test', async (url, init) => {
+      if (String(url).includes('/markets?first=')) {
+        n++
+        assert.equal(new URL(String(url)).searchParams.get('after'), n === 1 ? null : 'cursor ' + (n - 1))
+        if (n === 4 && mode === 'failed') return new Response(null, { status: 429 })
+        const data = Array.from({ length: 100 }, (_, i) => ({
+          ...market,
+          id: 100 * (n - 1) + i,
+          polymarketConditionIds: [],
+        }))
+        if (n === 4) data.push(data[0])
+        return Response.json({
+          data,
+          cursor: n === 4 ? (mode === 'repeat' ? 'cursor 3' : null) : 'cursor ' + n,
+        })
+      }
+      return mock()(url, init)
+    })
+    assert.equal(n, 4)
+    assert.equal(s.rows.length, mode === 'failed' ? 300 : 400)
+    assert.equal(s.coverage.duplicates, mode === 'failed' ? 0 : 1)
+    assert.equal(s.coverage.complete, mode === 'complete')
+    assert.equal(!!s.errors.Predict, mode !== 'complete')
+  }
+})
