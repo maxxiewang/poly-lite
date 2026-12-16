@@ -1,3 +1,5 @@
+import { plausibleCost } from './filters'
+import { freshPair, type BookTimes } from './books'
 import { orderCost } from './order-cost'
 import { estimateHedge, predictNoAsks } from './quote'
 
@@ -30,6 +32,7 @@ export type Gamma = {
   description: string
   slug: string
   secondsDelay?: number
+  line?: number
   sportsMarketType: string
   active: boolean
   acceptingOrders: boolean
@@ -40,7 +43,13 @@ export type Gamma = {
   feeSchedule?: { rate: number; exponent: number }
 }
 export type Book = { updateTimestampMs?: number; marketId: number; asks: Level[]; bids: Level[] }
-export type PolyBook = { asset_id: string; asks: { price: string; size: string }[]; min_order_size: string }
+export type PolyBook = {
+  timestamp?: string | number
+  market?: string
+  asset_id: string
+  asks: { price: string; size: string }[]
+  min_order_size: string
+}
 const kinds = { SPORTS_MONEYLINE: '胜负', SPORTS_SPREADS: '让分', SPORTS_TOTALS: '大小分' }
 const clean = (s: string) => s?.toLowerCase().replace(/\s+/g, ' ').trim()
 const idOf = (m: Market) =>
@@ -56,15 +65,16 @@ function pair(value: string): string[] {
   }
 }
 
-// Conservative first pass. Do not infer opposite sides from condition ID alone.
-export function matchMarket(m: Market, g: Gamma) {
+// Align the exchange tokens to Predict indexSet 1 and 2. Only the hedge leg flips sides.
+function mapping(m: Market, g: Gamma) {
   if (
     !idOf(m) ||
     idOf(m) !== g.conditionId.toLowerCase() ||
     !g.active ||
     g.closed ||
     !g.acceptingOrders ||
-    !g.slug.startsWith(m.categorySlug) ||
+    !m.categorySlug ||
+    !(g.slug === m.categorySlug || g.slug.startsWith(m.categorySlug + '-')) ||
     m.marketType !== 'SPORTS_' + g.sportsMarketType?.toUpperCase() ||
     !m.description ||
     clean(m.description) !== clean(g.description) ||
@@ -72,29 +82,46 @@ export function matchMarket(m: Market, g: Gamma) {
     clean(m.question) !== clean(g.question)
   )
     return null
-  const names = pair(g.outcomes).map(clean)
+  const outcomes = pair(g.outcomes)
+  const names = outcomes.map(clean)
   const tokens =
     g.version === 'v2'
       ? pair(Array.isArray(g.positionIds) ? JSON.stringify(g.positionIds) : (g.positionIds ?? ''))
       : pair(g.clobTokenIds)
   if (!tokens.length || !names.length || m.outcomes.length !== 2) return null
-  const total = m.marketType === 'SPORTS_TOTALS'
-  if (m.marketType !== 'SPORTS_MONEYLINE' && !/\d+\.5\b/.test(m.question)) return null
-  const indices = [1, 2].map((index) => {
-    const outcome = m.outcomes.find((o) => o.indexSet === index)
-    if (!outcome) return -1
-    const name = clean(outcome.name)
-    if (total) {
-      const line = m.question.match(/(\d+\.5)\b/)?.[1]
-      if (name !== 'over ' + line && name !== 'under ' + line) return -1
-      return names.indexOf(name.split(' ')[0])
+  const ordered = [1, 2].map((index) => m.outcomes.find((o) => o.indexSet === index))
+  if (!ordered[0] || !ordered[1] || names[0] === names[1] || names.some((n) => !n)) return null
+  if (ordered[0].onChainId && ordered[0].onChainId === ordered[1].onChainId) return null
+  const question = clean(m.question)
+  const sides = ordered.map((o) => clean(o?.variantData?.team?.name || o?.name || ''))
+  const spread = question.match(/^spread: (.+) \(([+-]\d+\.5)\)$/)
+  if (m.marketType === 'SPORTS_TOTALS') {
+    const line = question.match(/(?:^|: )o\/u (\d+\.5)$/)?.[1]
+    if (!line || (g.line != null && g.line !== Number(line))) return null
+    for (const i of [0, 1]) {
+      const side = sides[i]
+      if (side !== 'over ' + line && side !== 'under ' + line) return null
+      sides[i] = side.split(' ')[0]
     }
-    const team = outcome.variantData?.team?.name
-    if (team) return names.indexOf(clean(team))
-    return names.indexOf(name)
-  })
+  } else if (m.marketType === 'SPORTS_SPREADS') {
+    if (!spread || !sides.includes(spread[1]) || (g.line != null && g.line !== Number(spread[2]))) return null
+  } else if (m.marketType === 'SPORTS_MONEYLINE') {
+    const teams = question.split(/ vs\.? /)
+    if (teams.length !== 2 || !sides.every((side) => teams.includes(side))) return null
+  } else return null
+  const indices = sides.map((side) => names.indexOf(side))
   if (indices.includes(-1) || indices[0] === indices[1]) return null
-  return indices.map((i) => tokens[i])
+  const polyOutcomes = indices.map((i) => outcomes[i])
+  const directions = polyOutcomes.map((name, i) => {
+    if (m.marketType === 'SPORTS_TOTALS') return ordered[i]!.name
+    if (!spread) return name
+    const line = Number(spread[2]) * (sides[i] === spread[1] ? 1 : -1)
+    return name + ' ' + (line > 0 ? '+' : '') + line
+  })
+  return { tokens: indices.map((i) => tokens[i]), polyOutcomes, directions }
+}
+export function matchMarket(m: Market, g: Gamma) {
+  return mapping(m, g)?.tokens ?? null
 }
 
 function chunks<T>(items: T[], size: number) {
@@ -203,7 +230,14 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
   )
   const matches = list.map((m) => {
     const g = gamma.get(idOf(m))
-    return { m, g, tokens: g && unique.has(idOf(m)) ? matchMarket(m, g) : null }
+    const match = g && unique.has(idOf(m)) ? mapping(m, g) : null
+    return {
+      m,
+      g,
+      tokens: match?.tokens ?? null,
+      polyOutcomes: match?.polyOutcomes,
+      directions: match?.directions,
+    }
   })
   // Price each batch immediately. A slow later batch must not age out earlier pairs.
   async function price(batchRows: typeof matches) {
@@ -245,7 +279,7 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
       poly.forEach(({ book }, id) => audit.poly.set(id, book))
     }
     const at = Date.now()
-    return batchRows.map(({ m, g, tokens }) => {
+    return batchRows.map(({ m, g, tokens, directions, polyOutcomes }) => {
       const labels = [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.name ?? '—')
       const fees = g?.feesEnabled === false ? { rate: 0, exponent: 1 } : g?.feeSchedule
       const blocked = !idOf(m)
@@ -278,6 +312,8 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         linked: !!idOf(m),
         matched: !!tokens,
         labels,
+        directions,
+        polyOutcomes,
         delay: m.speedBump?.liveDelayMs,
         polyDelayMs: (g?.secondsDelay ?? 0) * 1000,
         bps: m.feeRateBps,
@@ -292,7 +328,7 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
   const at = Date.now()
   return { at, duration: at - start, coverage, errors, calls, rows }
 }
-type Meta = {
+type Meta = BookTimes & {
   id: number
   conditionId: string
   polySlug?: string
@@ -307,7 +343,8 @@ type Meta = {
   linked: boolean
   matched: boolean
   labels: string[]
-  bookTimes?: { predict?: number; poly: (number | undefined)[] }
+  directions?: string[]
+  polyOutcomes?: string[]
   polyDelayMs?: number
   delay?: number
   bps: number
@@ -318,9 +355,19 @@ export function priceMarket(
   p: { book: Book; at: number } | undefined,
   poly: Map<string, { book: PolyBook; at: number }>,
   at: number,
-  stream = false,
 ) {
   const { tokens, polyFees: fees } = meta
+  const times: BookTimes = {
+    exchangeTimes: {
+      predict: p?.book.updateTimestampMs,
+      poly:
+        tokens?.map((token) => {
+          const ts = poly.get(token)?.book.timestamp
+          return ts == null ? undefined : Number(ts)
+        }) ?? [],
+    },
+    bookTimes: { predict: p?.at, poly: tokens?.map((token) => poly.get(token)?.at) ?? [] },
+  }
   const sides = [p?.book.asks ?? [], predictNoAsks(p?.book.bids ?? [])]
   let reason =
     meta.blocked ||
@@ -330,18 +377,31 @@ export function priceMarket(
           sides.reduce((sum, side) => sum + Math.min(...side.map((l) => l[0])), 0) <= 1
         ? 'Predict 盘口交叉'
         : '')
+  if (!reason && tokens) {
+    const [a, b] = tokens.map((token) => poly.get(token)?.book)
+    if (a?.asks.length && b?.asks.length) {
+      const best = (book: PolyBook) => Math.min(...book.asks.map((level) => Number(level.price)))
+      if (best(a) + best(b) < 1 - 1e-9) reason = 'Poly 盘口交叉'
+    }
+  }
   const quotes = []
   if (!reason && tokens && p && fees) {
     for (const i of [0, 1]) {
       const a = poly.get(tokens[1 - i])
       if (!a) {
-        reason = 'CLOB 缺盘口'
+        reason ||= 'CLOB 缺盘口'
         continue
       }
-      // REST samples need near-simultaneous reads. A synced stream retains
-      // unchanged levels until a change, disconnect, gap or failed audit.
-      if (!stream && (Math.abs(a.at - p.at) > 500 || at - Math.min(a.at, p.at) > 2000)) {
-        reason = '快照不同步'
+      if (
+        a.book.asset_id !== tokens[1 - i] ||
+        (a.book.market && a.book.market.toLowerCase() !== meta.conditionId) ||
+        p.book.marketId !== meta.id
+      ) {
+        reason = '盘口标识不匹配'
+        continue
+      }
+      if (!freshPair(times, i, at)) {
+        reason = '盘口过期或不同步'
         continue
       }
       const asks = a.book.asks.map((l) => [Number(l.price), Number(l.size)] as Level)
@@ -357,6 +417,10 @@ export function priceMarket(
           payouts: [[0.5, 0.5]],
         })
         if (r) {
+          if (!plausibleCost(q, r.totalUsd)) {
+            reason = '双边成本异常，待核验'
+            continue
+          }
           // Keep estimated quotes visible even if their exact order sizes cannot be signed.
           let cap: { costCap?: number } = {}
           if (r.positive && fees.exponent === 1) {
@@ -384,9 +448,7 @@ export function priceMarket(
   }
   return {
     ...meta,
-    ...(stream
-      ? { bookTimes: { predict: p?.at, poly: tokens?.map((token) => poly.get(token)?.at) ?? [] } }
-      : {}),
+    ...times,
     observedAt: at,
     hasBook: !!p,
     prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),

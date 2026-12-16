@@ -1,13 +1,14 @@
-import { thresholds, type Filter, type Basis } from './filters'
+import { plausibleCost, thresholds, type Filter, type Basis } from './filters'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Snapshot } from './scan'
+import { freshPair } from './books'
 
 type Row = Snapshot['rows'][number]
 type Quote = Row['quotes'][number]
-export type Observation = { at: number; quote: Quote }
+export type Observation = { at: number; quote: Quote & { predictAt?: number; polyAt?: number } }
 export type Period = {
   id: number
   firstAt: number
@@ -82,12 +83,15 @@ export function recordRows(db: Database.Database, rows: Row[], partial = false) 
     )
     for (const { quotes, ...market } of rows) {
       for (const q of quotes) {
+        if (!freshPair(market, q.i, market.observedAt) || !plausibleCost(q.q, q.total)) continue
         const key = JSON.stringify([
           market.id,
           market.conditionId,
           market.tokens,
           market.question,
           market.labels,
+          market.directions,
+          market.predictTokens,
           q.i,
           q.q,
         ])
@@ -102,7 +106,11 @@ export function recordRows(db: Database.Database, rows: Row[], partial = false) 
           if (prior) close.run('ended', at, prior.id)
           continue
         }
-        const json = JSON.stringify(q)
+        const json = JSON.stringify({
+          ...q,
+          predictAt: market.exchangeTimes?.predict,
+          polyAt: market.exchangeTimes?.poly[1 - q.i],
+        })
         let id = prior?.id
         if (id) update.run(at, q.pnl, json, id)
         else
@@ -146,6 +154,7 @@ export function archivePage(
   kind = '',
   size = 0,
   filter: Filter & { basis: Basis } = { basis: 'peak', metric: 'usd', min: 0, budget: 0 },
+  legacy = false,
 ): ArchivePage {
   const column = filter.basis === 'first' ? 'first' : 'last'
   const profit = filter.basis === 'peak' ? 'peak' : `json_extract(${column},'$.pnl')`
@@ -157,7 +166,11 @@ export function archivePage(
       : filter.metric === 'roi'
         ? `(100.0*${profit}/${cost})`
         : `(100.0*${profit}/size)`
-  const base = `WHERE (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0 AND (?=0 OR ${cost}<=?+1e-9)`
+  // Old observations lack per-leg exchange timestamps. Keep them available separately.
+  const version = legacy
+    ? "json_type(market,'$.exchangeTimes') IS NULL"
+    : "json_type(market,'$.exchangeTimes')='object'"
+  const base = `WHERE ${version} AND (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0 AND (?=0 OR ${cost}<=?+1e-9)`
   const args = [size, size, kind, kind, term.trim().toLowerCase(), filter.budget, filter.budget]
   const where = base + ` AND ${metric}+1e-9>=?`
   return db.transaction(() => {

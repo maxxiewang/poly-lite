@@ -8,6 +8,7 @@ import { Blocked, createExecution } from '../sports-arbitrage/execution'
 import { withinLimits } from '../sports-arbitrage/filters'
 import { createTrial } from '../sports-arbitrage/trial'
 import { Feed } from '../sports-arbitrage/feed'
+import { freshPair } from '../sports-arbitrage/books'
 import { LiveMarkets } from '../sports-arbitrage/live'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -75,8 +76,6 @@ async function run() {
                 const signal = pair.confirmed
                 const snapshot = live.snapshot(now)
                 const row = snapshot?.rows.find((r) => r.id === signal.market)
-                const p = row?.bookTimes?.predict
-                const c = row?.bookTimes?.poly[1 - signal.quote.i]
                 const quote = row?.quotes.find((q) => q.i === signal.quote.i && q.q === signal.quote.q)
                 const healthy = [predict.status(live.predict.size), poly.status(live.poly.books.size)].every(
                   (f) => f.connected > 0 && f.connections === f.connected,
@@ -99,11 +98,8 @@ async function run() {
                   JSON.stringify(row.tokens) === JSON.stringify(source.tokens) &&
                   JSON.stringify(row.labels) === JSON.stringify(source.labels) &&
                   JSON.stringify(row.predictTokens) === JSON.stringify(source.predictTokens) &&
-                  p &&
-                  c &&
-                  Math.max(p, c) <= now &&
-                  Math.min(p, c) >= now - settings.maxBookAgeMs &&
-                  Math.abs(p - c) <= settings.maxSkewMs &&
+                  JSON.stringify(row.polyOutcomes) === JSON.stringify(source.polyOutcomes) &&
+                  freshPair(row, signal.quote.i, now, settings) &&
                   quote?.positive &&
                   withinLimits(quote.q, quote.costCap, settings)
                 )
@@ -138,8 +134,8 @@ async function run() {
       })()
     }
     const emit = (full = false) => {
-      flush()
       const s: Snapshot | undefined = live.snapshot()
+      flush()
       if (!s) {
         report('scanning')
         return

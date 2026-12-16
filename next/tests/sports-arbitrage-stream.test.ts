@@ -15,12 +15,14 @@ import { openArchive, archivePage, recordRows } from '../sports-arbitrage/archiv
 const book = (asset_id: string, price: string, seq = 1): PolyEvent => ({
   asset_id,
   event_type: 'book',
+  timestamp: Date.now(),
   asks: [{ price, size: '20' }],
   epoch: 'a',
   seq,
 })
 const change = (seq: number, price: string, size: string, epoch = 'a'): PolyEvent => ({
   event_type: 'price_change',
+  timestamp: Date.now(),
   asset_id: '',
   asks: [],
   price_changes: [{ asset_id: 'over', side: 'SELL', price, size, epoch, seq }],
@@ -60,7 +62,9 @@ function setup() {
   const poly = new Map(['over', 'under'].map((id) => [id, { asset_id: id, min_order_size: '5', asks: [] }]))
   return { s, audit: { poly, predict: new Map() } }
 }
-test('WS archives a positive spread that opens and closes entirely between dashboard polls', () => {
+test('WS archives a positive spread that opens and closes entirely between dashboard polls', (t) => {
+  const start = Date.now()
+  t.mock.method(Date, 'now', () => start)
   const dir = mkdtempSync(join(tmpdir(), 'arb-ws-'))
   const db = openArchive(dir)
   try {
@@ -71,20 +75,20 @@ test('WS archives a positive spread that opens and closes entirely between dashb
       (_, id) => resync.push(id),
     )
     live.replace(s, audit, Date.now())
-    live.onPredict(message(0.5, 1, 'OPEN'))
-    live.onPredict(message(0.5, 2))
+    live.onPredict(message(0.5, start + 1, 'OPEN'))
+    live.onPredict(message(0.5, start + 2))
     live.onPoly(book('under', '.55'))
     live.onPoly(book('over', '.49'))
     const page = () => archivePage(db, 1, '', '', 5)
     assert.equal(page().total, 0)
     live.onPoly(change(2, '.46', '10'))
     assert.equal(page().periods[0].state, 'open')
-    live.onPredict(message(0.45, 3))
+    live.onPredict(message(0.45, start + 3))
     assert.equal(page().periods[0].state, 'ended')
     assert.ok(page().periods[0].endAt)
-    live.onPredict(message(0.5, 2))
+    live.onPredict(message(0.5, start + 2))
     assert.equal(page().total, 1)
-    live.onPredict(message(0.5, 4))
+    live.onPredict(message(0.5, start + 4))
     assert.equal(page().total, 2)
     live.onPoly(change(4, '.47', '20'))
     assert.equal(resync.at(-1), 'over')
@@ -92,11 +96,11 @@ test('WS archives a positive spread that opens and closes entirely between dashb
     live.onPoly(book('over', '.46', 5))
     live.lost('predict', ['1'])
     assert.equal(page().periods[0].state, 'gap')
-    live.onPredict(message(0.5, 5))
+    live.onPredict(message(0.5, start + 5))
     assert.equal(page().total, 3)
-    live.onPredict(message(0.5, 6, 'OPEN'))
+    live.onPredict(message(0.5, start + 6, 'OPEN'))
     assert.equal(page().total, 4)
-    live.onPredict(message(0.5, 7, 'PAUSED'))
+    live.onPredict(message(0.5, start + 7, 'PAUSED'))
     assert.equal(page().periods[0].state, 'gap')
   } finally {
     db.close()
@@ -221,4 +225,112 @@ test('unchanged WS levels can confirm a trade between dashboard reports without 
   }
   assert.deepEqual(history(), [{ at: 13200 }])
   assert.equal(changes, 1)
+})
+
+test('Dec 16 false spike: expired, absent or skewed exchange times never make a paired quote', () => {
+  const { s } = setup()
+  const now = 1797404067164
+  const quote = (pAt: number, cAt: number | undefined, price = '.1681', pBid = 0.99, received = now) => {
+    return priceMarket(
+      {
+        ...s.rows[0],
+        id: 5260467,
+        kind: '大小分',
+        question: 'Nuggets vs. Trail Blazers: O/U 230.5',
+        labels: ['Over 230.5', 'Under 230.5'],
+      },
+      { at: now, book: { marketId: 5260467, updateTimestampMs: pAt, asks: [], bids: [[pBid, 300]] } },
+      new Map([
+        [
+          'over',
+          {
+            at: received,
+            book: {
+              timestamp: cAt,
+              asset_id: 'over',
+              market: 'a',
+              min_order_size: '5',
+              asks: [{ price, size: '150' }],
+            },
+          },
+        ],
+      ]),
+      now,
+    )
+  }
+  for (const time of [undefined, NaN, now - 501, now - 60000, now + 251]) {
+    const r = quote(now, time, '.47', 0.56)
+    assert.equal(r.reason, '盘口过期或不同步')
+    assert.equal(r.quotes.length, 0)
+  }
+  assert.equal(quote(now, now, '.47', 0.56, now - 501).quotes.length, 0)
+  assert.equal(quote(now - 2000, now - 2000, '.47', 0.56).quotes.length, 0)
+  const extreme = quote(now, now)
+  assert.equal(extreme.reason, '双边成本异常，待核验')
+  assert.equal(extreme.quotes.length, 0)
+  const q = quote(now, now - 500, '.47', 0.56).quotes.find((q) => q.q === 100)!
+  assert.ok(q.positive)
+  assert.equal(q.i, 1)
+  assert.equal(q.polyPrice, 0.47)
+  assert.equal(q.predictPrice.toFixed(2), '0.44')
+})
+test('Poly best ask contradicting cached levels invalidates them even on a bid-only change', () => {
+  const d = new PolyDepth()
+  const original = book('over', '.17')
+  d.apply(original, 1000)
+  const event = change(2, '.97', '8')
+  event.price_changes![0] = { ...event.price_changes![0], side: 'BUY', best_ask: '.99', best_bid: '.97' }
+  assert.ok(d.apply(event, 1001).resync.has('over'))
+  assert.equal(d.asks('over', '5'), undefined)
+  d.apply(book('over', '.17', 3), 1002)
+  assert.ok(
+    d.apply({ ...book('over', '.17'), event_type: 'best_bid_ask', best_ask: '.98' }, 1003).resync.has('over'),
+  )
+  d.apply(book('over', '.17', 4), 1004)
+  const batch = change(5, '.17', '0')
+  batch.price_changes!.push({ ...change(6, '.98', '10').price_changes![0], best_ask: '.98' })
+  assert.equal(d.apply(batch, 1005).resync.size, 0)
+  assert.deepEqual(d.asks('over', '5')?.asks, [{ price: '0.98', size: '10' }])
+})
+test('a quiet stream expires in the dashboard and closes its archive period as a gap', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sports-quiet-'))
+  const db = openArchive(dir)
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const { s, audit } = setup()
+  const live = new LiveMarkets(
+    (row) => recordRows(db, [row], true),
+    () => {},
+  )
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  live.replace(s, audit, now)
+  live.onPredict(message(0.5, now, 'OPEN'))
+  live.onPredict(message(0.5, now))
+  live.onPoly(book('over', '.46'))
+  assert.ok(live.snapshot(now + 1999)?.rows[0].quotes.some((q) => q.positive))
+  assert.equal(archivePage(db).periods[0].state, 'open')
+  assert.equal(live.snapshot(now + 2000)?.rows[0].quotes.length, 0)
+  assert.equal(archivePage(db).periods[0].state, 'gap')
+})
+
+test('same-platform crossed Poly asks cannot become an apparent cross-platform opportunity', (t) => {
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const { s, audit } = setup()
+  const live = new LiveMarkets(
+    () => {},
+    () => {},
+  )
+  live.replace(s, audit, now)
+  live.onPredict(message(0.5, now, 'OPEN'))
+  live.onPredict(message(0.5, now))
+  live.onPoly(book('under', '.17'))
+  live.onPoly(book('over', '.46'))
+  assert.equal(live.snapshot()?.rows[0].quotes.length, 0)
+  assert.equal(live.snapshot()?.rows[0].reason, 'Poly 盘口交叉')
+  live.onPoly(book('under', '.55', 2))
+  assert.ok(live.snapshot()?.rows[0].quotes.some((q) => q.positive && q.i === 1))
 })

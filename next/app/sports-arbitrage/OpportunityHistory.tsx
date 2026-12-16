@@ -87,7 +87,11 @@ function Replay({ period: p }: { period: Period }) {
                 <span>
                   Poly {cents(q.polyPrice)} · 费 {usd(q.polyFee)}
                 </span>
-                <span>总成本 {usd(q.total)}</span>
+                <span>两边均价合计 {cents(q.predictPrice + q.polyPrice)}</span>
+                <span>含费总成本 {usd(q.total)}</span>
+                {q.predictAt && q.polyAt ? (
+                  <span>盘口时间差 {Math.abs(q.predictAt - q.polyAt)} ms</span>
+                ) : null}
                 <span>
                   预计利润 +{usd(q.pnl)} · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
                 </span>
@@ -123,6 +127,7 @@ function Pager({ page, pages, change }: { page: number; pages: number; change: (
   )
 }
 export default function OpportunityHistory({ revision }: { revision: number }) {
+  const [legacy, setLegacy] = useState(false)
   const [filter, setFilter] = useState(initialFilter)
   const [basis, setBasis] = useState<Basis>('peak')
   const [term, setTerm] = useState(''),
@@ -137,6 +142,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
     const timer = setTimeout(() => {
       const params = new URLSearchParams({
         page: String(page),
+        legacy: legacy ? '1' : '0',
         term,
         kind,
         size,
@@ -164,7 +170,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
       active = false
       clearTimeout(timer)
     }
-  }, [term, page, kind, size, basis, filter, revision])
+  }, [term, page, kind, size, basis, filter, revision, legacy])
   function reset(n = 1) {
     setPage(n)
     select(undefined)
@@ -173,11 +179,29 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
   }
   return (
     <section className="mt-6 rounded-xl border border-border bg-surface p-4 text-sm">
-      <h2 className="text-base font-semibold">盈利盘口留痕 {data && '· ' + data.total + ' 条'}</h2>
+      <h2 className="text-base font-semibold">
+        {legacy ? '旧版报价 · 未核验同步性' : '正价差留痕'} {data && '· ' + data.total + ' 条'}
+      </h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         假设两边都按当时报价买足，且按相同规则正常结算。预计利润 = 结算收回金额 − 两边含费总投入。收益率 =
         预计利润 ÷ 总投入。留痕只记录报价，是否提交请查看上方对冲记录。
       </p>
+      <label className="mt-2 flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          checked={legacy}
+          onChange={(e) => {
+            reset()
+            setLegacy(e.target.checked)
+          }}
+        />
+        仅查看旧版记录
+      </label>
+      {legacy && (
+        <p className="mt-2 text-amber-700 dark:text-amber-300">
+          旧记录可能混用了不同时间的盘口，无法确认当时能否同时买入。此处仅供排查。
+        </p>
+      )}
       <div className="my-4 flex flex-wrap gap-3">
         <input
           className={control + ' min-w-0 flex-auto'}
@@ -261,8 +285,9 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
                     <span>
                       <b>{p.market.question}</b>
                       <span className="block text-xs text-muted-foreground">
-                        {p.market.kind} · 两边各 {p.first.q} 净份 · Predict {p.market.labels[p.first.i]} +
-                        Poly {p.market.labels[1 - p.first.i]}
+                        {p.market.kind} · 两边各 {p.first.q} 净份 · Predict{' '}
+                        {(p.market.directions ?? p.market.labels)[p.first.i]} + Poly{' '}
+                        {(p.market.directions ?? p.market.labels)[1 - p.first.i]}
                       </span>
                       <span className="mt-1 block text-xs text-muted-foreground">
                         首次 {date(p.firstAt)} · 记录 {p.count} 次

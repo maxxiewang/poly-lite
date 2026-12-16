@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     return Response.json(
       id
         ? observations(db, id, page)
-        : archivePage(db, page, term, kind, size, { min, budget, metric, basis }),
+        : archivePage(db, page, term, kind, size, { min, budget, metric, basis }, p.get('legacy') === '1'),
       {
         headers: { 'Cache-Control': 'no-store' },
       },

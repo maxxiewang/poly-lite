@@ -1,4 +1,4 @@
-import { PolyDepth, validPredict, type PolyEvent } from './books'
+import { freshPair, PolyDepth, validPredict, type PolyEvent } from './books'
 import type { PredictEvent } from './feed'
 import {
   coverageOf,
@@ -141,7 +141,7 @@ export class LiveMarkets {
         if (book) depth.set(token, { book, at: this.poly.books.get(token)!.received })
       }
       this.calculations++
-      next = priceMarket(row, { book: p.book, at: p.received }, depth, now, true)
+      next = priceMarket(row, { book: p.book, at: p.received }, depth, now)
     }
     this.markets.set(id, next)
     if (!record) return
@@ -157,7 +157,15 @@ export class LiveMarkets {
   snapshot(now = Date.now()): Snapshot | undefined {
     const catalog = this.catalog
     if (!catalog) return
-    const rows = Array.from(this.markets.values())
+    const rows = Array.from(this.markets.values(), (row) => {
+      if (!row.quotes.length) return row
+      const quotes = row.quotes.filter(({ i }) => freshPair(row, i, now))
+      if (quotes.length === row.quotes.length) return row
+      const next = { ...row, quotes, reason: '盘口过期或不同步', observedAt: now }
+      this.markets.set(row.id, next)
+      if (row.quotes.some((q) => q.positive && !quotes.includes(q))) this.changed(next)
+      return next
+    })
     return { ...catalog, at: now, rows, coverage: { ...catalog.coverage, ...coverageOf(rows) } }
   }
 }

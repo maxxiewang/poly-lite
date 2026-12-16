@@ -57,10 +57,11 @@ function snapshot(
       polyFees: { rate: 0.05, exponent: 1 },
       bps: 200,
     },
-    { book: { marketId: 1, asks: [[price, depth]], bids: [] }, at },
-    new Map([['o', { at: polyAt, book: { min_order_size: '5', asset_id: 'o', asks: polyAsks } }]]),
+    { book: { marketId: 1, updateTimestampMs: at, asks: [[price, depth]], bids: [] }, at },
+    new Map([
+      ['o', { at: polyAt, book: { min_order_size: '5', asset_id: 'o', timestamp: polyAt, asks: polyAsks } }],
+    ]),
     at,
-    true,
   )
   return {
     at,
@@ -281,6 +282,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     predictTokens: ['21', '22'],
     auditReady: true,
     labels: ['Under 225.5', 'Over 225.5'],
+    polyOutcomes: ['Under', 'Over'],
   })
   const signal = {
     condition,
@@ -378,9 +380,13 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     throw Error('unexpected request')
   })
   const sdk = ClobClient.prototype
+  let swapped = false
   t.mock.method(sdk, 'getClobMarketInfo', async () => ({
     c: condition,
-    t: [{ t: '12' }],
+    t: [
+      { t: '12', o: swapped ? 'Under' : 'Over' },
+      { t: '11', o: swapped ? 'Over' : 'Under' },
+    ],
     fd: { r: 0.05, e: 1 },
     mts: 0.01,
     ao: true,
@@ -414,6 +420,23 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   const prepare = await createBroker(env)
   const plan = await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
   await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
+  swapped = true
+  await assert.rejects(
+    prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row),
+    /盘口规则、方向/,
+  )
+  swapped = false
+  await assert.rejects(
+    prepare(
+      {
+        initial: signal,
+        confirmed: { ...signal, poly: signal.predict },
+        config: { ...config, mode: 'live' },
+      },
+      row,
+    ),
+    /盘口规则、方向/,
+  )
   assert.equal(logins, 1)
   assert.equal(plan.costCap, signal.quote.costCap)
   assert.equal(sent, false)

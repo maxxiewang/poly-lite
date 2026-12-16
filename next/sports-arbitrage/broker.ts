@@ -225,6 +225,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
         row.conditionId === condition &&
         game === row.slug &&
         market === row.id &&
+        row.tokens &&
         token &&
         /^\d+$/.test(token) &&
         row.matched &&
@@ -266,10 +267,20 @@ export async function createBroker(source: Env): Promise<Prepare> {
         pid &&
         /^\d+$/.test(pid) &&
         row.predictTokens?.[i] === pid &&
-        outcome?.name === pair.confirmed.predict &&
+        outcome?.name === row.labels[i] &&
+        pair.confirmed.predict === (row.directions ?? row.labels)[i] &&
+        pair.confirmed.poly === (row.directions ?? row.labels)[1 - i] &&
         JSON.stringify(matchMarket(m, g)) === JSON.stringify(row.tokens) &&
         info.c.toLowerCase() === condition &&
-        info.t.some((t) => t?.t === token) &&
+        info.t.length === 2 &&
+        row.tokens.every((id, index) =>
+          info.t.some(
+            (t) =>
+              t?.t === id &&
+              !!t.o &&
+              t.o.trim().toLowerCase() === row.polyOutcomes?.[index]?.trim().toLowerCase(),
+          ),
+        ) &&
         info.ao !== false,
       '盘口规则、方向或交易状态已变化',
     )

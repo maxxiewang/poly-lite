@@ -50,6 +50,8 @@ function snapshot(at: number, pnl: number | null): Snapshot {
         polySlug: 'nba-home-away',
         polyFees: { rate: 0.05, exponent: 1 },
         observedAt: at,
+        bookTimes: { predict: at, poly: [at, at] },
+        exchangeTimes: { predict: at - 20, poly: [at - 30, at - 10] },
         hasBook: true,
         question: 'Home vs Away',
         kind: '胜负',
@@ -164,4 +166,27 @@ test('ROI presets count matching periods across all sizes before listing results
     db.close()
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('legacy observations stay accessible separately and new quotes keep the two source timestamps', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sports-archive-v2-'))
+  const db = openArchive(dir)
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const now = Date.now()
+  saveScan(db, snapshot(now, 0.3))
+  const first = archivePage(db, 1, '', '', 100).periods[0]
+  const q = observations(db, first.id, 1)[0].quote
+  assert.equal(q.predictAt, now - 20)
+  assert.equal(q.polyAt, first.first.i === 0 ? now - 10 : now - 30)
+  db.prepare("UPDATE periods SET market=json_remove(market,'$.exchangeTimes'),peak=81.46622 WHERE id=?").run(
+    first.id,
+  )
+  assert.equal(archivePage(db, 1, '', '', 100).total, 1)
+  const old = archivePage(db, 1, '', '', 100, undefined, true)
+  assert.equal(old.total, 1)
+  assert.equal(old.periods[0].peak, 81.46622)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM periods').pluck().get(), 12)
 })

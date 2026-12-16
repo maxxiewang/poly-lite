@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { freshPair } from './books'
 import type { LiveRow, Snapshot } from './scan'
 import { trialLimits } from './trial-limits'
 import settings from './trial.json'
@@ -115,11 +116,9 @@ export function createTrial(
           const predictAt = row.bookTimes?.predict,
             polyAt = row.bookTimes?.poly[1 - q.i]
           if (
+            !freshPair(row, q.i, s.at, limits) ||
             !predictAt ||
             !polyAt ||
-            Math.abs(polyAt - predictAt) > maxSkewMs ||
-            s.at < Math.max(polyAt, predictAt) ||
-            s.at - Math.min(polyAt, predictAt) > maxBookAgeMs ||
             !q.positive ||
             !withinLimits(q.q, q.costCap, limits)
           )
@@ -131,6 +130,7 @@ export function createTrial(
             row.conditionId,
             row.tokens,
             row.labels,
+            row.polyOutcomes,
             row.predictTokens,
             row.protocol,
             row.bps,
@@ -146,8 +146,8 @@ export function createTrial(
             condition: row.conditionId,
             market: row.id,
             question: row.question,
-            predict: row.labels[q.i],
-            poly: row.labels[1 - q.i],
+            predict: (row.directions ?? row.labels)[q.i],
+            poly: (row.directions ?? row.labels)[1 - q.i],
             at: s.at,
             quote: q,
           }

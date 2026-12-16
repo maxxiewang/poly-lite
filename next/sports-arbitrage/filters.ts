@@ -19,6 +19,11 @@ export function capRoi(q: number, costCap: number) {
   return (100 * (q - costCap)) / costCap
 }
 
+// A doubled payout is treated as a suspect book, never a trading signal.
+export function plausibleCost(q: number, cost: number) {
+  return Number.isFinite(cost) && cost > q / 2
+}
+
 export function withinLimits(
   q: number,
   costCap: number | undefined,
@@ -26,7 +31,7 @@ export function withinLimits(
 ) {
   return (
     costCap !== undefined &&
-    costCap > 0 &&
+    plausibleCost(q, costCap) &&
     costCap <= limits.maxTotalUsd &&
     q >= costCap * (1 + limits.minRoiPercent / 100)
   )

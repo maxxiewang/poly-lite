@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
-import { initialFilter, thresholds, meets, roiLabel, conservativeLabel } from '@/sports-arbitrage/filters'
+import {
+  plausibleCost,
+  initialFilter,
+  thresholds,
+  meets,
+  roiLabel,
+  conservativeLabel,
+} from '@/sports-arbitrage/filters'
 import ProfitFilter from './ProfitFilter'
 import OpportunityHistory from './OpportunityHistory'
 import type { WorkerStatus } from '@/sports-arbitrage/worker-status'
@@ -16,7 +23,7 @@ const time = (v: number) => new Date(v).toLocaleTimeString('zh-CN', { hour12: fa
 const sizes = [5, 10, 25, 50, 100, 500]
 type Quote = Snapshot['rows'][number]['quotes'][number]
 function profitable(q: Quote) {
-  return q.positive && Number.isFinite(q.pnl) && q.pnl > 0 && q.total > 0 && q.total < q.q
+  return q.positive && Number.isFinite(q.pnl) && q.pnl > 0 && plausibleCost(q.q, q.total) && q.total < q.q
 }
 function profitLabel(value: number) {
   return value < 0.000005 ? '<$0.00001' : '+$' + value.toFixed(5)
@@ -480,16 +487,19 @@ export default function ArbitrageDashboard() {
                   <div>
                     <span className="text-xs text-muted-foreground md:hidden">Predict 买入均价</span>
                     <div>
-                      {r.labels[best.i]} {cents(best.predictPrice)}
+                      {(r.directions ?? r.labels)[best.i]} {cents(best.predictPrice)}
                     </div>
                   </div>
                   <div>
                     <span className="block text-xs text-muted-foreground md:hidden">Poly 对冲均价</span>
-                    {r.labels[1 - best.i]} {cents(best.polyPrice)}
+                    {(r.directions ?? r.labels)[1 - best.i]} {cents(best.polyPrice)}
                   </div>
                   <div>
                     <span className="mr-1 text-xs text-muted-foreground md:hidden">含费 / 组</span>
                     {cents(best.total / size)}
+                    <span className="block text-xs text-muted-foreground">
+                      费前 {cents(best.polyPrice + best.predictPrice)}
+                    </span>
                   </div>
                   <div className={teal}>
                     <strong>
@@ -519,10 +529,11 @@ export default function ArbitrageDashboard() {
                     .filter((q) => meets(q, filter))
                     .map((q) => (
                       <p key={q.i}>
-                        Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
-                        {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
-                        {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}{' '}
-                        · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
+                        Predict {(r.directions ?? r.labels)[q.i]} {cents(q.predictPrice)} + Poly{' '}
+                        {(r.directions ?? r.labels)[1 - q.i]} {cents(q.polyPrice)} · Predict 扣{' '}
+                        {q.withheld.toFixed(4)} 份 · Poly 费 ${q.polyFee.toFixed(5)} · 总成本 $
+                        {q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)} · 预计收益率 {roiLabel(q)} ·
+                        保守收益率 {conservativeLabel(q)}
                       </p>
                     ))}
                 </div>
