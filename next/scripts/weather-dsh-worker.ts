@@ -1,6 +1,6 @@
 import { readDshOrderConfig } from '../weather-analysts/order-config'
 import { existsSync } from 'node:fs'
-import { OrderJournal } from '../weather-entry/journal'
+import { DshOrderJournal } from '../weather-analysts/order-journal'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -46,13 +46,13 @@ const busy = new Set<number>()
 let stopping = false
 const orderConfig = readDshOrderConfig()
 const activeOrders = new Set<string>()
-let orderJournal: OrderJournal | undefined
+let orderJournal: DshOrderJournal | undefined
 let enabledSince = Date.now()
 
-async function tradeFirstBuy(day: CityDayRecord, card: Card) {
+async function tradeFirstBuy(day: CityDayRecord, card: Card, publishedId?: string) {
   if (orderConfig.enabled && orderJournal) {
     const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
-    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince)
+    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince, undefined, publishedId)
   }
 }
 async function save(day: CityDayRecord) {
@@ -363,7 +363,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
-  await tradeFirstBuy(day, card)
+  await tradeFirstBuy(day, card, run.id)
 }
 async function sampleCity(city: City, card: Card, watch: MarketWatch) {
   const day = await readDay(city.id, card.date)
@@ -460,7 +460,7 @@ async function main() {
   const orderPath = path.join(root, 'entry-orders.sqlite')
   const orderDb = orderConfig.enabled || existsSync(orderPath) ? new Database(orderPath) : undefined
   if (orderDb) {
-    orderJournal = new OrderJournal(orderDb)
+    orderJournal = new DshOrderJournal(orderDb)
     orderDb.exec('CREATE TABLE IF NOT EXISTS dsh_activation (id INTEGER PRIMARY KEY, since INTEGER NOT NULL)')
     if (orderConfig.enabled) {
       orderDb.prepare('INSERT OR IGNORE INTO dsh_activation VALUES (1, ?)').run(enabledSince)

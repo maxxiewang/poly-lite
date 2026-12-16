@@ -2,7 +2,7 @@ import { readDshOrderConfig } from '../weather-analysts/order-config'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
-import { OrderJournal } from '../weather-entry/journal'
+import { DshOrderJournal as OrderJournal } from '../weather-analysts/order-journal'
 import { submitFirstDshBuy } from '../weather-analysts/first-buy'
 import type { CityDayRecord } from '../weather-analysts/record'
 
