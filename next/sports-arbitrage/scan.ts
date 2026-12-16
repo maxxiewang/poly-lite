@@ -19,6 +19,7 @@ type Gamma = {
   question: string
   description: string
   slug: string
+  secondsDelay?: number
   sportsMarketType: string
   active: boolean
   acceptingOrders: boolean
@@ -262,6 +263,7 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         matched: !!tokens,
         labels,
         delay: m.speedBump?.liveDelayMs,
+        polyDelayMs: (g?.secondsDelay ?? 0) * 1000,
         bps: m.feeRateBps,
       }
       return priceMarket(meta, predict.get(m.id), poly, at)
@@ -286,6 +288,8 @@ type Meta = {
   linked: boolean
   matched: boolean
   labels: string[]
+  bookTimes?: { predict?: number; poly: (number | undefined)[] }
+  polyDelayMs?: number
   delay?: number
   bps: number
   blocked?: string
@@ -350,6 +354,9 @@ export function priceMarket(
   }
   return {
     ...meta,
+    ...(stream
+      ? { bookTimes: { predict: p?.at, poly: tokens?.map((token) => poly.get(token)?.at) ?? [] } }
+      : {}),
     observedAt: at,
     hasBook: !!p,
     prices: sides.map((side) => (side.length ? Math.min(...side.map((l) => l[0])) : null)),
@@ -385,5 +392,6 @@ export type FeedStatus = {
   failures: number
 }
 export type Snapshot = Awaited<ReturnType<typeof scan>> & {
+  trial?: import('./trial').TrialStatus
   live?: { catalogAt: number; predict: FeedStatus; poly: FeedStatus; calculations: number }
 }

@@ -23,13 +23,15 @@
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all",
     "weather:entry": "tsx scripts/weather-entry-worker.ts",
-    "weather:stop-loss": "tsx scripts/weather-stop-loss-worker.ts"
+    "weather:stop-loss": "tsx scripts/weather-stop-loss-worker.ts",
+    "predict:check": "node --env-file=.env.local --import tsx scripts/predict-check.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",
     "@deepseek-ai/dsh-sdk-client": "0.2.2-rc.5",
     "@modelcontextprotocol/sdk": "1.30.0",
     "@polymarket/clob-client-v2": "1.1.0",
+    "@predictdotfun/sdk": "1.3.8",
     "@tanstack/react-query": "^5.28.0",
     "@types/better-sqlite3": "^7.6.13",
     "ai": "^5.0.113",
@@ -37,6 +39,7 @@
     "better-sqlite3": "12.1.0",
     "clsx": "^2.1.0",
     "date-fns": "^3.3.0",
+    "ethers": "6.16.0",
     "fflate": "^0.8.2",
     "lucide-react": "^0.344.0",
     "netcdfjs": "^4.0.0",

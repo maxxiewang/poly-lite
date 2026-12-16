@@ -21,6 +21,66 @@ function profitLabel(value: number) {
   return value < 0.000005 ? '<$0.00001' : '+$' + value.toFixed(5)
 }
 
+function PaperTrial({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at: number }) {
+  const full = trial.recent.length >= trial.maxRolling24h
+  const capped = trial.games.length > 0 && trial.games.every((g) => g.count >= trial.maxPerGame)
+  return (
+    <section className="mt-5 space-y-2 rounded-xl border border-border bg-surface px-5 py-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">
+          多次对冲模拟 · 近 24 小时 {trial.recent.length}/{trial.maxRolling24h} 笔
+        </h2>
+        <span className={teal}>
+          {full
+            ? '已达 24 小时上限'
+            : capped
+              ? '当前比赛均已达上限'
+              : trial.blockedUntil > at
+                ? '暂停至 ' + time(trial.blockedUntil)
+                : '等待复核 ' + trial.pending + ' 条'}
+        </span>
+      </div>
+      <p>
+        每笔两边合计 ≤ ${trial.maxTotalUsd}（含费） · 预计收益率 ≥ {trial.minRoiPercent}% · 同场间隔至少{' '}
+        {trial.gameCooldownMs / 60000} 分钟
+      </p>
+      <p className="text-xs text-muted-foreground">
+        按当前配置，每场最多 {trial.maxPerGame} 笔（合计 ${(trial.maxPerGame * trial.maxTotalUsd).toFixed(2)}
+        ） · 近 24 小时已模拟投入 $
+        {trial.recent.reduce((sum, pair) => sum + pair.confirmed.quote.total, 0).toFixed(2)}
+      </p>
+      {trial.games.map((g) => (
+        <p key={g.game} className="text-xs text-muted-foreground">
+          {g.game} · 已模拟 {g.count}/{trial.maxPerGame} 笔{' '}
+          {g.count >= trial.maxPerGame ? ' · 本场停止' : g.until > at ? ' · 冷却至 ' + time(g.until) : ''}
+        </p>
+      ))}
+      {trial.recent.map(({ confirmed: c, initial }) => {
+        const poly = c.quote.q * c.quote.polyPrice + c.quote.polyFee
+        return (
+          <div key={c.condition} className="space-y-1 rounded-lg bg-surface-muted p-3 tabular-nums">
+            <b>
+              {c.question} · 各 {c.quote.q} 净份
+            </b>
+            <p>
+              Predict {c.predict} ${(c.quote.total - poly).toFixed(5)} + Poly {c.poly} ${poly.toFixed(5)}
+            </p>
+            <p>
+              首次 {time(initial.at)} {roiLabel(initial.quote)} → 复核 {time(c.at)} {roiLabel(c.quote)}
+            </p>
+            <p>
+              含费总投入 ${c.quote.total.toFixed(5)} · 预计利润 {profitLabel(c.quote.pnl)}
+            </p>
+          </div>
+        )
+      })}
+      <p className="text-xs text-muted-foreground">
+        同一盘口只记一次。按等净份额复核，独立于下方筛选。仅模拟报价，不代表成交。
+      </p>
+    </section>
+  )
+}
+
 export default function ArbitrageDashboard() {
   const [data, setData] = useState<Snapshot>()
   const [lastAt, setLastAt] = useState<number | null>()
@@ -147,6 +207,7 @@ export default function ArbitrageDashboard() {
           </button>
         </div>
       </header>
+      {data?.trial?.recent && <PaperTrial trial={data.trial} at={data.at} />}
       <section className="mt-6 rounded-xl border border-border bg-surface">
         <div
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-muted px-5 py-4 text-sm"

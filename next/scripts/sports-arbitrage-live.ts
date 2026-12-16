@@ -1,5 +1,6 @@
 import { scan, type Audit, type LiveRow, type Snapshot } from '../sports-arbitrage/scan'
 import { openArchive, saveScan, publish, recordRows } from '../sports-arbitrage/archive'
+import { createTrial } from '../sports-arbitrage/trial'
 import { Feed } from '../sports-arbitrage/feed'
 import { LiveMarkets } from '../sports-arbitrage/live'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -16,6 +17,7 @@ async function run() {
   }
   const key = process.env.PREDICT_FUN_API_KEY
   if (!key) throw Error('missing Predict key')
+  const trial = createTrial(db)
   const stop = new AbortController()
   process.once('SIGTERM', () => stop.abort())
   process.once('SIGINT', () => stop.abort())
@@ -51,6 +53,7 @@ async function run() {
       poly: poly.status(live.poly.books.size),
       calculations: live.calculations,
     }
+    s.trial = trial(s)
     if (full) saveScan(db, s)
     else publish(db, s)
   }
