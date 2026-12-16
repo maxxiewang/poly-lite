@@ -1,6 +1,14 @@
 'use client'
 import ProfitFilter from './ProfitFilter'
-import { initialFilter, roiLabel, conservativeLabel, type Basis } from '@/sports-arbitrage/filters'
+import type { Review } from './review'
+import { receiptFor } from './receipt'
+import {
+  initialFilter,
+  roiLabel,
+  conservativeLabel,
+  withinLimits,
+  type Basis,
+} from '@/sports-arbitrage/filters'
 import { useEffect, useState } from 'react'
 import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
 
@@ -35,7 +43,7 @@ function ReturnSummary({ period: p, basis }: { period: Period; basis: Basis }) {
   )
 }
 
-function Replay({ period: p }: { period: Period }) {
+function Replay({ period: p, limits }: { period: Period; limits?: Review['limits'] }) {
   const [page, setPage] = useState(1)
   const [list, setList] = useState<Observation[]>()
   const [error, setError] = useState(false)
@@ -95,6 +103,9 @@ function Replay({ period: p }: { period: Period }) {
                 <span>
                   预计利润 +{usd(q.pnl)} · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
                 </span>
+                {limits && withinLimits(q.q, q.costCap, limits) && (
+                  <b className="text-teal-700 dark:text-teal-400">符合当前成本和收益门槛</b>
+                )}
                 {q.pnl === p.peak && <b className="text-teal-700 dark:text-teal-400">本段最高收益率</b>}
               </div>
             ))}
@@ -126,7 +137,13 @@ function Pager({ page, pages, change }: { page: number; pages: number; change: (
     </div>
   )
 }
-export default function OpportunityHistory({ revision }: { revision: number }) {
+export default function OpportunityHistory({
+  revision,
+  review,
+}: {
+  revision: number
+  review: Review | null
+}) {
   const [legacy, setLegacy] = useState(false)
   const [filter, setFilter] = useState(initialFilter)
   const [basis, setBasis] = useState<Basis>('peak')
@@ -177,14 +194,25 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
     setData(undefined)
     setError(false)
   }
+  const periods = data?.periods.map((p) => ({ p, receipt: legacy ? null : receiptFor(p, review) })) ?? []
   return (
     <section className="mt-6 rounded-xl border border-border bg-surface p-4 text-sm">
       <h2 className="text-base font-semibold">
-        {legacy ? '旧版报价 · 未核验同步性' : '正价差留痕'} {data && '· ' + data.total + ' 条'}
+        {legacy ? '旧版报价 · 未核验同步性' : '正价差留痕'}
+        {data && !error && (
+          <span className="ml-2 text-sm font-normal">
+            筛选命中 {data.total} / {data.counts[0]} 条
+          </span>
+        )}
+        {!legacy && data && !error && review?.receipts && (
+          <span className="ml-2 text-sm font-normal text-teal-700 dark:text-teal-400">
+            本页双边成交 {periods.filter((row) => row.receipt === '双边足额成交').length} 条
+          </span>
+        )}
       </h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        假设两边都按当时报价买足，且按相同规则正常结算。预计利润 = 结算收回金额 − 两边含费总投入。收益率 =
-        预计利润 ÷ 总投入。留痕只记录报价，是否提交请查看上方对冲记录。
+        收益率按双边买足并正常结算估算，已扣费。成交仅看实盘回执，未匹配到回执的留痕不计入成交。
+        {!legacy && !review?.receipts && ' 暂无可匹配的实盘回执数据。'}
       </p>
       <label className="mt-2 flex items-center gap-2 text-xs">
         <input
@@ -267,7 +295,14 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
         }}
       />
       <p className="mb-3 text-xs text-muted-foreground">
-        同一盘口、方向和份额的连续正价差合并为一条。“最高”取这段记录中收益率最高的一次，“最后”取最后一次正价差。多次报价和不同份额的利润不能相加。
+        同一盘口、方向和份额的连续正价差合并为一条。不同份额的利润不能相加。
+        {!legacy && review?.limits && (
+          <>
+            {' '}
+            展开查看逐次报价，当前门槛为含费成本上限 ≤ ${review.limits.maxTotalUsd} 且保守收益率 ≥{' '}
+            {review.limits.minRoiPercent}%。
+          </>
+        )}
       </p>
       {error
         ? '留痕查询失败，请刷新重试'
@@ -275,7 +310,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
           ? '读取中…'
           : !data.periods.length
             ? '暂无符合条件的历史正价差记录'
-            : data.periods.map((p) => (
+            : periods.map(({ p, receipt }) => (
                 <div key={p.id} className="border-t border-border-muted">
                   <button
                     className="grid w-full gap-2 py-4 text-left lg:grid-cols-[1.5fr_1.4fr_1fr] lg:items-center"
@@ -295,6 +330,17 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
                     </span>
                     <ReturnSummary period={p} basis={basis} />
                     <span className="flex flex-wrap items-center justify-between gap-1 lg:flex-col lg:items-end">
+                      {receipt && (
+                        <strong
+                          className={
+                            receipt === '双边足额成交'
+                              ? 'text-teal-700 dark:text-teal-400'
+                              : 'text-amber-800 dark:text-amber-300'
+                          }
+                        >
+                          {receipt}
+                        </strong>
+                      )}
                       {state[p.state]}
                       <span className="text-xs text-muted-foreground">最后记录 {date(p.lastAt)}</span>
                       <span className="text-xs text-teal-700 dark:text-teal-400">
@@ -302,7 +348,7 @@ export default function OpportunityHistory({ revision }: { revision: number }) {
                       </span>
                     </span>
                   </button>
-                  {selected === p.id && <Replay period={p} />}
+                  {selected === p.id && <Replay period={p} limits={legacy ? undefined : review?.limits} />}
                 </div>
               ))}
       {data && data.pages > 1 && <Pager page={page} pages={data.pages} change={reset} />}
