@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import defaults from '../sports-arbitrage/trial.json'
 import { Blocked, createExecution } from '../sports-arbitrage/execution'
+import { withinLimits } from '../sports-arbitrage/filters'
 import { createTrial } from '../sports-arbitrage/trial'
 import { Feed } from '../sports-arbitrage/feed'
 import { LiveMarkets } from '../sports-arbitrage/live'
@@ -48,9 +49,14 @@ async function run() {
     process.once('SIGTERM', () => stop.abort())
     process.once('SIGINT', () => stop.abort())
     const changes: LiveRow[] = []
+    let catalog: Snapshot | undefined
     const live = new LiveMarkets(
       (row) => changes.push(row),
       (side, id) => (side === 'poly' ? poly : predict).resync(id),
+      (row) => {
+        if (!trial || !catalog || stop.signal.aborted) return
+        trial.update({ ...catalog, at: Date.now(), live: feedStatus() }, row)
+      },
     )
     const handlers = { predict: live.onPredict.bind(live), poly: live.onPoly.bind(live) }
     const predict: Feed = new Feed('predict', { ...handlers, lost: (ids) => live.lost('predict', ids) }, key)
@@ -86,6 +92,8 @@ async function run() {
                   row.conditionId === signal.condition &&
                   row.question === signal.question &&
                   row.protocol === source.protocol &&
+                  row.delay === source.delay &&
+                  row.polyDelayMs === source.polyDelayMs &&
                   row.bps === source.bps &&
                   row.polyFees?.rate === source.polyFees?.rate &&
                   JSON.stringify(row.tokens) === JSON.stringify(source.tokens) &&
@@ -97,8 +105,7 @@ async function run() {
                   Math.min(p, c) >= now - settings.maxBookAgeMs &&
                   Math.abs(p - c) <= settings.maxSkewMs &&
                   quote?.positive &&
-                  quote.total <= settings.maxTotalUsd &&
-                  quote.pnl * 100 >= settings.minRoiPercent * quote.total
+                  withinLimits(quote.q, quote.costCap, settings)
                 )
               },
             )
@@ -117,6 +124,12 @@ async function run() {
       settings.minRoiPercent,
     )
     let catalogAt = 0
+    const feedStatus = () => ({
+      catalogAt,
+      predict: predict.status(live.predict.size),
+      poly: poly.status(live.poly.books.size),
+      calculations: live.calculations,
+    })
     const flush = () => {
       if (!changes.length) return
       const pending = changes.splice(0)
@@ -138,17 +151,15 @@ async function run() {
         report('running')
         return
       }
-      s.live = {
-        catalogAt,
-        predict: predict.status(live.predict.size),
-        poly: poly.status(live.poly.books.size),
-        calculations: live.calculations,
-      }
-      s.trial = trial?.(s)
+      s.live = feedStatus()
+      s.trial = trial?.report(s)
       if (full) saveScan(db, s)
       else publish(db, s)
       report('running')
     }
+    // Recovery is independent of discovery, WS health and the dashboard.
+    execution?.recheck()
+    const verifier = setInterval(() => execution?.recheck(), 5000)
     const writer = setInterval(flush, 50)
     const reporter = setInterval(() => emit(), 2000)
     try {
@@ -161,10 +172,12 @@ async function run() {
         const snapshot = await scan(key, fetch, audit)
         if (stop.signal.aborted) break
         flush()
+        catalog = undefined
         catalogAt = snapshot.at
         live.replace(snapshot, audit, started)
         predict.sync(snapshot.rows.map((r) => String(r.id)))
         poly.sync(snapshot.rows.flatMap((r) => r.tokens ?? []))
+        catalog = snapshot
         emit(true)
         console.log(new Date(catalogAt).toISOString(), snapshot.rows.length, 'markets', snapshot.errors)
         const wait =
@@ -173,6 +186,7 @@ async function run() {
       } while (!stop.signal.aborted)
     } finally {
       stop.abort()
+      clearInterval(verifier)
       clearInterval(writer)
       clearInterval(reporter)
       predict.close()

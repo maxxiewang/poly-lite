@@ -14,3 +14,27 @@ export function roiLabel(quote: { pnl: number; total: number; q: number }) {
   const percent = valueOfQuote(quote, 'roi')
   return percent < 0.01 ? '<0.01%' : '+' + percent.toFixed(2) + '%'
 }
+
+export function capRoi(q: number, costCap: number) {
+  return (100 * (q - costCap)) / costCap
+}
+
+export function withinLimits(
+  q: number,
+  costCap: number | undefined,
+  limits: { maxTotalUsd: number; minRoiPercent: number },
+) {
+  return (
+    costCap !== undefined &&
+    costCap > 0 &&
+    costCap <= limits.maxTotalUsd &&
+    q >= costCap * (1 + limits.minRoiPercent / 100)
+  )
+}
+
+export function conservativeLabel(quote: { q: number; costCap?: number }) {
+  const cap = quote.costCap
+  if (!cap || !Number.isFinite(cap) || cap <= 0) return '—'
+  const roi = capRoi(quote.q, cap)
+  return (roi > 0 ? '+' : '') + roi.toFixed(4) + '%'
+}

@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3'
 import type { LiveRow, Snapshot } from './scan'
 import { trialLimits } from './trial-limits'
 import settings from './trial.json'
-import { valueOfQuote } from './filters'
+import { withinLimits, conservativeLabel, roiLabel } from './filters'
 
 type Config = typeof settings
 type Quote = LiveRow['quotes'][number]
@@ -68,24 +68,28 @@ export function createTrial(
   }
   const ledger = trialLimits(db, limits, !!execution)
   let lastAt = 0
+  let lastSkip = -Infinity
   let pending = new Map<string, Picked>()
-  return (s: Snapshot): TrialStatus => {
-    let quota = ledger.read(s.at)
-    const status = (): TrialStatus => ({
+  function status(s: Snapshot): TrialStatus {
+    const quota = ledger.read(s.at)
+    return {
       maxTotalUsd,
       minRoiPercent,
-      maxPerGame,
       maxRolling24h,
+      maxPerGame,
       gameCooldownMs,
       pending: pending.size,
       execution: execution?.status(),
       blockedUntil: quota.until,
       games: Array.from(new Set(s.rows.map((row) => row.slug).filter(Boolean)), quota.gameStatus),
       recent: quota.recent.map((r) => JSON.parse(r.detail)),
-    })
+    }
+  }
+  function evaluate(s: Snapshot, partial: boolean, observeOnly = false) {
+    const quota = ledger.read(s.at)
     if (quota.until > s.at) {
       pending.clear()
-      return status()
+      return
     }
     if (s.at - lastAt > 3000 || s.at < lastAt) pending.clear()
     lastAt = s.at
@@ -98,6 +102,12 @@ export function createTrial(
       s.at - s.live.catalogAt <= 120000 &&
       s.coverage.complete
     ) {
+      // A WS event replaces this market only. A feed outage invalidates all waiting signals.
+      if (partial) {
+        pending.forEach((value, key) => {
+          if (value.market !== s.rows[0].id) next.set(key, value)
+        })
+      }
       for (const row of s.rows) {
         if ((execution || Object.keys(s.errors).length) && !row.auditReady) continue
         if (!row.slug || !row.matched || !row.linked || row.blocked || !row.tokens) continue
@@ -111,7 +121,7 @@ export function createTrial(
             s.at < Math.max(polyAt, predictAt) ||
             s.at - Math.min(polyAt, predictAt) > maxBookAgeMs ||
             !q.positive ||
-            !(q.total > 0 && q.total <= maxTotalUsd && q.pnl > 0 && valueOfQuote(q, 'roi') >= minRoiPercent)
+            !withinLimits(q.q, q.costCap, limits)
           )
             continue
           if (!quota.allows(row.slug, row.conditionId)) break
@@ -121,6 +131,12 @@ export function createTrial(
             row.conditionId,
             row.tokens,
             row.labels,
+            row.predictTokens,
+            row.protocol,
+            row.bps,
+            row.polyFees,
+            row.delay,
+            row.polyDelayMs,
             row.question,
             q.i,
             q.q,
@@ -137,17 +153,15 @@ export function createTrial(
           }
           const initial = pending.get(key) ?? current
           const wait = Math.max(minWaitMs, row.delay ?? 0, row.polyDelayMs ?? 0)
-          if (Math.min(polyAt, predictAt) >= initial.at + wait)
+          if (!observeOnly && Math.min(polyAt, predictAt) >= initial.at + wait)
             ready.push({ initial, confirmed: current, config: limits })
-          next.set(key, initial)
+          if (!observeOnly || pending.has(key)) next.set(key, initial)
         }
       }
     }
     pending = next
-    // Pick the best modeled dollar gain inside the budget and ROI floor.
-    ready.sort(
-      (a, b) => b.confirmed.quote.pnl - a.confirmed.quote.pnl || a.confirmed.market - b.confirmed.market,
-    )
+    const profit = ({ confirmed: { quote } }: RecordPair) => quote.q - quote.costCap!
+    ready.sort((a, b) => profit(b) - profit(a) || a.confirmed.market - b.confirmed.market)
     const winner = ready[0]
     if (winner) {
       const { game, condition } = winner.confirmed
@@ -156,8 +170,44 @@ export function createTrial(
       if (execution) execution.offer(winner, s.rows.find((row) => row.id === winner.confirmed.market)!, claim)
       else claim()
       pending.clear()
-      quota = ledger.read(s.at)
     }
-    return status()
   }
+  return Object.assign(
+    (s: Snapshot) => {
+      evaluate(s, false)
+      return status(s)
+    },
+    {
+      report(s: Snapshot) {
+        // Retire stale/invalid signals without allowing the dashboard timer to submit.
+        evaluate(s, false, true)
+        return status(s)
+      },
+      update(s: Snapshot, row: LiveRow) {
+        if (!row.quotes.some((q) => q.positive && withinLimits(q.q, q.costCap, limits))) {
+          // Sample only opportunities rejected by the stricter cap, never log every WS tick.
+          if (execution && s.at - lastSkip >= 30000) {
+            const rejected = row.quotes.find((q) => q.positive && withinLimits(q.q, q.total, limits))
+            if (rejected) {
+              lastSkip = s.at
+              console.log(
+                'sports skip',
+                row.conditionId,
+                '净份',
+                rejected.q,
+                '预计',
+                roiLabel(rejected),
+                '保守',
+                conservativeLabel(rejected),
+                '成本上限',
+                rejected.costCap?.toFixed(6) ?? '不可核算',
+              )
+            }
+          }
+          if (!pending.size) return
+        }
+        evaluate({ ...s, rows: [row] }, true)
+      },
+    },
+  )
 }

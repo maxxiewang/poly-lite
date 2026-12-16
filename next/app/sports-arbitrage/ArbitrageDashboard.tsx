@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Pause, Play, RefreshCw, Search } from 'lucide-react'
-import { initialFilter, thresholds, meets, roiLabel } from '@/sports-arbitrage/filters'
+import { initialFilter, thresholds, meets, roiLabel, conservativeLabel } from '@/sports-arbitrage/filters'
 import ProfitFilter from './ProfitFilter'
 import OpportunityHistory from './OpportunityHistory'
 import type { WorkerStatus } from '@/sports-arbitrage/worker-status'
@@ -52,14 +52,14 @@ function TradingPanel({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at
           {execution.last && (
             <p className="text-xs">
               最近登记 {time(execution.last.at)} · 成本上限 ${execution.last.costCap.toFixed(5)} · Predict{' '}
-              {execution.last.predictOk ? '已核实' : '未核实'} · Poly{' '}
-              {execution.last.polyOk ? '已核实' : '未核实'}
+              {execution.last.predictOk ? '足额成交' : execution.last.predictEmpty ? '未成交' : '未核实'} ·
+              Poly {execution.last.polyOk ? '足额成交' : execution.last.polyEmpty ? '未成交' : '未核实'}
             </p>
           )}
         </div>
       )}
       <p>
-        每笔两边合计 ≤ ${trial.maxTotalUsd}（含费） · 预计收益率 ≥ {trial.minRoiPercent}% · 同场间隔至少{' '}
+        每笔两边合计 ≤ ${trial.maxTotalUsd}（含费） · 保守收益率 ≥ {trial.minRoiPercent}% · 同场间隔至少{' '}
         {trial.gameCooldownMs / 60000} 分钟
       </p>
       <p className="text-xs text-muted-foreground">
@@ -84,7 +84,8 @@ function TradingPanel({ trial, at }: { trial: NonNullable<Snapshot['trial']>; at
               Predict {c.predict} ${(c.quote.total - poly).toFixed(5)} + Poly {c.poly} ${poly.toFixed(5)}
             </p>
             <p>
-              首次 {time(initial.at)} {roiLabel(initial.quote)} → 复核 {time(c.at)} {roiLabel(c.quote)}
+              首次 {time(initial.at)} {roiLabel(initial.quote)} → 复核 {time(c.at)} {roiLabel(c.quote)} · 保守{' '}
+              {conservativeLabel(c.quote)}
             </p>
             <p>
               报价含费总投入 ${c.quote.total.toFixed(5)} · 预计利润 {profitLabel(c.quote.pnl)}
@@ -456,13 +457,16 @@ export default function ArbitrageDashboard() {
                   setLimit(30)
                 }}
               />
+              <p className="pb-3 text-xs text-muted-foreground">
+                页面筛选使用估算值。交易按两边订单含费成本上限计算保守收益率，缺少有效上限时显示“—”并跳过。两项均假设双边足额成交且结算一致。
+              </p>
             </div>
             <div className="hidden grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr] gap-3 bg-surface-muted px-5 py-3 text-xs text-muted-foreground md:grid">
               <span>比赛 / 盘口</span>
               <span>Predict · 买入均价</span>
               <span>Poly · 对冲均价</span>
               <span>含费成本 / 组</span>
-              <span>预计收益率</span>
+              <span>预计 / 保守收益率</span>
             </div>
             {filtered.slice(0, limit).map(({ row: r, best, directions }) => (
               <details key={r.id} className="border-b border-border-muted text-sm tabular-nums">
@@ -488,8 +492,14 @@ export default function ArbitrageDashboard() {
                     {cents(best.total / size)}
                   </div>
                   <div className={teal}>
-                    <strong>{roiLabel(best)}</strong>
+                    <strong>
+                      <span className="md:hidden">预计 </span>
+                      {roiLabel(best)}
+                    </strong>
                     <span className="ml-2 text-xs">⌄</span>
+                    <span className="block text-xs text-muted-foreground">
+                      保守 {conservativeLabel(best)}
+                    </span>
                   </div>
                 </summary>
                 <div className="space-y-2 bg-surface-muted px-5 py-4 text-xs leading-5">
@@ -512,7 +522,7 @@ export default function ArbitrageDashboard() {
                         Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
                         {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
                         {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}{' '}
-                        · 收益率 {roiLabel(q)}
+                        · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
                       </p>
                     ))}
                 </div>

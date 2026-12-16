@@ -1,3 +1,4 @@
+import { orderCost } from './order-cost'
 import { estimateHedge, predictNoAsks } from './quote'
 
 type Level = [number, number]
@@ -355,8 +356,18 @@ export function priceMarket(
           extraUsd: 0,
           payouts: [[0.5, 0.5]],
         })
-        if (r)
+        if (r) {
+          // Keep estimated quotes visible even if their exact order sizes cannot be signed.
+          let cap: { costCap?: number } = {}
+          if (r.positive && fees.exponent === 1) {
+            try {
+              cap = { costCap: orderCost(q, meta.bps, fees.rate, sides[i], asks).costCap }
+            } catch {
+              // Invalid depth, rounding or SDK rejection must never qualify for a trade.
+            }
+          }
           quotes.push({
+            ...cap,
             q,
             i,
             total: r.totalUsd,
@@ -367,6 +378,7 @@ export function priceMarket(
             polyFee: r.poly.fee,
             withheld: r.predict.withheld,
           })
+        }
       }
     }
   }

@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import settings from '../sports-arbitrage/trial.json'
+import { conservativeLabel, roiLabel, withinLimits } from '../sports-arbitrage/filters'
+import { orderCost, capPrice, marketSize } from '../sports-arbitrage/order-cost'
 import { createTrial } from '../sports-arbitrage/trial'
 import { priceMarket, coverageOf, type Snapshot } from '../sports-arbitrage/scan'
 import { createExecution, type Prepare } from '../sports-arbitrage/execution'
-import { capPrice, marketSize, createBroker } from '../sports-arbitrage/broker'
+import { createBroker } from '../sports-arbitrage/broker'
 import { OrderBuilder, Side } from '@predictdotfun/sdk'
 import { parseEther } from 'ethers'
 import { Wallet, JsonRpcProvider, toBeHex } from 'ethers'
@@ -39,6 +41,7 @@ function snapshot(
   slug = 'nba-sas-cle-2026-12-15',
   polyAt = at,
   depth = 200,
+  polyAsks = [{ price: '0.5', size: '200' }],
 ): Snapshot {
   const row = priceMarket(
     {
@@ -55,12 +58,7 @@ function snapshot(
       bps: 200,
     },
     { book: { marketId: 1, asks: [[price, depth]], bids: [] }, at },
-    new Map([
-      [
-        'o',
-        { at: polyAt, book: { min_order_size: '5', asset_id: 'o', asks: [{ price: '0.5', size: '200' }] } },
-      ],
-    ]),
+    new Map([['o', { at: polyAt, book: { min_order_size: '5', asset_id: 'o', asks: polyAsks } }]]),
     at,
     true,
   )
@@ -106,9 +104,9 @@ test('raising the budget selects a larger eligible quote but never scales beyond
   const db = new Database(':memory:')
   try {
     const a = createTrial(db, { ...config, maxTotalUsd: 10 })
-    assert.equal(a(snapshot(1000)).pending, 2)
-    a(snapshot(3000))
-    const q = a(snapshot(5000)).recent[0].confirmed.quote
+    assert.equal(a(snapshot(1000, 0.42)).pending, 2)
+    a(snapshot(3000, 0.42))
+    const q = a(snapshot(5000, 0.42)).recent[0].confirmed.quote
     assert.equal(q.q, 10)
     assert.ok(q.total <= 10)
   } finally {
@@ -142,9 +140,9 @@ test('thin Predict depth after fee withholding excludes the larger size at confi
   const db = new Database(':memory:')
   try {
     const run = createTrial(db, { ...config, maxTotalUsd: 10 })
-    assert.equal(run(snapshot(1000)).pending, 2)
-    run(snapshot(3000))
-    const result = run(snapshot(5000, 0.43, undefined, 5000, 10))
+    assert.equal(run(snapshot(1000, 0.42)).pending, 2)
+    run(snapshot(3000, 0.42))
+    const result = run(snapshot(5000, 0.42, undefined, 5000, 10))
     assert.equal(result.recent.length, 1)
     assert.equal(result.recent[0].confirmed.quote.q, 5)
   } finally {
@@ -304,12 +302,25 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     signPredictAccountMessage: async () => 'mock',
     signTypedDataOrder: async (data: { message: object }) => ({ ...data.message, signature: 'mock' }),
   })
-  t.mock.method(OrderBuilder, 'make', () => builder)
+  t.mock.method(OrderBuilder, 'make', async () => builder)
+  let cancelled = false
+  let logins = 0
   let sent = false,
     hash = ''
   t.mock.method(JsonRpcProvider.prototype, 'call', async () => toBeHex(parseEther(sent ? '5' : '0'), 32))
   t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
     const result = (data: unknown) => Response.json({ success: true, data })
+    if (url === 'https://clob.polymarket.com/order') {
+      assert.equal(opts.method, 'POST')
+      assert.equal(opts.redirect, 'error')
+      const payload = JSON.parse(String(opts.body))
+      assert.equal(payload.order.tokenId, '12')
+      assert.equal(payload.orderType, 'FOK')
+      assert.equal(payload.deferExec, false)
+      assert.equal(payload.postOnly, false)
+      assert.ok(new Headers(opts.headers).get('POLY_SIGNATURE'))
+      return Response.json({ success: true, orderID: 'c' })
+    }
     if (url.includes('gamma-api.'))
       return Response.json([
         {
@@ -327,7 +338,10 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
         },
       ])
     if (url.endsWith('auth/message')) return result({ message: 'mock' })
-    if (url.endsWith('/auth')) return result({ token: 'fake' })
+    if (url.endsWith('/auth')) {
+      logins++
+      return result({ token: 'fake' })
+    }
     if (url.endsWith('markets/1'))
       return result({
         ...shared,
@@ -358,8 +372,8 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
         order: { hash, tokenId: '21' },
         marketId: 1,
         id: 'p',
-        amountFilled: String(parseEther('5.1021')),
-        status: 'FILLED',
+        amountFilled: cancelled ? '0' : String(parseEther('5.1021')),
+        status: cancelled ? 'CANCELLED' : 'FILLED',
       })
     throw Error('unexpected request')
   })
@@ -385,27 +399,35 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     timestamp: String(Date.now()),
     asks: [{ price: '0.50', size: '50' }],
   }))
-  t.mock.method(sdk, 'postOrder', async (order: { tokenId: string }, type: string) => {
-    assert.equal(order.tokenId, '12')
-    assert.equal(type, 'FOK')
-    return { success: true, orderID: 'c' }
-  })
   t.mock.method(sdk, 'getOrder', async () => ({
     id: 'c',
     asset_id: '12',
     market: condition,
     side: 'BUY',
-    size_matched: '5',
-    associate_trades: ['t'],
+    status: cancelled ? 'CANCELED' : 'MATCHED',
+    size_matched: cancelled ? '0.00' : '5',
+    associate_trades: cancelled ? [] : ['t'],
   }))
   t.mock.method(sdk, 'getTrades', async () => [
     { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
   ])
   const prepare = await createBroker(env)
   const plan = await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
+  await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
+  assert.equal(logins, 1)
+  assert.equal(plan.costCap, signal.quote.costCap)
   assert.equal(sent, false)
   assert.equal(plan.costCap.toFixed(6), '4.756403')
   for (const leg of [plan.predict, plan.poly]) assert.equal(await leg.verify(await leg.send()), true)
+  assert.equal(await prepare.reconcile!(plan.context!, 'predict', null), true)
+  assert.equal(await prepare.reconcile!(plan.context!, 'poly', null), false)
+  assert.equal(await prepare.reconcile!(plan.context!, 'poly', 'another'), false)
+  assert.equal(await prepare.reconcile!({ ...plan.context!, account: 'other' }, 'predict', 'p'), false)
+  cancelled = true
+  assert.equal(await prepare.reconcile!(plan.context!, 'predict', 'p'), false) // holding increased
+  sent = false
+  assert.equal(await prepare.reconcile!(plan.context!, 'predict', 'p'), 'empty')
+  assert.equal(await prepare.reconcile!(plan.context!, 'poly', 'c'), 'empty')
 })
 
 test('shared wallet uses existing Poly credentials without changing the environment or creating keys', async (t) => {
@@ -449,4 +471,178 @@ test('shared wallet uses existing Poly credentials without changing the environm
   })
   await assert.rejects(createBroker(env), /凭据派生失败/)
   assert.equal(create.mock.callCount(), 0)
+})
+
+test('the depth estimate stays visible but a multi-level cap blocks both paper and live before prepare', async (t) => {
+  const db = new Database(':memory:')
+  t.after(() => db.close())
+  let prepares = 0
+  const execution = createExecution(
+    db,
+    async () => {
+      prepares++
+      throw Error('unexpected prepare')
+    },
+    new AbortController().signal,
+    () => true,
+  )
+  const live = createTrial(db, { ...config, mode: 'live' }, execution)
+  const paper = createTrial(db, config)
+  for (const at of [1000, 2500, 4000, 6000]) {
+    const s = snapshot(at, 0.43, undefined, at, 200, [
+      { price: '0.49', size: '4' },
+      { price: '0.51', size: '6' },
+    ])
+    const row = s.rows[0]
+    row.auditReady = true
+    const q = row.quotes[0]
+    assert.equal(roiLabel(q), '+5.79%')
+    assert.equal(q.costCap?.toFixed(6), '4.806383')
+    assert.equal(conservativeLabel(q), '+4.0283%')
+    assert.equal(paper(s).pending, 0)
+    live.update(s, row)
+    assert.equal(live.report(s).pending, 0)
+  }
+  await execution.drain()
+  assert.equal(prepares, 0)
+  assert.equal(execution.status().last, undefined)
+  assert.equal(db.prepare('SELECT * FROM paper_signals').all().length, 0)
+})
+
+test('SDK gross rounding, minimum amounts, cent precision and missing historical caps fail closed', () => {
+  const [five, ten] = snapshot(1000).rows[0].quotes
+  const limits = { ...config, maxTotalUsd: 10 }
+  assert.equal(conservativeLabel(five), '+5.1215%')
+  assert.equal(conservativeLabel(ten), '+5.1177%')
+  assert.equal(withinLimits(5, five.costCap, limits), true)
+  assert.equal(withinLimits(10, ten.costCap, limits), false)
+  assert.equal(withinLimits(5, undefined, limits), false)
+  assert.equal(conservativeLabel({ q: 5 }), '—')
+  assert.throws(() => orderCost(5, 200, 0.05, [[0.43, 100]], [[0.491, 5]]), /美分/)
+  assert.throws(() => orderCost(5, 200, 0.05, [[0.43, 100]], [[0.1, 5]]), /最小金额/)
+  assert.throws(() => orderCost(5, 200, 0.05, [[0.43, 5.10205]], [[0.49, 5]]), /深度/)
+  assert.equal(
+    orderCost(
+      5,
+      200,
+      0.05,
+      [
+        [0.43, 4],
+        [0.44, 8],
+      ],
+      [[0.49, 5]],
+    ).amounts.makerAmount,
+    parseEther('2.244924'),
+  )
+})
+
+test('per-market events preserve independent waits, revoke a lost edge, and submit between reports', (t) => {
+  const db = new Database(':memory:')
+  t.after(() => db.close())
+  const trial = createTrial(db, config)
+  function update(at: number, id: number, price = 0.43) {
+    const s = snapshot(at, price)
+    const row = { ...s.rows[0], id, conditionId: 'market' + id }
+    trial.update(s, row)
+  }
+  const report = snapshot(1000)
+  assert.equal(trial.report(report).pending, 0)
+  update(1100, 1)
+  update(1150, 2)
+  update(2000, 1, 0.49)
+  update(3000, 1)
+  update(3100, 2)
+  update(4100, 1)
+  assert.equal(db.prepare('SELECT * FROM paper_signals').all().length, 0)
+  update(4150, 2)
+  assert.deepEqual(db.prepare('SELECT condition,at FROM paper_signals').all(), [
+    { condition: 'market2', at: 4150 },
+  ])
+})
+
+for (const mode of ['empty', 'one-sided', 'recover', 'no receipt']) {
+  test('durable read-only reconciliation / ' + mode, async (t) => {
+    const db = new Database(':memory:')
+    t.after(() => db.close())
+    let sends = 0,
+      reads = 0
+    const prepare: Prepare = async (pair) => ({
+      expires: Date.now() + 3000,
+      costCap: 4.756403,
+      predictHash: 'hash',
+      context: {
+        market: 1,
+        condition: pair.confirmed.condition,
+        hash: 'hash',
+        account: 'a',
+        funder: 'b',
+        q: 5,
+        ctf: 'c',
+        token: '12',
+        pid: '21',
+        gross: '51',
+        prior: '0',
+      },
+      predict: {
+        send: async () => {
+          sends++
+          return 'p'
+        },
+        verify: async () => (mode === 'empty' ? 'empty' : true),
+      },
+      poly: {
+        send: async () => {
+          sends++
+          if (mode === 'no receipt') throw Error('lost')
+          return 'c'
+        },
+        verify: async () => (mode === 'empty' || mode === 'one-sided' ? 'empty' : false),
+      },
+    })
+    prepare.reconcile = async (ctx, side, id) => {
+      reads++
+      return ctx.hash === 'hash' && side === 'poly' && id === 'c'
+    }
+    const build = () => createExecution(db, prepare, new AbortController().signal, () => true)
+    const first = build()
+    const trial = createTrial(db, { ...config, mode: 'live' }, first)
+    const now = Date.now()
+    for (const at of [now - 4000, now - 2000, now]) {
+      const s = snapshot(at)
+      s.rows[0].auditReady = true
+      trial.update(s, s.rows[0])
+    }
+    await first.drain()
+    assert.equal(first.status().locked, mode !== 'empty')
+    if (mode === 'recover') db.prepare("UPDATE sports_execution SET state='sending'").run()
+    const restarted = build()
+    restarted.recheck()
+    restarted.recheck()
+    await restarted.drain()
+    const result = restarted.status()
+    assert.equal(result.last?.state, mode === 'recover' ? 'verified' : mode === 'empty' ? 'empty' : 'review')
+    assert.equal(result.locked, mode === 'one-sided' || mode === 'no receipt')
+    assert.equal(reads, mode === 'recover' || mode === 'no receipt' ? 1 : 0)
+    assert.equal(sends, 2)
+    assert.equal(db.prepare('SELECT * FROM live_signals').all().length, 1)
+  })
+}
+test('existing execution locks survive migration without inventing missing receipts', async (t) => {
+  const db = new Database(':memory:')
+  t.after(() => db.close())
+  db.exec(
+    "CREATE TABLE sports_execution(condition TEXT PRIMARY KEY,at INTEGER,state TEXT,costCap REAL,predictHash TEXT,predictId TEXT,polyId TEXT,predictOk INTEGER,polyOk INTEGER); INSERT INTO sports_execution VALUES('old',1,'review',4,'h',null,null,0,0)",
+  )
+  const execution = createExecution(
+    db,
+    async () => {
+      throw Error('unexpected')
+    },
+    new AbortController().signal,
+    () => true,
+  )
+  execution.recheck()
+  await execution.drain()
+  assert.equal(execution.status().last?.condition, 'old')
+  assert.equal(execution.status().locked, true)
 })

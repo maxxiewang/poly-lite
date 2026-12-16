@@ -5,18 +5,24 @@ import {
   Chain,
   ClobClient,
   getContractConfig,
+  createL2Headers,
+  orderToJsonV2,
+  isV2Order,
+  type OrderResponse,
   OrderType,
   Side,
   SignatureTypeV2,
 } from '@polymarket/clob-client-v2'
-import { Contract, JsonRpcProvider, Wallet, formatEther, getAddress, parseEther, parseUnits } from 'ethers'
+import { Contract, JsonRpcProvider, Wallet, getAddress, parseEther, parseUnits } from 'ethers'
 import { createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { polygon } from 'viem/chains'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { Blocked, requireCheck as check, type Prepare } from './execution'
+import { Blocked, requireCheck as check, type Prepare, type ReceiptContext, type Verdict } from './execution'
 import { matchMarket, type Market, type Gamma, type Book } from './scan'
 import { validPredict } from './books'
+import { orderCost } from './order-cost'
+import { withinLimits, capRoi } from './filters'
 import { predictNoAsks } from './quote'
 
 type Env = Record<string, string | undefined>
@@ -30,39 +36,6 @@ function privateKey(env: Env, name: string): `0x${string}` {
   check(/^[a-f0-9]{64}$/i.test(key), '体育钱包配置格式错误')
   return `0x${key}`
 }
-async function poll(checkFill: () => Promise<boolean>) {
-  for (let i = 0; i < 12; i++) {
-    if (i) await sleep(1500)
-    try {
-      if (await checkFill()) return true
-    } catch {
-      /* Only reads may retry. */
-    }
-  }
-  return false
-}
-export function marketSize(q: number, bps: number) {
-  check(
-    Number.isSafeInteger(q) && q > 0 && Number.isInteger(bps) && bps >= 0 && bps <= 1000,
-    '份额或费率无效',
-  )
-  // Round gross UP at the SDK's five significant digits. Even if a better
-  // fill increases the fee in shares, withholding cannot exceed rate * gross.
-  const target = parseEther(String(q)) * BigInt(10000)
-  const rate = BigInt(10000 - bps)
-  const unit = BigInt('1' + '0'.repeat((target / rate).toString().length - 5))
-  return ((target + rate * unit - BigInt(1)) / (rate * unit)) * unit
-}
-export function capPrice(asks: [number, number][], q: number) {
-  let left = q
-  for (const [price, n] of [...asks].sort((a, b) => a[0] - b[0])) {
-    check(price > 0 && price < 1 && Number.isFinite(n) && n > 0, '盘口格式异常')
-    left -= n
-    if (left <= 0) return price
-  }
-  throw new Blocked('盘口深度不足')
-}
-
 export async function createBroker(source: Env): Promise<Prepare> {
   const { missing, values: env, creds } = tradingConfig(source)
   check(!missing.length, '缺少 ' + missing.join('、'))
@@ -110,9 +83,11 @@ export async function createBroker(source: Env): Promise<Prepare> {
     }
     throw new Blocked('Poly 现有 API 凭据派生失败，请检查网络和签名账户，或配置完整 API 凭据')
   }
-  const poly = new ClobClient({ ...options, creds: creds ?? (await derive()) })
+  const polyCreds = creds ?? (await derive())
+  const poly = new ClobClient({ ...options, creds: polyCreds })
   const provider = new JsonRpcProvider('https://bsc-dataseed.bnbchain.org/', 56)
   const wallet = new Wallet(predictKey, provider)
+  let session: { token: string; refreshAt: number } | undefined
   async function predict<T>(path: string, jwt?: string, body?: unknown): Promise<T> {
     const r = await fetch('https://api.predict.fun/v1/' + path, {
       redirect: 'error',
@@ -126,12 +101,117 @@ export async function createBroker(source: Env): Promise<Prepare> {
         ? { method: 'POST', body: JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? String(v) : v)) }
         : {}),
     })
+    if (r.status === 401 && jwt && jwt === session?.token) session = undefined
     check(r.ok, 'Predict 请求失败 ' + r.status)
     const json = await r.json()
     check(json.success && json.data, 'Predict 返回异常')
     return json.data
   }
-  return async (pair, row) => {
+  // Lazily reuse initialization. A failed login is never cached or retried inside an order POST.
+  let builderPromise: Promise<OrderBuilder> | undefined
+  function getBuilder() {
+    return (builderPromise ??= OrderBuilder.make(ChainId.BnbMainnet, wallet, {
+      predictAccount: account as `0x${string}`,
+    }).catch((error) => {
+      builderPromise = undefined
+      throw error
+    }))
+  }
+  async function authToken() {
+    if (session && Date.now() < session.refreshAt) return session.token
+    const [builder, challenge] = await Promise.all([
+      getBuilder(),
+      predict<{ message: string }>('auth/message'),
+    ])
+    check(typeof challenge.message === 'string' && challenge.message.length > 0, 'Predict 登录消息缺失')
+    const signature = await builder.signPredictAccountMessage(challenge.message)
+    const { token } = await predict<{ token: string }>('auth', undefined, {
+      message: challenge.message,
+      signature,
+      signer: account,
+    })
+    check(typeof token === 'string' && token.length > 0, 'Predict 登录未通过')
+    session = { token, refreshAt: Date.now() + 23 * 3600000 }
+    return token
+  }
+  function holding(ctf: string, pid: string) {
+    const shares = new Contract(ctf, ['function balanceOf(address,uint256) view returns(uint256)'], provider)
+    return shares.balanceOf(account, pid).then((value: bigint) => BigInt(value))
+  }
+
+  // This is the only recovery path. No signed payloads or credentials are stored.
+  const reconcile: NonNullable<Prepare['reconcile']> = async (ctx, side, id): Promise<Verdict> => {
+    if (ctx.account !== account || ctx.funder !== funder) return false
+    const { hash, market, pid, ctf, q, token, condition } = ctx
+    if (side === 'predict') {
+      const r = await predict<{
+        id: string
+        marketId: number
+        order: { tokenId: string; hash: string }
+        status: string
+        amountFilled: string
+      }>('orders/' + hash, await authToken())
+      if (
+        !r.id ||
+        (id && r.id !== id) ||
+        r.marketId !== market ||
+        r.order.tokenId !== pid ||
+        r.order.hash !== hash
+      )
+        return false
+      if (
+        r.status === 'CANCELLED' &&
+        /^0+$/.test(r.amountFilled) &&
+        (await holding(ctf, pid)) === BigInt(ctx.prior)
+      )
+        return 'empty'
+      return (
+        r.status === 'FILLED' &&
+        BigInt(r.amountFilled) === BigInt(ctx.gross) &&
+        (await holding(ctf, pid)) - BigInt(ctx.prior) >= parseEther(String(q))
+      )
+    }
+    if (!id) return false
+    const r = await poly.getOrder(id)
+    if (r.id !== id || r.asset_id !== token || r.market.toLowerCase() !== condition || r.side !== 'BUY')
+      return false
+    if (
+      r.status === 'CANCELED' &&
+      /^0(\.0+)?$/.test(r.size_matched) &&
+      Array.isArray(r.associate_trades) &&
+      r.associate_trades.length === 0
+    )
+      return 'empty'
+    if (Number(r.size_matched) !== q || !r.associate_trades?.length) return false
+    const trades = await Promise.all(
+      Array.from(new Set(r.associate_trades)).map(async (tradeId) =>
+        (await poly.getTrades({ id: tradeId }, true)).find(
+          (t) =>
+            t.id === tradeId &&
+            t.taker_order_id === id &&
+            t.asset_id === token &&
+            t.side === 'BUY' &&
+            t.status === 'CONFIRMED',
+        ),
+      ),
+    )
+    return trades.every(Boolean) && Math.abs(trades.reduce((s, t) => s + Number(t?.size), 0) - q) < 1e-8
+  }
+
+  async function verify(ctx: ReceiptContext, side: 'predict' | 'poly', id: string) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      if (attempt) await sleep(1500)
+      try {
+        const verdict = await reconcile(ctx, side, id)
+        if (verdict) return verdict
+      } catch {
+        /* Transient read failures stay unconfirmed. Never repeat a POST. */
+      }
+    }
+    return false
+  }
+
+  const prepare: Prepare = async (pair, row) => {
     const {
       condition,
       market,
@@ -152,9 +232,9 @@ export async function createBroker(source: Env): Promise<Prepare> {
         !row.blocked,
       '关联市场未核验',
     )
-    const [builder, challenge, m, info, collateral, gamma] = await Promise.all([
-      OrderBuilder.make(ChainId.BnbMainnet, wallet, { predictAccount: account as `0x${string}` }),
-      predict<{ message: string }>('auth/message'),
+    const [builder, jwt, m, info, collateral, gamma, balance] = await Promise.all([
+      getBuilder(),
+      authToken(),
       predict<Market>('markets/' + market),
       poly.getClobMarketInfo(condition),
       poly.getBalanceAllowance({ asset_type: AssetType.COLLATERAL }),
@@ -165,6 +245,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
         check(r.ok, 'Gamma 复核失败')
         return (await r.json()) as Gamma[]
       }),
+      getBuilder().then((builder) => builder.balanceOf('USDT', account)),
     ])
     const g = gamma[0]
     const outcome = m.outcomes.find((o) => o.indexSet === i + 1)
@@ -178,6 +259,8 @@ export async function createBroker(source: Env): Promise<Prepare> {
         m.categorySlug === game &&
         m.question === row.question &&
         m.tradingStatus === 'OPEN' &&
+        (m.speedBump?.liveDelayMs ?? 0) === (row.delay ?? 0) &&
+        (g.secondsDelay ?? 0) * 1000 === (row.polyDelayMs ?? 0) &&
         typeof isNegRisk === 'boolean' &&
         typeof isYieldBearing === 'boolean' &&
         pid &&
@@ -211,26 +294,13 @@ export async function createBroker(source: Env): Promise<Prepare> {
       : isNegRisk
         ? addresses.NEG_RISK_CONDITIONAL_TOKENS
         : addresses.CONDITIONAL_TOKENS
-    const shares = new Contract(ctf, ['function balanceOf(address,uint256) view returns(uint256)'], provider)
-    const holding = async () => BigInt(await shares.balanceOf(account, pid))
-    check(typeof challenge.message === 'string' && challenge.message.length > 0, 'Predict 登录消息缺失')
-    const signature = await builder.signPredictAccountMessage(challenge.message)
-    const [auth, approvals, balance, prior] = await Promise.all([
-      predict<{ token: string }>('auth', undefined, {
-        message: challenge.message,
-        signature,
-        signer: account,
-      }),
+    const [approvals, prior] = await Promise.all([
       builder.checkApprovals(
         builder.getApprovalSteps({ ...flags, operation: 'TRADE', side: PredictSide.BUY }),
       ),
-      builder.balanceOf('USDT', account),
-      holding(),
+      holding(ctf, pid),
     ])
-    check(
-      auth.token && approvals.length && approvals.every((a) => a.satisfied),
-      'Predict 登录或买入授权未通过',
-    )
+    check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
     const [book, depth] = await Promise.all([
       predict<Book>('markets/' + market + '/orderbook'),
       poly.getOrderBook(token),
@@ -252,27 +322,27 @@ export async function createBroker(source: Env): Promise<Prepare> {
     )
     check(
       Math.abs(pAt - cAt) <= maxSkewMs && Math.max(pAt, cAt) <= now + 250 && expires > now,
-      '盘口过期或不同步',
+      `盘口过期或不同步 · Predict ${now - pAt}ms · Poly ${now - cAt}ms · 时间差 ${Math.abs(pAt - cAt)}ms`,
     )
-    const gross = marketSize(q, m.feeRateBps)
-    const asks: [number, number][] = (
-      i === 0
-        ? book.asks
-        : predictNoAsks(book.bids).map(([p, n]): [number, number] => [Number(p.toFixed(10)), n])
-    )
-      .slice()
-      .sort((a, b) => a[0] - b[0])
-    capPrice(asks, Number(formatEther(gross)))
-    const amounts = builder.getMarketOrderAmounts(
-      { side: PredictSide.BUY, quantityWei: gross, slippageBps: BigInt(0) },
-      { asks, bids: [], marketId: market, updateTimestampMs: pAt },
-    )
-    const price = capPrice(
-      depth.asks.map((l) => [Number(l.price), Number(l.size)]),
+    const { gross, amounts, price, notional, polyCap, costCap } = orderCost(
       q,
+      m.feeRateBps,
+      rate,
+      i === 0 ? book.asks : predictNoAsks(book.bids),
+      depth.asks.map((l) => [Number(l.price), Number(l.size)]),
     )
-    const notional = parseUnits((price * q).toFixed(6), 6)
-    check(notional % BigInt(10000) === BigInt(0), 'Poly 买入金额必须精确到美分')
+    check(
+      withinLimits(q, costCap, pair.config),
+      '最差成交价格不达标 · 成本上限 $' +
+        costCap.toFixed(6) +
+        ' / $' +
+        pair.config.maxTotalUsd +
+        ' · 保守收益率 ' +
+        capRoi(q, costCap).toFixed(4) +
+        '% / ' +
+        pair.config.minRoiPercent +
+        '%',
+    )
     const exchange = getContractConfig(137)
     const spender =
       g.version === 'v2'
@@ -283,23 +353,12 @@ export async function createBroker(source: Env): Promise<Prepare> {
     const allowance = Object.entries(collateral.allowances).find(
       ([a]) => a.toLowerCase() === spender.toLowerCase(),
     )?.[1]
-    // A price improvement cannot increase total cost for 0 <= rate <= 1.
-    const polyCap = notional + BigInt(Math.ceil(q * rate * price * (1 - price) * 100000)) * BigInt(10)
     check(
       allowance &&
         BigInt(allowance) >= polyCap &&
         BigInt(collateral.balance) >= polyCap &&
         balance >= amounts.makerAmount,
       '可用余额或交易授权不足',
-    )
-    check(
-      amounts.takerAmount === gross && amounts.makerAmount >= parseEther('1') && notional >= BigInt(1000000),
-      '最小金额或份额不满足',
-    )
-    const costCap = Number(formatEther(amounts.makerAmount)) + Number(polyCap) / 1e6
-    check(
-      costCap <= pair.config.maxTotalUsd && q >= costCap * (1 + pair.config.minRoiPercent / 100),
-      '最差成交价格不达标',
     )
     const order = builder.buildOrder('MARKET', {
       side: PredictSide.BUY,
@@ -324,13 +383,32 @@ export async function createBroker(source: Env): Promise<Prepare> {
         polyOrder.maker.toLowerCase() === funder.toLowerCase(),
       'Poly 签名金额或账户不匹配',
     )
+    // Preserve FOK and deferExec=false. The high-level SDK waits for transaction
+    // hashes before returning orderID. Record the raw receipt first, then verify fills.
+    check(isV2Order(polyOrder), 'Poly 签名版本异常')
+    const body = JSON.stringify(orderToJsonV2(polyOrder, polyCreds.key, OrderType.FOK, false, false))
+    const headers = await createL2Headers(signer, polyCreds, { method: 'POST', requestPath: '/order', body })
+    const context: ReceiptContext = {
+      account,
+      funder,
+      market,
+      condition,
+      hash,
+      ctf,
+      pid,
+      token,
+      q,
+      prior: String(prior),
+      gross: String(gross),
+    }
     return {
+      context,
       expires,
       costCap,
       predictHash: hash,
       predict: {
         send: async () => {
-          const data = await predict<{ orderId: string; orderHash: string }>('orders', auth.token, {
+          const data = await predict<{ orderId: string; orderHash: string }>('orders', jwt, {
             data: {
               order: { ...signed, hash },
               pricePerShare: String(amounts.pricePerShare),
@@ -343,61 +421,25 @@ export async function createBroker(source: Env): Promise<Prepare> {
           check(data.orderHash === hash, 'Predict 回执不匹配')
           return data.orderId
         },
-        verify: (id) =>
-          poll(async () => {
-            const r = await predict<{
-              id: string
-              marketId: number
-              order: { tokenId: string; hash: string }
-              status: string
-              amountFilled: string
-            }>('orders/' + hash, auth.token)
-            return (
-              r.id === id &&
-              r.marketId === market &&
-              r.order.tokenId === pid &&
-              r.order.hash === hash &&
-              r.status === 'FILLED' &&
-              BigInt(r.amountFilled) === gross &&
-              (await holding()) - prior >= parseEther(String(q))
-            )
-          }),
+        verify: (id) => verify(context, 'predict', id),
       },
       poly: {
         send: async () => {
-          const r = await poly.postOrder(polyOrder, OrderType.FOK, false, false)
-          check(r.success && r.orderID, 'Poly 未返回成功回执')
+          const response = await fetch(options.host + '/order', {
+            method: 'POST',
+            redirect: 'error',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body,
+            signal: AbortSignal.timeout(19000),
+          })
+          check(response.ok, 'Poly 请求失败 ' + response.status)
+          const r = (await response.json()) as OrderResponse
+          check(r.success === true && r.orderID, 'Poly 未返回成功回执')
           return r.orderID
         },
-        verify: (id) =>
-          poll(async () => {
-            const r = await poly.getOrder(id)
-            if (
-              r.id !== id ||
-              r.asset_id !== token ||
-              r.market.toLowerCase() !== condition ||
-              r.side !== 'BUY' ||
-              Number(r.size_matched) !== q ||
-              !r.associate_trades?.length
-            )
-              return false
-            const trades = await Promise.all(
-              Array.from(new Set(r.associate_trades)).map(async (tradeId) =>
-                (await poly.getTrades({ id: tradeId }, true)).find(
-                  (t) =>
-                    t.id === tradeId &&
-                    t.taker_order_id === id &&
-                    t.asset_id === token &&
-                    t.side === 'BUY' &&
-                    t.status === 'CONFIRMED',
-                ),
-              ),
-            )
-            return (
-              trades.every(Boolean) && Math.abs(trades.reduce((s, t) => s + Number(t?.size), 0) - q) < 1e-8
-            )
-          }),
+        verify: (id) => verify(context, 'poly', id),
       },
     }
   }
+  return Object.assign(prepare, { reconcile })
 }

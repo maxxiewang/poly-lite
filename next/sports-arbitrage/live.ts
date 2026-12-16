@@ -24,6 +24,7 @@ export class LiveMarkets {
   constructor(
     private changed: (row: LiveRow) => void,
     private resync: (side: Side, id: string) => void,
+    private onQuote?: (row: LiveRow) => void,
   ) {}
   replace(snapshot: Snapshot, audit: Audit, started: number) {
     const old = this.markets
@@ -147,8 +148,11 @@ export class LiveMarkets {
     const positive = (r: LiveRow) => r.quotes.filter((q) => q.positive)
     const before = positive(row),
       after = positive(next)
-    if ((before.length || after.length) && JSON.stringify(before) !== JSON.stringify(after))
-      this.changed(next)
+    if (before.length || after.length) {
+      // Even a same-price book refresh can complete the two-sided confirmation window.
+      this.onQuote?.(next)
+      if (JSON.stringify(before) !== JSON.stringify(after)) this.changed(next)
+    }
   }
   snapshot(now = Date.now()): Snapshot | undefined {
     const catalog = this.catalog

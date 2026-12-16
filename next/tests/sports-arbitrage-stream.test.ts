@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
+import { createTrial } from '../sports-arbitrage/trial'
+import settings from '../sports-arbitrage/trial.json'
 import { LiveMarkets } from '../sports-arbitrage/live'
 import { PolyDepth, type PolyEvent } from '../sports-arbitrage/books'
 import type { PredictEvent } from '../sports-arbitrage/feed'
@@ -179,4 +182,43 @@ test('transport echoes heartbeat, scopes credentials and restores subscriptions 
     pred.close()
     poly.close()
   }
+})
+
+test('unchanged WS levels can confirm a trade between dashboard reports without duplicate archive writes', (t) => {
+  const db = new Database(':memory:')
+  t.after(() => db.close())
+  const trial = createTrial(db, { ...settings, mode: 'paper' })
+  let now = 10000
+  t.mock.method(Date, 'now', () => now)
+  const { s, audit } = setup()
+  const feed = {
+    connected: 1,
+    connections: 1,
+    target: 1,
+    books: 1,
+    updates: 1,
+    retries: 0,
+    last: now,
+    failures: 0,
+  }
+  s.live = { catalogAt: now, predict: feed, poly: feed, calculations: 0 }
+  let changes = 0
+  const live = new LiveMarkets(
+    () => changes++,
+    () => {},
+    (row) => trial.update({ ...s, at: now }, row),
+  )
+  live.replace(s, audit, now)
+  live.onPredict(message(0.59, now, 'OPEN'))
+  live.onPredict(message(0.59, now))
+  live.onPoly(book('over', '.5'))
+  const history = () => db.prepare('SELECT at FROM paper_signals').all()
+  for (let i = 1; i <= 8; i++) {
+    assert.deepEqual(history(), [])
+    now += 400
+    live.onPredict(message(0.59, now))
+    live.onPoly(book('over', '.5', i + 1))
+  }
+  assert.deepEqual(history(), [{ at: 13200 }])
+  assert.equal(changes, 1)
 })

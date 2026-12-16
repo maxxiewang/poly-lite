@@ -1,6 +1,6 @@
 'use client'
 import ProfitFilter from './ProfitFilter'
-import { initialFilter, roiLabel, type Basis } from '@/sports-arbitrage/filters'
+import { initialFilter, roiLabel, conservativeLabel, type Basis } from '@/sports-arbitrage/filters'
 import { useEffect, useState } from 'react'
 import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
 
@@ -89,7 +89,7 @@ function Replay({ period: p }: { period: Period }) {
                 </span>
                 <span>总成本 {usd(q.total)}</span>
                 <span>
-                  预计利润 +{usd(q.pnl)} · 收益率 {roiLabel(q)}
+                  预计利润 +{usd(q.pnl)} · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
                 </span>
                 {q.pnl === p.peak && <b className="text-teal-700 dark:text-teal-400">本段最高收益率</b>}
               </div>
