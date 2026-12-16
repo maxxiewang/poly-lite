@@ -9,7 +9,14 @@ const amber = 'text-amber-800 dark:text-amber-300'
 const control = 'min-h-11 rounded-lg border border-border bg-surface px-3 text-sm'
 const cents = (v: number | null) => (v == null ? '—' : (v * 100).toFixed(2) + '¢')
 const time = (v: number) => new Date(v).toLocaleTimeString('zh-CN', { hour12: false })
-const tabs = ['全部', '正价差', '已估价', '未估价']
+const sizes = [5, 10, 25, 50, 100, 500]
+type Quote = Snapshot['rows'][number]['quotes'][number]
+function profitable(q: Quote) {
+  return q.positive && Number.isFinite(q.pnl) && q.pnl > 0 && q.total > 0 && q.total < q.q
+}
+function profitLabel(value: number) {
+  return value < 0.000005 ? '<$0.00001' : '+$' + value.toFixed(5)
+}
 
 export default function ArbitrageDashboard() {
   const [data, setData] = useState<Snapshot>()
@@ -19,7 +26,6 @@ export default function ArbitrageDashboard() {
   const [size, setSize] = useState(5)
   const [kind, setKind] = useState('')
   const [term, setTerm] = useState('')
-  const [tab, setTab] = useState(0)
   const [limit, setLimit] = useState(30)
   const [history, setHistory] = useState<SnapshotSummary[]>([])
   const lock = useRef(false)
@@ -43,6 +49,7 @@ export default function ArbitrageDashboard() {
       )
       setError(false)
     } catch {
+      setData(undefined)
       setError(true)
     } finally {
       lock.current = false
@@ -57,24 +64,23 @@ export default function ArbitrageDashboard() {
     }, 20000)
     return () => clearInterval(timer)
   }, [paused, refresh])
-  const rows = data?.rows ?? []
-  const results = rows.map((row) => ({
-    row,
-    best: row.quotes.filter((q) => q.q === size).sort((a, b) => b.pnl - a.pnl)[0],
-  }))
-  const quoted = results.filter((x) => x.best)
-  const wins = quoted.filter((x) => x.best.positive)
-  const filtered = results
-    .filter(
-      ({ row, best }) =>
-        (!kind || row.kind === kind) &&
-        [row.slug, row.question, ...row.labels, String(row.id)]
-          .join(' ')
-          .toLowerCase()
-          .includes(term.trim().toLowerCase()) &&
-        (!tab || (tab === 1 ? best?.positive : tab === 2 ? !!best : !best)),
-    )
-    .sort((a, b) => (b.best?.pnl ?? -Infinity) - (a.best?.pnl ?? -Infinity))
+  const rows = error ? [] : (data?.rows ?? [])
+  const quoted = rows.filter((row) => row.quotes.some((q) => q.q === size))
+  const wins = quoted.flatMap((row) => {
+    const directions = row.quotes.filter((q) => q.q === size && profitable(q)).sort((a, b) => b.pnl - a.pnl)
+    return directions.length ? [{ row, best: directions[0], directions }] : []
+  })
+  const matches = (row: Snapshot['rows'][number]) =>
+    (!kind || row.kind === kind) &&
+    [row.slug, row.question, ...row.labels, String(row.id)]
+      .join(' ')
+      .toLowerCase()
+      .includes(term.trim().toLowerCase())
+  const filtered = wins.filter(({ row }) => matches(row)).sort((a, b) => b.best.pnl - a.best.pnl)
+  const otherSizes = sizes.filter(
+    (n) =>
+      n !== size && rows.some((row) => matches(row) && row.quotes.some((q) => q.q === n && profitable(q))),
+  )
   const partial = data && Object.keys(data.errors).length > 0
   const stats = [
     ['扫描市场', rows.length, new Set(rows.map((r) => r.slug)).size + ' 场 NBA 比赛'],
@@ -160,7 +166,7 @@ export default function ArbitrageDashboard() {
         >
           <AlertTriangle size={17} className="mt-0.5 shrink-0" />
           <span>
-            {error ? '本轮请求失败。已显示的数据仅供历史参考。 ' : ''}
+            {error ? '本轮请求失败，已清空候选。 ' : ''}
             {partial ? '部分数据源异常，缺失报价未计入结果。 ' : ''}
             {data?.more ? '仅扫描 NBA 前 3 页，最多 300 个市场。' : ''}
           </span>
@@ -169,7 +175,8 @@ export default function ArbitrageDashboard() {
       <section className="mt-6 rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center gap-3 p-4">
           <h2 className="mr-auto font-semibold">
-            盘口明细 <span className="ml-1 text-sm font-normal text-muted-foreground">{filtered.length}</span>
+            扣费后正价差{' '}
+            <span className="ml-1 text-sm font-normal text-muted-foreground">{filtered.length}</span>
           </h2>
           <label className={control + ' flex w-full items-center gap-2 sm:w-56'}>
             <Search size={16} />
@@ -198,38 +205,21 @@ export default function ArbitrageDashboard() {
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
           >
-            {[5, 10, 25, 50, 100, 500].map((q) => (
+            {sizes.map((q) => (
               <option value={q} key={q}>
                 {q} 净份 / 腿
               </option>
             ))}
           </select>
         </div>
-        <div className="flex flex-wrap gap-4 border-b border-border px-4 text-sm">
-          {tabs.map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={i === tab}
-              onClick={() => setTab(i)}
-              className={
-                'min-h-11 border-b-2 ' +
-                (i === tab
-                  ? teal + ' border-teal-600 font-semibold'
-                  : 'border-transparent text-muted-foreground')
-              }
-            >
-              {name}
-            </button>
-          ))}
-        </div>
         <div className="hidden grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr] gap-3 bg-surface-muted px-5 py-3 text-xs text-muted-foreground md:grid">
           <span>比赛 / 盘口</span>
-          <span>Predict · 两侧卖一</span>
+          <span>Predict · 买入均价</span>
           <span>Poly · 对冲均价</span>
           <span>含费成本 / 组</span>
-          <span>代理盈亏 / 状态</span>
+          <span>预计利润 / 收益率</span>
         </div>
-        {filtered.slice(0, limit).map(({ row: r, best }) => (
+        {filtered.slice(0, limit).map(({ row: r, best, directions }) => (
           <details key={r.id} className="border-b border-border-muted text-sm tabular-nums">
             <summary className="grid cursor-pointer list-none grid-cols-2 items-center gap-3 px-5 py-4 hover:bg-surface-muted md:grid-cols-[2fr_1.4fr_1.2fr_1fr_1.15fr]">
               <div className="col-span-2 md:col-span-1">
@@ -239,24 +229,22 @@ export default function ArbitrageDashboard() {
                 </div>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground md:hidden">Predict 卖一</span>
-                {r.labels.map((name, i) => (
-                  <div key={i}>
-                    {name} <b className="font-medium">{cents(r.prices[i])}</b>
-                  </div>
-                ))}
+                <span className="text-xs text-muted-foreground md:hidden">Predict 买入均价</span>
+                <div>
+                  {r.labels[best.i]} {cents(best.predictPrice)}
+                </div>
               </div>
               <div>
                 <span className="block text-xs text-muted-foreground md:hidden">Poly 对冲均价</span>
-                {best ? r.labels[1 - best.i] + ' ' + cents(best.polyPrice) : '—'}
+                {r.labels[1 - best.i]} {cents(best.polyPrice)}
               </div>
               <div>
                 <span className="mr-1 text-xs text-muted-foreground md:hidden">含费 / 组</span>
-                {best ? cents(best.total / size) : '—'}
+                {cents(best.total / size)}
               </div>
-              <div className={best?.positive ? teal : 'text-muted-foreground'}>
-                {best ? (best.pnl >= 0 ? '+' : '−') + '$' + Math.abs(best.pnl).toFixed(5) : r.reason}
-                <span className="ml-2 text-xs">⌄</span>
+              <div className={teal}>
+                <strong>{profitLabel(best.pnl)}</strong>
+                <span className="ml-2 text-xs">{((100 * best.pnl) / best.total).toFixed(3)}% ⌄</span>
               </div>
             </summary>
             <div className="space-y-2 bg-surface-muted px-5 py-4 text-xs leading-5">
@@ -272,15 +260,13 @@ export default function ArbitrageDashboard() {
                 · {r.linked ? '有单一关联 ID' : '关联待核验'} · 费率 {r.bps} bps · 滚球延迟{' '}
                 {r.delay ?? '未知'} ms
               </p>
-              {r.quotes
-                .filter((q) => q.q === size)
-                .map((q) => (
-                  <p key={q.i}>
-                    Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
-                    {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
-                    {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 代理盈亏 ${q.pnl.toFixed(5)}
-                  </p>
-                ))}
+              {directions.map((q) => (
+                <p key={q.i}>
+                  Predict {r.labels[q.i]} {cents(q.predictPrice)} + Poly {r.labels[1 - q.i]}{' '}
+                  {cents(q.polyPrice)} · Predict 扣 {q.withheld.toFixed(4)} 份 · Poly 费 $
+                  {q.polyFee.toFixed(5)} · 总成本 ${q.total.toFixed(5)} · 预计利润 {profitLabel(q.pnl)}
+                </p>
+              ))}
             </div>
           </details>
         ))}
@@ -290,11 +276,21 @@ export default function ArbitrageDashboard() {
               ? error
                 ? '请求失败，请重新刷新'
                 : '正在扫描…'
-              : !rows.length && partial
-                ? '数据缺失，无法判断是否有机会'
-                : tab === 1 && !quoted.length
-                  ? '没有可用于判断价差的双边报价'
-                  : '没有符合筛选条件的盘口'}
+              : !quoted.length
+                ? '当前净份额缺少可估价的双边报价，无法判断是否盈利'
+                : !wins.length
+                  ? `本轮已估价 ${quoted.length} 个市场，每腿 ${size} 净份暂无扣费后正价差`
+                  : '当前筛选条件下没有正价差机会'}
+            {otherSizes.length > 0 && (
+              <span className="mt-3 block">
+                其他净份额有正价差
+                {otherSizes.map((n) => (
+                  <button key={n} className={control + ' ml-2 ' + teal} onClick={() => setSize(n)}>
+                    {n} 份
+                  </button>
+                ))}
+              </span>
+            )}
           </p>
         )}
         {filtered.length > limit && (
