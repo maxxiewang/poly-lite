@@ -307,6 +307,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   t.mock.method(OrderBuilder, 'make', async () => builder)
   let cancelled = false
   let logins = 0
+  let predictLag = 0
   let sent = false,
     hash = ''
   t.mock.method(JsonRpcProvider.prototype, 'call', async () => toBeHex(parseEther(sent ? '5' : '0'), 32))
@@ -359,7 +360,12 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
         outcomes: row.labels.map((name, i) => ({ name, indexSet: i + 1, onChainId: row.predictTokens![i] })),
       })
     if (url.endsWith('/orderbook'))
-      return result({ marketId: 1, asks: [[0.43, 100]], bids: [], updateTimestampMs: Date.now() })
+      return result({
+        marketId: 1,
+        asks: [[0.43, 100]],
+        bids: [],
+        updateTimestampMs: Date.now() - predictLag,
+      })
     if (url.endsWith('/orders')) {
       const { data } = JSON.parse(String(opts.body))
       assert.equal(data.isFillOrKill, true)
@@ -380,6 +386,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     throw Error('unexpected request')
   })
   const sdk = ClobClient.prototype
+  let crossed = false
   let swapped = false
   t.mock.method(sdk, 'getClobMarketInfo', async () => ({
     c: condition,
@@ -403,6 +410,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     tick_size: '0.01',
     neg_risk: false,
     timestamp: String(Date.now()),
+    bids: [{ price: crossed ? '0.51' : '0.49', size: '50' }],
     asks: [{ price: '0.50', size: '50' }],
   }))
   t.mock.method(sdk, 'getOrder', async () => ({
@@ -437,6 +445,22 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     ),
     /盘口规则、方向/,
   )
+  for (predictLag of [800, 10000]) {
+    await assert.rejects(
+      prepare(
+        { initial: signal, confirmed: signal, config: { ...config, mode: 'live' } },
+        { ...row, streamCatalogAt: Date.now() },
+      ),
+      /盘口过期或不同步/,
+    )
+  }
+  predictLag = 0
+  crossed = true
+  await assert.rejects(
+    prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row),
+    /复查盘口交叉/,
+  )
+  crossed = false
   assert.equal(logins, 1)
   assert.equal(plan.costCap, signal.quote.costCap)
   assert.equal(sent, false)
@@ -668,4 +692,57 @@ test('existing execution locks survive migration without inventing missing recei
   await execution.drain()
   assert.equal(execution.status().last?.condition, 'old')
   assert.equal(execution.status().locked, true)
+})
+
+test('an unrelated WS outage allows immediate live preflight, never a timer submission or an unchecked order', async (t) => {
+  const db = new Database(':memory:')
+  t.after(() => db.close())
+  let checks = 0,
+    sends = 0
+  let now = 100000
+  t.mock.method(Date, 'now', () => now)
+  const leg = {
+    send: async () => {
+      sends++
+      return 'id'
+    },
+    verify: async () => true,
+  }
+  const execution = createExecution(
+    db,
+    async () => {
+      checks++
+      return { predict: leg, poly: leg, predictHash: 'mock', costCap: 4.756403, expires: now + 2000 }
+    },
+    new AbortController().signal,
+    () => false,
+  )
+  const trial = createTrial(db, { ...config, mode: 'live' }, execution)
+  const update = () => {
+    const s = snapshot(now)
+    s.live!.poly = { ...feed, connections: 10, connected: 9 }
+    const row = s.rows[0]
+    row.streamCatalogAt = now - 10000
+    row.auditReady = true
+    row.bookTimes!.predict = now - 10000
+    row.exchangeTimes!.predict = now - 10000
+    trial.report(s)
+    trial.update(s, row)
+    return s
+  }
+  const s = update()
+  assert.equal(checks, 1)
+  await execution.drain()
+  now += 100
+  update()
+  await execution.drain()
+  assert.equal(checks, 1)
+  now += config.minWaitMs
+  trial.report(s)
+  assert.equal(checks, 1)
+  update()
+  await execution.drain()
+  assert.equal(checks, 2)
+  assert.equal(sends, 0)
+  assert.equal(db.prepare('SELECT * FROM live_signals').all().length, 0)
 })

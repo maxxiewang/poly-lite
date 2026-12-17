@@ -1,4 +1,4 @@
-import { freshPair, PolyDepth, validPredict, type PolyEvent } from './books'
+import { scannablePair, PolyDepth, validPredict, type PolyEvent } from './books'
 import type { PredictEvent } from './feed'
 import {
   coverageOf,
@@ -25,6 +25,7 @@ export class LiveMarkets {
     private changed: (row: LiveRow) => void,
     private resync: (side: Side, id: string) => void,
     private onQuote?: (row: LiveRow) => void,
+    private healthy: (side: Side, id: string, now: number) => boolean = () => true,
   ) {}
   replace(snapshot: Snapshot, audit: Audit, started: number) {
     const old = this.markets
@@ -58,7 +59,7 @@ export class LiveMarkets {
         this.trading.delete(meta.id)
         this.resync('predict', String(meta.id))
       }
-      this.reprice(meta.id, false)
+      this.reprice(meta.id, 'catalog')
     }
     old.forEach((row) => {
       if (row.quotes.some((q) => q.positive)) this.changed({ ...row, quotes: [] })
@@ -91,12 +92,12 @@ export class LiveMarkets {
       }
     }
     resync.forEach((id) => this.resync('poly', id))
-    const ids = new Set<number>()
+    const ids = new Map<number, boolean>()
     dirty.forEach((token) => {
       const id = this.assets.get(token)
-      if (id != null) ids.add(id)
+      if (id != null) ids.set(id, !!ids.get(id) || !resync.has(token))
     })
-    ids.forEach((id) => this.reprice(id))
+    ids.forEach((updated, id) => this.reprice(id, updated ? 'quote' : 'lost'))
   }
   lost(side: Side, keys: string[]) {
     const ids = new Set<number>()
@@ -112,9 +113,9 @@ export class LiveMarkets {
         if (id != null) ids.add(id)
       }
     }
-    ids.forEach((id) => this.reprice(id))
+    ids.forEach((id) => this.reprice(id, 'lost'))
   }
-  private reprice(id: number, record = true) {
+  private reprice(id: number, event: 'quote' | 'lost' | 'catalog' = 'quote') {
     const row = this.markets.get(id)
     if (!row) return
     const now = Date.now()
@@ -122,7 +123,7 @@ export class LiveMarkets {
     const trading = this.trading.get(id)
     const reason =
       (!this.catalog || now - this.catalog.at > 120000 ? '目录已过期' : row.blocked) ||
-      (!p
+      (!p || !this.healthy('predict', String(id), now)
         ? '等待 Predict 快照'
         : trading !== true
           ? '等待 Predict 开盘确认'
@@ -138,19 +139,20 @@ export class LiveMarkets {
       const depth = new Map<string, { book: PolyBook; at: number }>()
       for (const token of row.tokens ?? []) {
         const book = this.poly.asks(token, this.minimum.get(token)!)
-        if (book) depth.set(token, { book, at: this.poly.books.get(token)!.received })
+        if (book && this.healthy('poly', token, now))
+          depth.set(token, { book, at: this.poly.books.get(token)!.received })
       }
       this.calculations++
-      next = priceMarket(row, { book: p.book, at: p.received }, depth, now)
+      next = priceMarket(row, { book: p.book, at: p.received }, depth, now, this.catalog!.at)
     }
     this.markets.set(id, next)
-    if (!record) return
+    if (event === 'catalog') return
     const positive = (r: LiveRow) => r.quotes.filter((q) => q.positive)
     const before = positive(row),
       after = positive(next)
     if (before.length || after.length) {
-      // Even a same-price book refresh can complete the two-sided confirmation window.
-      this.onQuote?.(next)
+      // Disconnects can close an interval, but must never initiate a trade on the other token.
+      if (event === 'quote' || !after.length) this.onQuote?.(next)
       if (JSON.stringify(before) !== JSON.stringify(after)) this.changed(next)
     }
   }
@@ -159,9 +161,22 @@ export class LiveMarkets {
     if (!catalog) return
     const rows = Array.from(this.markets.values(), (row) => {
       if (!row.quotes.length) return row
-      const quotes = row.quotes.filter(({ i }) => freshPair(row, i, now))
+      const quotes = row.quotes.filter(({ i }) => {
+        const token = row.tokens?.[1 - i]
+        return (
+          token &&
+          this.healthy('predict', String(row.id), now) &&
+          this.healthy('poly', token, now) &&
+          scannablePair(row, i, now)
+        )
+      })
       if (quotes.length === row.quotes.length) return row
-      const next = { ...row, quotes, reason: '盘口过期或不同步', observedAt: now }
+      const next = {
+        ...row,
+        quotes,
+        reason: now - catalog.at > 120000 ? '目录已过期' : '行情连接中断',
+        observedAt: now,
+      }
       this.markets.set(row.id, next)
       if (row.quotes.some((q) => q.positive && !quotes.includes(q))) this.changed(next)
       return next

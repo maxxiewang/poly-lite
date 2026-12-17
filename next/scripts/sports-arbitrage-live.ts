@@ -8,7 +8,7 @@ import { Blocked, createExecution } from '../sports-arbitrage/execution'
 import { withinLimits } from '../sports-arbitrage/filters'
 import { createTrial } from '../sports-arbitrage/trial'
 import { Feed } from '../sports-arbitrage/feed'
-import { freshPair } from '../sports-arbitrage/books'
+import { scannablePair } from '../sports-arbitrage/books'
 import { LiveMarkets } from '../sports-arbitrage/live'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -58,6 +58,7 @@ async function run() {
         if (!trial || !catalog || stop.signal.aborted) return
         trial.update({ ...catalog, at: Date.now(), live: feedStatus() }, row)
       },
+      (side, id, now) => (side === 'poly' ? poly : predict).healthy(id, now),
     )
     const handlers = { predict: live.onPredict.bind(live), poly: live.onPoly.bind(live) }
     const predict: Feed = new Feed('predict', { ...handlers, lost: (ids) => live.lost('predict', ids) }, key)
@@ -77,11 +78,11 @@ async function run() {
                 const snapshot = live.snapshot(now)
                 const row = snapshot?.rows.find((r) => r.id === signal.market)
                 const quote = row?.quotes.find((q) => q.i === signal.quote.i && q.q === signal.quote.q)
-                const healthy = [predict.status(live.predict.size), poly.status(live.poly.books.size)].every(
-                  (f) => f.connected > 0 && f.connections === f.connected,
-                )
+                const token = row?.tokens?.[1 - signal.quote.i]
                 return !!(
-                  healthy &&
+                  token &&
+                  predict.healthy(String(signal.market), now) &&
+                  poly.healthy(token, now) &&
                   now - catalogAt <= 120000 &&
                   snapshot?.coverage.complete &&
                   row?.auditReady &&
@@ -99,7 +100,7 @@ async function run() {
                   JSON.stringify(row.labels) === JSON.stringify(source.labels) &&
                   JSON.stringify(row.predictTokens) === JSON.stringify(source.predictTokens) &&
                   JSON.stringify(row.polyOutcomes) === JSON.stringify(source.polyOutcomes) &&
-                  freshPair(row, signal.quote.i, now, settings) &&
+                  scannablePair(row, signal.quote.i, now, settings) &&
                   quote?.positive &&
                   withinLimits(quote.q, quote.costCap, settings)
                 )

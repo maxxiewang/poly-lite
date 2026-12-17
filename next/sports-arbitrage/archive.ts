@@ -4,7 +4,7 @@ import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Snapshot } from './scan'
-import { freshPair } from './books'
+import { scannablePair } from './books'
 
 type Row = Snapshot['rows'][number]
 type Quote = Row['quotes'][number]
@@ -83,7 +83,7 @@ export function recordRows(db: Database.Database, rows: Row[], partial = false) 
     )
     for (const { quotes, ...market } of rows) {
       for (const q of quotes) {
-        if (!freshPair(market, q.i, market.observedAt) || !plausibleCost(q.q, q.total)) continue
+        if (!scannablePair(market, q.i, market.observedAt) || !plausibleCost(q.q, q.total)) continue
         const key = JSON.stringify([
           market.id,
           market.conditionId,

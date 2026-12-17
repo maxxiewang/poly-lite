@@ -1,5 +1,5 @@
 import { plausibleCost } from './filters'
-import { freshPair, type BookTimes } from './books'
+import { scannablePair, type BookTimes } from './books'
 import { orderCost } from './order-cost'
 import { estimateHedge, predictNoAsks } from './quote'
 
@@ -355,9 +355,11 @@ export function priceMarket(
   p: { book: Book; at: number } | undefined,
   poly: Map<string, { book: PolyBook; at: number }>,
   at: number,
+  streamCatalogAt?: number,
 ) {
   const { tokens, polyFees: fees } = meta
   const times: BookTimes = {
+    streamCatalogAt,
     exchangeTimes: {
       predict: p?.book.updateTimestampMs,
       poly:
@@ -400,7 +402,7 @@ export function priceMarket(
         reason = '盘口标识不匹配'
         continue
       }
-      if (!freshPair(times, i, at)) {
+      if (!scannablePair(times, i, at)) {
         reason = '盘口过期或不同步'
         continue
       }

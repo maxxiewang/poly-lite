@@ -107,7 +107,8 @@ test('WS archives a positive spread that opens and closes entirely between dashb
     rmSync(dir, { recursive: true, force: true })
   }
 })
-test('NEX snapshots, replayed deltas, stale snapshots, deletion, epoch change and gap recovery', () => {
+test('NEX snapshots, replayed deltas, stale snapshots, deletion, epoch change and gap recovery', (t) => {
+  t.mock.method(Date, 'now', () => 1)
   const d = new PolyDepth()
   const initial = book('over', '.50')
   delete initial.epoch
@@ -177,11 +178,24 @@ test('transport echoes heartbeat, scopes credentials and restores subscriptions 
     poly.sync(['o', 'x'])
     assert.deepEqual(JSON.parse(a.sent[1]).assets_ids, ['u'])
     assert.equal(JSON.parse(a.sent[2]).operation, 'subscribe')
+    assert.equal(poly.healthy('o', Date.now()), true)
+    assert.equal(poly.healthy('o', Date.now() + 36000), false)
+    assert.equal(poly.healthy('missing', Date.now()), false)
     a.terminate()
+    assert.equal(poly.healthy('o', Date.now()), false)
+    assert.equal(pred.healthy('42', Date.now()), true)
     assert.deepEqual(lost.at(-1), ['o', 'x'])
     await new Promise((resolve) => setTimeout(resolve, 1600))
     sockets[2].start()
     assert.deepEqual(JSON.parse(sockets[2].sent[0]).assets_ids, ['o', 'x'])
+    poly.sync(['o', 'x', ...Array.from({ length: 199 }, (_, i) => String(i))])
+    sockets[3].start()
+    assert.equal(poly.healthy('198', Date.now()), true)
+    sockets[3].terminate()
+    assert.equal(poly.healthy('198', Date.now()), false)
+    assert.equal(poly.healthy('o', Date.now()), true)
+    assert.equal(poly.status(0).connected, 1)
+    assert.equal(poly.status(0).connections, 2)
   } finally {
     pred.close()
     poly.close()
@@ -274,7 +288,8 @@ test('Dec 16 false spike: expired, absent or skewed exchange times never make a 
   assert.equal(q.polyPrice, 0.47)
   assert.equal(q.predictPrice.toFixed(2), '0.44')
 })
-test('Poly best ask contradicting cached levels invalidates them even on a bid-only change', () => {
+test('Poly best ask contradicting cached levels invalidates them even on a bid-only change', (t) => {
+  t.mock.method(Date, 'now', () => 1000)
   const d = new PolyDepth()
   const original = book('over', '.17')
   d.apply(original, 1000)
@@ -292,7 +307,7 @@ test('Poly best ask contradicting cached levels invalidates them even on a bid-o
   assert.equal(d.apply(batch, 1005).resync.size, 0)
   assert.deepEqual(d.asks('over', '5')?.asks, [{ price: '0.98', size: '10' }])
 })
-test('a quiet stream expires in the dashboard and closes its archive period as a gap', (t) => {
+test('healthy quiet books remain visible until the catalogue expires and the archive closes as a gap', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'sports-quiet-'))
   const db = openArchive(dir)
   t.after(() => {
@@ -312,7 +327,8 @@ test('a quiet stream expires in the dashboard and closes its archive period as a
   live.onPoly(book('over', '.46'))
   assert.ok(live.snapshot(now + 1999)?.rows[0].quotes.some((q) => q.positive))
   assert.equal(archivePage(db).periods[0].state, 'open')
-  assert.equal(live.snapshot(now + 2000)?.rows[0].quotes.length, 0)
+  assert.ok(live.snapshot(now + 10000)?.rows[0].quotes.some((q) => q.positive))
+  assert.equal(live.snapshot(now + 120001)?.rows[0].quotes.length, 0)
   assert.equal(archivePage(db).periods[0].state, 'gap')
 })
 
@@ -333,4 +349,92 @@ test('same-platform crossed Poly asks cannot become an apparent cross-platform o
   assert.equal(live.snapshot()?.rows[0].reason, 'Poly 盘口交叉')
   live.onPoly(book('under', '.55', 2))
   assert.ok(live.snapshot()?.rows[0].quotes.some((q) => q.positive && q.i === 1))
+})
+
+test('a fresh Poly update can match a quiet Predict book, then loss of that subscription ends the interval', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'sports-static-'))
+  const db = openArchive(dir)
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  let now = 100000
+  t.mock.method(Date, 'now', () => now)
+  const { s, audit } = setup()
+  const offline = new Set<string>(['under'])
+  let triggers = 0
+  const live = new LiveMarkets(
+    (row) => recordRows(db, [row], true),
+    () => {},
+    (row) => {
+      if (row.quotes.some((q) => q.positive)) triggers++
+    },
+    (_, id) => !offline.has(id),
+  )
+  live.replace(s, audit, now)
+  live.onPredict(message(0.56, now, 'OPEN'))
+  live.onPredict(message(0.56, now))
+  now += 10000
+  live.onPoly(book('over', '.47'))
+  const row = live.snapshot()!.rows[0]
+  const q = row.quotes.find((q) => q.q === 5 && q.i === 1)!
+  assert.ok(q.positive)
+  assert.equal(q.predictPrice.toFixed(2), '0.44')
+  assert.equal(q.polyPrice.toFixed(2), '0.47')
+  const history = () => archivePage(db, 1, '', '', 5)
+  assert.equal(history().total, 1)
+  assert.equal(history().periods[0].state, 'open')
+  const stored = JSON.parse(
+    (
+      db.prepare('SELECT quote FROM observations WHERE period=?').get(history().periods[0].id) as {
+        quote: string
+      }
+    ).quote,
+  )
+  assert.equal(stored.polyAt - stored.predictAt, 10000)
+  assert.equal(triggers, 1)
+  live.lost('poly', ['under'])
+  assert.equal(triggers, 1)
+  assert.equal(history().periods[0].state, 'open')
+  offline.add('over')
+  assert.equal(live.snapshot()!.rows[0].quotes.length, 0)
+  assert.equal(history().periods[0].state, 'gap')
+  live.lost('poly', ['over'])
+  offline.clear()
+  live.onPoly(change(2, '.47', '20'))
+  assert.equal(live.snapshot()!.rows[0].quotes.length, 0)
+  live.onPoly(book('over', '.47', 3))
+  assert.equal(history().total, 2)
+  live.lost('predict', ['1'])
+  assert.equal(live.snapshot()!.rows[0].quotes.length, 0)
+})
+
+test('stream scanning still rejects missing timestamps, future timestamps, crossed or implausible books', (t) => {
+  const now = 100000
+  t.mock.method(Date, 'now', () => now)
+  const { s, audit } = setup()
+  const live = new LiveMarkets(
+    () => {},
+    () => {},
+  )
+  live.replace(s, audit, now)
+  live.onPredict(message(0.56, now, 'OPEN'))
+  live.onPredict(message(0.56, now))
+  live.onPoly({ ...book('over', '.47'), timestamp: undefined })
+  assert.equal(live.snapshot()!.coverage.priced, 0)
+  live.onPoly(change(2, '.47', '20'))
+  assert.equal(live.snapshot()!.coverage.priced, 0)
+  live.onPoly({ ...book('over', '.47', 2), timestamp: now + 251 })
+  assert.equal(live.snapshot()!.coverage.priced, 0)
+  live.lost('poly', ['over'])
+  live.onPoly(book('over', '.03'))
+  assert.equal(live.snapshot()!.rows[0].reason, '双边成本异常，待核验')
+  assert.equal(live.snapshot()!.coverage.priced, 0)
+  live.onPoly(book('over', '.47', 2))
+  assert.equal(live.snapshot()!.coverage.priced, 1)
+  live.onPredict({
+    ...message(0.56, now),
+    data: { ...message(0.56, now).data, updateTimestampMs: undefined },
+  })
+  assert.equal(live.snapshot()!.coverage.priced, 0)
 })

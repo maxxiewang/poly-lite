@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { freshPair } from './books'
+import { scannablePair } from './books'
 import type { LiveRow, Snapshot } from './scan'
 import { trialLimits } from './trial-limits'
 import settings from './trial.json'
@@ -99,24 +99,25 @@ export function createTrial(
     const feeds = s.live && [s.live.predict, s.live.poly]
     if (
       s.live &&
-      feeds?.every((f) => f.connected > 0 && f.connected === f.connections) &&
+      feeds?.every((f) => f.connected > 0) &&
       s.at - s.live.catalogAt <= 120000 &&
       s.coverage.complete
     ) {
-      // A WS event replaces this market only. A feed outage invalidates all waiting signals.
+      // LiveMarkets validates each subscription. An unrelated shard may be reconnecting.
       if (partial) {
         pending.forEach((value, key) => {
           if (value.market !== s.rows[0].id) next.set(key, value)
         })
       }
       for (const row of s.rows) {
+        if (row.streamCatalogAt == null && feeds.some((f) => f.connected !== f.connections)) continue
         if ((execution || Object.keys(s.errors).length) && !row.auditReady) continue
         if (!row.slug || !row.matched || !row.linked || row.blocked || !row.tokens) continue
         for (const q of row.quotes) {
           const predictAt = row.bookTimes?.predict,
             polyAt = row.bookTimes?.poly[1 - q.i]
           if (
-            !freshPair(row, q.i, s.at, limits) ||
+            !scannablePair(row, q.i, s.at, limits) ||
             !predictAt ||
             !polyAt ||
             !q.positive ||
@@ -153,8 +154,14 @@ export function createTrial(
           }
           const initial = pending.get(key) ?? current
           const wait = Math.max(minWaitMs, row.delay ?? 0, row.polyDelayMs ?? 0)
-          if (!observeOnly && Math.min(polyAt, predictAt) >= initial.at + wait)
-            ready.push({ initial, confirmed: current, config: limits })
+          // Live execution always refetches both books. Paper has no broker, so still sample again.
+          const stream = row.streamCatalogAt != null
+          const confirmed = stream
+            ? execution
+              ? partial
+              : s.at >= initial.at + wait
+            : Math.min(polyAt, predictAt) >= initial.at + wait
+          if (!observeOnly && confirmed) ready.push({ initial, confirmed: current, config: limits })
           if (!observeOnly || pending.has(key)) next.set(key, initial)
         }
       }

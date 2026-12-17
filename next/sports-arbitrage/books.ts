@@ -3,7 +3,7 @@ import settings from './trial.json'
 
 // Receipt time alone cannot distinguish a delayed/replayed WS snapshot from a fresh book.
 type Timing = Pick<typeof settings, 'maxSkewMs' | 'maxBookAgeMs'>
-function synchronized(p: number, c: number, now: number, limits: Timing, clockTolerance = 0) {
+export function synchronized(p: number, c: number, now: number, limits: Timing, clockTolerance = 0) {
   return (
     Number.isSafeInteger(p) &&
     Number.isSafeInteger(c) &&
@@ -15,11 +15,37 @@ function synchronized(p: number, c: number, now: number, limits: Timing, clockTo
 }
 
 type Timestamps = { predict?: number; poly: (number | undefined)[] }
-export type BookTimes = { bookTimes?: Timestamps; exchangeTimes?: Timestamps }
+export type BookTimes = { bookTimes?: Timestamps; exchangeTimes?: Timestamps; streamCatalogAt?: number }
 export function freshPair(row: BookTimes, i: number, now: number, limits: Timing = settings) {
   return (
     synchronized(Number(row.bookTimes?.predict), Number(row.bookTimes?.poly[1 - i]), now, limits) &&
     synchronized(Number(row.exchangeTimes?.predict), Number(row.exchangeTimes?.poly[1 - i]), now, limits, 250)
+  )
+}
+
+function validExchangeTime(changed: number, received: number) {
+  return Number.isSafeInteger(changed) && changed > 0 && changed <= received + 250
+}
+
+// Only LiveMarkets supplies a catalogue timestamp, after checking the owning sockets.
+// A WS update time describes the last change, not the age of an unchanged order.
+export function scannablePair(row: BookTimes, i: number, now: number, limits: Timing = settings) {
+  if (row.streamCatalogAt == null) return freshPair(row, i, now, limits)
+  if (!(row.streamCatalogAt > 0 && row.streamCatalogAt <= now && now - row.streamCatalogAt <= 120000))
+    return false
+  function validTime(received?: number, changed?: number) {
+    return (
+      received != null &&
+      changed != null &&
+      Number.isSafeInteger(received) &&
+      received > 0 &&
+      received <= now &&
+      validExchangeTime(changed, received)
+    )
+  }
+  return (
+    validTime(row.bookTimes?.predict, row.exchangeTimes?.predict) &&
+    validTime(row.bookTimes?.poly[1 - i], row.exchangeTimes?.poly[1 - i])
   )
 }
 
@@ -91,7 +117,7 @@ export class PolyDepth {
       const old = this.books.get(id)
       if (epoch && !Number.isSafeInteger(seq)) throw Error('invalid sequence')
       if (old && epoch && epoch === old.cursor.epoch && seq! < old.cursor.seq!) return { dirty, resync }
-      if (old && timestamp < old.timestamp) {
+      if (!validExchangeTime(timestamp, now) || (old && timestamp < old.timestamp)) {
         invalidate(id)
         return { dirty, resync }
       }
@@ -119,6 +145,7 @@ export class PolyDepth {
         if (old.epoch && old.epoch === c.epoch && c.seq! <= old.seq!) continue
         if (
           (old.epoch && (c.epoch !== old.epoch || c.seq !== old.seq! + 1)) ||
+          !validExchangeTime(timestamp, now) ||
           timestamp < book.timestamp ||
           (book.market && msg.market && book.market !== msg.market)
         ) {

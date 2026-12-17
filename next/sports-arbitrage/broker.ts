@@ -20,7 +20,7 @@ import { polygon } from 'viem/chains'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Blocked, requireCheck as check, type Prepare, type ReceiptContext, type Verdict } from './execution'
 import { matchMarket, type Market, type Gamma, type Book } from './scan'
-import { validPredict } from './books'
+import { synchronized, validPredict } from './books'
 import { orderCost } from './order-cost'
 import { withinLimits, capRoi } from './filters'
 import { predictNoAsks } from './quote'
@@ -218,7 +218,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
       quote: { q, i },
       game,
     } = pair.confirmed
-    const { maxBookAgeMs, maxSkewMs } = pair.config
+    const { maxBookAgeMs } = pair.config
     const token = row.tokens?.[1 - i]
     check(
       /^0x[0-9a-f]{64}$/i.test(condition) &&
@@ -312,14 +312,15 @@ export async function createBroker(source: Env): Promise<Prepare> {
       holding(ctf, pid),
     ])
     check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
-    const [book, depth] = await Promise.all([
-      predict<Book>('markets/' + market + '/orderbook'),
-      poly.getOrderBook(token),
+    const requested = Date.now()
+    const [{ book, received: pReceived }, { depth, received: cReceived }] = await Promise.all([
+      predict<Book>('markets/' + market + '/orderbook').then((book) => ({ book, received: Date.now() })),
+      poly.getOrderBook(token).then((depth) => ({ depth, received: Date.now() })),
     ])
     const now = Date.now(),
       pAt = Number(book.updateTimestampMs),
       cAt = Number(depth.timestamp)
-    const expires = Math.min(pAt, cAt) + maxBookAgeMs
+    const expires = Math.min(requested, pAt, cAt) + maxBookAgeMs
     check(
       book.marketId === market &&
         validPredict(book) &&
@@ -332,8 +333,16 @@ export async function createBroker(source: Env): Promise<Prepare> {
       '盘口标识或最小订单异常',
     )
     check(
-      Math.abs(pAt - cAt) <= maxSkewMs && Math.max(pAt, cAt) <= now + 250 && expires > now,
+      expires > now &&
+        synchronized(pReceived, cReceived, now, pair.config) &&
+        synchronized(pAt, cAt, now, pair.config, 250),
       `盘口过期或不同步 · Predict ${now - pAt}ms · Poly ${now - cAt}ms · 时间差 ${Math.abs(pAt - cAt)}ms`,
+    )
+    check(
+      Math.max(0, ...book.bids.map(([p]) => p)) < Math.min(1, ...book.asks.map(([p]) => p)) &&
+        Math.max(0, ...depth.bids.map((l) => Number(l.price))) <
+          Math.min(1, ...depth.asks.map((l) => Number(l.price))),
+      '复查盘口交叉',
     )
     const { gross, amounts, price, notional, polyCap, costCap } = orderCost(
       q,

@@ -217,8 +217,14 @@ export function createExecution(
     })
     finish(condition)
   }
+  const nextCheck = new Map<string, number>()
   function offer(pair: RecordPair, row: LiveRow, claim: () => boolean) {
     if (running || locked() || stop.aborted) return
+    // Check the first tick immediately. Bound repeated preflight requests on a hot market.
+    const now = Date.now()
+    if ((nextCheck.get(row.conditionId) ?? 0) > now) return
+    for (const [id, until] of Array.from(nextCheck)) if (until <= now) nextCheck.delete(id)
+    nextCheck.set(row.conditionId, now + pair.config.minWaitMs)
     running = execute(pair, row, claim)
       .catch((err) => {
         message = err instanceof Blocked ? err.message : '实盘检查失败，未确认成交'

@@ -57,6 +57,10 @@ export class Feed {
       }
     }, 10000)
   }
+  healthy(id: string, now: number) {
+    const shard = this.owners.get(id)
+    return !!shard && shard.socket?.readyState === WebSocket.OPEN && now - shard.heartbeat <= 35000
+  }
   status(books: number): FeedStatus {
     return {
       connected: Array.from(this.shards).filter((s) => s.socket?.readyState === WebSocket.OPEN).length,
