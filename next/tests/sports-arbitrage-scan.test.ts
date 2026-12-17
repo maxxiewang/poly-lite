@@ -4,6 +4,8 @@ import { matchMarket, scan, type Market, type Gamma } from '../sports-arbitrage/
 
 const market = {
   id: 1,
+  isNegRisk: false,
+  isYieldBearing: true,
   categorySlug: 'nba-a-b-2026-12-16',
   question: 'A vs B: O/U 227.5',
   description: 'Full game including overtime',
@@ -65,6 +67,7 @@ test('quotes opposite tokens in both directions even with reversed Poly order', 
   const s = await scan('private-test', mock())
   assert.deepEqual(s.errors, {})
   assert.equal(JSON.stringify(s).includes('private-test'), false)
+  assert.deepEqual(s.rows[0].predictFlags, { isNegRisk: false, isYieldBearing: true })
   const quotes = s.rows[0].quotes.filter((q) => q.q === 5)
   assert.deepEqual(
     quotes.map((q) => [q.i, q.positive]),

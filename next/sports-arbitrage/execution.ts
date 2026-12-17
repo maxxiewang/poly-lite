@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { withinLimits } from './filters'
 import type { LiveRow } from './scan'
+import { ExecutionTiming } from './timing'
 import type { RecordPair } from './trial'
 
 type Side = 'predict' | 'poly'
@@ -32,7 +33,8 @@ export type Prepared = {
   poly: Leg
 }
 export type Prepare = {
-  (pair: RecordPair, row: LiveRow): Promise<Prepared>
+  (pair: RecordPair, row: LiveRow, timing?: ExecutionTiming): Promise<Prepared>
+  warmup?: () => Promise<void>
   reconcile?: (ctx: ReceiptContext, side: Side, id: string | null) => Promise<Verdict>
 }
 export class Blocked extends Error {}
@@ -90,9 +92,11 @@ export function createExecution(
         db.exec(`ALTER TABLE sports_execution ADD COLUMN ${name} ${type}`)
     }
   }).immediate()
+  void prepare.warmup?.().catch(() => console.warn('sports warmup Predict 登录预热失败，下次检查时重试'))
   const unresolved = "state NOT IN ('verified','empty')"
   const locked = () => !!db.prepare('SELECT 1 FROM sports_execution WHERE ' + unresolved + ' LIMIT 1').get()
   let running: Promise<void> | undefined
+  let observe: ((row: LiveRow) => void) | undefined
   let message = '等待达标报价'
   function status(): ExecutionStatus {
     const last = db
@@ -113,7 +117,7 @@ export function createExecution(
     const row = db
       .prepare('SELECT * FROM sports_execution WHERE condition=? AND ' + unresolved)
       .get(condition) as Attempt | undefined
-    if (!row) return
+    if (!row) return 'review'
     const state =
       row.predictOk && row.polyOk && !row.predictEmpty && !row.polyEmpty
         ? 'verified'
@@ -141,8 +145,11 @@ export function createExecution(
         label(row.predictOk, row.predictEmpty),
         'Poly',
         label(row.polyOk, row.polyEmpty),
+        'sinceReserveMs',
+        Date.now() - row.at,
       )
     }
+    return state
   }
   let checking: Promise<void> | undefined
   function recheck() {
@@ -167,16 +174,20 @@ export function createExecution(
       record(row.condition, side, result)
     }
     checking = Promise.allSettled([inspect('predict'), inspect('poly')])
-      .then(() => finish(row.condition))
+      .then(() => {
+        finish(row.condition)
+      })
       .catch(() => console.warn('sports execution', row.condition, '对账失败，保持锁定'))
       .finally(() => {
         checking = undefined
       })
   }
-  async function execute(pair: RecordPair, row: LiveRow, claim: () => boolean) {
+  async function execute(pair: RecordPair, row: LiveRow, claim: () => boolean, timing: ExecutionTiming) {
     const { condition, quote } = pair.confirmed
     message = '复核账户、盘口和签名'
-    const plan = await bounded(prepare(pair, row), 15000)
+    const plan = await bounded(prepare(pair, row, timing), 15000)
+    timing.enter('reserve')
+    timing.costCap = plan.costCap
     const cap = plan.costCap
     requireCheck(withinLimits(quote.q, cap, pair.config), '签名成本超预算或收益不足')
     const reserved = db
@@ -197,16 +208,24 @@ export function createExecution(
       .immediate()
     if (!reserved) {
       message = '次数或冷却限制'
-      return
+      return 'limited'
     }
     requireCheck(!stop.aborted && Date.now() < plan.expires, '登记后报价过期，请核对')
+    timing.enter('submit')
     message = '已登记 · 等待双边成交核对'
     async function submit(side: 'predict' | 'poly') {
       const leg = plan[side]
-      const id = await bounded(leg.send(), 20000)
+      timing.mark(side + 'SendAt')
+      timing.legs[side] = 'send_error'
+      const id = await timing.measure(side + 'Post', () => bounded(leg.send(), 20000))
       requireCheck(typeof id === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(id), '无有效订单号')
+      timing.mark(side + 'ReceiptAt')
+      timing.legs[side] = 'receipt_error'
       db.prepare(`UPDATE sports_execution SET ${side}Id=? WHERE condition=?`).run(id, condition)
-      record(condition, side, await bounded(leg.verify(id), 35000))
+      timing.legs[side] = 'verify_error'
+      const verdict = await timing.measure(side + 'Verify', () => bounded(leg.verify(id), 35000))
+      timing.legs[side] = verdict === true ? 'filled' : verdict === 'empty' ? 'empty' : 'unknown'
+      record(condition, side, verdict)
     }
     const outcomes = await Promise.allSettled([submit('predict'), submit('poly')])
     outcomes.forEach((outcome, i) => {
@@ -215,7 +234,7 @@ export function createExecution(
         console.warn('sports execution', condition, i === 0 ? 'Predict' : 'Poly', reason)
       }
     })
-    finish(condition)
+    return finish(condition)
   }
   const nextCheck = new Map<string, number>()
   function offer(pair: RecordPair, row: LiveRow, claim: () => boolean) {
@@ -225,17 +244,23 @@ export function createExecution(
     if ((nextCheck.get(row.conditionId) ?? 0) > now) return
     for (const [id, until] of Array.from(nextCheck)) if (until <= now) nextCheck.delete(id)
     nextCheck.set(row.conditionId, now + pair.config.minWaitMs)
-    running = execute(pair, row, claim)
+    const timing = new ExecutionTiming(pair.confirmed)
+    observe = (next) => timing.observe(next, pair.config)
+    running = execute(pair, row, claim, timing)
+      .then((result) => timing.report(result))
       .catch((err) => {
         message = err instanceof Blocked ? err.message : '实盘检查失败，未确认成交'
+        timing.report(Object.keys(timing.legs).length ? 'review' : 'blocked', message)
         console.warn('sports execution', pair.confirmed.condition, message)
       })
       .finally(() => {
+        observe = undefined
         running = undefined
       })
   }
   return {
     offer,
+    observe: (row: LiveRow) => observe?.(row),
     status,
     recheck,
     drain: async () => {

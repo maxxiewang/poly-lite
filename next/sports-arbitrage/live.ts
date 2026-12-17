@@ -156,6 +156,10 @@ export class LiveMarkets {
       if (JSON.stringify(before) !== JSON.stringify(after)) this.changed(next)
     }
   }
+  // The submit guard checks the two subscriptions and timestamps for this row only.
+  currentRow(id: number) {
+    return this.markets.get(id)
+  }
   snapshot(now = Date.now()): Snapshot | undefined {
     const catalog = this.catalog
     if (!catalog) return

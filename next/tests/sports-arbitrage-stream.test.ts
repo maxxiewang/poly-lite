@@ -378,6 +378,8 @@ test('a fresh Poly update can match a quiet Predict book, then loss of that subs
   now += 10000
   live.onPoly(book('over', '.47'))
   const row = live.snapshot()!.rows[0]
+  assert.equal(live.currentRow(row.id), row)
+  assert.equal(live.currentRow(-1), undefined)
   const q = row.quotes.find((q) => q.q === 5 && q.i === 1)!
   assert.ok(q.positive)
   assert.equal(q.predictPrice.toFixed(2), '0.44')
@@ -409,6 +411,7 @@ test('a fresh Poly update can match a quiet Predict book, then loss of that subs
   live.onPoly(book('over', '.47', 3))
   assert.equal(history().total, 2)
   live.lost('predict', ['1'])
+  assert.equal(live.currentRow(row.id)?.quotes.length, 0)
   assert.equal(live.snapshot()!.rows[0].quotes.length, 0)
 })
 

@@ -101,6 +101,21 @@ live_signals 与模拟隔离。sports_execution 在发单前登记成本上限�
 - `review` 或重启遗留的 `sending` 会阻止新开仓。实盘 Worker 启动时及每 5 秒尝试只读核对未确认的订单，前一次未结束时跳过。只有两边都确认足额成交或都确认未成交时才解除该笔锁定。
 - 单边成交、未知回执、缺少 Poly 订单号或旧记录缺少核对信息时，请按时间、市场、订单号和持仓人工核对。超时不会当成未成交。程序不会自动补单或平仓。不要删除数据库或切换目录绕过锁定。
 
+### 实盘耗时排查
+
+实盘启动时异步预热 Predict 登录。同一进程并发登录共用一个请求。目录有合约标识时，授权、持仓与市场查询并行，缺少标识时等待 Predict 市场详情。签名前仍逐项核对最新市场和账户信息，并重新拉取两边订单簿。登记时只检查目标市场，保留订阅健康、方向、成本和时效检查。
+
+```sh
+pm2 logs sports-arbitrage-live --lines 500 --nostream 2>&1 | grep -E 'sports (mode|warmup|skip|execution|timing)'
+```
+
+每次进入实盘复查后，结束时写一行 `sports timing` JSON。可按信号时间 `at`（Unix 毫秒）、市场 `condition`、Predict 方向索引 `i` 和净份额 `q` 对照留痕。未进入复查的行情、冷却期间的重复推送不会产生该行。初次核对后仍未确认的订单，后续状态变化见 `sports execution` 的 `sinceReserveMs`（从登记算起）。
+
+- `result` 和 `stage` 给出结果及最后阶段。遇到 `blocked` 先看 `reason`，比较扫描和复查成本上限 `signalCap` 与 `costCap`。`bookSkewMs` 为两边盘口源时间差。`failed` 列出抛出异常的操作，`pending` 列出结束时还没返回的操作。
+- `ms` 中 `dispatch` 为信号到开始执行的耗时，随后依次是 `prepare` 本地初检、`preflight` 市场与账户复核、`books` 拉盘口、`reprice` 重新核价、`sign` 签名、`reserve` 登记和最终检查、`submit` 双边提交及核对。`total` 为从信号起算的总耗时。并行分项包含在各阶段内，不能累加。
+- `ms.firstLossAt`、`ms.predictSendAt`、`ms.polySendAt` 及两侧 `ReceiptAt` 都是从信号起算的毫秒数。比较这些时间可以判断本地首次观察到同方向同份额不达标是在发单前还是发单后。`firstLoss.cause` 中 `limits` 表示报价不达标，`missing` 表示缺少可核算报价。行情可能中断或恢复，缺少该标记也不能证明价差一直存在。
+- `predictPost` 和 `polyPost` 包含本地处理、网络往返及平台处理，`predictVerify` 和 `polyVerify` 包含查询、轮询等待及成交核对。客户端无法单独测出交易所撮合耗时。看 `legs` 区分足额成交、明确未成交和未确认。超时或回执异常时仍需核对。
+
 ### 排查无快照
 
 启动时 Worker 会单独记录心跳、首轮扫描进度和配置缺项。实盘配置不完整或交易初始化失败时，若仍有 Predict 行情 Key，日志会显示 `sports mode scan-only`。此时保留扫描和盈利留痕，关闭下单及模拟登记。如果两种行情 Key 都没有，页面会提示扫描失败。修改配置后只需重启体育 Worker。

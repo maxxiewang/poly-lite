@@ -301,6 +301,10 @@ export async function scan(key = process.env.PREDICT_FUN_API_KEY, request = fetc
         conditionId: idOf(m),
         polySlug: g?.slug,
         auditReady: predict.has(m.id) && !!tokens?.every((token) => poly.has(token)),
+        predictFlags:
+          typeof m.isNegRisk === 'boolean' && typeof m.isYieldBearing === 'boolean'
+            ? { isNegRisk: m.isNegRisk, isYieldBearing: m.isYieldBearing }
+            : undefined,
         predictTokens: [1, 2].map((i) => m.outcomes.find((o) => o.indexSet === i)?.onChainId),
         protocol: g?.version,
 
@@ -333,6 +337,7 @@ type Meta = BookTimes & {
   conditionId: string
   polySlug?: string
   auditReady?: boolean
+  predictFlags?: { isNegRisk: boolean; isYieldBearing: boolean }
   predictTokens?: (string | undefined)[]
   protocol?: string
   polyFees?: { rate: number; exponent: number }

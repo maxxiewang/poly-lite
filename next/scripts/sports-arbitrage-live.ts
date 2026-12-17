@@ -52,7 +52,10 @@ async function run() {
     const changes: LiveRow[] = []
     let catalog: Snapshot | undefined
     const live = new LiveMarkets(
-      (row) => changes.push(row),
+      (row) => {
+        execution?.observe(row)
+        changes.push(row)
+      },
       (side, id) => (side === 'poly' ? poly : predict).resync(id),
       (row) => {
         if (!trial || !catalog || stop.signal.aborted) return
@@ -75,8 +78,7 @@ async function run() {
               (pair, source) => {
                 const now = Date.now()
                 const signal = pair.confirmed
-                const snapshot = live.snapshot(now)
-                const row = snapshot?.rows.find((r) => r.id === signal.market)
+                const row = live.currentRow(signal.market)
                 const quote = row?.quotes.find((q) => q.i === signal.quote.i && q.q === signal.quote.q)
                 const token = row?.tokens?.[1 - signal.quote.i]
                 return !!(
@@ -84,7 +86,7 @@ async function run() {
                   predict.healthy(String(signal.market), now) &&
                   poly.healthy(token, now) &&
                   now - catalogAt <= 120000 &&
-                  snapshot?.coverage.complete &&
+                  catalog?.coverage.complete &&
                   row?.auditReady &&
                   !row.blocked &&
                   row.matched &&
@@ -95,6 +97,8 @@ async function run() {
                   row.delay === source.delay &&
                   row.polyDelayMs === source.polyDelayMs &&
                   row.bps === source.bps &&
+                  row.predictFlags?.isNegRisk === source.predictFlags?.isNegRisk &&
+                  row.predictFlags?.isYieldBearing === source.predictFlags?.isYieldBearing &&
                   row.polyFees?.rate === source.polyFees?.rate &&
                   JSON.stringify(row.tokens) === JSON.stringify(source.tokens) &&
                   JSON.stringify(row.labels) === JSON.stringify(source.labels) &&

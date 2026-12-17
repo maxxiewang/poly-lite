@@ -7,6 +7,7 @@ import { orderCost, capPrice, marketSize } from '../sports-arbitrage/order-cost'
 import { createTrial } from '../sports-arbitrage/trial'
 import { priceMarket, coverageOf, type Snapshot } from '../sports-arbitrage/scan'
 import { createExecution, type Prepare } from '../sports-arbitrage/execution'
+import { ExecutionTiming } from '../sports-arbitrage/timing'
 import { createBroker } from '../sports-arbitrage/broker'
 import { OrderBuilder, Side } from '@predictdotfun/sdk'
 import { parseEther } from 'ethers'
@@ -208,6 +209,10 @@ for (const scenario of [
   test('live execution offline / ' + scenario, async (t) => {
     const db = new Database(':memory:')
     t.after(() => db.close())
+    const logs: string[] = []
+    t.mock.method(console, 'log', (name: string, data: string) => {
+      if (name === 'sports timing') logs.push(data)
+    })
     const sent: string[] = []
     const stop = new AbortController()
     const leg = (name: string) => ({
@@ -243,10 +248,37 @@ for (const scenario of [
         trial(s)
       }
     }
+    if (scenario === 'changed') {
+      const row = snapshot(Date.now()).rows[0]
+      execution.observe({ ...row, id: 2, quotes: [] })
+      execution.observe({ ...row, quotes: row.quotes.filter((q) => q.q === 5) })
+      execution.observe(snapshot(Date.now(), 0.46).rows[0])
+      execution.observe({ ...row, quotes: [] })
+    }
     await Promise.all([execution.drain(), second.drain()])
     const submits = ['success', 'partial', 'lost receipt', 'competition'].includes(scenario)
     assert.deepEqual(sent, submits ? ['predict', 'poly'] : [])
     const review = ['partial', 'lost receipt'].includes(scenario)
+    assert.equal(logs.length, scenario === 'competition' ? 2 : 1)
+    const trace = logs.map((line) => JSON.parse(line)).find((r) => r.result !== 'limited')
+    assert.equal(trace.result, submits ? (review ? 'review' : 'verified') : 'blocked')
+    assert.ok(trace.ms.total >= trace.ms.dispatch && trace.ms.reserve >= 0)
+    assert.equal(trace.stage, submits ? 'submit' : 'reserve')
+    if (submits) {
+      assert.ok(trace.ms.predictSendAt <= trace.ms.polySendAt)
+      assert.ok(trace.ms.polySendAt <= trace.ms.predictReceiptAt)
+      assert.ok(trace.ms.predictPost >= 0 && trace.ms.polyPost >= 0 && trace.ms.predictVerify >= 0)
+      assert.equal(trace.legs.predict, scenario === 'partial' ? 'unknown' : 'filled')
+      assert.equal(trace.legs.poly, scenario === 'lost receipt' ? 'send_error' : 'filled')
+      assert.equal(trace.ms.polyVerify != null, scenario !== 'lost receipt')
+    } else {
+      assert.equal(trace.ms.predictSendAt, undefined)
+      assert.equal(trace.ms.polySendAt, undefined)
+    }
+    if (scenario === 'changed') {
+      assert.equal(trace.firstLoss.cause, 'limits')
+      assert.ok(trace.ms.firstLossAt <= trace.ms.total)
+    } else assert.equal(trace.firstLoss, undefined)
     const status = build().status()
     assert.equal(status.locked, review)
     assert.equal(status.last?.state, submits ? (review ? 'review' : 'verified') : undefined)
@@ -280,6 +312,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     protocol: 'v1',
     tokens: ['11', '12'],
     predictTokens: ['21', '22'],
+    predictFlags: { isNegRisk: false, isYieldBearing: false },
     auditReady: true,
     labels: ['Under 225.5', 'Over 225.5'],
     polyOutcomes: ['Under', 'Over'],
@@ -295,11 +328,15 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     quote: row.quotes.find((q) => q.q === 5)!,
   }
   const shared = { question: row.question, description: 'same rules' }
+  const calls: string[] = []
   const builder = OrderBuilder.make(56)
   Object.assign(builder, {
     predictAccount: a.address,
     signer: a,
-    checkApprovals: async () => [{ satisfied: true }],
+    checkApprovals: async () => {
+      calls.push('approvals')
+      return [{ satisfied: true }]
+    },
     balanceOf: async () => parseEther('10'),
     signPredictAccountMessage: async () => 'mock',
     signTypedDataOrder: async (data: { message: object }) => ({ ...data.message, signature: 'mock' }),
@@ -308,12 +345,15 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   let cancelled = false
   let logins = 0
   let predictLag = 0
+  let predictAsk = 0.43
+  let posts = 0
   let sent = false,
     hash = ''
   t.mock.method(JsonRpcProvider.prototype, 'call', async () => toBeHex(parseEther(sent ? '5' : '0'), 32))
   t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
     const result = (data: unknown) => Response.json({ success: true, data })
     if (url === 'https://clob.polymarket.com/order') {
+      posts++
       assert.equal(opts.method, 'POST')
       assert.equal(opts.redirect, 'error')
       const payload = JSON.parse(String(opts.body))
@@ -345,7 +385,9 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       logins++
       return result({ token: 'fake' })
     }
-    if (url.endsWith('markets/1'))
+    if (url.endsWith('markets/1')) {
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      calls.push('marketEnd')
       return result({
         ...shared,
         id: 1,
@@ -359,14 +401,18 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
         isYieldBearing: false,
         outcomes: row.labels.map((name, i) => ({ name, indexSet: i + 1, onChainId: row.predictTokens![i] })),
       })
-    if (url.endsWith('/orderbook'))
+    }
+    if (url.endsWith('/orderbook')) {
+      calls.push('book')
       return result({
         marketId: 1,
-        asks: [[0.43, 100]],
+        asks: [[predictAsk, 100]],
         bids: [],
         updateTimestampMs: Date.now() - predictLag,
       })
+    }
     if (url.endsWith('/orders')) {
+      posts++
       const { data } = JSON.parse(String(opts.body))
       assert.equal(data.isFillOrKill, true)
       assert.equal(data.order.tokenId, '21')
@@ -399,10 +445,15 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     ao: true,
   }))
   t.mock.method(sdk, 'getTickSize', async () => '0.01')
-  t.mock.method(sdk, 'getBalanceAllowance', async () => ({
-    balance: '9000000',
-    allowances: { [getContractConfig(137).exchangeV2]: '9000000' },
-  }))
+  t.mock.method(sdk, 'getBalanceAllowance', async () => {
+    calls.push('balanceStart')
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    calls.push('balanceEnd')
+    return {
+      balance: '9000000',
+      allowances: { [getContractConfig(137).exchangeV2]: '9000000' },
+    }
+  })
   t.mock.method(sdk, 'getOrderBook', async () => ({
     market: condition,
     asset_id: '12',
@@ -426,8 +477,73 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
   ])
   const prepare = await createBroker(env)
-  const plan = await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
-  await prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row)
+  await Promise.all([prepare.warmup!(), prepare.warmup!()])
+  assert.equal(logins, 1)
+  assert.deepEqual(calls, [])
+  const timing = new ExecutionTiming(signal)
+  const plan = await prepare(
+    { initial: signal, confirmed: signal, config: { ...config, mode: 'live' } },
+    row,
+    timing,
+  )
+  assert.deepEqual(calls, ['balanceStart', 'approvals', 'marketEnd', 'balanceEnd', 'book'])
+  let log = ''
+  t.mock.method(console, 'log', (name: string, data: string) => {
+    if (name === 'sports timing') log = data
+  })
+  timing.report('prepared')
+  assert.doesNotMatch(log, /fake|mock|signature|privateKey/i)
+  const trace = JSON.parse(log)
+  assert.deepEqual(trace.pending, [])
+  assert.equal(trace.costCap, plan.costCap)
+  for (const name of [
+    'preflight',
+    'auth',
+    'approvals',
+    'holding',
+    'predictMarket',
+    'polyMarket',
+    'gamma',
+    'predictBalance',
+    'polyBalance',
+    'books',
+    'predictBook',
+    'polyBook',
+    'reprice',
+    'sign',
+    'predictSign',
+    'polySign',
+    'polyHeaders',
+  ]) {
+    assert.ok(trace.ms[name] >= 0, name)
+  }
+  const pair = { initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }
+  await t.test('a price change at REST recheck reports the lost edge before signing or posting', async () => {
+    const db = new Database(':memory:')
+    try {
+      const execution = createExecution(db, prepare, new AbortController().signal, () => true)
+      predictAsk = 0.45
+      execution.offer({ ...pair, config: { ...settings, mode: 'live' } }, row, () => true)
+      await execution.drain()
+      const blocked = JSON.parse(log)
+      assert.equal(blocked.result, 'blocked')
+      assert.equal(blocked.stage, 'reprice')
+      assert.ok(withinLimits(5, blocked.signalCap, settings))
+      assert.ok(blocked.costCap <= settings.maxTotalUsd && !withinLimits(5, blocked.costCap, settings))
+      assert.ok(blocked.ms.books >= 0 && blocked.ms.reprice >= 0)
+      assert.equal(blocked.ms.sign, undefined)
+      assert.equal(execution.status().last, undefined)
+      assert.equal(posts, 0)
+    } finally {
+      predictAsk = 0.43
+      db.close()
+    }
+  })
+  await prepare(pair, { ...row, predictFlags: undefined })
+  await assert.rejects(
+    prepare(pair, { ...row, predictFlags: { isNegRisk: true, isYieldBearing: false } }),
+    /盘口规则、方向/,
+  )
   swapped = true
   await assert.rejects(
     prepare({ initial: signal, confirmed: signal, config: { ...config, mode: 'live' } }, row),

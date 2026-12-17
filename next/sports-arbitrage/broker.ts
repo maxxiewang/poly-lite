@@ -1,3 +1,4 @@
+import { ExecutionTiming } from './timing'
 import { tradingConfig } from './worker-status'
 import { AddressesByChainId, ChainId, OrderBuilder, Side as PredictSide } from '@predictdotfun/sdk'
 import {
@@ -117,8 +118,14 @@ export async function createBroker(source: Env): Promise<Prepare> {
       throw error
     }))
   }
-  async function authToken() {
-    if (session && Date.now() < session.refreshAt) return session.token
+  let loginPromise: Promise<string> | undefined
+  function authToken() {
+    if (session && Date.now() < session.refreshAt) return Promise.resolve(session.token)
+    return (loginPromise ??= login().finally(() => {
+      loginPromise = undefined
+    }))
+  }
+  async function login() {
     const [builder, challenge] = await Promise.all([
       getBuilder(),
       predict<{ message: string }>('auth/message'),
@@ -211,7 +218,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
     return false
   }
 
-  const prepare: Prepare = async (pair, row) => {
+  const prepare: Prepare = async (pair, row, timing = new ExecutionTiming(pair.confirmed)) => {
     const {
       condition,
       market,
@@ -233,41 +240,73 @@ export async function createBroker(source: Env): Promise<Prepare> {
         !row.blocked,
       '关联市场未核验',
     )
-    const [builder, jwt, m, info, collateral, gamma, balance] = await Promise.all([
-      getBuilder(),
-      authToken(),
-      predict<Market>('markets/' + market),
-      poly.getClobMarketInfo(condition),
-      poly.getBalanceAllowance({ asset_type: AssetType.COLLATERAL }),
-      fetch('https://gamma-api.polymarket.com/markets?condition_ids=' + condition, {
-        redirect: 'error',
-        signal: AbortSignal.timeout(5000),
-      }).then(async (r) => {
-        check(r.ok, 'Gamma 复核失败')
-        return (await r.json()) as Gamma[]
-      }),
-      getBuilder().then((builder) => builder.balanceOf('USDT', account)),
+    timing.enter('preflight')
+    const pid = row.predictTokens?.[i]
+    check(pid && /^\d+$/.test(pid), '盘口规则、方向或交易状态已变化')
+    const marketRead = timing.measure('predictMarket', () => predict<Market>('markets/' + market))
+    // Catalog identifiers only start read-only RPCs early. Revalidate every field before signing.
+    const accountChecks = Promise.all([
+      timing.measure('builder', getBuilder),
+      row.predictFlags ?? marketRead,
+    ]).then(async ([builder, { isNegRisk, isYieldBearing }]) => {
+      check(
+        typeof isNegRisk === 'boolean' && typeof isYieldBearing === 'boolean',
+        '盘口规则、方向或交易状态已变化',
+      )
+      const flags = { isNegRisk, isYieldBearing }
+      const addresses = AddressesByChainId[56]
+      const ctf = isYieldBearing
+        ? isNegRisk
+          ? addresses.YIELD_BEARING_NEG_RISK_CONDITIONAL_TOKENS
+          : addresses.YIELD_BEARING_CONDITIONAL_TOKENS
+        : isNegRisk
+          ? addresses.NEG_RISK_CONDITIONAL_TOKENS
+          : addresses.CONDITIONAL_TOKENS
+
+      const [approvals, prior] = await Promise.all([
+        timing.measure('approvals', () =>
+          builder.checkApprovals(
+            builder.getApprovalSteps({ ...flags, operation: 'TRADE', side: PredictSide.BUY }),
+          ),
+        ),
+        timing.measure('holding', () => holding(ctf, pid)),
+      ])
+      check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
+      return { builder, flags, ctf, prior }
+    })
+    const [m, { builder, flags, ctf, prior }, jwt, info, collateral, gamma, balance] = await Promise.all([
+      marketRead,
+      accountChecks,
+      timing.measure('auth', authToken),
+      timing.measure('polyMarket', () => poly.getClobMarketInfo(condition)),
+      timing.measure('polyBalance', () => poly.getBalanceAllowance({ asset_type: AssetType.COLLATERAL })),
+      timing.measure('gamma', () =>
+        fetch('https://gamma-api.polymarket.com/markets?condition_ids=' + condition, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(5000),
+        }).then(async (r) => {
+          check(r.ok, 'Gamma 复核失败')
+          return (await r.json()) as Gamma[]
+        }),
+      ),
+      timing.measure('predictBalance', async () => (await getBuilder()).balanceOf('USDT', account)),
     ])
     const g = gamma[0]
     const outcome = m.outcomes.find((o) => o.indexSet === i + 1)
-    const pid = outcome?.onChainId
-    const { isNegRisk, isYieldBearing } = m
     check(
       gamma.length === 1 &&
         g.version === row.protocol &&
         ['v1', 'v2'].includes(g.version ?? '') &&
         m.id === market &&
+        m.isNegRisk === flags.isNegRisk &&
+        m.isYieldBearing === flags.isYieldBearing &&
+        outcome?.onChainId === pid &&
+        outcome.name === row.labels[i] &&
         m.categorySlug === game &&
         m.question === row.question &&
         m.tradingStatus === 'OPEN' &&
         (m.speedBump?.liveDelayMs ?? 0) === (row.delay ?? 0) &&
         (g.secondsDelay ?? 0) * 1000 === (row.polyDelayMs ?? 0) &&
-        typeof isNegRisk === 'boolean' &&
-        typeof isYieldBearing === 'boolean' &&
-        pid &&
-        /^\d+$/.test(pid) &&
-        row.predictTokens?.[i] === pid &&
-        outcome?.name === row.labels[i] &&
         pair.confirmed.predict === (row.directions ?? row.labels)[i] &&
         pair.confirmed.poly === (row.directions ?? row.labels)[1 - i] &&
         JSON.stringify(matchMarket(m, g)) === JSON.stringify(row.tokens) &&
@@ -296,30 +335,23 @@ export async function createBroker(source: Env): Promise<Prepare> {
         (!rate || (info.fd?.e === 1 && g.feeSchedule?.exponent === 1)),
       '市场费率不匹配',
     )
-    const flags = { isNegRisk, isYieldBearing }
-    const addresses = AddressesByChainId[56]
-    const ctf = isYieldBearing
-      ? isNegRisk
-        ? addresses.YIELD_BEARING_NEG_RISK_CONDITIONAL_TOKENS
-        : addresses.YIELD_BEARING_CONDITIONAL_TOKENS
-      : isNegRisk
-        ? addresses.NEG_RISK_CONDITIONAL_TOKENS
-        : addresses.CONDITIONAL_TOKENS
-    const [approvals, prior] = await Promise.all([
-      builder.checkApprovals(
-        builder.getApprovalSteps({ ...flags, operation: 'TRADE', side: PredictSide.BUY }),
-      ),
-      holding(ctf, pid),
-    ])
-    check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
+    timing.enter('books')
     const requested = Date.now()
     const [{ book, received: pReceived }, { depth, received: cReceived }] = await Promise.all([
-      predict<Book>('markets/' + market + '/orderbook').then((book) => ({ book, received: Date.now() })),
-      poly.getOrderBook(token).then((depth) => ({ depth, received: Date.now() })),
+      timing.measure('predictBook', async () => ({
+        book: await predict<Book>('markets/' + market + '/orderbook'),
+        received: Date.now(),
+      })),
+      timing.measure('polyBook', async () => ({
+        depth: await poly.getOrderBook(token),
+        received: Date.now(),
+      })),
     ])
+    timing.enter('reprice')
     const now = Date.now(),
       pAt = Number(book.updateTimestampMs),
       cAt = Number(depth.timestamp)
+    timing.bookSkewMs = Math.abs(pAt - cAt)
     const expires = Math.min(requested, pAt, cAt) + maxBookAgeMs
     check(
       book.marketId === market &&
@@ -351,6 +383,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
       i === 0 ? book.asks : predictNoAsks(book.bids),
       depth.asks.map((l) => [Number(l.price), Number(l.size)]),
     )
+    timing.costCap = costCap
     check(
       withinLimits(q, costCap, pair.config),
       '最差成交价格不达标 · 成本上限 $' +
@@ -380,6 +413,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
         balance >= amounts.makerAmount,
       '可用余额或交易授权不足',
     )
+    timing.enter('sign')
     const order = builder.buildOrder('MARKET', {
       side: PredictSide.BUY,
       tokenId: pid,
@@ -390,10 +424,12 @@ export async function createBroker(source: Env): Promise<Prepare> {
     const typed = builder.buildTypedData(order, flags)
     const hash = builder.buildTypedDataHash(typed)
     const [signed, polyOrder] = await Promise.all([
-      builder.signTypedDataOrder(typed),
-      poly.createOrder(
-        { side: Side.BUY, tokenID: token, price, size: q },
-        { version: g.version === 'v2' ? 3 : 2, negRisk: depth.neg_risk },
+      timing.measure('predictSign', () => builder.signTypedDataOrder(typed)),
+      timing.measure('polySign', () =>
+        poly.createOrder(
+          { side: Side.BUY, tokenID: token, price, size: q },
+          { version: g.version === 'v2' ? 3 : 2, negRisk: depth.neg_risk },
+        ),
       ),
     ])
     check(
@@ -407,7 +443,9 @@ export async function createBroker(source: Env): Promise<Prepare> {
     // hashes before returning orderID. Record the raw receipt first, then verify fills.
     check(isV2Order(polyOrder), 'Poly 签名版本异常')
     const body = JSON.stringify(orderToJsonV2(polyOrder, polyCreds.key, OrderType.FOK, false, false))
-    const headers = await createL2Headers(signer, polyCreds, { method: 'POST', requestPath: '/order', body })
+    const headers = await timing.measure('polyHeaders', () =>
+      createL2Headers(signer, polyCreds, { method: 'POST', requestPath: '/order', body }),
+    )
     const context: ReceiptContext = {
       account,
       funder,
@@ -461,5 +499,10 @@ export async function createBroker(source: Env): Promise<Prepare> {
       },
     }
   }
-  return Object.assign(prepare, { reconcile })
+  return Object.assign(prepare, {
+    reconcile,
+    warmup: async () => {
+      await authToken()
+    },
+  })
 }
