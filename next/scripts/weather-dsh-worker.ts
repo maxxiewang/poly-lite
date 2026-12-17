@@ -11,7 +11,7 @@ import { cities } from '../weather-entry/cities'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
 import { DSH_INPUT_VERSION, cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
-import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
+import { atomicJson, dayFile, dshStopped, jsonFile, readDay, root } from '../weather-analysts/files'
 import { publishEntry } from '../weather-analysts/entry-decision'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
 import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
@@ -51,7 +51,7 @@ let orderJournal: DshOrderJournal | undefined
 let enabledSince = Date.now()
 
 async function tradeFirstBuy(day: CityDayRecord, card: Card, publishedId?: string) {
-  if (orderConfig.enabled && orderJournal) {
+  if (orderConfig.enabled && orderJournal && !dshStopped(day.cityId, day.marketDate)) {
     const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
     await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince, undefined, publishedId)
   }
@@ -154,6 +154,7 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
   if (!source.eventId || !/^\d+$/.test(source.eventId) || source.eventClosed ||
       source.date !== cityClock(city.timezone, nowAtPoll).localDate || source.dataQuality?.metarStaleFallback) return
 
+  if (dshStopped(city.id, source.date)) return
   // Gate both pending order checks and every wake path on the same local-day evidence.
   const metarRows = reviewReports(source.metarRows, city.airportCode, city.timezone, source.date, nowAtPoll.getTime())
   if (!metarRows.length) return
@@ -241,6 +242,7 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
     ...(alerts.length ? { marketAlerts: alerts } : {}),
     outcome: { status: 'running' },
   }
+  if (dshStopped(city.id, card.date)) return
   runs.push(run)
   await save(day)
   watch?.acknowledge(pending)
@@ -320,7 +322,12 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
       reason,
     }
     await atomicJson(snapshotFile(run.id), input)
-    const d = await analyze(day.eventId, input, run.id)
+    const checkActive = () => {
+      if (dshStopped(city.id, card.date)) throw new AnalystReplyError('人工停止当日 DSH，本轮结果已作废')
+    }
+    checkActive()
+    const d = await analyze(day.eventId, input, run.id, checkActive)
+    checkActive()
     const finishedAt = iso()
     if (cityClock(city.timezone, new Date(finishedAt)).localDate !== card.date)
       throw new AnalystReplyError('分析期间已跨当地市场日，丢弃本轮结果')
@@ -501,6 +508,10 @@ async function main() {
         if (!card?.eventId || !/^\d+$/.test(card.eventId) || card.date !== today || card.eventClosed) {
           if (card?.eventClosed || (active && active.date !== today)) watches.delete(city.id)
           else active?.watch.resetContinuity()
+          return
+        }
+        if (dshStopped(city.id, today)) {
+          watches.delete(city.id)
           return
         }
         const watch = active?.date === card.date && active.eventId === card.eventId ? active.watch : new MarketWatch()

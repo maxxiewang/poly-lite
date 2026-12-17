@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import StopDashboard from '../app/weather-stop-loss/StopDashboard'
 import { closeDatabase } from '../database/db'
 import { stopStore } from '../weather-stop-loss/store'
-import { GET } from '../app/api/weather-stop-loss/route'
+import { GET, POST } from '../app/api/weather-stop-loss/route'
 import { GET as getMarket } from '../app/api/weather-stop-loss/market/route'
 import { describeEvent, marketName } from '../app/weather-stop-loss/stop-view'
 
@@ -67,6 +67,20 @@ test('isolated ledger exposes review conditions to the shared desktop and mobile
   assert.doesNotMatch(html,new RegExp('>'+removed+'<'))
   assert.match(html,/移出监测/)
   assert.equal(data.events[0].id > data.events[1].id,true)
+
+  assert.match(html,/人工结束复核/)
+  const end = (site:string)=>POST(new Request('http://localhost/api/weather-stop-loss',{
+    method:'POST',headers:{'sec-fetch-site':site,'x-stop-action':'end-review'},
+    body:JSON.stringify({token:'123',updatedAt:data.positions[0].updatedAt}),
+  }))
+  assert.equal((await end('cross-site')).status,403)
+  assert.equal((await end('same-origin')).status,200)
+  assert.equal((await end('same-origin')).status,409)
+  store.sync(wallet,[current])
+  client.setQueryData(['weather-stop-loss'],await (await GET()).json())
+  const ended = renderToStaticMarkup(React.createElement(QueryClientProvider,{client},React.createElement(StopDashboard)))
+  assert.match(ended,/已人工结束复核/)
+  assert.doesNotMatch(ended,/下次复核|人工结束复核<\/button>/)
 
   // Only a token in this wallet's recent log can initiate a historical lookup.
   const condition = '0x'+'a'.repeat(64)

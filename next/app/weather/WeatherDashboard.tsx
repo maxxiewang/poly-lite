@@ -132,7 +132,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
           </div>
         </div>
       </header>
-      {watchesEntry && <AnalystComparison cityId={city.id} date={card.date} timezone={city.timezone} />}
+      {watchesEntry && <AnalystComparison key={entryKey} cityId={city.id} date={card.date} timezone={city.timezone} />}
 
       {forecastRow}
 

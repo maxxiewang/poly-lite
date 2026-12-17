@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import {
   Activity, ArrowUpRight, Check, ChevronDown, ChevronRight, AlertCircle, Clock3,
   History, Layers3, ListFilter, Radar, RefreshCw, ShieldCheck, X,
@@ -42,6 +42,31 @@ function service(data:Snapshot | undefined, error:boolean):[Tone,string] {
   }
 }
 
+function EndReview({p,name}:{p:Position;name:string}) {
+  const client = useQueryClient()
+  const mutation = useMutation({
+    retry:false,
+    mutationFn:async () => {
+      const response = await fetch('/api/weather-stop-loss',{
+        method:'POST',headers:{'Content-Type':'application/json','X-Stop-Action':'end-review'},
+        body:JSON.stringify({token:p.token,updatedAt:p.updatedAt}),
+      })
+      if (response.status===409) throw new Error('持仓状态已变化或有订单处理中，请核对后再试。')
+      if (!response.ok) throw new Error('结束复核失败，请刷新确认持仓状态。')
+    },
+    onSettled:()=>client.invalidateQueries({queryKey:['weather-stop-loss']}),
+  })
+  return <div className="space-y-2">
+    <button type="button" disabled={mutation.isPending} className={control+' w-full disabled:opacity-60'}
+      onClick={()=>{
+        if (window.confirm(name+'\n\n确认人工结束复核？本次持仓将停止自动止损，不会卖出。移出监测后重新加入才会恢复监测。')) mutation.mutate()
+      }}>{mutation.isPending?'正在结束复核…':'人工结束复核'}</button>
+    {mutation.isError && <p role="alert" className={'rounded-lg p-2 text-sm '+tones.red}>
+      {mutation.error.message.startsWith('持仓状态') ? mutation.error.message : '未能确认操作结果，请刷新核对。'}
+    </p>}
+  </div>
+}
+
 function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selected:boolean;onSelect:()=>void}) {
   const plan = p.review, appointment = plan?.appointment
   const next = p.state==='reviewing' && plan && plan.due>0
@@ -79,6 +104,7 @@ function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selecte
       {appointment && <p><span className={muted}>复核重点　</span>{appointment.nextCheck}</p>}
       {!!conditions.length && <p><span className={muted}>提前复核　</span>{conditions.join(' 或 ')}</p>}
     </div>}
+    {['watching','paused','reviewing'].includes(p.state) && <EndReview p={p} name={name}/>}
     <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]">
       <details className={'min-w-0 open:w-full '+muted}>
         <summary className="cursor-pointer py-3">{p.orderId?'市场与订单编号':'市场编号'}</summary>

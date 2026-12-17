@@ -2,7 +2,7 @@ import { weatherCities } from '../weather/cities'
 import type { Appointment } from '../../weather-stop-loss/review'
 
 export type Position = {
-  token: string; title: string; state: string; remainingShares: number; orderId: string | null; note: string
+  token: string; title: string; updatedAt?: number; state: string; remainingShares: number; orderId: string | null; note: string
   review?: { appointment?: Appointment | null; due: number; metar: string | null; reason: string | null; percent: number | null; target: number | null }
 }
 export type StopEvent = { id: number; at: number; token: string | null; event: string; details: string }
@@ -20,6 +20,7 @@ const states: Record<string,string> = {
   submitting:'提交中', reconciling:'核对成交', unknown:'需人工核对', done:'本轮结束',
 }
 const messages: Record<string,string> = {
+  manual_review_ended:'已人工结束复核。本次持仓不再触发自动止损，未卖出。移出监测后重新加入将按新仓处理。',
   temperature_exceeded:'常规 METAR 实测温度已超过持仓档上限，本轮停止复核，未据此卖出。等待市场结算。',
   no_seller_at_ceiling:'买一达到 99.9¢ 或以上且无卖单，暂停 DSH。每分钟检查一次盘口。',
   no_buyer_at_floor:'卖一低至 0.1¢ 或以下且无买单，暂停 DSH。每分钟检查一次盘口，买单出现或卖一回升后恢复。',
@@ -164,6 +165,7 @@ export function describeEvent(e:StopEvent) {
   switch (e.event) {
     case 'position_left_monitor': return event('监测','gray','移出监测','扫描时已不在监测范围内。是否卖出请查看成交核对记录。')
     case 'dsh_channel_open': return event('复核','blue','触发复核',wakeNames[str(d.wake)] || (ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。'))
+    case 'manual_review_ended': return event('复核','gray','人工结束复核',messages.manual_review_ended)
     case 'temperature_exceeded': return event('监测','gray','实测越界',str(d.station)+' '+str(d.observedAt)+' 实测 '+num(d.fahrenheit)+'°F，超过持仓上限 '+num(d.upper)+'°F。已停止复核，未据此卖出。')
     case 'dsh_paused': return event('监测','gray','复核暂停',d.note==='no_seller_at_ceiling' ? messages.no_seller_at_ceiling : messages.no_buyer_at_floor)
     case 'dsh_resumed': return event('监测','blue','恢复监测','盘口已脱离单边极值，恢复原监测流程。')

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'node:path'
 import { cities } from '@/weather-entry/cities'
-import { jsonFile, readDay, root } from '@/weather-analysts/files'
+import { dshStopped, jsonFile, readDay, root, stopDsh } from '@/weather-analysts/files'
 import { cityClock } from '@/weather-mcp/backend'
 import { z } from 'zod'
 export const dynamic = 'force-dynamic'
@@ -16,11 +16,33 @@ export async function GET(req: NextRequest, { params }: { params: { cityId: stri
       jsonFile(path.join(root, 'heartbeat.json')),
     ])
     return NextResponse.json({
+      stopped: dshStopped(city.id, date),
       record,
       worker,
       online: !!worker && Date.now() - Date.parse(worker.at) < 120000,
     })
   } catch {
     return NextResponse.json({ error: '运行档案暂不可读' }, { status: 503 })
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: { cityId: string } }) {
+  const site = req.headers.get('sec-fetch-site')
+  const origin = req.headers.get('origin')
+  const sameOrigin = site ? site === 'same-origin' : !!origin && URL.canParse(origin) && new URL(origin).host === req.headers.get('host')
+  if (!sameOrigin || req.headers.get('x-dsh-action') !== 'stop') {
+    return NextResponse.json({ error: '请求来源无效' }, { status: 403 })
+  }
+  const city = cities.find(c => String(c.id) === params.cityId)
+  if (!city) return NextResponse.json({ error: '未配置该城市' }, { status: 404 })
+  const date = req.nextUrl.searchParams.get('date')
+  if (!date || date !== cityClock(city.timezone, new Date()).localDate) {
+    return NextResponse.json({ error: '当地市场日已变化，请刷新天气卡片' }, { status: 409 })
+  }
+  try {
+    await stopDsh(city.id, date)
+    return NextResponse.json({ stopped: true })
+  } catch {
+    return NextResponse.json({ error: '无法保存停止状态' }, { status: 503 })
   }
 }

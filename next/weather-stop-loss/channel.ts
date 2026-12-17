@@ -119,7 +119,9 @@ export class StopChannel {
     if (watching) {
       if (!signal) return
       this.store.db.transaction(() => {
-        this.store.save({...p,state:'reviewing',note:'dsh_review_due'})
+        const current = this.store.get(wallet,token)
+        if (current?.state !== 'watching') return
+        this.store.save({...current,state:'reviewing',note:'dsh_review_due'})
         this.store.db.prepare('INSERT OR REPLACE INTO weather_stop_reviews(wallet,token) VALUES (?,?)').run(wallet,token)
         this.store.event(wallet,token,'dsh_channel_open',{ask:book?.ask,wake:signal,drop,weather:pair.weather})
       }).immediate()
@@ -131,6 +133,7 @@ export class StopChannel {
       : (plan.appointment && marketWake(plan.appointment, tape.frames, higher)) || signal
     if (!wake || this.tapes.get(token) !== tape || this.deps.blocked(token)) return
     const input = reviewInput(pair,current,tape.frames,wake,plan,tape.madisHistory())
+    if (this.store.get(wallet,token)?.state !== 'reviewing') return
     const result = await this.deps.decide(token,input)
     if (this.tapes.get(token) !== tape || this.deps.blocked(token)) return
     const evidence = { wake, drop, weather:input.weather, current, holding:input.holding, challenger:input.challenger, gap:input.gap }
@@ -150,6 +153,7 @@ export class StopChannel {
         after.askGap != null && after.askGap < 0
       const due = at + (crossed || lostLead ? 0 : 1000 * result.reviewAfterSeconds)
       this.store.db.transaction(() => {
+        if (this.store.get(wallet,token)?.state !== 'reviewing') return
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=?,reason=?,appointment=? WHERE wallet=? AND token=?')
           .run(due,result.wakeOnMetar ? pair.latestMetar : null,result.reason,JSON.stringify(appointment),wallet,token)
         this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,after,afterChallenger:afterRival?.label ?? null,...evidence})
@@ -157,16 +161,18 @@ export class StopChannel {
       return
     }
     // Commit the decision without another pair fetch. Execution checks the current bid separately.
-    const fresh = this.store.get(wallet,token)
-    if (fresh?.state !== 'reviewing') return
-    this.store.db.transaction(() => {
+    const committed = this.store.db.transaction(() => {
+      const fresh = this.store.get(wallet,token)
+      if (fresh?.state !== 'reviewing') return false
       this.store.db.prepare('UPDATE weather_stop_reviews SET due=0,metar=NULL,appointment=NULL,reason=?,percent=? WHERE wallet=? AND token=?')
         .run(result.reason,this.percent,wallet,token)
       this.store.save({...fresh,state:'sizing',note:'dsh_exit'})
       this.store.event(wallet,token,'dsh_exit',{reason:result.reason,percent:this.percent,...evidence})
+      return true
     }).immediate()
+    if (!committed) return
     this.tapes.delete(token)
-    await this.sizeExit(fresh)
+    await this.sizeExit(p)
   }
 
   private async sizeExit(p:StopPosition) {

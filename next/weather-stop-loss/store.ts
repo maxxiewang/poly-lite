@@ -62,13 +62,24 @@ export class StopStore {
       { due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null;appointment:string|null } | undefined
     return row && { ...row, appointment: row.appointment ? JSON.parse(row.appointment) as Appointment : null }
   }
+  endReview(wallet:string, token:string, updatedAt:number) {
+    return this.db.transaction(() => {
+      const p = this.get(wallet,token)
+      if (!p || p.updated_at !== updatedAt || !['watching','reviewing','paused'].includes(p.state)
+        || this.lock(wallet,token)) return false
+      this.db.prepare('DELETE FROM weather_stop_reviews WHERE wallet=? AND token=?').run(wallet,token)
+      this.save({...p,state:'done',note:'manual_review_ended'})
+      this.event(wallet,token,'manual_review_ended',{marketTitle:p.title,previousState:p.state})
+      return true
+    }).immediate()
+  }
   sync(wallet: string, positions: {token:string;conditionId:string;title:string;size:number;breach?:Breach}[]) {
     const active = new Set(positions.map(p => p.token))
     this.db.transaction(() => {
       this.initialize(wallet,positions)
       for (const p of positions) {
         const previous = this.get(wallet,p.token)
-        if (previous?.state === 'done' && previous.note !== 'temperature_exceeded' && !this.review(wallet,p.token)) {
+        if (previous?.state === 'done' && !['temperature_exceeded','manual_review_ended'].includes(previous.note) && !this.review(wallet,p.token)) {
           this.save({...previous,state:'watching',remaining:p.size,note:'awaiting_dsh_review'})
         }
         this.db.prepare(`INSERT INTO weather_stop_positions(wallet,token,condition_id,title,initial,remaining,state,updated_at)

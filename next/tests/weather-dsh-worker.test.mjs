@@ -203,8 +203,24 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
     assert.equal(gateReads, 0)
     proc.kill('SIGKILL')
     await once(proc, 'exit')
-    thresholdReached = false
+    // A manually stopped city-day stays quiet even with fresh METAR and an eligible ask.
     hasTodayReport = true
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+    const stops = path.join(home, 'data', 'manual-stops', '6')
+    await mkdir(stops, { recursive: true })
+    const marker = path.join(stops, date + '.json')
+    await writeFile(marker, '{}')
+    const before = dashboardReads
+    proc = start()
+    for (let i = 0; dashboardReads === before && proc.exitCode === null && i < 150; i++) await sleep(100)
+    assert.ok(dashboardReads > before)
+    await sleep(1000)
+    assert.equal(modelCalls, 0)
+    assert.equal(gateReads, 0)
+    proc.kill('SIGKILL')
+    await once(proc, 'exit')
+    await rm(marker)
+    thresholdReached = false
     proc = start()
     for (let i = 0; !gateReads && proc.exitCode === null && i < 150; i++) await sleep(100)
     assert.ok(gateReads > 0)

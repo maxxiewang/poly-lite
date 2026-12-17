@@ -391,3 +391,52 @@ test('MADIS review context excludes stale data and keeps each market day separat
   assert.deepEqual(next.madisHistory,[next.madis])
   assert.equal(first.madisHistory[0].observedAt,Date.parse('2026-12-14T21:15Z'))
 })
+
+test('manual stop clears appointments and survives sync until the position leaves',t=>{
+  const db=new Database(':memory:')
+  t.after(()=>db.close())
+  const store=new StopStore(db)
+  const positions=[{token:'1',title:'test',conditionId:'c',size:10}]
+  store.sync('w',positions)
+  const p=store.get('w','1')!
+  assert.equal(store.endReview('w','1',p.updated_at-1),false)
+  for (const state of ['sizing','exiting','submitting','reconciling','unknown'] as const) {
+    store.save({...p,state})
+    assert.equal(store.endReview('w','1',store.get('w','1')!.updated_at),false)
+  }
+  store.save({...p,state:'paused'})
+  db.prepare("INSERT INTO weather_stop_reviews(wallet,token,due) VALUES ('w','1',123)").run()
+  const version=store.get('w','1')!.updated_at
+  assert.equal(store.endReview('w','1',version),true)
+  assert.equal(store.endReview('w','1',version),false)
+  new StopStore(db).sync('w',positions)
+  assert.equal(store.get('w','1')?.state,'done')
+  assert.equal(store.review('w','1'),undefined)
+  assert.deepEqual(db.prepare("SELECT count(*) AS n FROM weather_stop_events WHERE event='manual_review_ended'").get(),{n:1})
+  store.sync('w',[])
+  store.sync('w',positions)
+  assert.equal(store.get('w','1')?.state,'watching')
+})
+
+test('manual stop wins over an in-flight EXIT decision',async t=>{
+  t.mock.method(Date,'now',()=>start)
+  const db=new Database(':memory:')
+  t.after(()=>db.close())
+  const store=new StopStore(db)
+  store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
+  store.save({...store.get('w','1')!,state:'reviewing'})
+  db.prepare("INSERT INTO weather_stop_reviews(wallet,token) VALUES ('w','1')").run()
+  const p=store.get('w','1')!
+  const channel=new StopChannel(store,50,{
+    tape:()=>new StopTape('1',async()=>pair,async()=>frame(start)),
+    blocked:()=>false,balance:async()=>assert.fail(),book:async()=>assert.fail(),
+    decide:async()=>{
+      assert.equal(store.endReview('w','1',p.updated_at),true)
+      return {action:'EXIT',reason:'late'}
+    },
+  })
+  await channel.step(p)
+  await channel.step(p)
+  assert.equal(store.get('w','1')?.note,'manual_review_ended')
+  assert.equal(store.review('w','1'),undefined)
+})
