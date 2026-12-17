@@ -1,4 +1,5 @@
-import { ExecutionTiming } from './timing'
+import type { LiveMarkets } from './live'
+import { ExecutionTiming, depthTrace } from './timing'
 import { tradingConfig } from './worker-status'
 import { AddressesByChainId, ChainId, OrderBuilder, Side as PredictSide } from '@predictdotfun/sdk'
 import {
@@ -14,7 +15,7 @@ import {
   Side,
   SignatureTypeV2,
 } from '@polymarket/clob-client-v2'
-import { Contract, JsonRpcProvider, Wallet, getAddress, parseEther, parseUnits } from 'ethers'
+import { Contract, JsonRpcProvider, Wallet, getAddress, parseEther, parseUnits, formatEther } from 'ethers'
 import { createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { polygon } from 'viem/chains'
@@ -22,7 +23,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Blocked, requireCheck as check, type Prepare, type ReceiptContext, type Verdict } from './execution'
 import { matchMarket, type Market, type Gamma, type Book } from './scan'
 import { synchronized, validPredict } from './books'
-import { orderCost } from './order-cost'
+import { marketSize, orderCost } from './order-cost'
 import { withinLimits, capRoi } from './filters'
 import { predictNoAsks } from './quote'
 
@@ -37,7 +38,10 @@ function privateKey(env: Env, name: string): `0x${string}` {
   check(/^[a-f0-9]{64}$/i.test(key), '体育钱包配置格式错误')
   return `0x${key}`
 }
-export async function createBroker(source: Env): Promise<Prepare> {
+export async function createBroker(
+  source: Env,
+  live?: Pick<LiveMarkets, 'predict' | 'poly'>,
+): Promise<Prepare> {
   const { missing, values: env, creds } = tradingConfig(source)
   check(!missing.length, '缺少 ' + missing.join('、'))
   const key = need(env, 'PREDICT_API_KEY')
@@ -240,57 +244,101 @@ export async function createBroker(source: Env): Promise<Prepare> {
         !row.blocked,
       '关联市场未核验',
     )
-    timing.enter('preflight')
+    timing.enter('checks')
     const pid = row.predictTokens?.[i]
     check(pid && /^\d+$/.test(pid), '盘口规则、方向或交易状态已变化')
-    const marketRead = timing.measure('predictMarket', () => predict<Market>('markets/' + market))
-    // Catalog identifiers only start read-only RPCs early. Revalidate every field before signing.
-    const accountChecks = Promise.all([
-      timing.measure('builder', getBuilder),
-      row.predictFlags ?? marketRead,
-    ]).then(async ([builder, { isNegRisk, isYieldBearing }]) => {
-      check(
-        typeof isNegRisk === 'boolean' && typeof isYieldBearing === 'boolean',
-        '盘口规则、方向或交易状态已变化',
-      )
-      const flags = { isNegRisk, isYieldBearing }
-      const addresses = AddressesByChainId[56]
-      const ctf = isYieldBearing
-        ? isNegRisk
-          ? addresses.YIELD_BEARING_NEG_RISK_CONDITIONAL_TOKENS
-          : addresses.YIELD_BEARING_CONDITIONAL_TOKENS
-        : isNegRisk
-          ? addresses.NEG_RISK_CONDITIONAL_TOKENS
-          : addresses.CONDITIONAL_TOKENS
-
-      const [approvals, prior] = await Promise.all([
-        timing.measure('approvals', () =>
-          builder.checkApprovals(
-            builder.getApprovalSteps({ ...flags, operation: 'TRADE', side: PredictSide.BUY }),
-          ),
+    const quantity = Number(formatEther(marketSize(q, row.bps)))
+    const predictAsks = (book: Book) => (i === 0 ? book.asks : predictNoAsks(book.bids))
+    // Capture the trigger synchronously. WS depth can change while the requests are in flight.
+    const wsPredict = live?.predict.get(market)
+    const wsPoly = live?.poly.books.get(token)
+    if (wsPredict && wsPoly) {
+      timing.ws = {
+        predict: depthTrace(
+          predictAsks(wsPredict.book),
+          quantity,
+          wsPredict.book.updateTimestampMs,
+          wsPredict.received,
         ),
-        timing.measure('holding', () => holding(ctf, pid)),
+        poly: depthTrace(Array.from(wsPoly.levels), q, wsPoly.timestamp, wsPoly.received),
+      }
+    }
+    const requested = Date.now()
+    const books = timing.measure('books', () =>
+      Promise.all([
+        timing.measure('predictBook', async () => ({
+          book: await predict<Book>('markets/' + market + '/orderbook'),
+          received: Date.now(),
+        })),
+        timing.measure('polyBook', async () => ({
+          depth: await poly.getOrderBook(token),
+          received: Date.now(),
+        })),
+      ]),
+    )
+    const preflight = timing.measure('preflight', () => {
+      const marketRead = timing.measure('predictMarket', () => predict<Market>('markets/' + market))
+      // Catalog identifiers only start read-only RPCs early. Revalidate every field before signing.
+      const accountChecks = Promise.all([
+        timing.measure('builder', getBuilder),
+        row.predictFlags ?? marketRead,
+      ]).then(async ([builder, { isNegRisk, isYieldBearing }]) => {
+        check(
+          typeof isNegRisk === 'boolean' && typeof isYieldBearing === 'boolean',
+          '盘口规则、方向或交易状态已变化',
+        )
+        const flags = { isNegRisk, isYieldBearing }
+        const addresses = AddressesByChainId[56]
+        const ctf = isYieldBearing
+          ? isNegRisk
+            ? addresses.YIELD_BEARING_NEG_RISK_CONDITIONAL_TOKENS
+            : addresses.YIELD_BEARING_CONDITIONAL_TOKENS
+          : isNegRisk
+            ? addresses.NEG_RISK_CONDITIONAL_TOKENS
+            : addresses.CONDITIONAL_TOKENS
+
+        const [approvals, prior] = await Promise.all([
+          timing.measure('approvals', () =>
+            builder.checkApprovals(
+              builder.getApprovalSteps({ ...flags, operation: 'TRADE', side: PredictSide.BUY }),
+            ),
+          ),
+          timing.measure('holding', () => holding(ctf, pid)),
+        ])
+        check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
+        return { builder, flags, ctf, prior }
+      })
+      return Promise.all([
+        marketRead,
+        accountChecks,
+        timing.measure('auth', authToken),
+        timing.measure('polyMarket', () => poly.getClobMarketInfo(condition)),
+        timing.measure('polyBalance', () => poly.getBalanceAllowance({ asset_type: AssetType.COLLATERAL })),
+        timing.measure('gamma', () =>
+          fetch('https://gamma-api.polymarket.com/markets?condition_ids=' + condition, {
+            redirect: 'error',
+            signal: AbortSignal.timeout(5000),
+          }).then(async (r) => {
+            check(r.ok, 'Gamma 复核失败')
+            return (await r.json()) as Gamma[]
+          }),
+        ),
+        timing.measure('predictBalance', async () => (await getBuilder()).balanceOf('USDT', account)),
       ])
-      check(approvals.length && approvals.every((a) => a.satisfied), 'Predict 登录或买入授权未通过')
-      return { builder, flags, ctf, prior }
     })
-    const [m, { builder, flags, ctf, prior }, jwt, info, collateral, gamma, balance] = await Promise.all([
-      marketRead,
-      accountChecks,
-      timing.measure('auth', authToken),
-      timing.measure('polyMarket', () => poly.getClobMarketInfo(condition)),
-      timing.measure('polyBalance', () => poly.getBalanceAllowance({ asset_type: AssetType.COLLATERAL })),
-      timing.measure('gamma', () =>
-        fetch('https://gamma-api.polymarket.com/markets?condition_ids=' + condition, {
-          redirect: 'error',
-          signal: AbortSignal.timeout(5000),
-        }).then(async (r) => {
-          check(r.ok, 'Gamma 复核失败')
-          return (await r.json()) as Gamma[]
-        }),
-      ),
-      timing.measure('predictBalance', async () => (await getBuilder()).balanceOf('USDT', account)),
-    ])
+    const [
+      [{ book, received: pReceived }, { depth, received: cReceived }],
+      [m, { builder, flags, ctf, prior }, jwt, info, collateral, gamma, balance],
+    ] = await Promise.all([books, preflight])
+    const pAt = Number(book.updateTimestampMs),
+      cAt = Number(depth.timestamp)
+    timing.bookSkewMs = Math.abs(pAt - cAt)
+    const pAsks = predictAsks(book)
+    const cAsks = depth.asks.map((l): [number, number] => [Number(l.price), Number(l.size)])
+    timing.rest = {
+      predict: depthTrace(pAsks, quantity, pAt, pReceived),
+      poly: depthTrace(cAsks, q, cAt, cReceived),
+    }
     const g = gamma[0]
     const outcome = m.outcomes.find((o) => o.indexSet === i + 1)
     check(
@@ -335,23 +383,8 @@ export async function createBroker(source: Env): Promise<Prepare> {
         (!rate || (info.fd?.e === 1 && g.feeSchedule?.exponent === 1)),
       '市场费率不匹配',
     )
-    timing.enter('books')
-    const requested = Date.now()
-    const [{ book, received: pReceived }, { depth, received: cReceived }] = await Promise.all([
-      timing.measure('predictBook', async () => ({
-        book: await predict<Book>('markets/' + market + '/orderbook'),
-        received: Date.now(),
-      })),
-      timing.measure('polyBook', async () => ({
-        depth: await poly.getOrderBook(token),
-        received: Date.now(),
-      })),
-    ])
     timing.enter('reprice')
-    const now = Date.now(),
-      pAt = Number(book.updateTimestampMs),
-      cAt = Number(depth.timestamp)
-    timing.bookSkewMs = Math.abs(pAt - cAt)
+    const now = Date.now()
     const expires = Math.min(requested, pAt, cAt) + maxBookAgeMs
     check(
       book.marketId === market &&
@@ -367,7 +400,7 @@ export async function createBroker(source: Env): Promise<Prepare> {
     check(
       expires > now &&
         synchronized(pReceived, cReceived, now, pair.config) &&
-        synchronized(pAt, cAt, now, pair.config, 250),
+        synchronized(pAt, cAt, Math.max(pReceived, cReceived), pair.config, 250),
       `盘口过期或不同步 · Predict ${now - pAt}ms · Poly ${now - cAt}ms · 时间差 ${Math.abs(pAt - cAt)}ms`,
     )
     check(
@@ -380,8 +413,8 @@ export async function createBroker(source: Env): Promise<Prepare> {
       q,
       m.feeRateBps,
       rate,
-      i === 0 ? book.asks : predictNoAsks(book.bids),
-      depth.asks.map((l) => [Number(l.price), Number(l.size)]),
+      pAsks,
+      cAsks,
     )
     timing.costCap = costCap
     check(

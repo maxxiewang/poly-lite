@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import settings from '../sports-arbitrage/trial.json'
@@ -7,7 +8,8 @@ import { orderCost, capPrice, marketSize } from '../sports-arbitrage/order-cost'
 import { createTrial } from '../sports-arbitrage/trial'
 import { priceMarket, coverageOf, type Snapshot } from '../sports-arbitrage/scan'
 import { createExecution, type Prepare } from '../sports-arbitrage/execution'
-import { ExecutionTiming } from '../sports-arbitrage/timing'
+import { LiveMarkets } from '../sports-arbitrage/live'
+import { ExecutionTiming, depthTrace } from '../sports-arbitrage/timing'
 import { createBroker } from '../sports-arbitrage/broker'
 import { OrderBuilder, Side } from '@predictdotfun/sdk'
 import { parseEther } from 'ethers'
@@ -291,6 +293,25 @@ for (const scenario of [
   })
 }
 
+test('book comparison walks the same share quantity across unsorted price levels', () => {
+  const levels: [number, number][] = [
+    [0.48, 4],
+    [0.43, 2],
+  ]
+  assert.deepEqual(depthTrace(levels, 5, 100, 120), {
+    at: 100,
+    received: 120,
+    needed: 5,
+    best: 0.43,
+    bestSize: 2,
+    worst: 0.48,
+    available: 6,
+    avg: 0.46,
+  })
+  assert.equal(depthTrace(levels, 7, 100, 120).avg, null)
+  assert.equal(levels[0][0], 0.48)
+})
+
 test('broker sends the two FOK payloads to offline transports and reconciles both fills', async (t) => {
   const a = Wallet.createRandom(),
     b = Wallet.createRandom()
@@ -346,6 +367,8 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   let logins = 0
   let predictLag = 0
   let predictAsk = 0.43
+  let polyAsk = '0.50'
+  let onBalanceComplete = () => {}
   let posts = 0
   let sent = false,
     hash = ''
@@ -407,7 +430,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       return result({
         marketId: 1,
         asks: [[predictAsk, 100]],
-        bids: [],
+        bids: [[0.36, 50]],
         updateTimestampMs: Date.now() - predictLag,
       })
     }
@@ -449,21 +472,25 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     calls.push('balanceStart')
     await new Promise<void>((resolve) => setImmediate(resolve))
     calls.push('balanceEnd')
+    onBalanceComplete()
     return {
       balance: '9000000',
       allowances: { [getContractConfig(137).exchangeV2]: '9000000' },
     }
   })
-  t.mock.method(sdk, 'getOrderBook', async () => ({
-    market: condition,
-    asset_id: '12',
-    min_order_size: '5',
-    tick_size: '0.01',
-    neg_risk: false,
-    timestamp: String(Date.now()),
-    bids: [{ price: crossed ? '0.51' : '0.49', size: '50' }],
-    asks: [{ price: '0.50', size: '50' }],
-  }))
+  t.mock.method(sdk, 'getOrderBook', async (token: string) => {
+    calls.push('polyBook')
+    return {
+      market: condition,
+      asset_id: token,
+      min_order_size: '5',
+      tick_size: '0.01',
+      neg_risk: false,
+      timestamp: String(Date.now()),
+      bids: [{ price: crossed ? '0.51' : '0.49', size: '50' }],
+      asks: [{ price: polyAsk, size: '50' }],
+    }
+  })
   t.mock.method(sdk, 'getOrder', async () => ({
     id: 'c',
     asset_id: '12',
@@ -476,7 +503,27 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   t.mock.method(sdk, 'getTrades', async () => [
     { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
   ])
-  const prepare = await createBroker(env)
+  const live = new LiveMarkets(
+    () => {},
+    () => {},
+  )
+  const at = signal.at - 50
+  live.predict.set(1, {
+    book: { marketId: 1, updateTimestampMs: at, asks: [[0.43, 100]], bids: [[0.36, 50]] },
+    received: at + 10,
+  })
+  for (const [id, price] of [
+    ['11', 0.32],
+    ['12', 0.5],
+  ] as const) {
+    live.poly.books.set(id, {
+      levels: new Map([[price, 20]]),
+      timestamp: at + 1,
+      received: at + 12,
+      cursor: {},
+    })
+  }
+  const prepare = await createBroker(env, live)
   await Promise.all([prepare.warmup!(), prepare.warmup!()])
   assert.equal(logins, 1)
   assert.deepEqual(calls, [])
@@ -486,7 +533,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     row,
     timing,
   )
-  assert.deepEqual(calls, ['balanceStart', 'approvals', 'marketEnd', 'balanceEnd', 'book'])
+  assert.deepEqual(calls, ['book', 'polyBook', 'balanceStart', 'approvals', 'marketEnd', 'balanceEnd'])
   let log = ''
   t.mock.method(console, 'log', (name: string, data: string) => {
     if (name === 'sports timing') log = data
@@ -496,6 +543,14 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   const trace = JSON.parse(log)
   assert.deepEqual(trace.pending, [])
   assert.equal(trace.costCap, plan.costCap)
+  assert.equal(trace.ws.predict.at, at)
+  assert.equal(trace.ws.predict.received, at + 10)
+  assert.equal(trace.ws.predict.needed, 5.1021)
+  assert.equal(trace.ws.poly.needed, 5)
+  assert.equal(trace.ws.poly.best, 0.5)
+  assert.equal(trace.rest.poly.bestSize, 50)
+  assert.ok(trace.rest.poly.received >= trace.rest.poly.at)
+  assert.ok(trace.ms.checks >= Math.max(trace.ms.books, trace.ms.preflight))
   for (const name of [
     'preflight',
     'auth',
@@ -528,6 +583,20 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       const blocked = JSON.parse(log)
       assert.equal(blocked.result, 'blocked')
       assert.equal(blocked.stage, 'reprice')
+      assert.equal(blocked.ws.predict.avg, 0.43)
+      assert.equal(blocked.rest.predict.avg, 0.45)
+      assert.equal(blocked.rest.poly.avg, blocked.ws.poly.avg)
+      const output = execFileSync(
+        process.execPath,
+        [new URL('../scripts/sports-arbitrage-timing.mjs', import.meta.url).pathname],
+        {
+          input: 'pm2 | sports timing ' + log + '\n' + 'pm2 | sports timing {\n',
+          encoding: 'utf8',
+        },
+      )
+      assert.match(output, /\+2\.00 0\.00/)
+      assert.match(output, /双边价格可对照 1 · 双边发单尝试 0/)
+      assert.match(output, /跳过不完整日志 1 条/)
       assert.ok(withinLimits(5, blocked.signalCap, settings))
       assert.ok(blocked.costCap <= settings.maxTotalUsd && !withinLimits(5, blocked.costCap, settings))
       assert.ok(blocked.ms.books >= 0 && blocked.ms.reprice >= 0)
@@ -537,6 +606,49 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     } finally {
       predictAsk = 0.43
       db.close()
+    }
+  })
+  await t.test(
+    'the reverse trade compares Predict NO against the opposite Poly token on both feeds',
+    async () => {
+      const reverse = {
+        ...signal,
+        predict: signal.poly,
+        poly: signal.predict,
+        quote: { ...signal.quote, i: 1 },
+      }
+      const timing = new ExecutionTiming(reverse)
+      await assert.rejects(prepare({ ...pair, confirmed: reverse }, row, timing), /最差成交价格不达标/)
+      assert.equal(timing.ws?.predict.best, 0.64)
+      assert.equal(timing.rest?.predict.best, 0.64)
+      assert.equal(timing.ws?.poly.best, 0.32)
+      assert.equal(timing.rest?.poly.best, 0.5)
+      assert.equal(posts, 0)
+    },
+  )
+  await t.test('an early REST book cannot outlive its expiry while account checks run', async (t) => {
+    let now = Date.now()
+    t.mock.method(Date, 'now', () => now)
+    onBalanceComplete = () => {
+      now += settings.maxBookAgeMs
+    }
+    try {
+      await assert.rejects(prepare(pair, row), /盘口过期或不同步/)
+      assert.equal(posts, 0)
+    } finally {
+      onBalanceComplete = () => {}
+    }
+  })
+  await t.test('cent rejection keeps the actual Poly prices for comparison', async () => {
+    const timing = new ExecutionTiming(signal)
+    polyAsk = '0.501'
+    try {
+      await assert.rejects(prepare(pair, row, timing), /精确到美分/)
+      assert.equal(timing.ws?.poly.worst, 0.5)
+      assert.equal(timing.rest?.poly.worst, 0.501)
+      assert.equal(posts, 0)
+    } finally {
+      polyAsk = '0.50'
     }
   })
   await prepare(pair, { ...row, predictFlags: undefined })

@@ -4,6 +4,31 @@ import type { RecordPair } from './trial'
 
 const ms = (n: number) => Math.round(n * 100) / 100
 
+// Compare the same raw share quantity on both feeds, including Predict's fee gross-up.
+export function depthTrace(
+  asks: readonly (readonly [number, number])[],
+  needed: number,
+  at: number | undefined,
+  received: number | undefined,
+) {
+  const levels = [...asks].sort(([a], [b]) => a - b)
+  let remaining = needed,
+    spend = 0,
+    available = 0
+  const top = { at, received, needed, best: levels[0]?.[0], bestSize: levels[0]?.[1] }
+  for (const [price, size] of levels) {
+    available += size
+    spend += price * Math.min(remaining, size)
+    remaining -= size
+    if (remaining <= 0) {
+      return { ...top, available, worst: price, avg: Number((spend / needed).toFixed(10)) }
+    }
+  }
+  return { ...top, available, worst: null, avg: null }
+}
+
+type DepthPair = { predict: ReturnType<typeof depthTrace>; poly: ReturnType<typeof depthTrace> }
+
 // Wall time anchors the WS signal. All subsequent intervals use a monotonic clock.
 export class ExecutionTiming {
   private readonly start = performance.now()
@@ -15,6 +40,8 @@ export class ExecutionTiming {
   private readonly pending = new Set<string>()
   readonly legs: Record<string, string> = {}
   private firstLoss?: { stage: string; cause: 'missing' | 'limits' }
+  ws?: DepthPair
+  rest?: DepthPair
   costCap?: number
   bookSkewMs?: number
   constructor(private readonly signal: RecordPair['confirmed']) {
@@ -73,6 +100,8 @@ export class ExecutionTiming {
         signalCap: quote.costCap,
         costCap: this.costCap,
         bookSkewMs: this.bookSkewMs,
+        ws: this.ws,
+        rest: this.rest,
         result,
         stage,
         reason,

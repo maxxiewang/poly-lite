@@ -15,6 +15,7 @@ type Picked = {
   predict: string
   poly: string
   at: number
+  observedAt?: number
   quote: Quote
 }
 export type RecordPair = { initial: Picked; confirmed: Picked; config: Config }
@@ -150,6 +151,8 @@ export function createTrial(
             predict: (row.directions ?? row.labels)[q.i],
             poly: (row.directions ?? row.labels)[1 - q.i],
             at: s.at,
+            // The archived WS event can precede trial dispatch by a few milliseconds.
+            observedAt: partial && execution ? row.observedAt : undefined,
             quote: q,
           }
           const initial = pending.get(key) ?? current

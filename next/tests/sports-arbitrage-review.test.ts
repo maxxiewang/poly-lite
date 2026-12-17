@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openArchive, type Period } from '../sports-arbitrage/archive'
+import { openArchive, type Period, type Opportunity } from '../sports-arbitrage/archive'
 import { readReview } from '../app/sports-arbitrage/review'
-import { receiptFor } from '../app/sports-arbitrage/receipt'
+import { receiptFor, reviewCounts } from '../app/sports-arbitrage/receipt'
 
 test('history matches only the live receipt for the same market, side, size and confirmed time', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'sports-review-'))
@@ -27,6 +27,10 @@ test('history matches only the live receipt for the same market, side, size and 
     'a',
     JSON.stringify({ confirmed: { market: 10, at: 110, quote: { i: 0, q: 5 } } }),
   )
+  assert.equal(readReview(file)?.receipts?.[0].confirmedAt, 110)
+  db.prepare('UPDATE live_signals SET detail=?').run(
+    JSON.stringify({ confirmed: { market: 10, observedAt: 110, at: 125, quote: { i: 0, q: 5 } } }),
+  )
   db.close()
   const before = readFileSync(file)
   const review = readReview(file)!
@@ -45,6 +49,14 @@ test('history matches only the live receipt for the same market, side, size and 
     '仅 Predict 成交',
   )
   assert.equal(receiptFor(period, { ...review, receipts: [{ ...r, polyOk: 0 }] }), '成交待核实')
+  const otherSize = { ...period, first: { ...period.first, q: 10 } }
+  const items = [{ periods: [otherSize, period] }, { periods: [otherSize] }] as Opportunity[]
+  assert.deepEqual(reviewCounts(items, review), { checked: 1, filled: 1 })
+  assert.deepEqual(reviewCounts(items, { ...review, receipts: [{ ...r, state: 'review', polyOk: 0 }] }), {
+    checked: 1,
+    filled: 0,
+  })
+  assert.deepEqual(reviewCounts(items, { ...review, receipts: [] }), { checked: 0, filled: 0 })
   assert.ok(!JSON.stringify(review).includes('private context'))
   assert.deepEqual(readFileSync(file), before)
 })

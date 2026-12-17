@@ -101,18 +101,27 @@ live_signals 与模拟隔离。sports_execution 在发单前登记成本上限�
 - `review` 或重启遗留的 `sending` 会阻止新开仓。实盘 Worker 启动时及每 5 秒尝试只读核对未确认的订单，前一次未结束时跳过。只有两边都确认足额成交或都确认未成交时才解除该笔锁定。
 - 单边成交、未知回执、缺少 Poly 订单号或旧记录缺少核对信息时，请按时间、市场、订单号和持仓人工核对。超时不会当成未成交。程序不会自动补单或平仓。不要删除数据库或切换目录绕过锁定。
 
+复盘页按当前页的同盘口同方向连续记录计数。理论价差包含所有正价差记录，复查通过只计匹配实盘登记的记录，双边成交只计两边均核实足额的记录。三者逐层包含。实盘按市场、方向、份额和触发行情观测时间关联，旧登记缺少观测时间时沿用原信号时间。筛选后的最高预计收益所对应的份额可能与实盘份额不同。
+
 ### 实盘耗时排查
 
-实盘启动时异步预热 Predict 登录。同一进程并发登录共用一个请求。目录有合约标识时，授权、持仓与市场查询并行，缺少标识时等待 Predict 市场详情。签名前仍逐项核对最新市场和账户信息，并重新拉取两边订单簿。登记时只检查目标市场，保留订阅健康、方向、成本和时效检查。
+实盘启动时异步预热 Predict 登录。同一进程并发登录共用一个请求。目录有合约标识时，授权、持仓与市场查询并行，缺少标识时等待 Predict 市场详情。发现达标报价时同时请求两边订单簿和账户、市场资料。报价有效期从请求开始或更早的盘口源时间起算，等待账户返回的时间也计入有效期。签名前检查两边盘口的时效、方向、深度、成本及授权。登记时只检查目标市场，保留订阅健康、方向、成本和时效检查。
 
 ```sh
 pm2 logs sports-arbitrage-live --lines 500 --nostream 2>&1 | grep -E 'sports (mode|warmup|skip|execution|timing)'
 ```
 
+在仓库根目录用下面的命令汇总最近的执行日志。两边的价格变化均为 REST 均价减去 WS 均价，正数表示变贵，单位为美分。缺少任一采样或深度不足时显示“—”。统计仅覆盖输入日志，后续对账结果另见实盘登记。
+
+```sh
+pm2 logs sports-arbitrage-live --lines 3000 --nostream 2>&1 | node next/scripts/sports-arbitrage-timing.mjs
+```
+
 每次进入实盘复查后，结束时写一行 `sports timing` JSON。可按信号时间 `at`（Unix 毫秒）、市场 `condition`、Predict 方向索引 `i` 和净份额 `q` 对照留痕。未进入复查的行情、冷却期间的重复推送不会产生该行。初次核对后仍未确认的订单，后续状态变化见 `sports execution` 的 `sinceReserveMs`（从登记算起）。
 
 - `result` 和 `stage` 给出结果及最后阶段。遇到 `blocked` 先看 `reason`，比较扫描和复查成本上限 `signalCap` 与 `costCap`。`bookSkewMs` 为两边盘口源时间差。`failed` 列出抛出异常的操作，`pending` 列出结束时还没返回的操作。
-- `ms` 中 `dispatch` 为信号到开始执行的耗时，随后依次是 `prepare` 本地初检、`preflight` 市场与账户复核、`books` 拉盘口、`reprice` 重新核价、`sign` 签名、`reserve` 登记和最终检查、`submit` 双边提交及核对。`total` 为从信号起算的总耗时。并行分项包含在各阶段内，不能累加。
+- `ms` 中 `dispatch` 为信号到开始执行的耗时，随后依次是 `prepare` 本地初检、`checks` 并行检查（含 `books` 拉盘口和 `preflight` 市场与账户复核）、`reprice` 重新核价、`sign` 签名、`reserve` 登记和最终检查、`submit` 双边提交及核对。`total` 为从信号起算的总耗时。并行分项包含在各阶段内，不能累加。
+- 对照 `ws` 和 `rest` 下各自的 `predict`、`poly`。两次都按同一对冲方向和相同买入份额 `needed` 计算，Predict 包含扣份所需的额外数量。`at` 为盘口源时间，`received` 为本地接收时间，均为 Unix 毫秒。`best` 和 `bestSize` 为最低卖价和挂单量，`avg` 为逐档买足的未含费均价，`worst` 为最后一档价格，`available` 为截至该档的累计挂单量。价格以美元计，深度不足时均价和最后一档价格为 null。两次采样存在时间差，价格变化本身无法证明行情源错误。
 - `ms.firstLossAt`、`ms.predictSendAt`、`ms.polySendAt` 及两侧 `ReceiptAt` 都是从信号起算的毫秒数。比较这些时间可以判断本地首次观察到同方向同份额不达标是在发单前还是发单后。`firstLoss.cause` 中 `limits` 表示报价不达标，`missing` 表示缺少可核算报价。行情可能中断或恢复，缺少该标记也不能证明价差一直存在。
 - `predictPost` 和 `polyPost` 包含本地处理、网络往返及平台处理，`predictVerify` 和 `polyVerify` 包含查询、轮询等待及成交核对。客户端无法单独测出交易所撮合耗时。看 `legs` 区分足额成交、明确未成交和未确认。超时或回执异常时仍需核对。
 

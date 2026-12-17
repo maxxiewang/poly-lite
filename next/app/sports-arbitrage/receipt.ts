@@ -1,4 +1,4 @@
-import type { Period } from '@/sports-arbitrage/archive'
+import type { Period, Opportunity } from '@/sports-arbitrage/archive'
 import type { Review } from './review'
 
 // An order for the same condition can belong to another direction, size or price interval.
@@ -19,4 +19,16 @@ export function receiptFor(p: Period, review: Review | null) {
   if (r.predictOk && r.polyEmpty) return '仅 Predict 成交'
   if (r.polyOk && r.predictEmpty) return '仅 Poly 成交'
   return '成交待核实'
+}
+
+// A grouped opportunity can include multiple sizes. Only its matched live size passed preflight.
+export function reviewCounts(items: Opportunity[], review: Review) {
+  let checked = 0
+  let filled = 0
+  for (const item of items) {
+    const receipts = item.periods.map((p) => receiptFor(p, review))
+    if (receipts.some(Boolean)) checked++
+    if (receipts.includes('双边足额成交')) filled++
+  }
+  return { checked, filled }
 }

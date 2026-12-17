@@ -1,7 +1,7 @@
 'use client'
 import ProfitFilter from './ProfitFilter'
 import type { Review } from './review'
-import { receiptFor } from './receipt'
+import { receiptFor, reviewCounts } from './receipt'
 import {
   initialFilter,
   roiLabel,
@@ -47,7 +47,7 @@ function OpportunityRow({
   const sizes = Array.from(new Set(item.periods.map((p) => p.first.q)))
   const matched = item.periods.find((p) => receiptFor(p, review))
   const receipt = matched && receiptFor(matched, review)
-  const metricName = { roi: '收益率', usd: '预计利润', cents: '每组利润' }[metric]
+  const metricName = { roi: '预计收益率', usd: '预计利润', cents: '每组利润' }[metric]
   const value =
     metric === 'roi'
       ? roiLabel(quote)
@@ -87,7 +87,7 @@ function OpportunityRow({
           </span>
         </span>
         <span className="flex flex-wrap items-center justify-between gap-1 lg:flex-col lg:items-end">
-          {matched && receipt && (
+          {matched && receipt ? (
             <strong
               className={
                 receipt === '双边足额成交'
@@ -95,8 +95,10 @@ function OpportunityRow({
                   : 'text-amber-800 dark:text-amber-300'
               }
             >
-              {receipt} · {matched.first.q} 净份
+              {receipt === '双边足额成交' ? receipt : '复查通过 · ' + receipt} · {matched.first.q} 净份
             </strong>
+          ) : (
+            <span className="text-sm text-muted-foreground">理论价差</span>
           )}
           {state[item.state]}
           <span className="text-xs text-muted-foreground">首次 {date(item.firstAt)}</span>
@@ -212,7 +214,7 @@ function Replay({ period: p, limits }: { period: Period; limits?: Review['limits
                   预计利润 +{usd(q.pnl)} · 预计收益率 {roiLabel(q)} · 保守收益率 {conservativeLabel(q)}
                 </span>
                 {limits && withinLimits(q.q, q.costCap, limits) && (
-                  <b className="text-teal-700 dark:text-teal-400">符合当前成本和收益门槛</b>
+                  <b className="text-teal-700 dark:text-teal-400">扫描估算达标</b>
                 )}
                 {q.pnl === p.peak && <b className="text-teal-700 dark:text-teal-400">本段最高收益率</b>}
               </div>
@@ -303,26 +305,32 @@ export default function OpportunityHistory({
     setError(false)
   }
   const opportunities = data?.opportunities ?? []
-  const filled = opportunities.filter((item) =>
-    item.periods.some((p) => receiptFor(p, review) === '双边足额成交'),
-  ).length
+  const counts = !legacy && review?.receipts ? reviewCounts(opportunities, review) : null
   return (
     <section className="mt-6 rounded-xl border border-border bg-surface p-4 text-sm">
       <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold">
         {legacy ? '旧版报价 · 未核验同步性' : '正价差留痕'}
         {data && !error && (
           <span className="text-sm font-normal">
-            筛选命中 {data.total} / {data.counts[0]} 次机会
+            筛选命中 {data.total} / {data.counts[0]} 条
           </span>
         )}
-        {!legacy && data && !error && review?.receipts && (
-          <span className="text-sm font-normal text-teal-700 dark:text-teal-400">
-            本页双边成交 {filled} 次
+        {data && !error && counts && (
+          <span className="flex flex-wrap gap-x-3 text-sm font-normal tabular-nums sm:ml-auto">
+            <span>
+              本页理论价差 <b>{opportunities.length}</b>
+            </span>
+            <span>
+              复查通过 <b>{counts.checked}</b>
+            </span>
+            <span className="text-teal-700 dark:text-teal-400">
+              双边成交 <b>{counts.filled}</b>
+            </span>
           </span>
         )}
       </h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        收益率按双边买足并正常结算估算，已扣费。成交仅看实盘回执，未匹配到回执的留痕不计入成交。
+        报价按双边买足并正常结算估算，已扣费。复查通过按实盘登记统计，双边成交须两边均核实足额。
         {!legacy && !review?.receipts && ' 暂无可匹配的实盘回执数据。'}
       </p>
       <label className="mt-2 flex items-center gap-2 text-xs">
@@ -406,7 +414,7 @@ export default function OpportunityHistory({
         }}
       />
       <p className="mb-3 text-xs text-muted-foreground">
-        同一盘口、同一方向的连续正价差只计一次。列表显示符合筛选条件的最佳一档，展开可比较各份额。
+        同一盘口、同一方向的连续正价差只计一次。列表显示筛选后的最佳报价，实盘记录另标实际份额。
         {!legacy && review?.limits && (
           <>
             {' '}

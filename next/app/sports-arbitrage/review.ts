@@ -37,7 +37,7 @@ export function readReview(file = join(process.cwd(), 'sports-arbitrage/state/op
              json_extract(s.detail,'$.confirmed.market') AS market,
              json_extract(s.detail,'$.confirmed.quote.i') AS side,
              json_extract(s.detail,'$.confirmed.quote.q') AS size,
-             json_extract(s.detail,'$.confirmed.at') AS confirmedAt
+             coalesce(json_extract(s.detail,'$.confirmed.observedAt'), json_extract(s.detail,'$.confirmed.at')) AS confirmedAt
       FROM sports_execution e JOIN live_signals s ON s.condition=e.condition
     `,
             )

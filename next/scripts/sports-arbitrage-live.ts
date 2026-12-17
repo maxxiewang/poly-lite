@@ -73,7 +73,7 @@ async function run() {
         execution = liveMode
           ? createExecution(
               db,
-              await (await import('../sports-arbitrage/broker')).createBroker(env),
+              await (await import('../sports-arbitrage/broker')).createBroker(env, live),
               stop.signal,
               (pair, source) => {
                 const now = Date.now()
