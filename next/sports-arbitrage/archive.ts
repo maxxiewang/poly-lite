@@ -1,4 +1,4 @@
-import { plausibleCost, thresholds, type Filter, type Basis } from './filters'
+import { plausibleCost, thresholds, valueOfQuote, type Filter, type Basis } from './filters'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
@@ -21,7 +21,15 @@ export type Period = {
   first: Quote
   last: Quote
 }
-export type ArchivePage = { periods: Period[]; total: number; pages: number; counts: number[] }
+export type Opportunity = {
+  id: number
+  firstAt: number
+  lastAt: number
+  state: Period['state']
+  bestId: number
+  periods: Period[]
+}
+export type ArchivePage = { opportunities: Opportunity[]; total: number; pages: number; counts: number[] }
 export const staleMs = 120000
 
 export function openArchive(dir = join(process.cwd(), 'sports-arbitrage', 'state')) {
@@ -160,51 +168,111 @@ export function archivePage(
   const profit = filter.basis === 'peak' ? 'peak' : `json_extract(${column},'$.pnl')`
   // In a fully hedged pair the minimum modeled payout is the net share count.
   const cost = filter.basis === 'peak' ? '(size-peak)' : `json_extract(${column},'$.total')`
-  const metric =
-    filter.metric === 'usd'
-      ? profit
-      : filter.metric === 'roi'
-        ? `(100.0*${profit}/${cost})`
-        : `(100.0*${profit}/size)`
-  // Old observations lack per-leg exchange timestamps. Keep them available separately.
+  // Both archive generations store the size last in identity. Keep the full
+  // market mapping and direction, and remove only that last component.
   const version = legacy
     ? "json_type(market,'$.exchangeTimes') IS NULL"
     : "json_type(market,'$.exchangeTimes')='object'"
-  const base = `WHERE ${version} AND (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0 AND (?=0 OR ${cost}<=?+1e-9)`
-  const args = [size, size, kind, kind, term.trim().toLowerCase(), filter.budget, filter.budget]
-  const where = base + ` AND ${metric}+1e-9>=?`
+  const spans = db.prepare(`
+    SELECT id, json_remove(identity,'$[#-1]') AS key, firstAt, lastAt, size AS q,
+           ${profit} AS pnl, ${cost} AS total
+    FROM periods
+    WHERE ${version} AND (?=0 OR size=?) AND (?='' OR kind=?) AND instr(search,?)>0
+    ORDER BY lastAt DESC, id DESC`)
+  type Span = Pick<Period, 'id' | 'firstAt' | 'lastAt'> & {
+    key: string
+    q: number
+    pnl: number
+    total: number
+  }
+  type Group = {
+    firstAt: number
+    lastAt: number
+    ids: number[]
+    best?: { id: number; q: number }
+    score: number
+  }
   return db.transaction(() => {
-    const fields = [filter.min, ...thresholds]
-      .map((_, i) => `COUNT(*) FILTER (WHERE ${metric}+1e-9>=?) AS n${i}`)
-      .join(',')
-    const result = db
-      .prepare('SELECT ' + fields + ' FROM periods ' + base)
-      .get(filter.min, ...thresholds, ...args) as Record<string, number>
-    const total = result.n0
-    const counts = thresholds.map((_, i) => result['n' + (i + 1)])
-    const rows = db
-      .prepare(
-        'SELECT id,firstAt,lastAt,endAt,count,peak,state,market,first,last FROM periods ' +
-          where +
-          ' ORDER BY lastAt DESC,id DESC LIMIT 20 OFFSET ?',
+    // Walking newest first, any overlap extends the current interval backwards.
+    // A gap starts another opportunity, even if its prices are identical.
+    const current = new Map<string, Group & { firstSizes: Set<number> }>()
+    const groups: Group[] = []
+    const rows = spans.iterate(size, size, kind, kind, term.trim().toLowerCase()) as IterableIterator<Span>
+    for (let step = rows.next(); !step.done; step = rows.next()) {
+      const row = step.value
+      let group = current.get(row.key)
+      // A second period for the same size is a real break, even when the
+      // worker observed both sides of that break within one millisecond.
+      if (
+        !group ||
+        size ||
+        row.lastAt < group.firstAt ||
+        (row.lastAt === group.firstAt && group.firstSizes.has(row.q))
+      ) {
+        group = { firstAt: row.firstAt, lastAt: row.lastAt, ids: [], firstSizes: new Set(), score: -Infinity }
+        current.set(row.key, group)
+        groups.push(group)
+      }
+      group.ids.push(row.id)
+      if (row.firstAt < group.firstAt) {
+        group.firstAt = row.firstAt
+        group.firstSizes.clear()
+        if (filter.basis === 'first') {
+          group.best = undefined
+          group.score = -Infinity
+        }
+      }
+      if (row.firstAt === group.firstAt) group.firstSizes.add(row.q)
+      // A budget and threshold must be met by the same quote. A filtered-out
+      // size can still establish continuity and may have a real receipt.
+      if (
+        (filter.basis === 'first' && row.firstAt !== group.firstAt) ||
+        (filter.basis === 'last' && row.lastAt !== group.lastAt) ||
+        (filter.budget && row.total > filter.budget + 1e-9)
       )
-      .all(...args, filter.min, (page - 1) * 20) as (Omit<Period, 'market' | 'first' | 'last'> & {
-      market: string
-      first: string
-      last: string
-    })[]
-    return {
-      total,
-      counts,
-      pages: Math.ceil(total / 20),
-      periods: rows.map((r) => ({
-        ...r,
-        state: r.state === 'open' && Date.now() - r.lastAt > staleMs ? ('gap' as const) : r.state,
-        market: JSON.parse(r.market),
-        first: JSON.parse(r.first),
-        last: JSON.parse(r.last),
-      })),
+        continue
+      const score = valueOfQuote(row, filter.metric)
+      if (!group.best || score > group.score || (score === group.score && row.q < group.best.q)) {
+        group.score = score
+        group.best = { id: row.id, q: row.q }
+      }
     }
+    const counts = thresholds.map(() => 0)
+    const matches = groups.filter(({ score }) => {
+      thresholds.forEach((min, i) => {
+        if (score + 1e-9 >= min) counts[i]++
+      })
+      return score + 1e-9 >= filter.min
+    })
+    // Only hydrate the current page, including non-winning sizes for replay.
+    const selected = matches.slice((page - 1) * 20, page * 20)
+    const details = db.prepare(`SELECT id,firstAt,lastAt,endAt,count,peak,state,market,first,last
+      FROM periods WHERE id IN (SELECT value FROM json_each(?)) ORDER BY size, firstAt, id`)
+    const now = Date.now()
+    const opportunities = selected.map(({ ids, firstAt, lastAt, best }): Opportunity => {
+      const raw = details.all(JSON.stringify(ids)) as (Omit<Period, 'market' | 'first' | 'last'> & {
+        market: string
+        first: string
+        last: string
+      })[]
+      const periods = raw.map(
+        (r): Period => ({
+          ...r,
+          state: r.state === 'open' && now - r.lastAt > staleMs ? 'gap' : r.state,
+          market: JSON.parse(r.market),
+          first: JSON.parse(r.first),
+          last: JSON.parse(r.last),
+        }),
+      )
+      const latest = periods.filter((p) => p.lastAt === lastAt)
+      const state = latest.some((p) => p.state === 'open')
+        ? 'open'
+        : latest.some((p) => p.state === 'gap')
+          ? 'gap'
+          : 'ended'
+      return { id: ids.reduce((a, b) => Math.min(a, b)), firstAt, lastAt, state, bestId: best!.id, periods }
+    })
+    return { total: matches.length, counts, pages: Math.ceil(matches.length / 20), opportunities }
   })()
 }
 export function observations(db: Database.Database, id: number, page: number) {

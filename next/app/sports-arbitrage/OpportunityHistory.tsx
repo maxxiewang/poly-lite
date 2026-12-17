@@ -8,9 +8,11 @@ import {
   conservativeLabel,
   withinLimits,
   type Basis,
+  type Metric,
+  valueOfQuote,
 } from '@/sports-arbitrage/filters'
 import { useEffect, useState } from 'react'
-import type { ArchivePage, Period, Observation } from '@/sports-arbitrage/archive'
+import type { ArchivePage, Period, Observation, Opportunity } from '@/sports-arbitrage/archive'
 
 const control = 'min-h-11 rounded-lg border border-border bg-surface px-3 text-sm disabled:opacity-50'
 const date = (at: number) =>
@@ -18,28 +20,134 @@ const date = (at: number) =>
 const usd = (v: number) => '$' + v.toFixed(5)
 const cents = (v: number) => (100 * v).toFixed(2) + '¢'
 const state = { open: '最近观测为正', ended: '价差已消失', gap: '数据中断，后续未知' }
-function ReturnSummary({ period: p, basis }: { period: Period; basis: Basis }) {
-  const peak = { q: p.first.q, total: p.first.q - p.peak, pnl: p.peak }
+const basisName = { first: '首次', peak: '最高', last: '最后' }
+function quoteAt(p: Period, basis: Basis) {
+  return basis === 'peak' ? { q: p.first.q, total: p.first.q - p.peak, pnl: p.peak } : p[basis]
+}
+
+function OpportunityRow({
+  item,
+  basis,
+  metric,
+  review,
+  expanded,
+  toggle,
+}: {
+  item: Opportunity
+  basis: Basis
+  metric: Metric
+  review: Review | null
+  expanded: boolean
+  toggle: () => void
+}) {
+  const [replay, setReplay] = useState<number>()
+  const best = item.periods.find((p) => p.id === item.bestId)!
+  const quote = quoteAt(best, basis)
+  const labels = best.market.directions ?? best.market.labels
+  const sizes = Array.from(new Set(item.periods.map((p) => p.first.q)))
+  const matched = item.periods.find((p) => receiptFor(p, review))
+  const receipt = matched && receiptFor(matched, review)
+  const metricName = { roi: '收益率', usd: '预计利润', cents: '每组利润' }[metric]
+  const value =
+    metric === 'roi'
+      ? roiLabel(quote)
+      : metric === 'usd'
+        ? '+' + usd(quote.pnl)
+        : '+' + valueOfQuote(quote, metric).toFixed(2) + '¢'
   return (
-    <span className="grid grid-cols-3 gap-2 text-center tabular-nums">
-      {(
-        [
-          ['first', '首次', p.first],
-          ['peak', '最高', peak],
-          ['last', '最后', p.last],
-        ] as const
-      ).map(([key, label, quote]) => (
-        <span
-          key={key}
-          className={
-            basis === key ? 'rounded-lg bg-surface-muted py-2 text-teal-700 dark:text-teal-400' : 'py-2'
-          }
-        >
-          <span className="block text-xs">{label}收益率</span>
-          <strong className="block mt-1">{roiLabel(quote)}</strong>
+    <div className="border-t border-border-muted">
+      <button
+        type="button"
+        className="grid w-full gap-3 py-4 text-left lg:grid-cols-[1.7fr_1fr_1fr] lg:items-center"
+        aria-expanded={expanded}
+        onClick={toggle}
+      >
+        <span>
+          <b>{best.market.question}</b>
+          <span className="block text-xs text-muted-foreground">
+            {best.market.kind} · Predict {labels[best.first.i]} + Poly {labels[1 - best.first.i]}
+          </span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            每边净份 {sizes.join(' / ')} · 观测跨度 {item.lastAt - item.firstAt} ms
+          </span>
         </span>
-      ))}
-    </span>
+        <span className="flex items-center gap-3 tabular-nums">
+          <span className="shrink-0 rounded-lg bg-surface-muted px-3 py-2 text-center text-teal-700 dark:text-teal-400">
+            <span className="block text-xs">
+              {basisName[basis]}
+              {metricName}
+            </span>
+            <strong className="mt-1 block">{value}</strong>
+          </span>
+          <span className="text-xs leading-5">
+            <span className="block">
+              {quote.q} 净份 · {metric === 'roi' ? '预计赚 ' + usd(quote.pnl) : '收益率 ' + roiLabel(quote)}
+            </span>
+            <span className="text-muted-foreground">含费成本 {usd(quote.total)}</span>
+          </span>
+        </span>
+        <span className="flex flex-wrap items-center justify-between gap-1 lg:flex-col lg:items-end">
+          {matched && receipt && (
+            <strong
+              className={
+                receipt === '双边足额成交'
+                  ? 'text-teal-700 dark:text-teal-400'
+                  : 'text-amber-800 dark:text-amber-300'
+              }
+            >
+              {receipt} · {matched.first.q} 净份
+            </strong>
+          )}
+          {state[item.state]}
+          <span className="text-xs text-muted-foreground">首次 {date(item.firstAt)}</span>
+          <span className="text-xs text-muted-foreground">最后 {date(item.lastAt)}</span>
+          <span className="text-xs text-teal-700 dark:text-teal-400">{expanded ? '收起' : '查看各份额'}</span>
+        </span>
+      </button>
+      {expanded && (
+        <div className="mb-3 rounded-lg border border-border-muted px-3 text-xs">
+          {item.periods.map((p) => {
+            const q = quoteAt(p, basis)
+            const receipt = receiptFor(p, review)
+            return (
+              <div key={p.id} className="border-b border-border-muted last:border-0">
+                <button
+                  type="button"
+                  aria-expanded={replay === p.id}
+                  className="grid w-full gap-2 py-3 text-left tabular-nums lg:grid-cols-[1fr_1.4fr_1fr_auto] lg:items-center"
+                  onClick={() => setReplay(replay === p.id ? undefined : p.id)}
+                >
+                  <span>
+                    <b>{q.q} 净份 / 腿</b> · 记录 {p.count} 次
+                    {receipt && <strong className="ml-2">{receipt}</strong>}
+                    <span className="block text-muted-foreground">
+                      {date(p.firstAt)} · {state[p.state]}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap gap-x-4 gap-y-1">
+                    {(['first', 'peak', 'last'] as const).map((key) => (
+                      <span
+                        key={key}
+                        className={key === basis ? 'font-semibold text-teal-700 dark:text-teal-400' : ''}
+                      >
+                        {basisName[key]} {roiLabel(quoteAt(p, key))}
+                      </span>
+                    ))}
+                  </span>
+                  <span>
+                    {basisName[basis]}报价 · 成本 {usd(q.total)} · 预计赚 {usd(q.pnl)}
+                  </span>
+                  <span className="text-teal-700 dark:text-teal-400">
+                    {replay === p.id ? '收起报价' : '查看逐次报价'}
+                  </span>
+                </button>
+                {replay === p.id && <Replay period={p} limits={review?.limits} />}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -194,19 +302,22 @@ export default function OpportunityHistory({
     setData(undefined)
     setError(false)
   }
-  const periods = data?.periods.map((p) => ({ p, receipt: legacy ? null : receiptFor(p, review) })) ?? []
+  const opportunities = data?.opportunities ?? []
+  const filled = opportunities.filter((item) =>
+    item.periods.some((p) => receiptFor(p, review) === '双边足额成交'),
+  ).length
   return (
     <section className="mt-6 rounded-xl border border-border bg-surface p-4 text-sm">
-      <h2 className="text-base font-semibold">
+      <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold">
         {legacy ? '旧版报价 · 未核验同步性' : '正价差留痕'}
         {data && !error && (
-          <span className="ml-2 text-sm font-normal">
-            筛选命中 {data.total} / {data.counts[0]} 条
+          <span className="text-sm font-normal">
+            筛选命中 {data.total} / {data.counts[0]} 次机会
           </span>
         )}
         {!legacy && data && !error && review?.receipts && (
-          <span className="ml-2 text-sm font-normal text-teal-700 dark:text-teal-400">
-            本页双边成交 {periods.filter((row) => row.receipt === '双边足额成交').length} 条
+          <span className="text-sm font-normal text-teal-700 dark:text-teal-400">
+            本页双边成交 {filled} 次
           </span>
         )}
       </h2>
@@ -281,7 +392,7 @@ export default function OpportunityHistory({
             setBasis(e.target.value as Basis)
           }}
         >
-          <option value="peak">按最高收益率筛选</option>
+          <option value="peak">{filter.metric === 'roi' ? '按最高收益率筛选' : '按最高利润筛选'}</option>
           <option value="first">按首次记录筛选</option>
           <option value="last">按最后一次正价差筛选</option>
         </select>
@@ -295,11 +406,11 @@ export default function OpportunityHistory({
         }}
       />
       <p className="mb-3 text-xs text-muted-foreground">
-        同一盘口、方向和份额的连续正价差合并为一条。不同份额的利润不能相加。
+        同一盘口、同一方向的连续正价差只计一次。列表显示符合筛选条件的最佳一档，展开可比较各份额。
         {!legacy && review?.limits && (
           <>
             {' '}
-            展开查看逐次报价，当前门槛为含费成本上限 ≤ ${review.limits.maxTotalUsd} 且保守收益率 ≥{' '}
+            当前策略门槛为含费成本上限 ≤ ${review.limits.maxTotalUsd} 且保守收益率 ≥{' '}
             {review.limits.minRoiPercent}%。
           </>
         )}
@@ -308,48 +419,18 @@ export default function OpportunityHistory({
         ? '留痕查询失败，请刷新重试'
         : !data
           ? '读取中…'
-          : !data.periods.length
+          : !opportunities.length
             ? '暂无符合条件的历史正价差记录'
-            : periods.map(({ p, receipt }) => (
-                <div key={p.id} className="border-t border-border-muted">
-                  <button
-                    className="grid w-full gap-2 py-4 text-left lg:grid-cols-[1.5fr_1.4fr_1fr] lg:items-center"
-                    aria-expanded={selected === p.id}
-                    onClick={() => select(selected === p.id ? undefined : p.id)}
-                  >
-                    <span>
-                      <b>{p.market.question}</b>
-                      <span className="block text-xs text-muted-foreground">
-                        {p.market.kind} · 两边各 {p.first.q} 净份 · Predict{' '}
-                        {(p.market.directions ?? p.market.labels)[p.first.i]} + Poly{' '}
-                        {(p.market.directions ?? p.market.labels)[1 - p.first.i]}
-                      </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        首次 {date(p.firstAt)} · 记录 {p.count} 次
-                      </span>
-                    </span>
-                    <ReturnSummary period={p} basis={basis} />
-                    <span className="flex flex-wrap items-center justify-between gap-1 lg:flex-col lg:items-end">
-                      {receipt && (
-                        <strong
-                          className={
-                            receipt === '双边足额成交'
-                              ? 'text-teal-700 dark:text-teal-400'
-                              : 'text-amber-800 dark:text-amber-300'
-                          }
-                        >
-                          {receipt}
-                        </strong>
-                      )}
-                      {state[p.state]}
-                      <span className="text-xs text-muted-foreground">最后记录 {date(p.lastAt)}</span>
-                      <span className="text-xs text-teal-700 dark:text-teal-400">
-                        {selected === p.id ? '收起' : '查看逐次报价'}
-                      </span>
-                    </span>
-                  </button>
-                  {selected === p.id && <Replay period={p} limits={legacy ? undefined : review?.limits} />}
-                </div>
+            : opportunities.map((item) => (
+                <OpportunityRow
+                  key={item.id}
+                  item={item}
+                  basis={basis}
+                  metric={filter.metric}
+                  review={legacy ? null : review}
+                  expanded={selected === item.id}
+                  toggle={() => select(selected === item.id ? undefined : item.id)}
+                />
               ))}
       {data && data.pages > 1 && <Pager page={page} pages={data.pages} change={reset} />}
     </section>

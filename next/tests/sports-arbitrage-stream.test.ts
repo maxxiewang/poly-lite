@@ -82,26 +82,26 @@ test('WS archives a positive spread that opens and closes entirely between dashb
     const page = () => archivePage(db, 1, '', '', 5)
     assert.equal(page().total, 0)
     live.onPoly(change(2, '.46', '10'))
-    assert.equal(page().periods[0].state, 'open')
+    assert.equal(page().opportunities[0].state, 'open')
     live.onPredict(message(0.45, start + 3))
-    assert.equal(page().periods[0].state, 'ended')
-    assert.ok(page().periods[0].endAt)
+    assert.equal(page().opportunities[0].state, 'ended')
+    assert.ok(page().opportunities[0].periods[0].endAt)
     live.onPredict(message(0.5, start + 2))
     assert.equal(page().total, 1)
     live.onPredict(message(0.5, start + 4))
     assert.equal(page().total, 2)
     live.onPoly(change(4, '.47', '20'))
     assert.equal(resync.at(-1), 'over')
-    assert.equal(page().periods[0].state, 'gap')
+    assert.equal(page().opportunities[0].state, 'gap')
     live.onPoly(book('over', '.46', 5))
     live.lost('predict', ['1'])
-    assert.equal(page().periods[0].state, 'gap')
+    assert.equal(page().opportunities[0].state, 'gap')
     live.onPredict(message(0.5, start + 5))
     assert.equal(page().total, 3)
     live.onPredict(message(0.5, start + 6, 'OPEN'))
     assert.equal(page().total, 4)
     live.onPredict(message(0.5, start + 7, 'PAUSED'))
-    assert.equal(page().periods[0].state, 'gap')
+    assert.equal(page().opportunities[0].state, 'gap')
   } finally {
     db.close()
     rmSync(dir, { recursive: true, force: true })
@@ -272,17 +272,18 @@ test('Dec 16 false spike: expired, absent or skewed exchange times never make a 
       now,
     )
   }
-  for (const time of [undefined, NaN, now - 501, now - 60000, now + 251]) {
+  const limit = settings.maxSkewMs
+  for (const time of [undefined, NaN, now - limit - 1, now - 60000, now + 251]) {
     const r = quote(now, time, '.47', 0.56)
     assert.equal(r.reason, '盘口过期或不同步')
     assert.equal(r.quotes.length, 0)
   }
-  assert.equal(quote(now, now, '.47', 0.56, now - 501).quotes.length, 0)
+  assert.equal(quote(now, now, '.47', 0.56, now - limit - 1).quotes.length, 0)
   assert.equal(quote(now - 2000, now - 2000, '.47', 0.56).quotes.length, 0)
   const extreme = quote(now, now)
   assert.equal(extreme.reason, '双边成本异常，待核验')
   assert.equal(extreme.quotes.length, 0)
-  const q = quote(now, now - 500, '.47', 0.56).quotes.find((q) => q.q === 100)!
+  const q = quote(now, now - limit, '.47', 0.56, now - limit).quotes.find((q) => q.q === 100)!
   assert.ok(q.positive)
   assert.equal(q.i, 1)
   assert.equal(q.polyPrice, 0.47)
@@ -326,10 +327,10 @@ test('healthy quiet books remain visible until the catalogue expires and the arc
   live.onPredict(message(0.5, now))
   live.onPoly(book('over', '.46'))
   assert.ok(live.snapshot(now + 1999)?.rows[0].quotes.some((q) => q.positive))
-  assert.equal(archivePage(db).periods[0].state, 'open')
+  assert.equal(archivePage(db).opportunities[0].state, 'open')
   assert.ok(live.snapshot(now + 10000)?.rows[0].quotes.some((q) => q.positive))
   assert.equal(live.snapshot(now + 120001)?.rows[0].quotes.length, 0)
-  assert.equal(archivePage(db).periods[0].state, 'gap')
+  assert.equal(archivePage(db).opportunities[0].state, 'gap')
 })
 
 test('same-platform crossed Poly asks cannot become an apparent cross-platform opportunity', (t) => {
@@ -383,10 +384,12 @@ test('a fresh Poly update can match a quiet Predict book, then loss of that subs
   assert.equal(q.polyPrice.toFixed(2), '0.47')
   const history = () => archivePage(db, 1, '', '', 5)
   assert.equal(history().total, 1)
-  assert.equal(history().periods[0].state, 'open')
+  assert.equal(history().opportunities[0].state, 'open')
   const stored = JSON.parse(
     (
-      db.prepare('SELECT quote FROM observations WHERE period=?').get(history().periods[0].id) as {
+      db
+        .prepare('SELECT quote FROM observations WHERE period=?')
+        .get(history().opportunities[0].periods[0].id) as {
         quote: string
       }
     ).quote,
@@ -395,10 +398,10 @@ test('a fresh Poly update can match a quiet Predict book, then loss of that subs
   assert.equal(triggers, 1)
   live.lost('poly', ['under'])
   assert.equal(triggers, 1)
-  assert.equal(history().periods[0].state, 'open')
+  assert.equal(history().opportunities[0].state, 'open')
   offline.add('over')
   assert.equal(live.snapshot()!.rows[0].quotes.length, 0)
-  assert.equal(history().periods[0].state, 'gap')
+  assert.equal(history().opportunities[0].state, 'gap')
   live.lost('poly', ['over'])
   offline.clear()
   live.onPoly(change(2, '.47', '20'))
