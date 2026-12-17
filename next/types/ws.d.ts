@@ -6,7 +6,7 @@ declare module 'ws' {
     static readonly OPEN: number
     readonly readyState: number
     terminate(): void
-    constructor(address: string)
+    constructor(address: string, options?: { headers?: Record<string, string>; handshakeTimeout?: number })
     send(data: string): void
     close(): void
     on(event: 'open', listener: () => void): this

@@ -1,4 +1,4 @@
-export const STOP_PRICE = 0.65
+export const STOP_PRICE = 0.75
 export const MAX_BOOK_AGE_MS = 5_000
 export type Book = { ask?: number | null; bidSize?: number; askSize?: number; bid: number | null; tick: number; minSize: number; at: number }
 export function parseBook(value: unknown, token: string, now = Date.now()): Book {

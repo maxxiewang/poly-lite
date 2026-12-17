@@ -65,6 +65,9 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.equal(readSportsMiddleArchive(1).total, 3) // Backfill is idempotent.
     const unique = readSportsMiddleArchive(1, 1, { uniquePairs: true, eventSlug: 'game-1' })
     assert.equal(unique.total, 1)
+    assert.equal(unique.periods[0].cost.legacy, true)
+    assert.equal(unique.periods[0].cost.feeUsd, .12498)
+    assert.equal(unique.periods[0].proxyPnlUsd, -.17498)
     assert.equal(unique.periods[0].seenCount, 6)
     assert.equal(unique.periods[0].firstSeen, '2026-10-09T00:00:00.000Z')
     assert.equal(unique.periods[0].lastSeen, '2026-10-09T00:02:00.000Z')
@@ -150,6 +153,34 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
       { nbaMarket: 'total', uniquePairs: true, profitableOnly: true, eventSlug: 'sac-lal' })
     assert.equal(profitableNbaTotals.total, 1)
     assert.equal(profitableNbaTotals.periods[0].seenCount, 2)
+    // Both records lose under the cap, but earn a positive proxy at observed prices.
+    const { findMiddlePairs, quoteMiddlePair } = await import('../sports-middle/core')
+    const pair = findMiddlePairs({ id: 'x', slug: 'x', markets: [2.5, 3.5].map((line, i) => ({
+      id: String(i), question: 'total', slug: `x-total-${i + 2}pt5`, sportsMarketType: 'totals',
+      conditionId: String(i), active: true, acceptingOrders: true, line, feesEnabled: false,
+      outcomes: '["Over","Under"]', clobTokenIds: JSON.stringify([`over${i}`, `under${i}`]),
+    })) })[0]
+    const quote = quoteMiddlePair(pair, new Map([
+      ['over0', { asks: [{ price: '.48', size: '4' }, { price: '.51', size: '1' }] }],
+      ['under1', { asks: [{ price: '.50', size: '5' }] }],
+    ]))!
+    const depth = { ...candidate, pairId: 'depth', eventSlug: 'cost-test',
+      prices: quote.legs.map(leg => leg.averagePrice) as [number, number],
+      quoteLegs: quote.legs, allInCost: quote.allInCost, cappedAllInCost: quote.cappedAllInCost }
+    const legacy = { ...candidate, pairId: 'legacy', eventSlug: 'cost-test', prices: [.48, .49] as [number, number] }
+    scan('2026-10-09T00:14:00.000Z', [depth, legacy])
+    for (const row of [depth, legacy]) {
+      saveSportsMiddlePairSettlement(row.pairId, row.marketIds, '2026-10-09T00:15:00.000Z',
+        { status: 'resolved', legPayouts: [1, 0] })
+    }
+    const wins = readSportsMiddleArchive(1, 20, { eventSlug: 'cost-test', profitableOnly: true })
+    assert.equal(wins.total, 2)
+    const stored = wins.periods.find(row => row.candidate.pairId === 'depth')!
+    assert.equal(stored.cost.legacy, false)
+    assert.equal(stored.cost.feeUsd, 0)
+    assert.equal(stored.proxyPnlUsd, .07)
+    assert.equal(stored.settlement?.capCostProxyResult, 'loss')
+    assert.deepEqual(stored.candidate.quoteLegs, quote.legs)
   } finally {
     closeDatabase()
     if (previousPath === undefined) delete process.env.DB_PATH

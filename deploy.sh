@@ -35,6 +35,7 @@ ACTIVE_PM2_APPS=(
   "next-app"
   "weather-dsh"
   "sports-middle-live"
+  "sports-arbitrage-live"
   "qweather-archive"
   "tomorrow-hourly-archive"
   "weather-entry"

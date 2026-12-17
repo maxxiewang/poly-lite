@@ -1,3 +1,4 @@
+import { candidateCost, proxyPnlUsd } from './cost'
 import { createHash } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { getDatabase } from '../database/db'
@@ -19,6 +20,8 @@ export type CandidatePeriod = {
   lastSeen: string
   seenCount: number
   candidate: ArchivedCandidate
+  cost: ReturnType<typeof candidateCost>
+  proxyPnlUsd: number | null
   settlement: CandidateSettlement | null
 }
 export type CandidateSettlement = {
@@ -31,7 +34,7 @@ export type CandidateSettlement = {
   reason: string | null
 }
 
-let schemaReady = false
+const initialized = new WeakSet<Database.Database>()
 
 function addCandidateObservation(db: Database.Database, scanId: number, checkedAt: string,
   candidate: ArchivedCandidate) {
@@ -85,7 +88,7 @@ function backfillLegacySightings(db: Database.Database) {
 
 function database() {
   const db = getDatabase()
-  if (!schemaReady) {
+  if (!initialized.has(db)) {
     db.transaction(() => {
       db.exec(`
         CREATE TABLE IF NOT EXISTS sports_middle_scans (
@@ -155,7 +158,9 @@ function database() {
       db.exec(`CREATE INDEX IF NOT EXISTS idx_sports_middle_periods_market_ids
         ON sports_middle_candidate_periods (pair_id, market_ids_json, id)`)
     }).immediate()
-    schemaReady = true
+    db.function('middle_proxy_usd', { deterministic: true }, (json, payout) =>
+      proxyPnlUsd(candidateCost(JSON.parse(json as string)), payout as number | null))
+    initialized.add(db)
   }
   backfillLegacySightings(db)
   return db
@@ -209,7 +214,7 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
   // Filter the representative quote after grouping, before counting and pagination.
   const matching = `FROM periods p
     LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
-    ${filters.profitableOnly ? "WHERE s.status = 'resolved' AND s.cap_cost_proxy_pnl_per_share > 0" : ''}`
+    ${filters.profitableOnly ? "WHERE s.status = 'resolved' AND middle_proxy_usd(p.candidate_json, s.payout_per_share) > 0" : ''}`
   const total = (db.prepare(`${source} SELECT COUNT(*) AS count ${matching}`)
     .get(...bindings) as { count: number }).count
   const rows = db.prepare(`${source} SELECT p.id, p.first_seen, p.last_seen, p.seen_count, p.candidate_json,
@@ -225,15 +230,19 @@ export function readSportsMiddleArchive(page: number, pageSize = 20,
       cap_cost_proxy_result: 'profit' | 'loss' | 'flat' | null; reason: string | null
     }>
   return {
-    periods: rows.map(row => ({ id: row.id, firstSeen: row.first_seen,
-      lastSeen: row.last_seen, seenCount: row.seen_count,
-      candidate: JSON.parse(row.candidate_json) as ArchivedCandidate,
-      settlement: row.status ? { status: row.status, checkedAt: row.checked_at!,
-        legPayouts: row.leg_payouts_json ? JSON.parse(row.leg_payouts_json) as [number, number] : null,
-        payoutPerShare: row.payout_per_share,
-        capCostProxyPnlPerShare: row.cap_cost_proxy_pnl_per_share,
-        capCostProxyResult: row.cap_cost_proxy_result,
-        reason: row.reason } : null })),
+    periods: rows.map(row => {
+      const candidate = JSON.parse(row.candidate_json) as ArchivedCandidate
+      const cost = candidateCost(candidate)
+      return { id: row.id, firstSeen: row.first_seen,
+        lastSeen: row.last_seen, seenCount: row.seen_count,
+        candidate, cost, proxyPnlUsd: proxyPnlUsd(cost, row.payout_per_share),
+        settlement: row.status ? { status: row.status, checkedAt: row.checked_at!,
+          legPayouts: row.leg_payouts_json ? JSON.parse(row.leg_payouts_json) as [number, number] : null,
+          payoutPerShare: row.payout_per_share,
+          capCostProxyPnlPerShare: row.cap_cost_proxy_pnl_per_share,
+          capCostProxyResult: row.cap_cost_proxy_result,
+          reason: row.reason } : null }
+    }),
     total, page, pageSize,
   }
 }

@@ -10,7 +10,13 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-init-'))
   const { createServer } = await import('node:http')
   const { writeFile } = await import('node:fs/promises')
-  let thresholdReached = false
+  let thresholdReached = true
+  let hasTodayReport = false
+  let dashboardReads = 0
+  function report(observedAtUtc, tempC) {
+    const time = observedAtUtc.slice(8, 16).replace(/[-T:]/g, '')
+    return { observedAtUtc, tempC, rawText: `METAR ZUCK ${time}Z 00000KT 9999 ${tempC}/12 Q1013` }
+  }
   let gateReads = 0
   let modelCalls = 0
   let marketFrame = null
@@ -19,6 +25,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
   let lastReport
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/api/weather-dashboard?')) {
+      dashboardReads++
       if (marketFrame === null) lastReport = new Date().toISOString()
       else marketFrame++
       if (waitingForSettlement) parkedPolls++
@@ -36,7 +43,10 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               date,
               eventId: '12345',
               eventClosed: false,
-              metarRows: [{ observedAtUtc: lastReport }],
+              metarRows: [
+                report(new Date(Date.now() - 86400000).toISOString(), 39),
+                ...(hasTodayReport ? [report(lastReport, 22)] : []),
+              ],
               allMarkets: [
                 { label: '23°C', yesPrice: 0.6, yesTokenId: '101', acceptingOrders: true },
                 { label: '24°C', yesPrice: 0.25, yesTokenId: '102', acceptingOrders: true },
@@ -177,6 +187,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         WEATHER_DSH_DIR: path.join(home, 'data'),
         WEATHER_API_BASE_URL: 'http://127.0.0.1:' + server.address().port,
         DEEPSEEK_API_KEY: 'offline-fixture',
+        WEATHER_DSH_ORDERS_ENABLED: 'false',
       },
       stdio: ['ignore', 'ignore', 'inherit'],
     })
@@ -184,6 +195,33 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
   }
   let proc = start()
   try {
+    // Even an 80¢ ask must not wake DSH on yesterday's cached observations.
+    for (let i = 0; !dashboardReads && proc.exitCode === null && i < 150; i++) await sleep(100)
+    assert.ok(dashboardReads > 0)
+    await sleep(1000)
+    assert.equal(modelCalls, 0)
+    assert.equal(gateReads, 0)
+    proc.kill('SIGKILL')
+    await once(proc, 'exit')
+    // A manually stopped city-day stays quiet even with fresh METAR and an eligible ask.
+    hasTodayReport = true
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+    const stops = path.join(home, 'data', 'manual-stops', '6')
+    await mkdir(stops, { recursive: true })
+    const marker = path.join(stops, date + '.json')
+    await writeFile(marker, '{}')
+    const before = dashboardReads
+    proc = start()
+    for (let i = 0; dashboardReads === before && proc.exitCode === null && i < 150; i++) await sleep(100)
+    assert.ok(dashboardReads > before)
+    await sleep(1000)
+    assert.equal(modelCalls, 0)
+    assert.equal(gateReads, 0)
+    proc.kill('SIGKILL')
+    await once(proc, 'exit')
+    await rm(marker)
+    thresholdReached = false
+    proc = start()
     for (let i = 0; !gateReads && proc.exitCode === null && i < 150; i++) await sleep(100)
     assert.ok(gateReads > 0)
     await sleep(1000)
@@ -206,6 +244,9 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               ? ['system', 'user', 'assistant', 'user', 'assistant'] : ['system', 'user', 'assistant'])
             const input = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
             assert.ok(turns[1].content.endsWith(JSON.stringify(input)))
+            assert.equal(input.metar.highestObservedC, 22)
+            assert.equal(input.metar.samples, 1)
+            assert.deepEqual(input.card.metarRows.map(row => row.tempC), [22])
             assert.equal(input.market.gateRecheck.label, input.reviewAsk.label)
             assert.deepEqual(input.market.gateRecheck.conditions.map(c => c.name), ['② 历史底线', '④ 买一底线', '⑤ 买卖价差'])
             assert.equal(JSON.parse(turns.at(-1).content).judgment, last.outcome.judgment)
@@ -224,6 +265,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
             if (n === 3) assert.equal(last.previousPlanRunId, analysts.dsh[n - 2].id)
             if (n === 2) {
               const snapshot = JSON.parse(await readFile(path.join(home, 'data', 'inputs', '12345', last.id + '.json'), 'utf8'))
+              assert.equal(snapshot.delta, null)
               assert.deepEqual(snapshot.prior.recent, [])
               assert.equal(snapshot.prior.latest, null)
               assert.doesNotMatch(JSON.stringify(snapshot), /legacy-queue-size/)
@@ -267,10 +309,10 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
           const dayFile = path.join(directory, file)
           const day = JSON.parse(await readFile(dayFile, 'utf8'))
           const first = day.analysts.dsh[0].outcome
-          delete first.inputVersion
+          first.inputVersion = 2
           first.judgment = 'legacy-queue-size'
           await writeFile(dayFile, JSON.stringify(day))
-          await writeFile(path.join(home, 'data', 'sessions', '12345.json'), JSON.stringify({ id: 'obsolete-session' }))
+          await writeFile(path.join(home, 'data', 'sessions', '12345.json'), JSON.stringify({ id: 'obsolete-session', inputVersion: 2 }))
         }
         if (n < 3) proc = start()
       }

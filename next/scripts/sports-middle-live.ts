@@ -20,6 +20,7 @@ async function once() {
         `${q.pair.legs[1].outcome} +${Math.abs(q.pair.legs[1].line)}`]) as [string, string],
     marketIds: [q.pair.legs[0].marketId, q.pair.legs[1].marketId] as [string, string],
     prices: [q.legs[0].averagePrice, q.legs[1].averagePrice] as [number, number],
+    quoteLegs: q.legs, allInCost: q.allInCost,
     cappedAllInCost: q.cappedAllInCost }))
   archiveSportsMiddleScan({ checkedAt: snapshot.checkedAt, events: snapshot.events,
     logicalPairs: snapshot.logicalPairs, pricedPairs: snapshot.pricedPairs,

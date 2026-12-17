@@ -1,3 +1,4 @@
+import type { MadisReading } from './madis'
 import { readPair, readFrame, type Frame, type Pair } from './market'
 import { MAX_BOOK_AGE_MS } from './logic'
 
@@ -71,7 +72,7 @@ export function history60m(frames: Frame[], now: number) {
     askExtrema: { format: '[卖一, 时间]', holder: extrema(rows, 'holder'), higher: extrema(rows, 'higher') },
     leaderTimeline: segments.slice(-20), lastSwitchAt,
     leadingSeconds: current && current.leader !== 'unknown' && current.leader !== 'tie' ? (current.to - current.from) / 1000 : null,
-    format: '每段从旧到新。每格 [持仓,高一档,末次卖一差,采样数,缺卖一对数]。各档 [末卖一,末买一,最低卖一,最高卖一,最低买一,最高买一]。null 为缺失。',
+    format: '每段从旧到新。每格 [持仓,竞争档,末次卖一差,采样数,缺卖一对数]。各档 [末卖一,末买一,最低卖一,最高卖一,最低买一,最高买一]。null 为缺失。',
     windows: [slices(rows, now, HOUR, 900000, 60000), slices(rows, now, 900000, 180000, 30000),
       slices(rows, now, 180000, 0, 5000)],
   }
@@ -80,6 +81,14 @@ export function history60m(frames: Frame[], now: number) {
 // Independent of the review queue so a slow DSH reply cannot hide a rebound.
 export class StopTape {
   frames: Frame[] = []
+  private observations = new Map<number,MadisReading>()
+  private observationKey?: string
+
+  // Copy the window so sampling during a review cannot change the evidence logged for it.
+  madisHistory() {
+    return Array.from(this.observations.values()).sort((a,b)=>a.observedAt-b.observedAt)
+  }
+
   private higherToken?: string
   private pending?: Promise<Frame>
   pair?: Pair
@@ -93,22 +102,34 @@ export class StopTape {
   private async capture() {
     const pair = await this.resolve(this.token)
     const frame = await this.read(pair)
-    // Missing metadata creates a gap. Only a different competitor invalidates old comparisons.
+    // Never splice two competitors' quotes together. Keep the held leg for
+    // the five-minute drop check and the holder's own price watches.
     if (pair.higher) {
-      if (this.higherToken && this.higherToken !== pair.higher.yesTokenId) this.frames = []
+      if (this.higherToken && this.higherToken !== pair.higher.yesTokenId) {
+        this.frames = this.frames.map(({ at, holder }) => ({ at, holder, higher: null, askGap: null }))
+      }
       this.higherToken = pair.higher.yesTokenId
     }
+    const row = pair.weather.madis
+    if (row && pair.date) {
+      const key = pair.date + '/' + row.station
+      if (this.observationKey !== key) this.observations.clear()
+      this.observationKey = key
+      this.observations.set(row.observedAt,{...row})
+    }
+    this.observations.forEach((_,at)=>{
+      if (at <= frame.at - HOUR) this.observations.delete(at)
+    })
     this.pair = pair
     while (this.frames.length && this.frames[0].at <= frame.at - HOUR) this.frames.shift()
     this.frames.push(frame)
     return frame
   }
 
-  async latest(force = false) {
+  async latest() {
     const last = this.frames.at(-1)
-    if (!force && last && Date.now() - last.at <= 2500 &&
+    if (last && Date.now() - last.at <= 2500 &&
         [last.holder, last.higher].every(q => !q || Date.now() - q.at <= MAX_BOOK_AGE_MS)) return last
-    if (force && this.pending) await this.pending
     return this.sample()
   }
 }

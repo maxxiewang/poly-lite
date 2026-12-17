@@ -13,6 +13,7 @@ export function Navigation({ terminal }: { terminal?: 'market' | 'sweep' | 'stop
     { href: '/weather-entry', label: 'Closeout' },
     { href: '/weather-stop-loss', label: 'Stoploss' },
     { href: '/sports-middle', label: 'Sports' },
+    { href: '/sports-arbitrage', label: '对冲扫描' },
     { href: '/logs', label: '日志' },
   ]
   const activeHref = pathname === '/' ? '/weather' : pathname

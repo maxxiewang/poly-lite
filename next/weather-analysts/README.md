@@ -2,6 +2,12 @@
 
 DSH 和 Mastra 共用一个城市日身份，分别持有独立的运行日志。写入与读取使用 `cityDayRecord.parse()` 校验。城市 ID 和时区沿用天气城市表；`marketDate` 是目标市场在当地的日期，`eventId` 是覆盖全部温度档的 Polymarket 事件 ID。运行可发生在该日期之前或之后。业务时间统一以 UTC ISO 8601 保存，界面按记录内的 IANA 时区显示。
 
+## 今日 DSH 开关
+
+天气卡片顶部的 DSH 开关与「曲线」「回测」并列。点击关闭，再次点击即可恢复，后台按正常触发条件继续分析。操作只影响该城市当前当地市场日，次日按正常条件重新启动。前端和 `weather-dsh` 必须共用同一个可读写的 `WEATHER_DSH_DIR`（默认 `output/weather/dsh`）。停止标记单独存放在 `manual-stops/<城市 ID>/<当地日期>.json`，历史分析和预约仍可查阅。
+
+停止后不再发起首轮分析、定时或事件复看、连接重试和补答。已发送的模型请求可能仍计费，返回时若已停止则丢弃结果。停止不会撤销已提交的订单，也不影响结算归档和独立运行的持仓止损。
+
 ## 一轮分析如何留下记录
 
 1. 真正唤醒时，追加一条带唯一运行 ID 的记录。保留实际唤醒时间、触发类型和具体原因；如果替代或执行了旧计划，引用制定该计划的运行 ID。两边的运行 ID 分别计数。
@@ -40,6 +46,10 @@ DSH 默认等待可验证的证据。首次达到 80¢ 的分析保存达标档�
 
 DSH 可以提出合计最多 3 项单档或竞争档监控。竞争档监控中，每项指定两个原始档位、买一或卖一差的上限、连续满足时长和从本轮完成起计算的观察窗口。后台解析并保存两个 YES token，在档位退出、样本缺失或过期时停止计时。工作进程重启后读取尚未失效的档案条件，并从新鲜样本重新计时。
 
+DSH 按目标城市的 IANA 时区等待当天首条有效的 METAR 或 SPECI。报文须来自配置机场，有有效温度，上游 `reportTime` 与报文原文的观测时间都须落在当地市场日且不晚于当前时间。只有通过核验的报文才进入分析和最高温统计。没有合格报文或面板正在回退到旧缓存时，暂停分析和新下单，盘口采样、结算和已有订单对账继续。首报在 00:15 到达即可按原条件分析，到 01:00 仍无首报则继续等待。跨当地午夜才完成的分析不发布建议。
+
+输入版本 3 开始执行上述检查。历史记录保留可读，分析不继承旧版本会话、认知或温度差值。旧版本首条 BUY_YES 不补单，升级不重置当日首单限制。
+
 每次准备发起 DSH 分析时，后台检查该城市日所有接单中的 YES 档位。至少一档有 15 秒内的新鲜 CLOB 卖一且价格达到 80¢，才记录唤醒并进入分析。此门槛适用于首次分析、预约、天气、盘口和失败重试。结算核验由程序独立执行。
 
 后台唤醒先进入城市时间线。只有得到含原判断、新证据和当前关注项的结构化分析结果，才在「分析对照」标出 DSH 提醒，页面已打开时会同步弹出提醒。平台、报价和流动性变化用于分析复看，成交仍需成交证据。
@@ -48,9 +58,15 @@ DSH 可以提出合计最多 3 项单档或竞争档监控。竞争档监控中�
 
 每轮 `outcome.entryDecision` 保存 WAIT 或 BUY_YES。BUY_YES 给出唯一的开放 YES 档位、依据、失效理由及截止时间。有效期自输入快照计算，为模型指定的 1–15 分钟。缺少当轮认知或候选档行情时只发布 WAIT。旧档案没有此字段时不会产生信号。
 
-DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical；旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。`WEATHER_DSH_MAX_PRICE_CENTS` 默认 99，按盘口 tick 向下对齐。
+DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical。旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。
 
-每个城市当地市场日只消费首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。按提交准备时目标 YES 的卖一分档：低于 95¢ 用 `WEATHER_DSH_FAK_AMOUNT_USD` 和 `WEATHER_DSH_GTD_SHARES`（默认 7 USD、7 份）；达到 95¢ 或没有卖一时用 `WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD` 和 `WEATHER_DSH_HIGH_ASK_GTD_SHARES`（默认 5 USD、5 份）。修改配置后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、失败、进程重启及换档均不追加第二组。
+FAK 和 GTD 共用 `WEATHER_DSH_MAX_PRICE_CENTS`，默认 95¢（含），按盘口 tick 向下对齐。无卖一或卖一超过对齐后的上限时，FAK 和 GTD 均跳过，记录 dsh_order_skipped 及原因，当天不补单。卖一恰好为 95¢ 时，默认配置允许 FAK 在 95¢ 成交，GTD 则挂在卖一以下。
+
+每个城市当地市场日最多提交一组订单，默认只处理首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。通过卖一和限价检查后，按提交准备时目标城市的当地时间分档。00:00 至 08:00 前固定 FAK 5 USD、GTD 5 份。08:00 起按目标 YES 的卖一分档：低于 95¢ 用 `WEATHER_DSH_FAK_AMOUNT_USD` 和 `WEATHER_DSH_GTD_SHARES`（默认 7 USD、7 份）；达到 95¢ 且未超过上限时用 `WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD` 和 `WEATHER_DSH_HIGH_ASK_GTD_SHARES`（默认 5 USD、5 份）。修改配置后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、提交失败、进程重启及换档均不追加第二组。
+
+仅 DSH 订单准备阶段的盘口请求超时、预热排队超时或预热执行超时允许重试。原信号有效期内按 0.5、1、2 秒间隔最多重试三次，每次重新读取盘口并检查有效期、城市日期和价格上限。账本事件 dsh_prepare_retry 和 dsh_prepare_failed 区分盘口（book）与预热（warm）。
+
+确认从未提交的准备超时可由后续新发布且仍有效的 BUY_YES 接替，包括升级前留下的同类超时。仅允许原记录 closed、prepare、预留为零、无订单号、无 GTD 记录且无提交尝试时，在同一事务中更新占位并记录 dsh_prepare_recovered。重启或轮询不补发旧信号。无卖一、价格超限、已进入提交阶段或结果未知时均不走此恢复路径。
 
 部署目录使用 Node 24.9 或更高的 24.x 版本。在 next/.env.production 配置 DEEPSEEK_API_KEY，WEATHER_DSH_MODEL 可选择官方接口可用的模型，默认 deepseek-flash。分析员使用普通运行用户可写的本地磁盘，默认 ../output/weather/dsh。自定义 WEATHER_DSH_DIR 时给 next-app 和 weather-dsh 设置同一绝对路径。该目录含公开市场输入、模型记录及 DSH 会话，应随业务数据一起持久化。
 

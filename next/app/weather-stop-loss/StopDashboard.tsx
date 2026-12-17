@@ -1,14 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import {
   Activity, ArrowUpRight, Check, ChevronDown, ChevronRight, AlertCircle, Clock3,
   History, Layers3, ListFilter, Radar, RefreshCw, ShieldCheck, X,
 } from 'lucide-react'
 import {
   attention, categories, clock, day, describeEvent, executing, hasMarketTitle, marketName, noteText,
-  positionTone, price, shares, stateLabel, watchText, when,
+  positionTone, price, shares, stateLabel, temperatureLabel, watchText, when,
   type Category, type EventView, type Position, type Snapshot, type Tone,
 } from './stop-view'
 
@@ -42,6 +42,31 @@ function service(data:Snapshot | undefined, error:boolean):[Tone,string] {
   }
 }
 
+function EndReview({p,name}:{p:Position;name:string}) {
+  const client = useQueryClient()
+  const mutation = useMutation({
+    retry:false,
+    mutationFn:async () => {
+      const response = await fetch('/api/weather-stop-loss',{
+        method:'POST',headers:{'Content-Type':'application/json','X-Stop-Action':'end-review'},
+        body:JSON.stringify({token:p.token,updatedAt:p.updatedAt}),
+      })
+      if (response.status===409) throw new Error('持仓状态已变化或有订单处理中，请核对后再试。')
+      if (!response.ok) throw new Error('结束复核失败，请刷新确认持仓状态。')
+    },
+    onSettled:()=>client.invalidateQueries({queryKey:['weather-stop-loss']}),
+  })
+  return <div className="space-y-2">
+    <button type="button" disabled={mutation.isPending} className={control+' w-full disabled:opacity-60'}
+      onClick={()=>{
+        if (window.confirm(name+'\n\n确认人工结束复核？本次持仓将停止自动止损，不会卖出。移出监测后重新加入才会恢复监测。')) mutation.mutate()
+      }}>{mutation.isPending?'正在结束复核…':'人工结束复核'}</button>
+    {mutation.isError && <p role="alert" className={'rounded-lg p-2 text-sm '+tones.red}>
+      {mutation.error.message.startsWith('持仓状态') ? mutation.error.message : '未能确认操作结果，请刷新核对。'}
+    </p>}
+  </div>
+}
+
 function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selected:boolean;onSelect:()=>void}) {
   const plan = p.review, appointment = plan?.appointment
   const next = p.state==='reviewing' && plan && plan.due>0
@@ -63,9 +88,12 @@ function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selecte
       <p className="text-[13px]">{p.state==='done'?'本轮结束':'剩余待卖 '+shares(p.remainingShares)}</p>
     </div>}
     {quote && <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
-      <p className={'mb-2 '+muted}>复核时盘口 · {when(quote.at,Date.now())}</p>
+      <div className={'mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 '+muted}>
+        <span>复核时盘口 · {when(quote.at,Date.now())}</span>
+        {appointment?.challenger && <span>竞争档 {temperatureLabel(appointment.challenger)}</span>}
+      </div>
       <div className="grid grid-cols-3 gap-2">
-        {([['持仓卖一',quote.holder?.ask],['高一档卖一',quote.higher?.ask],['卖一差',quote.askGap]] as const).map(([key,value])=>
+        {([['持仓卖一',quote.holder?.ask],['竞争档卖一',quote.higher?.ask],['卖一差',quote.askGap]] as const).map(([key,value])=>
           <div key={key}><p className={muted}>{key}</p><p className="mt-0.5 text-base font-semibold">{key==='卖一差' && value!=null && value>0?'+':''}{price(value)}</p></div>)}
       </div>
     </div>}
@@ -76,6 +104,7 @@ function PositionCard({p,name,selected,onSelect}:{p:Position;name:string;selecte
       {appointment && <p><span className={muted}>复核重点　</span>{appointment.nextCheck}</p>}
       {!!conditions.length && <p><span className={muted}>提前复核　</span>{conditions.join(' 或 ')}</p>}
     </div>}
+    {['watching','paused','reviewing'].includes(p.state) && <EndReview p={p} name={name}/>}
     <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]">
       <details className={'min-w-0 open:w-full '+muted}>
         <summary className="cursor-pointer py-3">{p.orderId?'市场与订单编号':'市场编号'}</summary>
@@ -256,7 +285,7 @@ export default function StopDashboard() {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">持仓止损</h1><Badge tone={tone} text={status}/></div>
-        {data && <p className={'mt-1.5 text-[13px] '+muted}>卖一 ≤ {data.thresholdCents}¢ 唤醒复核　·　退出时卖出 {data.exitPercent}% 可卖份额</p>}
+        {data && <p className={'mt-1.5 text-[13px] '+muted}>卖一 ≤ {data.thresholdCents}¢、5 分钟跌 ≥ 10¢或美国 MADIS 跨档风险均可唤醒　·　退出时卖出 {data.exitPercent}% 可卖份额</p>}
       </div>
       <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
         <p className={'text-[13px] '+muted}>每 10 秒刷新{data?.health && ' · 最近心跳 '+when(data.health.at,Date.now())}</p>

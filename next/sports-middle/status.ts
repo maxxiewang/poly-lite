@@ -16,7 +16,7 @@ export type SportsMiddleStatus = {
   eligibleCount?: number
   games?: Array<{ eventSlug: string; title: string; logicalPairs: number;
     totalPairs?: number; spreadPairs?: number }>
-  candidates?: Array<{ pairId: string; eventSlug: string; kind: string; middle: number;
+  candidates?: Array<{ quoteLegs?: import('./core').PairQuote['legs']; allInCost?: number; pairId: string; eventSlug: string; kind: string; middle: number;
     middleRange?: [number, number];
     legs: [string, string]; marketIds: [string, string]; prices: [number, number]; cappedAllInCost: number }>
   message?: string

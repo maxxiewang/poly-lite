@@ -36,3 +36,5 @@ next-env.d.ts
 
 # independent sports trade audit
 /sports-middle/state/
+
+/sports-arbitrage/state/

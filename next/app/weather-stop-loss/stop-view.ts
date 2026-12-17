@@ -2,7 +2,7 @@ import { weatherCities } from '../weather/cities'
 import type { Appointment } from '../../weather-stop-loss/review'
 
 export type Position = {
-  token: string; title: string; state: string; remainingShares: number; orderId: string | null; note: string
+  token: string; title: string; updatedAt?: number; state: string; remainingShares: number; orderId: string | null; note: string
   review?: { appointment?: Appointment | null; due: number; metar: string | null; reason: string | null; percent: number | null; target: number | null }
 }
 export type StopEvent = { id: number; at: number; token: string | null; event: string; details: string }
@@ -16,10 +16,14 @@ export const categories = ['全部','复核','交易','监测','异常'] as cons
 export type Category = typeof categories[number]
 export type Tone = 'green' | 'blue' | 'amber' | 'red' | 'gray'
 const states: Record<string,string> = {
-  watching:'监测中', reviewing:'DSH 复核', sizing:'计算份额', exiting:'退出中',
+  watching:'监测中', paused:'复核暂停', reviewing:'DSH 复核', sizing:'计算份额', exiting:'退出中',
   submitting:'提交中', reconciling:'核对成交', unknown:'需人工核对', done:'本轮结束',
 }
 const messages: Record<string,string> = {
+  manual_review_ended:'已人工结束复核。本次持仓不再触发自动止损，未卖出。移出监测后重新加入将按新仓处理。',
+  temperature_exceeded:'常规 METAR 实测温度已超过持仓档上限，本轮停止复核，未据此卖出。等待市场结算。',
+  no_seller_at_ceiling:'买一达到 99.9¢ 或以上且无卖单，暂停 DSH。每分钟检查一次盘口。',
+  no_buyer_at_floor:'卖一低至 0.1¢ 或以下且无买单，暂停 DSH。每分钟检查一次盘口，买单出现或卖一回升后恢复。',
   open_orders_block_exit:'仍有未处理的挂单，卖出暂停。', no_sellable_balance:'当前没有可卖份额，等待余额更新。',
   empty_bid_book:'盘口暂无买单，等待可用的买一报价。', remaining_below_market_minimum:'剩余待卖份额低于市场最小委托量。',
   manual_control_paused:'该持仓已由人工接管，自动卖出暂停。', external_order_history_unknown:'其他订单的结果尚未确认，暂停卖出。',
@@ -33,7 +37,7 @@ export const stateLabel = (state:string) => states[state] ?? '状态待确认'
 export const noteText = (note:string) => messages[note]
 export const executing = (p:Position) => ['sizing','exiting','submitting','reconciling'].includes(p.state)
 export const attention = (p:Position) => p.state === 'unknown' || (p.state !== 'done' && !!messages[p.note] &&
-  !['awaiting_dsh_review','dsh_review_due','awaiting_order_finality','other_execution_pending'].includes(p.note))
+  !['no_seller_at_ceiling','no_buyer_at_floor','awaiting_dsh_review','dsh_review_due','awaiting_order_finality','other_execution_pending'].includes(p.note))
 export function positionTone(p:Position):Tone {
   return attention(p) ? 'red' : p.state==='reviewing' ? 'blue' : executing(p) ? 'amber' : p.state==='done' ? 'gray' : 'green'
 }
@@ -41,9 +45,9 @@ export function watchText(w: Appointment['marketWatches'][number]) {
   switch (w.type) {
     case 'HOLDER_ASK_BELOW': return '持仓卖一 ≤ ' + w.cents + '¢'
     case 'HOLDER_ASK_ABOVE': return '持仓卖一 ≥ ' + w.cents + '¢'
-    case 'HIGHER_ASK_ABOVE': return '高一档卖一 ≥ ' + w.cents + '¢'
-    case 'ASK_GAP': return '持仓卖一减高一档卖一 ≤ ' + w.maxCents + '¢'
-    case 'HIGHER_LEADS': return '高一档卖一持续领先 ' + w.holdSeconds + ' 秒'
+    case 'HIGHER_ASK_ABOVE': return '竞争档卖一 ≥ ' + w.cents + '¢'
+    case 'ASK_GAP': return '持仓卖一减竞争档卖一 ≤ ' + w.maxCents + '¢'
+    case 'HIGHER_LEADS': return '竞争档卖一持续领先 ' + w.holdSeconds + ' 秒'
   }
 }
 const monthNames = 'january february march april may june july august september october november december'.split(' ')
@@ -51,7 +55,7 @@ const cityNames = new Map(weatherCities.map(c=>[c.nameEn.toLowerCase(),c.nameCn]
 export function hasMarketTitle(title: string | undefined, token: string): title is string {
   return !!title?.trim() && title.trim() !== token && !/^(?:\d{14,}|0x[a-f\d]{64})$/i.test(title.trim()) && title.trim() !== '未命名市场'
 }
-function temperatureLabel(range:string) {
+export function temperatureLabel(range:string) {
   return range.replace(/^between (.+?) and (.+)$/i,'$1–$2').replace(/^between /i,'')
     .replace(/^(-?\d+)-(-?\d+°[CF])$/i,'$1–$2')
     .replace(/ or (below|lower)$/i,'及以下').replace(/ or (higher|above)$/i,'及以上')
@@ -89,11 +93,13 @@ function decode(details:string) {
 }
 
 const wakeNames:Record<string,string> = {
+  RAPID_DROP:'5 分钟卖一下跌至少 10¢', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
+  CHALLENGER_CHANGED:'竞争档已更换',
   timer:'定时复核',review_due:'进入复核',METAR:'新机场报文',HOLDER_ASK_BELOW:'持仓卖一下探',
-  HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'高一档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'高一档持续领先',
+  HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'竞争档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'竞争档持续领先',
 }
 const failures:Record<string,string> = {
-  incomplete_pair:'双档报价不完整或高一档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
+  incomplete_pair:'双档报价不完整或竞争档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
 }
 const problemTitles:Record<string,string> = {
   submission_unknown:'提交待核对',submission_unknown_manual_review:'需人工核对',order_rejected:'卖单被拒',
@@ -116,26 +122,28 @@ export function describeEvent(e:StopEvent) {
   const holderAsk = num(holder.ask) ?? (oldAsk === null ? null : oldAsk*100)
   const holderBid = num(holder.bid) ?? (oldBid === null ? null : oldBid*100)
   const higherAsk = num(higher.ask), higherBid = num(higher.bid)
-  const holding = str(d.holding), challenger = str(d.challenger)
+  const holding = str(d.holding), challenger = temperatureLabel(str(d.challenger))
   const facts = [
     holderAsk !== null && '持仓卖一 '+price(holderAsk),
-    higherAsk !== null && '高一档卖一 '+price(higherAsk),
+    higherAsk !== null && (challenger ? '竞争档 '+challenger+' ' : '竞争档')+'卖一 '+price(higherAsk),
     e.event==='dsh_hold' && due && '下次复核 '+when(due,e.at),
   ].filter((v):v is string=>typeof v==='string')
   const rows: [string,string][] = []
   const add = (key:string,value:string) => { if (value) rows.push([key,value]) }
   add('唤醒原因',wakeNames[str(d.wake)])
-  if (d.lostLead === true) add('重新复核','分析期间高一档已反超')
+  if (d.lostLead === true) add('重新复核','分析期间竞争档已反超')
   else if (d.crossed) add('重新复核',wakeNames[str(d.crossed)])
+  const afterChallenger = temperatureLabel(str(d.afterChallenger))
+  if (afterChallenger && afterChallenger !== challenger) add('返回时竞争档',afterChallenger)
   if (e.event==='position_left_monitor' && str(d.previousState)) add('移出前状态',stateLabel(str(d.previousState)))
-  if (holderAsk !== null || holderBid !== null) add(holding || '持仓档','卖一 '+price(holderAsk)+'　买一 '+price(holderBid))
-  if (higherAsk !== null || higherBid !== null) add(challenger || '高一档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
+  if (holderAsk !== null || holderBid !== null) add(temperatureLabel(holding) || '持仓档','卖一 '+price(holderAsk)+'　买一 '+price(holderBid))
+  if (higherAsk !== null || higherBid !== null) add(challenger || '竞争档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
   add('数据缺口',str(d.gap))
   if (e.event==='dsh_exit_invalidated') {
     const after = record(d.after)
     const askAfter = num(record(after.holder).ask), challengerAfter = num(record(after.higher).ask)
     if (askAfter !== null || challengerAfter !== null)
-      add('返回时卖一','持仓 '+price(askAfter)+'　高一档 '+price(challengerAfter))
+      add('返回时卖一','持仓 '+price(askAfter)+'　竞争档 '+price(challengerAfter))
     add('已失效的判断',reason)
   }
   add('复核重点',str(d.nextCheck))
@@ -156,7 +164,11 @@ export function describeEvent(e:StopEvent) {
   }
   switch (e.event) {
     case 'position_left_monitor': return event('监测','gray','移出监测','扫描时已不在监测范围内。是否卖出请查看成交核对记录。')
-    case 'dsh_channel_open': return event('复核','blue','触发复核',ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。')
+    case 'dsh_channel_open': return event('复核','blue','触发复核',wakeNames[str(d.wake)] || (ask===null?'卖一触及唤醒阈值，开始 DSH 复核。':'持仓卖一降至 '+price(ask*100)+'，二次确认后开始 DSH 复核。'))
+    case 'manual_review_ended': return event('复核','gray','人工结束复核',messages.manual_review_ended)
+    case 'temperature_exceeded': return event('监测','gray','实测越界',str(d.station)+' '+str(d.observedAt)+' 实测 '+num(d.fahrenheit)+'°F，超过持仓上限 '+num(d.upper)+'°F。已停止复核，未据此卖出。')
+    case 'dsh_paused': return event('监测','gray','复核暂停',d.note==='no_seller_at_ceiling' ? messages.no_seller_at_ceiling : messages.no_buyer_at_floor)
+    case 'dsh_resumed': return event('监测','blue','恢复监测','盘口已脱离单边极值，恢复原监测流程。')
     case 'dsh_hold': return event('复核','green','继续持有',reason || 'DSH 决定继续持有，等待下一次复核。')
     case 'dsh_exit': return event('复核','amber','决定退出',reason || 'DSH 已决定退出，等待核定卖出份额。')
     case 'dsh_exit_invalidated': return event('复核','amber','退出失效',(failures[str(d.invalid)] || '盘口变化或证据不足')+'，取消本次退出决定，等待复核。')

@@ -103,7 +103,7 @@ export async function analystHarness(eventId: string, prompt: string) {
   })
 }
 
-export async function analyze(eventId: string, inputs: unknown, runId: string) {
+export async function analyze(eventId: string, inputs: unknown, runId: string, checkActive: () => void) {
   const turns: { at: string; role: string; content: string; finishReason?: string | null }[] = []
   const record = async (role: string, content: string, finishReason?: string | null) => {
     turns.push({ at: new Date().toISOString(), role, content, finishReason })
@@ -113,7 +113,7 @@ export async function analyze(eventId: string, inputs: unknown, runId: string) {
       console.warn('DSH 交互记录写入失败', { eventId, runId })
     }
   }
-  return retryTransport(eventId, resume => analyzeOnce(eventId, inputs, resume, record))
+  return retryTransport(eventId, resume => analyzeOnce(eventId, inputs, resume, checkActive, record))
 }
 
 export async function retryTransport<T>(eventId: string, attempt: (resume: boolean) => Promise<T>): Promise<T> {
@@ -129,8 +129,9 @@ export async function retryTransport<T>(eventId: string, attempt: (resume: boole
   }
 }
 
-async function analyzeOnce(eventId: string, inputs: unknown, resume: boolean,
+async function analyzeOnce(eventId: string, inputs: unknown, resume: boolean, checkActive: () => void,
   record: (role: string, content: string, finishReason?: string | null) => Promise<void>) {
+  checkActive()
   const systemPrompt = [
         '你负责七城扫尾盘的前序基础判断，输出 WAIT 或具体档位的 BUY_YES 信号，静态盘口及执行由原程序负责。',
         '你维护同一城市日的一份持续市场认知：每次醒来先读 prior.latest，再验证、修正、推进它，不得从零重写。',
@@ -153,6 +154,7 @@ async function analyzeOnce(eventId: string, inputs: unknown, resume: boolean,
     await record('system', systemPrompt)
     const prompt = INSTRUCTION + '\n' + JSON.stringify(inputs)
     await record('user', prompt)
+    checkActive()
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('DSH turn timeout')), 120000)
@@ -183,6 +185,7 @@ async function analyzeOnce(eventId: string, inputs: unknown, resume: boolean,
           '仅需要定时综合判断时填写 timer，含 minutes（1–1440）与 reason；wakeOn 只可包含 METAR、LEADER。不要添加解释或代码围栏。'
         )
         await record('user', repairPrompt)
+        checkActive()
         const corrected = await Promise.race([session.run(repairPrompt), deadline])
         await record('assistant', corrected.finalResponse, corrected.finishReason)
         try {

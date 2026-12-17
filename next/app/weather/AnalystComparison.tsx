@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { weatherCities } from './cities'
@@ -7,7 +7,7 @@ import type { CityDayRecord } from '@/weather-analysts/record'
 import { opportunityEnded, runLabel } from '@/weather-analysts/run-label'
 import { StatusPill } from './weather-ui'
 
-type Data = { record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
+type Data = { stopped: boolean; record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
 type Run = CityDayRecord['analysts']['dsh'][number]
 type Completed = Extract<Run['outcome'], { status: 'completed' }>
 
@@ -47,16 +47,39 @@ function RunBadge({run}: {run: Run}) {
   return label ? <StatusPill tone={label === '机会已结束' ? 'danger' : runTone(run)}>{label}</StatusPill> : null
 }
 
-export function AnalystComparison({ cityId, date, timezone }: { cityId: number; date: string; timezone: string }) {
+export function useCityDsh(cityId: number, date: string, enabled: boolean) {
   const [data, setData] = useState<Data | null>(null)
+  const [saving, setSaving] = useState(false)
+  const revision = useRef(0)
+  async function toggle() {
+    if (!data || saving) return
+    const stopped = !data.stopped
+    setSaving(true)
+    revision.current++
+    try {
+      const response = await fetch(`/api/weather-analysts/${cityId}?date=${date}`, {
+        method: 'POST', headers: { 'X-DSH-Action': stopped ? 'stop' : 'resume' }, signal: AbortSignal.timeout(15000),
+      })
+      if (response.status === 409) return toast.error('当地市场日已变化，请刷新天气卡片')
+      if (!response.ok || (await response.json()).stopped !== stopped) throw new Error()
+      setData(previous => previous && { ...previous, stopped })
+    } catch {
+      toast.error('无法确认 DSH 开关状态，请刷新核对')
+    } finally {
+      revision.current++
+      setSaving(false)
+    }
+  }
   const [error, setError] = useState(false)
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     let lastCompletedId: string | null | undefined
     setData(null)
     setError(false)
     async function refresh() {
+      const version = revision.current
       try {
         const response = await fetch(`/api/weather-analysts/${cityId}?date=${date}`, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
@@ -64,9 +87,9 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
         })
         if (!response.ok) throw new Error()
         const next: Data = await response.json()
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && version === revision.current && version % 2 === 0) {
           const latest = next.record?.analysts.dsh.findLast(run => run.outcome.status === 'completed')
-          if (lastCompletedId !== undefined && latest && latest.id !== lastCompletedId
+          if (!next.stopped && lastCompletedId !== undefined && latest && latest.id !== lastCompletedId
               && latest.outcome.status === 'completed' && latest.outcome.attention) {
             const city = weatherCities.find(item => item.id === cityId)?.nameCn
             toast.warning(city ? city + ' · DSH 提醒' : 'DSH 提醒', {
@@ -88,7 +111,12 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
       controller.abort()
       clearTimeout(timer)
     }
-  }, [cityId, date])
+  }, [cityId, date, enabled])
+  return { data, error, saving, toggle }
+}
+
+export function AnalystComparison({ data, error, timezone }: { data: Data | null; error: boolean; timezone: string }) {
+  const stopped = data?.stopped
   const runs = data?.record?.analysts.dsh ?? []
   const last = runs.at(-1)
   const time = (utc: string) =>
@@ -113,6 +141,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
   else if (result?.status === 'completed' && opportunityEnded(result)) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
   else if (result?.status === 'completed') waiting = '等待盘口事件或结算' + (result.wakeOn?.length ? ' · 已订阅 ' + result.wakeOn.join('、') : '')
+  if (stopped) waiting = '今日 DSH 已关闭 · 可随时开启，当地次日自动恢复'
   const online = !error && data?.online
   const lightColor = online ? 'bg-green-600 dark:bg-green-400'
     : data || error ? 'bg-red-600 dark:bg-red-400' : 'bg-slate-400'
@@ -128,11 +157,11 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
             className={`analysis-dot inline-block h-2.5 w-2.5 shrink-0 rounded-full ${lightColor}`} />
         </span>
         <span className="flex flex-wrap items-center gap-1.5" role="status" aria-atomic="true">
-          {last && <RunBadge run={last} />}
-          {attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
+          {!stopped && last && <RunBadge run={last} />}
+          {!stopped && attention && <StatusPill tone="warn">DSH 提醒</StatusPill>}
         </span>
         {data && <span className="basis-full text-[12px] text-muted-foreground">
-          {last && <>最近记录 {time(last.wokeAt)} · </>}{waiting}{!!activeWatches && ` · ${activeWatches} 项盘口监控`}
+          {last && <>最近记录 {time(last.wokeAt)} · </>}{waiting}{!stopped && !!activeWatches && ` · ${activeWatches} 项盘口监控`}
         </span>}
       </summary>
       <div className="px-3 pb-2">
@@ -173,7 +202,7 @@ export function AnalystComparison({ cityId, date, timezone }: { cityId: number; 
               ) : run.outcome.status === 'failed' ? (
                 <p className="text-[13px] leading-5 text-rose-700 dark:text-rose-400">{run.outcome.error}</p>
               ) : (
-                <CompletedRun outcome={run.outcome} time={time} current={run.id === last?.id} />
+                <CompletedRun outcome={run.outcome} time={time} current={!stopped && run.id === last?.id} />
               )}
             </div>
           </details>

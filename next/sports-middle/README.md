@@ -63,7 +63,11 @@ the America/New_York calendar. For past-date NBA full-game half-point spreads
 and totals, Gamma's final score can populate an estimated payout. Estimates
 remain eligible for retry and are excluded from confirmed profit totals
 and the profitable-only filter.
-The dashboard shows payout minus the archived fee-inclusive FAK price cap per
-share, plus the five-share total, as a conservative quote-cap proxy. This is
-not executed PnL. Run `npm run sports-middle:settle` from `next/` to process
+The dashboard subtracts simulated ask spend and taker fees from payout.
+Each consumed level is treated as one fill with fees rounded to five decimals.
+Gamma market fee settings override the sports default (rate 0.05, exponent 1).
+Disabled fees are zero. New snapshots include levels and applied fee parameters.
+Older rows use each leg's VWAP and the historical default at read time. The
+original cap-based fields remain available for audit. Both the profit filter
+and page totals use the same estimated costs. Actual fills may differ. Run `npm run sports-middle:settle` from `next/` to process
 one batch of up to 100 distinct historical pairs without running the scanner.

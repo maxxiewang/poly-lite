@@ -1,6 +1,6 @@
 import { readDshOrderConfig } from '../weather-analysts/order-config'
 import { existsSync } from 'node:fs'
-import { OrderJournal } from '../weather-entry/journal'
+import { DshOrderJournal } from '../weather-analysts/order-journal'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,11 +11,12 @@ import { cities } from '../weather-entry/cities'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { cityClock, WeatherBackend } from '../weather-mcp/backend'
 import { DSH_INPUT_VERSION, cityDayRecord, type CityDayRecord } from '../weather-analysts/record'
-import { atomicJson, dayFile, jsonFile, readDay, root } from '../weather-analysts/files'
+import { atomicJson, dayFile, dshStopped, jsonFile, readDay, root } from '../weather-analysts/files'
 import { publishEntry } from '../weather-analysts/entry-decision'
 import { analyze, AnalystReplyError } from '../weather-analysts/model'
 import { buildMarketContext, readStandardGate } from '../weather-analysts/market-context'
 import { MarketWatch, resolveWatchPlans, sampleMarket, type WatchMarket } from '../weather-analysts/market-watch'
+import { reviewReports, type DshReport } from '../weather-analysts/metar'
 import { weatherConflict } from '../weather-analysts/weather-conflict'
 
 type City = (typeof cities)[number]
@@ -34,7 +35,7 @@ type Card = {
     volume?: number | null
     liquidity?: number | null
   } & WatchMarket)[]
-  metarRows: { observedAtUtc: string; observedAtLocal?: string; tempC?: number | null; rawText?: string }[]
+  metarRows: DshReport[]
   taf: unknown
   dataQuality?: { marketFetchedAt?: string | null; metarStaleFallback?: boolean }
   errors: string[]
@@ -46,13 +47,13 @@ const busy = new Set<number>()
 let stopping = false
 const orderConfig = readDshOrderConfig()
 const activeOrders = new Set<string>()
-let orderJournal: OrderJournal | undefined
+let orderJournal: DshOrderJournal | undefined
 let enabledSince = Date.now()
 
-async function tradeFirstBuy(day: CityDayRecord, card: Card) {
-  if (orderConfig.enabled && orderJournal) {
+async function tradeFirstBuy(day: CityDayRecord, card: Card, publishedId?: string) {
+  if (orderConfig.enabled && orderJournal && !dshStopped(day.cityId, day.marketDate)) {
     const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
-    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince)
+    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince, undefined, publishedId)
   }
 }
 async function save(day: CityDayRecord) {
@@ -148,14 +149,16 @@ async function readReviewAsk(markets: Card['allMarkets']) {
   return { label: markets.find(m => m.yesTokenId === book.tokenId)?.label, token: book.tokenId,
     askCents: Number((book.bestAsk.price * 100).toFixed(2)), bookAt: book.bookTimestampUtc, observedAt: book.fetchedAtUtc }
 }
-async function review(city: City, card: Card, watch?: MarketWatch) {
-  if (
-    !card.eventId ||
-    !/^\d+$/.test(card.eventId) ||
-    card.eventClosed ||
-    card.date !== cityClock(city.timezone, new Date()).localDate
-  )
-    return
+async function review(city: City, source: Card, watch?: MarketWatch) {
+  const nowAtPoll = new Date()
+  if (!source.eventId || !/^\d+$/.test(source.eventId) || source.eventClosed ||
+      source.date !== cityClock(city.timezone, nowAtPoll).localDate || source.dataQuality?.metarStaleFallback) return
+
+  if (dshStopped(city.id, source.date)) return
+  // Gate both pending order checks and every wake path on the same local-day evidence.
+  const metarRows = reviewReports(source.metarRows, city.airportCode, city.timezone, source.date, nowAtPoll.getTime())
+  if (!metarRows.length) return
+  const card = { ...source, metarRows }
   const day =
     (await readDay(city.id, card.date)) ??
     ({
@@ -208,7 +211,6 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       const watches = outcome.wakeOn ?? previous?.wakeEarlierIf ?? ['METAR', 'LEADER']
       if (
         watches.includes('METAR') &&
-        !card.dataQuality?.metarStaleFallback &&
         prior &&
         card.metarRows[0]?.observedAtUtc &&
         Date.parse(card.metarRows[0].observedAtUtc) > (Date.parse(prior.card?.metarRows?.[0]?.observedAtUtc ?? '') || 0)
@@ -226,7 +228,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     }
   }
   const reviewAsk = await readReviewAsk(card.allMarkets)
-  if (!reviewAsk) return
+  if (!reviewAsk || cityClock(city.timezone, new Date()).localDate !== card.date) return
   if (!last) {
     const observed = cityClock(city.timezone, new Date(reviewAsk.observedAt))
     reason = `${observed.localTime} 首次观察到卖一达标：${reviewAsk.label} ${reviewAsk.askCents}¢（门槛 80¢）`
@@ -240,6 +242,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     ...(alerts.length ? { marketAlerts: alerts } : {}),
     outcome: { status: 'running' },
   }
+  if (dshStopped(city.id, card.date)) return
   runs.push(run)
   await save(day)
   watch?.acknowledge(pending)
@@ -267,7 +270,8 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       : marketResult
     const metar = metarState(card, city)
     const clock = clockState(city)
-    const lastCompleted = [...runs].reverse().find((item) => item.id !== run.id && item.outcome.status === 'completed')
+    if (clock.localDate !== card.date) throw new AnalystReplyError('当地市场日已结束，取消本轮分析')
+    const lastCompleted = runs.findLast(item => item.outcome.status === 'completed' && item.outcome.inputVersion === DSH_INPUT_VERSION)
     const previousSnapshot = lastCompleted
       ? await readFile(path.join(root, 'inputs', day.eventId, lastCompleted.id + '.json'), 'utf8')
         .then((body) => JSON.parse(body) as Snapshot)
@@ -318,8 +322,15 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
       reason,
     }
     await atomicJson(snapshotFile(run.id), input)
-    const d = await analyze(day.eventId, input, run.id)
+    const checkActive = () => {
+      if (dshStopped(city.id, card.date)) throw new AnalystReplyError('人工停止当日 DSH，本轮结果已作废')
+    }
+    checkActive()
+    const d = await analyze(day.eventId, input, run.id, checkActive)
+    checkActive()
     const finishedAt = iso()
+    if (cityClock(city.timezone, new Date(finishedAt)).localDate !== card.date)
+      throw new AnalystReplyError('分析期间已跨当地市场日，丢弃本轮结果')
     const conditions = d.marketWatches ?? []
     const marketWatches = resolveWatchPlans(conditions, card.allMarkets, Date.parse(finishedAt))
     const decision = d.entryDecision
@@ -363,7 +374,7 @@ async function review(city: City, card: Card, watch?: MarketWatch) {
     console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
-  await tradeFirstBuy(day, card)
+  await tradeFirstBuy(day, card, run.id)
 }
 async function sampleCity(city: City, card: Card, watch: MarketWatch) {
   const day = await readDay(city.id, card.date)
@@ -460,7 +471,7 @@ async function main() {
   const orderPath = path.join(root, 'entry-orders.sqlite')
   const orderDb = orderConfig.enabled || existsSync(orderPath) ? new Database(orderPath) : undefined
   if (orderDb) {
-    orderJournal = new OrderJournal(orderDb)
+    orderJournal = new DshOrderJournal(orderDb)
     orderDb.exec('CREATE TABLE IF NOT EXISTS dsh_activation (id INTEGER PRIMARY KEY, since INTEGER NOT NULL)')
     if (orderConfig.enabled) {
       orderDb.prepare('INSERT OR IGNORE INTO dsh_activation VALUES (1, ?)').run(enabledSince)
@@ -497,6 +508,10 @@ async function main() {
         if (!card?.eventId || !/^\d+$/.test(card.eventId) || card.date !== today || card.eventClosed) {
           if (card?.eventClosed || (active && active.date !== today)) watches.delete(city.id)
           else active?.watch.resetContinuity()
+          return
+        }
+        if (dshStopped(city.id, today)) {
+          watches.delete(city.id)
           return
         }
         const watch = active?.date === card.date && active.eventId === card.eventId ? active.watch : new MarketWatch()

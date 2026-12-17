@@ -1,0 +1,12 @@
+{
+  "mode": "paper",
+  "maxPerGame": 3,
+  "maxRolling24h": 6,
+  "gameCooldownMs": 300000,
+  "globalCooldownMs": 30000,
+  "maxTotalUsd": 5,
+  "minRoiPercent": 3.8,
+  "minWaitMs": 3000,
+  "maxBookAgeMs": 2000,
+  "maxSkewMs": 750
+}

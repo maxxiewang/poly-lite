@@ -11,11 +11,14 @@ export type SportsMarket = {
   clobTokenIds: string
   active?: boolean
   closed?: boolean
+  feesEnabled?: boolean | null
+  feeSchedule?: { rate?: number | string | null; exponent?: number | string | null; takerOnly?: boolean } | null
   acceptingOrders?: boolean
 }
 
 export type SportsEvent = { id: string; slug: string; title?: string; markets: SportsMarket[] }
-export type MiddleLeg = { marketId: string; conditionId: string; marketSlug: string; tokenId: string; outcome: string; line: number }
+type MarketFees = Pick<SportsMarket, 'feesEnabled' | 'feeSchedule'>
+export type MiddleLeg = MarketFees & { marketId: string; conditionId: string; marketSlug: string; tokenId: string; outcome: string; line: number }
 export type MiddlePair = {
   id: string
   eventId: string
@@ -65,7 +68,7 @@ function leg(m: SportsMarket, index: 0 | 1): MiddleLeg | null {
   const outcomes = decodeTwo(m.outcomes)
   const tokens = decodeTwo(m.clobTokenIds)
   if (!outcomes || !tokens || m.line == null || !m.conditionId) return null
-  return { marketId: m.id, conditionId: m.conditionId, marketSlug: m.slug, tokenId: tokens[index], outcome: outcomes[index], line: m.line }
+  return { feesEnabled: m.feesEnabled, feeSchedule: m.feeSchedule, marketId: m.id, conditionId: m.conditionId, marketSlug: m.slug, tokenId: tokens[index], outcome: outcomes[index], line: m.line }
 }
 
 function totalFamily(m: SportsMarket): string | null {
@@ -132,7 +135,11 @@ export function findMiddlePairs(event: SportsEvent): MiddlePair[] {
   return pairs
 }
 
-export type LegQuote = { bestPrice: number; averagePrice: number; worstPrice: number; allInPerShare: number; filledShares: number }
+export type FeeParams = { rate: number; exponent: number; source: 'market' | 'default' | 'disabled' }
+export type LegQuote = {
+  fees: FeeParams
+  levels: Array<{ price: number; shares: number; feeUsd: number }>
+  bestPrice: number; averagePrice: number; worstPrice: number; allInPerShare: number; filledShares: number }
 export type PairQuote = {
   pair: MiddlePair
   legs: [LegQuote, LegQuote]
@@ -141,11 +148,30 @@ export type PairQuote = {
   preferred: boolean
 }
 
-function allInAtPrice(price: number, feeRate: number) {
-  return price + Math.ceil(feeRate * price * (1 - price) * 100_000) / 100_000
+function feeParams(market: MarketFees, rules: PriceRules): FeeParams | null {
+  if (market.feesEnabled === false) return { rate: 0, exponent: 1, source: 'disabled' }
+  // Both legs consume asks, including when the schedule also charges makers.
+  const schedule = market.feeSchedule
+  const rate = Number(schedule?.rate ?? rules.takerFeeRate)
+  const exponent = Number(schedule?.exponent ?? 1)
+  if (String(schedule?.rate).trim() === '' || String(schedule?.exponent).trim() === '' ||
+      !Number.isFinite(rate) || rate < 0 || !Number.isFinite(exponent) || exponent < 0) return null
+  return { rate, exponent, source: schedule?.rate == null ? 'default' : 'market' }
 }
 
-function quoteLeg(book: OrderBook, rules: PriceRules): LegQuote | null {
+export function takerFeeUsd(shares: number, price: number, fees: Pick<FeeParams, 'rate' | 'exponent'>) {
+  const scaled = shares * fees.rate * (price * (1 - price)) ** fees.exponent * 100_000
+  return Math.round(scaled + 4 * Number.EPSILON * scaled) / 100_000
+}
+
+function atLimit(leg: LegQuote) {
+  return leg.worstPrice + takerFeeUsd(leg.filledShares, leg.worstPrice, leg.fees) / leg.filledShares
+}
+
+function quoteLeg(book: OrderBook, rules: PriceRules, market: MarketFees): LegQuote | null {
+  const fees = feeParams(market, rules)
+  if (!fees) return null
+  const levels: LegQuote['levels'] = []
   if (!Number.isFinite(rules.shares) || rules.shares <= 0) return null
   if (Number(book.min_order_size ?? 0) > rules.shares) return null
   let remaining = rules.shares
@@ -162,28 +188,29 @@ function quoteLeg(book: OrderBook, rules: PriceRules): LegQuote | null {
     if (bestPrice === 0) bestPrice = price
     const shares = Math.min(remaining, available)
     spend += shares * price
-    // Round each level upward so the scanner never understates a fee.
-    fee += Math.ceil(shares * rules.takerFeeRate * price * (1 - price) * 100_000) / 100_000
+    const feeUsd = takerFeeUsd(shares, price, fees)
+    levels.push({ price, shares, feeUsd })
+    fee += feeUsd
     worstPrice = price
     remaining -= shares
     if (remaining < 1e-9) break
   }
   if (remaining >= 1e-9) return null
-  return { bestPrice, averagePrice: spend / rules.shares, worstPrice, allInPerShare: (spend + fee) / rules.shares, filledShares: rules.shares }
+  return { fees, levels, bestPrice, averagePrice: spend / rules.shares, worstPrice, allInPerShare: (spend + fee) / rules.shares, filledShares: rules.shares }
 }
 
 export function quoteMiddlePair(pair: MiddlePair, books: Map<string, OrderBook>, rules: PriceRules = DEFAULT_PRICE_RULES): PairQuote | null {
   const a = books.get(pair.legs[0].tokenId)
   const b = books.get(pair.legs[1].tokenId)
   if (!a || !b) return null
-  const qa = quoteLeg(a, rules); const qb = quoteLeg(b, rules)
+  const qa = quoteLeg(a, rules, pair.legs[0]); const qb = quoteLeg(b, rules, pair.legs[1])
   if (!qa || !qb) return null
   if (qa.bestPrice < rules.minLegPrice || qb.bestPrice < rules.minLegPrice) return null
   const allInCost = qa.allInPerShare + qb.allInPerShare
   if (allInCost > rules.maxAllInCost + 1e-9) return null
   // FAK prices are capped at each leg's worst accepted level. The cap pair must
   // still satisfy 104¢ if both fills move to those levels before submission.
-  const cappedAllInCost = allInAtPrice(qa.worstPrice, rules.takerFeeRate) + allInAtPrice(qb.worstPrice, rules.takerFeeRate)
+  const cappedAllInCost = atLimit(qa) + atLimit(qb)
   if (cappedAllInCost > rules.maxAllInCost + 1e-9) return null
   const preferred = [qa, qb].every(q => q.averagePrice >= rules.preferredMinLegPrice && q.averagePrice <= rules.preferredMaxLegPrice)
   return { pair, legs: [qa, qb], allInCost, cappedAllInCost, preferred }
