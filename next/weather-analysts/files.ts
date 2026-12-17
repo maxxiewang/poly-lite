@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { cityDayRecord } from './record'
 
@@ -28,7 +28,8 @@ export async function readDay(city: number, date: string) {
 
 // Separate from the worker's day file so a concurrent snapshot cannot undo a manual stop.
 const stopFile = (city: number, date: string) => path.join(root, 'manual-stops', String(city), date + '.json')
-export function stopDsh(city: number, date: string) {
+export function setDshStopped(city: number, date: string, stopped: boolean) {
+  if (!stopped) return rm(stopFile(city, date), { force: true })
   return atomicJson(stopFile(city, date), { city, date, stoppedAt: new Date().toISOString() })
 }
 export function dshStopped(city: number, date: string) {

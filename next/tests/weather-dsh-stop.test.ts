@@ -20,18 +20,28 @@ test('manual DSH stop applies only to the selected city and local day, even befo
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
   const context = { params: { cityId: '6' } }
   const url = 'http://localhost/api/weather-analysts/6?date='
-  const stop = (date: string, site = 'same-origin') => POST(new NextRequest(url + date, {
-    method: 'POST', headers: { 'sec-fetch-site': site, 'x-dsh-action': 'stop' },
+  const change = (date: string, site = 'same-origin', action = 'stop') => POST(new NextRequest(url + date, {
+    method: 'POST', headers: { 'sec-fetch-site': site, 'x-dsh-action': action },
   }), context)
-  assert.equal((await stop(today, 'cross-site')).status, 403)
-  assert.equal((await stop('2000-01-01')).status, 409)
+  assert.equal((await change(today, 'cross-site')).status, 403)
+  assert.equal((await change('2000-01-01')).status, 409)
   assert.equal(dshStopped(6, today), false)
-  assert.equal((await stop(today)).status, 200)
-  assert.equal((await stop(today)).status, 200)
+  assert.equal((await change(today)).status, 200)
+  assert.equal((await change(today)).status, 200)
   const data = await (await GET(new NextRequest(url + today), context)).json()
   assert.equal(data.stopped, true)
   assert.equal(data.record, null)
   assert.equal(dshStopped(6, today), true)
   assert.equal(dshStopped(49, today), false)
   assert.equal(dshStopped(6, '2099-01-01'), false)
+  assert.equal((await change(today, 'cross-site', 'resume')).status, 403)
+  assert.equal((await change(today, 'same-origin', 'unknown')).status, 403)
+  assert.equal(dshStopped(6, today), true)
+  for (const action of ['resume', 'resume', 'stop', 'resume']) {
+    const result = await change(today, 'same-origin', action)
+    assert.equal(result.status, 200)
+    assert.equal((await result.json()).stopped, action === 'stop')
+    assert.equal((await (await GET(new NextRequest(url + today), context)).json()).stopped, action === 'stop')
+    assert.equal(dshStopped(6, today), action === 'stop')
+  }
 })

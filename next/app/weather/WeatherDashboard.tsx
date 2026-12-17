@@ -5,7 +5,7 @@ import { MobileBrand } from '@/components/mobile/MobileBrand'
 import { cities as entryCities } from '@/weather-entry/cities'
 import type { DashboardData as EntryDashboardData } from '@/weather-entry/status-types'
 import dynamic from 'next/dynamic'
-import { AnalystComparison } from './AnalystComparison'
+import { AnalystComparison, useCityDsh } from './AnalystComparison'
 import { AlertTriangle, BarChart3, LineChart, RefreshCw } from 'lucide-react'
 
 import { tafMaximumLocalLabel, type TafSummary } from './taf'
@@ -97,6 +97,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
 }) {
   const { city } = card
   const watchesEntry = entryCities.some(item => item.id === city.id)
+  const dsh = useCityDsh(city.id, card.date, watchesEntry)
   const entryKey = `${city.id}:${card.date}`
   const high = highestMetarReport(card.metarRows)
   const latestReport = card.metarRows[0]
@@ -123,6 +124,18 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
           <div className="flex shrink-0 items-center gap-1">
           <button type="button" onClick={onOpenNwp} className="city-tool inline-flex items-center gap-1 rounded-sm border border-sky-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-400/30 dark:text-sky-400 dark:hover:bg-sky-400/10" title="查看机场实况与逐小时模型温度"><LineChart size={12} />曲线</button>
           {onOpenBacktest ? <button type="button" onClick={onOpenBacktest} className="city-tool inline-flex items-center gap-1 rounded-sm border border-teal-700/30 px-1.5 py-0.5 text-[13px] font-semibold text-teal-700 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-400 dark:hover:bg-teal-400/10" title="查看该城市全量已结算市场日的历史回测"><BarChart3 size={12} />回测</button> : null}
+          {watchesEntry && dsh.data?.record?.analysts.dsh.at(-1)?.trigger !== 'settlement' && (
+            <button type="button" role="switch" aria-label={city.nameCn + ' 今日 DSH 分析'}
+              aria-checked={!!dsh.data && !dsh.data.stopped} aria-busy={dsh.saving}
+              disabled={!dsh.data || dsh.saving} onClick={dsh.toggle}
+              title={!dsh.data ? '正在读取 DSH 状态' : dsh.data.stopped ? '点击开启今日 DSH 分析' : '点击关闭今日 DSH 分析'}
+              className="city-tool inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[13px] font-semibold disabled:opacity-50">
+              <span aria-hidden="true" className={`inline-flex h-3 w-5 shrink-0 items-center rounded-full p-0.5 ${dsh.data && !dsh.data.stopped ? 'bg-teal-600' : 'bg-slate-400'}`}>
+                <span className={`h-2 w-2 rounded-full bg-white motion-safe:transition-transform ${dsh.data && !dsh.data.stopped ? 'translate-x-2' : ''}`} />
+              </span>
+              DSH
+            </button>
+          )}
           </div>
           <div className="col-span-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border-muted pt-1.5 text-[13px] text-muted-foreground">
             <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-teal-700 dark:text-teal-400">{formatLocalTime(city, now)}</span>
@@ -132,7 +145,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
           </div>
         </div>
       </header>
-      {watchesEntry && <AnalystComparison key={entryKey} cityId={city.id} date={card.date} timezone={city.timezone} />}
+      {watchesEntry && <AnalystComparison data={dsh.data} error={dsh.error} timezone={city.timezone} />}
 
       {forecastRow}
 
@@ -380,7 +393,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
           return (
             <section key={region.key}>
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-3">
-                {regionCards.map((card) => <CityCard key={card.city.id} card={card} now={now}
+                {regionCards.map((card) => <CityCard key={`${card.city.id}:${card.date}`} card={card} now={now}
                   nwpOverview={nwpOverviews[card.city.id] ?? null} nwpLoadFailed={nwpOverviewError}
                   entryData={entryData} entryUnavailable={entryUnavailable}
                   onOpenOpinion={() => setOpinionDialog({ card })} onOpenReports={(tab = 'metar') => setReportDialog({ card, tab })}
