@@ -70,6 +70,7 @@ export type PolyEvent = Cursor & {
   assets_ids?: string[]
 }
 type Depth = {
+  askVersion: number
   timestamp: number
   market?: string
   levels: Map<number, number>
@@ -95,6 +96,8 @@ export function validPredict(book: Book) {
 }
 
 export class PolyDepth {
+  // Deltas mutate levels in place, and multiple updates can share a timestamp.
+  private nextAskVersion = 0
   readonly books = new Map<string, Depth>()
   apply(msg: PolyEvent, now: number) {
     const dirty = new Set<string>(),
@@ -122,6 +125,7 @@ export class PolyDepth {
         return { dirty, resync }
       }
       const book = {
+        askVersion: ++this.nextAskVersion,
         levels: levels(msg.asks),
         received: now,
         timestamp,
@@ -161,6 +165,7 @@ export class PolyDepth {
         if (!valid(price, size)) throw Error('invalid price change')
         if (size === 0) book.levels.delete(price)
         else book.levels.set(price, size)
+        book.askVersion = ++this.nextAskVersion
         book.received = now
         book.timestamp = timestamp
         dirty.add(id)

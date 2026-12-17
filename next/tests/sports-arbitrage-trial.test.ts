@@ -368,6 +368,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   let predictLag = 0
   let predictAsk = 0.43
   let polyAsk = '0.50'
+  let polySize = '50'
   let onBalanceComplete = () => {}
   let posts = 0
   let sent = false,
@@ -488,7 +489,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       neg_risk: false,
       timestamp: String(Date.now()),
       bids: [{ price: crossed ? '0.51' : '0.49', size: '50' }],
-      asks: [{ price: polyAsk, size: '50' }],
+      asks: [{ price: polyAsk, size: polySize }],
     }
   })
   t.mock.method(sdk, 'getOrder', async () => ({
@@ -503,9 +504,10 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
   t.mock.method(sdk, 'getTrades', async () => [
     { id: 't', asset_id: '12', taker_order_id: 'c', side: 'BUY', status: 'CONFIRMED', size: '5' },
   ])
+  const resyncs: string[] = []
   const live = new LiveMarkets(
     () => {},
-    () => {},
+    (side, token) => resyncs.push(side + '/' + token),
   )
   const at = signal.at - 50
   live.predict.set(1, {
@@ -517,6 +519,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     ['12', 0.5],
   ] as const) {
     live.poly.books.set(id, {
+      askVersion: 0,
       levels: new Map([[price, 20]]),
       timestamp: at + 1,
       received: at + 12,
@@ -586,6 +589,7 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       assert.equal(blocked.ws.predict.avg, 0.43)
       assert.equal(blocked.rest.predict.avg, 0.45)
       assert.equal(blocked.rest.poly.avg, blocked.ws.poly.avg)
+      assert.deepEqual(resyncs, [])
       const output = execFileSync(
         process.execPath,
         [new URL('../scripts/sports-arbitrage-timing.mjs', import.meta.url).pathname],
@@ -623,6 +627,11 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       assert.equal(timing.rest?.predict.best, 0.64)
       assert.equal(timing.ws?.poly.best, 0.32)
       assert.equal(timing.rest?.poly.best, 0.5)
+      assert.equal(timing.polyResync, 'requested')
+      assert.deepEqual(resyncs, ['poly/11'])
+      assert.equal(live.poly.books.has('11'), false)
+      assert.ok(live.poly.books.has('12'))
+      assert.ok(live.predict.has(1))
       assert.equal(posts, 0)
     },
   )
@@ -646,11 +655,40 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
       await assert.rejects(prepare(pair, row, timing), /精确到美分/)
       assert.equal(timing.ws?.poly.worst, 0.5)
       assert.equal(timing.rest?.poly.worst, 0.501)
+      assert.equal(timing.polyResync, undefined)
       assert.equal(posts, 0)
     } finally {
       polyAsk = '0.50'
     }
   })
+  await t.test(
+    'a new WS ask received during REST preflight survives even in the same millisecond',
+    async () => {
+      const timing = new ExecutionTiming(signal)
+      const current = live.poly.books.get('12')!
+      const ts = current.timestamp
+      polyAsk = '0.61'
+      onBalanceComplete = () => {
+        live.onPoly({
+          asset_id: '12',
+          event_type: 'price_change',
+          timestamp: ts,
+          asks: [],
+          price_changes: [{ asset_id: '12', price: '0.50', size: '25', side: 'SELL' }],
+        })
+      }
+      try {
+        await assert.rejects(prepare(pair, row, timing), /最差成交价格不达标/)
+        assert.equal(timing.polyResync, 'updated')
+        assert.equal(live.poly.books.get('12')?.levels.get(0.5), 25)
+        assert.deepEqual(resyncs, ['poly/11'])
+        assert.equal(posts, 0)
+      } finally {
+        polyAsk = '0.50'
+        onBalanceComplete = () => {}
+      }
+    },
+  )
   await prepare(pair, { ...row, predictFlags: undefined })
   await assert.rejects(
     prepare(pair, { ...row, predictFlags: { isNegRisk: true, isYieldBearing: false } }),
@@ -689,6 +727,26 @@ test('broker sends the two FOK payloads to offline transports and reconciles bot
     /复查盘口交叉/,
   )
   crossed = false
+  await t.test('missing REST size clears only the stale ask and records the resync in the CLI', async () => {
+    const timing = new ExecutionTiming(signal)
+    polySize = '4'
+    try {
+      await assert.rejects(prepare(pair, row, timing), /盘口深度不足/)
+      assert.deepEqual(resyncs, ['poly/11', 'poly/12'])
+      assert.equal(live.poly.books.has('12'), false)
+      assert.equal(posts, 0)
+      timing.report('blocked')
+      const output = execFileSync(
+        process.execPath,
+        [new URL('../scripts/sports-arbitrage-timing.mjs', import.meta.url).pathname],
+        { input: 'sports timing ' + log, encoding: 'utf8' },
+      )
+      assert.match(output, /Poly已请求重订/)
+      assert.match(output, /Poly重订请求 1/)
+    } finally {
+      polySize = '50'
+    }
+  })
   assert.equal(logins, 1)
   assert.equal(plan.costCap, signal.quote.costCap)
   assert.equal(sent, false)

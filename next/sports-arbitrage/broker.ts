@@ -40,7 +40,7 @@ function privateKey(env: Env, name: string): `0x${string}` {
 }
 export async function createBroker(
   source: Env,
-  live?: Pick<LiveMarkets, 'predict' | 'poly'>,
+  live?: Pick<LiveMarkets, 'predict' | 'poly' | 'invalidatePoly'>,
 ): Promise<Prepare> {
   const { missing, values: env, creds } = tradingConfig(source)
   check(!missing.length, '缺少 ' + missing.join('、'))
@@ -252,6 +252,7 @@ export async function createBroker(
     // Capture the trigger synchronously. WS depth can change while the requests are in flight.
     const wsPredict = live?.predict.get(market)
     const wsPoly = live?.poly.books.get(token)
+    const askVersion = wsPoly?.askVersion
     if (wsPredict && wsPoly) {
       timing.ws = {
         predict: depthTrace(
@@ -409,26 +410,45 @@ export async function createBroker(
           Math.min(1, ...depth.asks.map((l) => Number(l.price))),
       '复查盘口交叉',
     )
-    const { gross, amounts, price, notional, polyCap, costCap } = orderCost(
-      q,
-      m.feeRateBps,
-      rate,
-      pAsks,
-      cAsks,
-    )
-    timing.costCap = costCap
-    check(
-      withinLimits(q, costCap, pair.config),
-      '最差成交价格不达标 · 成本上限 $' +
-        costCap.toFixed(6) +
-        ' / $' +
-        pair.config.maxTotalUsd +
-        ' · 保守收益率 ' +
-        capRoi(q, costCap).toFixed(4) +
-        '% / ' +
-        pair.config.minRoiPercent +
-        '%',
-    )
+    let cost: ReturnType<typeof orderCost>
+    try {
+      cost = orderCost(q, m.feeRateBps, rate, pAsks, cAsks)
+      const { costCap } = cost
+      timing.costCap = costCap
+      check(
+        withinLimits(q, costCap, pair.config),
+        '最差成交价格不达标 · 成本上限 $' +
+          costCap.toFixed(6) +
+          ' / $' +
+          pair.config.maxTotalUsd +
+          ' · 保守收益率 ' +
+          capRoi(q, costCap).toFixed(4) +
+          '% / ' +
+          pair.config.minRoiPercent +
+          '%',
+      )
+    } catch (error) {
+      // Only rejected quotes with validated, worse Poly liquidity warrant a resubscription.
+      const ws = timing.ws?.poly
+      const rest = timing.rest.poly
+      const tick = Number(depth.tick_size)
+      if (
+        error instanceof Blocked &&
+        live &&
+        askVersion != null &&
+        ws?.worst != null &&
+        ws.avg != null &&
+        tick > 0 &&
+        cAsks.every(([p, n]) => p > 0 && p < 1 && n > 0 && Number.isFinite(n)) &&
+        (rest.worst == null ||
+          rest.avg == null ||
+          Math.max(rest.worst - ws.worst, rest.avg - ws.avg) + 1e-9 >= tick)
+      ) {
+        timing.polyResync = live.invalidatePoly(token, askVersion, cAt)
+      }
+      throw error
+    }
+    const { gross, amounts, price, notional, polyCap, costCap } = cost
     const exchange = getContractConfig(137)
     const spender =
       g.version === 'v2'

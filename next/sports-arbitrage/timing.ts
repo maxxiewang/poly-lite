@@ -44,6 +44,7 @@ export class ExecutionTiming {
   rest?: DepthPair
   costCap?: number
   bookSkewMs?: number
+  polyResync?: 'requested' | 'updated' | 'older-rest'
   constructor(private readonly signal: RecordPair['confirmed']) {
     this.dispatch = Math.max(0, Date.now() - signal.at)
   }
@@ -51,7 +52,9 @@ export class ExecutionTiming {
   // Diagnostic only. A missing quote can be a feed gap, and prices can recover.
   observe(row: LiveRow, config: RecordPair['config']) {
     const { market, condition, quote } = this.signal
-    if (this.firstLoss || market !== row.id || condition !== row.conditionId) return
+    // The synchronous reprice step can evict a stale book itself. That is not a WS tick.
+    if (this.phase === 'reprice' || this.firstLoss || market !== row.id || condition !== row.conditionId)
+      return
     const next = row.quotes.find((q) => q.i === quote.i && q.q === quote.q)
     if (next?.positive && withinLimits(next.q, next.costCap, config)) return
     this.mark('firstLossAt')
@@ -100,6 +103,7 @@ export class ExecutionTiming {
         signalCap: quote.costCap,
         costCap: this.costCap,
         bookSkewMs: this.bookSkewMs,
+        polyResync: this.polyResync,
         ws: this.ws,
         rest: this.rest,
         result,

@@ -181,6 +181,19 @@ test('transport echoes heartbeat, scopes credentials and restores subscriptions 
     assert.equal(poly.healthy('o', Date.now()), true)
     assert.equal(poly.healthy('o', Date.now() + 36000), false)
     assert.equal(poly.healthy('missing', Date.now()), false)
+    poly.resync('o')
+    assert.deepEqual(
+      a.sent.slice(3).map((raw) => {
+        const { operation, assets_ids } = JSON.parse(raw)
+        return [operation, assets_ids]
+      }),
+      [
+        ['unsubscribe', ['o']],
+        ['subscribe', ['o']],
+      ],
+    )
+    assert.deepEqual(lost.at(-1), ['o'])
+    assert.equal(poly.healthy('x', Date.now()), true)
     a.terminate()
     assert.equal(poly.healthy('o', Date.now()), false)
     assert.equal(pred.healthy('42', Date.now()), true)
@@ -443,4 +456,58 @@ test('stream scanning still rejects missing timestamps, future timestamps, cross
     data: { ...message(0.56, now).data, updateTimestampMs: undefined },
   })
   assert.equal(live.snapshot()!.coverage.priced, 0)
+})
+
+test('a REST-rejected Poly ask cannot retrigger from Predict ticks or stale snapshots after cooldown', (t) => {
+  let now = 100000
+  t.mock.method(Date, 'now', () => now)
+  const { s, audit } = setup()
+  const requests: string[] = []
+  const changes: boolean[] = []
+  let signals = 0
+  const live = new LiveMarkets(
+    (row) => changes.push(row.quotes.some((q) => q.positive)),
+    (side, token) => requests.push(side + '/' + token),
+    (row) => {
+      if (row.quotes.some((q) => q.positive && q.i === 1)) signals++
+    },
+  )
+  live.replace(s, audit, now)
+  requests.length = 0
+  live.onPoly(book('under', '.55'))
+  const old = book('over', '.46')
+  live.onPoly(old)
+  now += 25637
+  live.onPredict(message(0.5, now, 'OPEN'))
+  live.onPredict(message(0.5, now))
+  const version = live.poly.books.get('over')!.askVersion
+  assert.equal(signals, 1)
+  assert.equal(live.invalidatePoly('over', version, Number(old.timestamp) - 1), 'older-rest')
+  assert.ok(live.currentRow(1)?.quotes.some((q) => q.positive))
+  assert.equal(live.invalidatePoly('over', version, now), 'requested')
+  assert.equal(live.invalidatePoly('over', version, now), 'updated')
+  assert.deepEqual(requests, ['poly/over'])
+  assert.deepEqual(changes, [true, false])
+  assert.equal(
+    live.currentRow(1)?.quotes.some((q) => q.i === 1),
+    false,
+  )
+  assert.ok(live.poly.books.has('under'))
+  assert.ok(live.predict.has(1))
+  now += settings.minWaitMs + 5
+  live.onPredict(message(0.5, now))
+  live.onPoly(old)
+  live.onPoly(change(2, '.46', '100'))
+  live.onPredict(message(0.5, now))
+  assert.equal(signals, 1)
+  assert.equal(live.poly.books.has('over'), false)
+  assert.deepEqual(requests, ['poly/over'])
+  live.onPoly(book('over', '.57', 3))
+  assert.ok(live.poly.books.has('over'))
+  assert.equal(signals, 1)
+  live.onPoly(change(4, '.46', '20'))
+  assert.equal(signals, 2)
+  assert.equal(live.invalidatePoly('over', version, now), 'updated')
+  assert.ok(live.poly.books.has('over'))
+  assert.deepEqual(requests, ['poly/over'])
 })

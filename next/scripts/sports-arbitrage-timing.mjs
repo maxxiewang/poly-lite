@@ -21,6 +21,7 @@ function delta(ws, rest) {
 }
 let attempts = 0,
   compared = 0,
+  resyncs = 0,
   bothSent = 0,
   verified = 0,
   invalid = 0
@@ -42,6 +43,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   const c = delta(r.ws?.poly, r.rest?.poly)
   if (p !== '—' && c !== '—') compared++
   if (Number.isFinite(r.ms.predictSendAt) && Number.isFinite(r.ms.polySendAt)) bothSent++
+  if (r.polyResync === 'requested') resyncs++
   if (r.result === 'verified') verified++
   totals.push(r.ms.total)
   if (attempts === 0)
@@ -59,6 +61,9 @@ for await (const line of createInterface({ input: process.stdin })) {
     r.ms.total,
     r.result,
     r.reason?.split(' · ')[0] ?? '',
+    { requested: 'Poly已请求重订', updated: 'Poly缓存已变化', 'older-rest': 'Poly复查时间更早' }[
+      r.polyResync
+    ] ?? '',
   )
 }
 totals.sort((a, b) => a - b)
@@ -73,6 +78,8 @@ console.log(
   bothSent,
   '· 初次核实双边成交',
   verified,
+  '· Poly重订请求',
+  resyncs,
   '· 总耗时中位数',
   median,
 )

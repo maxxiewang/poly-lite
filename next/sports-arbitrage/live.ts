@@ -19,6 +19,7 @@ export class LiveMarkets {
   private markets = new Map<number, LiveRow>()
   private assets = new Map<string, number>()
   private minimum = new Map<string, string>()
+  private minSnapshotAt = new Map<string, number>()
   private catalog?: Snapshot
   calculations = 0
   constructor(
@@ -61,6 +62,9 @@ export class LiveMarkets {
       }
       this.reprice(meta.id, 'catalog')
     }
+    this.minSnapshotAt.forEach((_, token) => {
+      if (!this.assets.has(token)) this.minSnapshotAt.delete(token)
+    })
     old.forEach((row) => {
       if (row.quotes.some((q) => q.positive)) this.changed({ ...row, quotes: [] })
     })
@@ -83,8 +87,25 @@ export class LiveMarkets {
     } else return
     this.reprice(id)
   }
+  // Never replace a sequenced WS book with REST levels. Wait for a new subscription baseline.
+  invalidatePoly(token: string, askVersion: number, restAt: number) {
+    const current = this.poly.books.get(token)
+    if (!current || current.askVersion !== askVersion) return 'updated'
+    if (!Number.isSafeInteger(restAt) || restAt < current.timestamp) return 'older-rest'
+    this.minSnapshotAt.set(token, Math.max(restAt, current.timestamp + 1))
+    this.lost('poly', [token])
+    this.resync('poly', token)
+    return 'requested'
+  }
   onPoly(msg: PolyEvent) {
+    if (msg.event_type === 'book') {
+      const floor = this.minSnapshotAt.get(msg.asset_id)
+      if (floor != null && Number(msg.timestamp) < floor) return
+    }
     const { dirty, resync } = this.poly.apply(msg, Date.now())
+    if (msg.event_type === 'book' && this.poly.books.has(msg.asset_id)) {
+      this.minSnapshotAt.delete(msg.asset_id)
+    }
     if (msg.event_type === 'market_resolved') {
       for (const id of msg.assets_ids ?? []) {
         this.resolved.add(id)
@@ -108,7 +129,7 @@ export class LiveMarkets {
         this.trading.delete(id)
         ids.add(id)
       } else {
-        this.poly.books.delete(key)
+        if (!this.poly.books.delete(key)) continue
         const id = this.assets.get(key)
         if (id != null) ids.add(id)
       }
