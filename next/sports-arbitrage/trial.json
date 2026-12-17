@@ -5,7 +5,7 @@
   "gameCooldownMs": 300000,
   "globalCooldownMs": 30000,
   "maxTotalUsd": 5,
-  "minRoiPercent": 5.12,
+  "minRoiPercent": 4,
   "minWaitMs": 3000,
   "maxBookAgeMs": 2000,
   "maxSkewMs": 500
