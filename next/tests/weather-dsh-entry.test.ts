@@ -10,6 +10,7 @@ import { runLabel } from '../weather-analysts/run-label'
 import { candidates } from '../weather-entry/markets'
 import { MarketWatch } from '../weather-entry/strategy'
 import { currentEntrySignal } from '../weather-entry/current-entry'
+import { dshHistoryGate } from '../weather-analysts/history-gate'
 
 test('DSH city-day publication, independent qualification, replacement and expiry', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'entry-dsh-'))
@@ -26,14 +27,19 @@ test('DSH city-day publication, independent qualification, replacement and expir
     const buy: z.infer<typeof entryDecision> = { action: 'BUY_YES', label: bucket.label, reason: '平台修复，竞争档回落',
       invalidation: '主档失去领先', validForMinutes: 1 }
     const open = { label: bucket.label, acceptingOrders: true, yesTokenId: bucket.token }
+    const historyPoints = Array.from({ length: 36 }, (_, index) => ({ t: now / 1000 - (36 - index) * 60, p: .8 }))
+    const historyGate = dshHistoryGate(historyPoints, now, now)
     for (const markets of [[], [open, open], [{ ...open, acceptingOrders: false }]]) {
-      assert.equal(publishEntry(buy, markets, iso, now).action, 'WAIT')
+      assert.equal(publishEntry(buy, markets, iso, now, historyGate).action, 'WAIT')
     }
+    assert.equal(publishEntry(buy, [open], iso, now, undefined).action, 'WAIT')
+    const blocked = dshHistoryGate(historyPoints.map(point => ({ ...point, p: .65 })), now, now)
+    assert.equal(publishEntry(buy, [open], iso, now, blocked).action, 'WAIT')
     const record: CityDayRecord = { version: 1, cityId: target.city.id, marketDate: target.day, eventId: '42',
       timezone: target.city.timezone, analysts: { mastra: [], dsh: [{ id: 'one', trigger: 'start', wokeAt: iso,
         reason: 'fixture', previousPlanRunId: null, outcome: { status: 'completed', finishedAt: iso,
           phase: '方向收敛', judgment: buy.reason, evidence: [{ source: 'fixture', reference: 'one', availableAt: iso, fact: buy.reason }],
-          gaps: [], nextAction: '等待', nextReview: null, entryDecision: publishEntry(buy, [open], iso, now) } }] } }
+          gaps: [], nextAction: '等待', nextReview: null, entryDecision: publishEntry(buy, [open], iso, now, historyGate) } }] } }
     const file = dayFile(target.city.id, target.day)
     const read = () => latestDshRun(target.city.id, target.day)
     await atomicJson(file, record)

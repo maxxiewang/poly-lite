@@ -1,7 +1,8 @@
 import { fetchClobOrderBook } from '../services/polymarket/order-book'
 import { entryConditions, historyAndBookConditions, type EntryCondition } from '../weather-entry/condition-status'
-import { fetchMinutePriceHistory, historicalWindow, type HistoryPoint } from '../weather-entry/price-history'
+import { fetchMinutePriceHistory, type HistoryPoint } from '../weather-entry/price-history'
 import type { BucketProgress } from '../weather-entry/status-types'
+import { dshHistoryGate } from './history-gate'
 
 export type ContextMarket = {
   id?: string
@@ -215,7 +216,7 @@ export async function buildMarketContext(input: {
     const token = market.yesTokenId ?? null
     if (!token) {
       gaps.push({ priority: 'P1', text: `${market.label}：缺少 YES CLOB token，无法读取真实盘口` })
-      return { ...base, book: null, history60m: null, precedingPath: null, review: null }
+      return { ...base, book: null, history60m: null, precedingPath: null, dshHistory30m: dshHistoryGate(null, now, null, '缺少 YES token'), review: null }
     }
     const end = Math.ceil(now / 1000)
     const [book, history] = await Promise.all([
@@ -231,24 +232,25 @@ export async function buildMarketContext(input: {
     const checkedAt = input.now ?? Date.now()
     const bookAt = bookValue ? Date.parse(bookValue.bookTimestampUtc) : null
     const usableBook = bookValue?.freshness === 'recent' && bookAt !== null && checkedAt - bookAt <= bookValue.maxAgeMs
-    const coverage = market === candidate && historyValue ? historicalWindow(historyValue, now, checkedAt) : null
+    const history30m = dshHistoryGate(historyValue ?? null, now, historyValue ? checkedAt : null, 'error' in history ? history.error : undefined)
     const quote = usableBook ? { bid: bookValue.bestBid?.price ?? null, ask: bookValue.bestAsk?.price ?? null, fetchedAt: bookAt } : undefined
+    const [, bidCondition, spreadCondition] = historyAndBookConditions({ samples: 0, minimum: null, bookCheck: quote }, target?.spreadCapCents, checkedAt)
     const review = market === candidate && target ? {
       label: market.label, token, historyAsOf: new Date(now).toISOString(), checkedAt: new Date(checkedAt).toISOString(),
-      coveredMinutes: coverage?.samples ?? null, minimumCents: coverage?.minimum == null ? null : cents(coverage.minimum),
+      coveredMinutes: history30m.coveredMinutes, minimumCents: history30m.minimumCents,
       historySource: 'Polymarket Data API v2 /prices-history', bookSource: 'Polymarket CLOB /book',
       bookAt: bookValue?.bookTimestampUtc ?? null, bestBidCents: quote?.bid == null ? null : cents(quote.bid),
       bestAskCents: quote?.ask == null ? null : cents(quote.ask),
       spreadCents: quote?.ask != null && quote.bid != null ? cents(quote.ask - quote.bid) : null,
       spreadCapCents: target.spreadCapCents ?? null,
-      conditions: historyAndBookConditions({ samples: coverage?.samples ?? 0, minimum: coverage?.minimum ?? null,
-        historyFetchedAt: coverage?.fetchedAt, bookCheck: quote }, target.spreadCapCents, checkedAt),
+      conditions: [history30m, bidCondition, spreadCondition],
       historyIssue: 'error' in history ? history.error : !historyValue?.length ? '没有历史样本' : null,
       bookIssue: 'error' in book ? book.error : !usableBook ? '盘口已过期' : null,
     } : null
     return {
       ...base,
       review,
+      dshHistory30m: history30m,
       book: bookValue ? bookSummary(bookValue) : null,
       history60m: historyValue?.length ? {
         source: 'Polymarket Data API v2 prices-history（1 分钟桶，显示价代理）',

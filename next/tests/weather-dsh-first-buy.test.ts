@@ -6,6 +6,8 @@ import { DshOrderJournal as OrderJournal } from '../weather-analysts/order-journ
 import { submitFirstDshBuy } from '../weather-analysts/first-buy'
 import { DSH_INPUT_VERSION, type CityDayRecord } from '../weather-analysts/record'
 
+const passingHistory = async (_token: string, end: number) => Array.from({ length: 36 }, (_, index) => ({ t: end - (36 - index) * 60, p: .8 }))
+
 test('DSH consumes the first publication independently and persists both legs across journal reopening', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-14T12:00:00Z') })
   const now = new Date()
@@ -23,6 +25,7 @@ test('DSH consumes the first publication independently and persists both legs ac
     const journal = new OrderJournal(db)
     let sends = 0
     const api: NonNullable<Parameters<typeof submitFirstDshBuy>[6]> = {
+      history: passingHistory,
       book: async () => ({ bestBid: .73, best: { price: .76, size: 10 }, tick: .01, minSize: 8, at: Date.now() }),
       warm: async () => ({}), fak: async () => assert.fail('expected a pair'),
       pair: async (input, guard, record) => {
@@ -155,6 +158,7 @@ test('DSH sizes by local preparation hour and keeps the ask cap before 08:00', a
     ] } } as CityDayRecord
     const sent:number[][] = []
     await submitFirstDshBuy(day,[{conditionId:'c',signingVersion:3,yesTokenId:'1'}],new OrderJournal(db),config,new Set(),0,{
+      history: passingHistory,
       book:async()=>({bestBid:.76,best:ask===null?undefined:{price:ask,size:10},tick:.01,minSize:5,at:Date.now()}),
       warm:async()=>({}),
       fak:async()=>{sent.push([]);return {orderId:'solo'}},
@@ -167,5 +171,83 @@ test('DSH sizes by local preparation hour and keeps the ask cap before 08:00', a
       },
     })
     assert.deepEqual(sent,expected ? [[expected,expected,expected]] : [],utc)
+  }
+})
+
+test('DSH final order history gate blocks both legs on a flat 65¢, a dip or incomplete history', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-17T22:23:02Z') })
+  const config = readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true' })
+  const now = Date.now()
+  const marketDate = '2026-12-17'
+  const market = [{ conditionId: 'market', signingVersion: 3 as const, yesTokenId: '123' }]
+  for (const scenario of ['exact_floor', 'ksfo_dip', 'missing', 'unavailable']) {
+    const db = new Database(':memory:')
+    t.after(() => db.close())
+    const day = { cityId: 37, marketDate, timezone: 'America/Los_Angeles', analysts: { dsh: [{
+      id: 'first', trigger: 'market', outcome: { status: 'completed', inputVersion: DSH_INPUT_VERSION,
+        finishedAt: new Date(now).toISOString(), entryDecision: { action: 'BUY_YES', token: '123', expiresAt: new Date(now + 300_000).toISOString() } },
+    }] } } as CityDayRecord
+    const journal = new OrderJournal(db)
+    let sent = 0
+    await submitFirstDshBuy(day, market, journal, config, new Set(), 0, {
+      book: async () => ({ bestBid: .85, best: { price: .92, size: 10 }, tick: .01, minSize: 5, at: Date.now() }),
+      warm: async () => ({}),
+      history: async (token, end) => {
+        if (scenario === 'unavailable') throw new Error('price_history_http_error')
+        const points = await passingHistory(token, end)
+        if (scenario === 'missing') return points.slice(-2)
+        if (scenario === 'exact_floor') return points.map(p => ({ ...p, p: .65 }))
+        points[points.length - 26].p = .325 // KSFO's 13:57 dip, within the last 30 minutes
+        return points
+      },
+      fak: async () => { sent++; return { orderId: 'invalid' } },
+      pair: async () => { sent++; return { fak: { orderId: 'invalid' }, gtd: { orderId: 'invalid' } } },
+    })
+    assert.equal(sent, 0, scenario)
+    assert.equal(db.prepare("SELECT COUNT(*) FROM weather_entry_events WHERE event='dsh_order_attempt'").pluck().get(), 0)
+    const event = JSON.parse(String(db.prepare("SELECT fields FROM weather_entry_events WHERE event='dsh_order_skipped'").pluck().get()))
+    assert.equal(event.reason, 'dsh_history_30m_not_passed')
+    assert.notEqual(event.history30m.state, 'pass')
+    assert.deepEqual(db.prepare('SELECT status,reserved,order_id FROM weather_entry_claims').get(), { status: 'closed', reserved: 0, order_id: null })
+  }
+})
+
+test('DSH rechecks a newly completed price minute during preparation and blocks it at final dispatch', async t => {
+  const start = Date.parse('2026-12-17T22:50:58Z')
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const cfg = readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true' })
+  for (const phase of ['history_fetch', 'dispatch']) {
+    t.mock.timers.setTime(start)
+    const db = new Database(':memory:')
+    t.after(() => db.close())
+    const journal = new OrderJournal(db)
+    const day = { cityId: 37, marketDate: '2026-12-17', timezone: 'America/Los_Angeles', analysts: { dsh: [{
+      id: 'first', trigger: 'market', outcome: { status: 'completed', inputVersion: DSH_INPUT_VERSION,
+        finishedAt: new Date(start).toISOString(), entryDecision: { action: 'BUY_YES', token: '123', expiresAt: new Date(start + 300_000).toISOString() } },
+    }] } } as CityDayRecord
+    let reads = 0
+    let sent = 0
+    await submitFirstDshBuy(day, [{ conditionId: 'market', signingVersion: 3, yesTokenId: '123' }], journal, cfg, new Set(), 0, {
+      book: async () => ({ bestBid: null, best: { price: .92, size: 10 }, tick: .01, minSize: 5, at: Date.now() }),
+      warm: async () => ({}),
+      history: async (token, end) => {
+        reads++
+        const points = await passingHistory(token, end)
+        if (phase === 'history_fetch' && reads === 1) t.mock.timers.setTime(start + 2000)
+        if (reads === 2) points.push({ t: end - 1, p: .65 })
+        return points
+      },
+      fak: async (_input, guard) => {
+        t.mock.timers.setTime(start + 2000)
+        guard?.beforeSubmit()
+        sent++
+        return { orderId: 'invalid' }
+      },
+      pair: async () => assert.fail('unexpected GTD'),
+    })
+    assert.equal(reads, phase === 'history_fetch' ? 2 : 1)
+    assert.equal(sent, 0)
+    const event = JSON.parse(String(db.prepare("SELECT fields FROM weather_entry_events WHERE event='dsh_order_skipped'").pluck().get()))
+    assert.equal(event.reason, 'dsh_history_30m_not_passed')
   }
 })

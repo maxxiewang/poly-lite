@@ -48,6 +48,8 @@ test('构建可核对盘口、60分钟历史与领先档平台', async () => {
   assert.equal(leader.book?.spreadCents, 10)
   assert.equal(leader.history60m?.trajectory?.samples, 60)
   assert.equal(leader.history60m?.trajectory?.minimumCents, 60)
+  assert.equal(leader.dshHistory30m.state, 'fail')
+  assert.equal(leader.dshHistory30m.coveredMinutes, 30)
   assert.equal(leader.history60m?.trajectory?.at30m?.priceCents, 80)
   assert.equal(leader.history60m?.trajectory?.directionChanges, 1)
   assert.equal(leader.history60m?.trajectory?.range30m?.rangeCents, 20)
@@ -107,7 +109,8 @@ test('同档复核补读排名外候选，不用其他档的报价，也不改�
   assert.ok(!result.buckets.some(b => b.label === '11°C'))
   const review = result.gateRecheck
   assert.ok(review && 'conditions' in review)
-  assert.equal(review.coveredMinutes, 60)
+  assert.equal(review.coveredMinutes, 30)
+  assert.match(review.conditions[0].rule, /前30分钟全部 > 65¢/)
   assert.equal(review.minimumCents, 81.5)
   assert.deepEqual(review.conditions.map(c => c.state), ['pass', 'fail', 'fail'])
   const partial = (await buildMarketContext({ ...settings, fetchHistory: async () => points.slice(-1),

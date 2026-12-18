@@ -353,7 +353,7 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
       entryDecision: decision.action === 'BUY_YES' && (d.cognition?.opportunity.state !== 'open' || d.phase !== '方向形成中' ||
         !d.facts.length || evidenceBucket?.book?.freshness !== 'recent' || !evidenceBucket.history60m?.trajectory)
         ? { action: 'WAIT', reason: '本轮缺少候选档的有效行情或认知，或已停止复看' }
-        : publishEntry(decision, card.allMarkets, input.at, Date.parse(finishedAt)),
+        : publishEntry(decision, card.allMarkets, input.at, Date.parse(finishedAt), evidenceBucket?.dshHistory30m),
       marketWatches,
       wakeOn: d.wakeOn,
       attention: lastCompleted && d.facts.length > 0 ? d.attention ?? undefined : undefined,

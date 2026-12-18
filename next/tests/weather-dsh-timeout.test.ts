@@ -40,6 +40,7 @@ function fixture(t: TestContext) {
   publish('first')
   const sent: string[] = []
   const api: NonNullable<Parameters<typeof submitFirstDshBuy>[6]> = {
+    history: async (_token, end) => Array.from({ length: 36 }, (_, index) => ({ t: end - (36 - index) * 60, p: .8 })),
     book: async () => ({
       bestBid: null,
       best: { price: 0.9, size: 20 },

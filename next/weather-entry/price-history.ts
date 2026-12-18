@@ -8,7 +8,7 @@ export type HistoryWindow = {
 
 const MINUTE = 60_000
 export const HISTORY_WINDOW_MS = 60 * MINUTE
-const MAX_AGE = 5 * MINUTE
+export const HISTORY_MAX_AGE_MS = 5 * MINUTE
 const EMPTY: HistoryWindow = { samples: 0, minimum: null, fetchedAt: null, newestAt: null }
 
 export function parsePriceHistory(payload: unknown): HistoryPoint[] {
@@ -27,16 +27,16 @@ export function parsePriceHistory(payload: unknown): HistoryPoint[] {
   return Array.from(points, ([t, p]) => ({ t, p })).sort((a, b) => a.t - b.t)
 }
 
-export function historicalWindow(points: readonly HistoryPoint[], at: number, fetchedAt: number, floor?: number): HistoryWindow {
+export function historicalWindow(points: readonly HistoryPoint[], at: number, fetchedAt: number, floor?: number, windowMs = HISTORY_WINDOW_MS): HistoryWindow {
   let index = -1
   let samples = 0
   let minimum = Infinity
   let newestAt: number | null = null
   const floorEvidence: HistoryFloorEvidence | undefined = floor === undefined ? undefined : { below: [] }
-  for (let time = at - HISTORY_WINDOW_MS; time < at; time += MINUTE) {
+  for (let time = at - windowMs; time < at; time += MINUTE) {
     while (index + 1 < points.length && points[index + 1].t * 1000 <= time) index++
     const point = points[index]
-    if (!point || time - point.t * 1000 > MAX_AGE) continue
+    if (!point || time - point.t * 1000 > HISTORY_MAX_AGE_MS) continue
     samples++
     minimum = Math.min(minimum, point.p)
     newestAt = point.t * 1000
@@ -53,7 +53,7 @@ export function historicalWindow(points: readonly HistoryPoint[], at: number, fe
   // half-open window must also participate, including the final minute.
   for (const point of points) {
     const sourceAt = point.t * 1000
-    if (sourceAt < at - HISTORY_WINDOW_MS || sourceAt >= at) continue
+    if (sourceAt < at - windowMs || sourceAt >= at) continue
     minimum = Math.min(minimum, point.p)
     newestAt = Math.max(newestAt ?? 0, sourceAt)
     if (floorEvidence && floor !== undefined && point.p < floor &&
@@ -74,14 +74,14 @@ export function historicalWindow(points: readonly HistoryPoint[], at: number, fe
 export function recentHistoricalCross(points: readonly HistoryPoint[], threshold: number, now: number, after?: number) {
   let i = points.length - 1
   while (i >= 0 && points[i].t * 1000 > now) i--
-  if (i < 1 || points[i].p < threshold || now - points[i].t * 1000 > MAX_AGE) return null
+  if (i < 1 || points[i].p < threshold || now - points[i].t * 1000 > HISTORY_MAX_AGE_MS) return null
   while (i > 0 && points[i - 1].p >= threshold) i--
   if (i === 0) return null
   const previous = points[i - 1], cross = points[i]
   const at = cross.t * 1000
   // A historical retry needs a new below-threshold observation after an ambiguous live crossing.
   if (after !== undefined && previous.t * 1000 <= after) return null
-  if (now - at > MAX_AGE || at - previous.t * 1000 > MAX_AGE || cross.p >= 1) return null
+  if (now - at > HISTORY_MAX_AGE_MS || at - previous.t * 1000 > HISTORY_MAX_AGE_MS || cross.p >= 1) return null
   return { at, previousPrice: previous.p, price: cross.p }
 }
 

@@ -271,8 +271,9 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
               assert.doesNotMatch(JSON.stringify(snapshot), /legacy-queue-size/)
             }
             if (n === 4) {
-              assert.equal(last.outcome.entryDecision.action, 'BUY_YES')
-              assert.equal(last.outcome.entryDecision.token, '101')
+              assert.equal(JSON.parse(turns.at(-1).content).entryDecision.action, 'BUY_YES')
+              assert.equal(last.outcome.entryDecision.action, 'WAIT')
+              assert.match(last.outcome.entryDecision.reason, /DSH 强制：前30分钟全部 > 65¢/)
               assert.match(last.reason, /23°C 热门档急跌/)
               assert.deepEqual(last.marketAlerts[0].quotes.map(q => [q.bid, q.ask, q.bidSize]), [[70, 72, 200], [58, 60, 54]])
               assert.equal(last.outcome.attention.focus, '关注 23°C 报价能否恢复')
