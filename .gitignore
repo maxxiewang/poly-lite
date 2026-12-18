@@ -270,3 +270,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Local NBA and gold research downloads and replay outputs
+/output/nba/**/*.json.gz
+/output/nba/**/*.json
+/output/nba/**/*.csv
+!/output/nba/season/baseline_b_v1/signals.csv
+!/output/nba/season/lock_241_v1/signals.csv
+/output/gold/minute_probe/*.json
+/output/gold/minute_probe/log.txt
