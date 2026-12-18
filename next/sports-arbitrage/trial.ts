@@ -5,7 +5,7 @@ import { trialLimits } from './trial-limits'
 import settings from './trial.json'
 import { withinLimits, conservativeLabel, roiLabel } from './filters'
 
-type Config = typeof settings
+type Config = Omit<typeof settings, 'workerEnabled'>
 type Quote = LiveRow['quotes'][number]
 type Picked = {
   game: string
