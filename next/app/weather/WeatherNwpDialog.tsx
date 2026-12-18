@@ -214,15 +214,15 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
           {model.key.includes('_snapshot_')
             ? model.points.slice(1).map((point, index) => {
               const previous = model.points[index]
-              return point.hour - previous.hour <= 1.01 ? <line key={point.time} x1={x(previous.hour)} y1={y(previous.value)} x2={x(point.hour)} y2={y(point.value)} stroke={model.color} strokeWidth="3" strokeDasharray={model.dashArray} strokeLinecap="round" /> : null
+              return point.hour - previous.hour <= 1.01 ? <line key={point.time} x1={x(previous.hour)} y1={y(previous.value)} x2={x(point.hour)} y2={y(point.value)} stroke={model.color} strokeWidth="1.5" strokeDasharray={model.dashArray} strokeLinecap="round" /> : null
             })
-            : <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 2.5 : 3} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />}
+            : <polyline points={model.points.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={model.color} strokeWidth={model.key === 'tomorrow_15m' ? 1.25 : 1.5} strokeDasharray={model.dashArray} strokeLinecap="round" strokeLinejoin="round" />}
           {model.points.map((point) => {
             const labelled = point === model.peak && point.hour !== START_HOUR && point.hour !== END_HOUR && (model.key === 'qweather' || model.key === 'tomorrow' || (model.key.includes('_snapshot_') && visibleSnapshotCount === 1))
             const labelOffset = model.key === 'qweather' ? 20 : -10
             const selected = selectedReading?.key === model.key && selectedReading.time === point.time
             return <g key={point.time} onClick={() => onSelectReading({ key: model.key, label: model.label, color: model.color, value: point.value, time: point.time, detail: point.capturedAtLocal ? `${point.capturedAtLocal.slice(11)} 抓取` : undefined })} className="cursor-pointer">
-              <circle cx={x(point.hour)} cy={y(point.value)} r={selected ? 5 : point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color} stroke={selected ? 'white' : 'none'} strokeWidth={selected ? 2 : 0}><title>{`${model.label} ${point.time} ${formatTemperature(point.value, unit)}${point.capturedAtLocal ? ` · ${point.capturedAtLocal.slice(11)} 抓取` : ''}`}</title></circle>
+              <circle cx={x(point.hour)} cy={y(point.value)} r={selected ? 5 : point === model.peak ? 3 : model.key === 'tomorrow_15m' ? 1.5 : 2} fill={model.color} stroke={selected ? 'white' : 'none'} strokeWidth={selected ? 2 : 0}><title>{`${model.label} ${point.time} ${formatTemperature(point.value, unit)}${point.capturedAtLocal ? ` · ${point.capturedAtLocal.slice(11)} 抓取` : ''}`}</title></circle>
               <circle cx={x(point.hour)} cy={y(point.value)} r={mobile ? 9 : 7} fill="transparent" />
               {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value, unit)}</text> : null}
             </g>
