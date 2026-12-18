@@ -35,6 +35,13 @@ services:
     command: ["node", "--import", "tsx", "scripts/tomorrow-hourly-archive.ts"]
     networks: [default, shared]
 
+  madis-archive:
+    <<: *weather-runtime
+    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
+    stop_grace_period: 60s
+    command: ["node", "--import", "tsx", "scripts/madis-archive.ts"]
+    networks: [default, shared]
+
   weather-mcp:
     <<: *app
     command: ["node", "--import", "tsx", "scripts/weather-mcp-http.ts"]

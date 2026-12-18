@@ -37,6 +37,7 @@ ACTIVE_PM2_APPS=(
   "sports-middle-live"
   "qweather-archive"
   "tomorrow-hourly-archive"
+  "madis-archive"
   "weather-entry"
   "weather-stop-loss"
 )

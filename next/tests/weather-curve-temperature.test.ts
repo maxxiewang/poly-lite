@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
 import { CombinedCurve, WeatherNwpDialog } from '../app/weather/WeatherNwpDialog'
 import { weatherCities } from '../app/weather/cities'
+import type { MadisCurveRow } from '../app/weather/madis-types'
 import { marketTemperatureAxis, formatTemperature, temperatureInUnit } from '../app/weather/temperature-display'
 
 const marketLabels = ['60°F or higher', '56-57°F', '53°F or below', '58–59°F', '54-55°F']
@@ -94,6 +95,19 @@ test('METAR, NWP, and archived model curves use the same display unit and market
     assert.doesNotMatch(celsius, /°F/)
     const reference = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, marketLabels: [], unit: 'C' }))
     assert.match(reference, /1°C 参考档（未取得完整盘口）/)
+
+    const madisRows: MadisCurveRow[] = ['10:00', '10:05', '10:20'].map((time) => ({
+      station: 'KORD', observedAtLocal: `${date}T${time}`, observedAtUtc: `${date}T${time}:00Z`,
+      receivedAtUtc: `${date}T11:00:00Z`, receivedAtLocal: `${date}T11:00`,
+      firstSeenAtUtc: `${date}T11:05:00Z`, firstSeenAtLocal: `${date}T11:05`, updatedAtUtc: `${date}T11:05:00Z`,
+      tempC: 15, wholeDegree: true, quality: 'V',
+    }))
+    const madis = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, models: [], metarRows: [], madisRows, unit: 'F' }))
+    assert.match(madis, /MADIS 高频实况/)
+    assert.match(madis, /MADIS 10:00 59\.0°F · 原始 15°C（整数） · 量化区间 58\.1°F–59\.9°F/)
+    assert.equal((madis.match(/fill="#16a34a" fill-opacity="0.13"/g) ?? []).length, 1)
+    assert.equal((madis.match(/stroke="#16a34a" stroke-width="1.8"/g) ?? []).length, 1)
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, madisRows, unit: 'C' })), /MADIS 高频实况/)
 
     const renderCity = (cityId: number) => renderToStaticMarkup(React.createElement(WeatherNwpDialog, {
       card: { city: weatherCities.find((city) => city.id === cityId)!, date, metarRows: props.metarRows },

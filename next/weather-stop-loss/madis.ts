@@ -1,34 +1,23 @@
-import { gunzipSync } from 'node:zlib'
-import { NetCDFReader } from 'netcdfjs'
+import { decodeMadisObservations, fetchMadisFile, MADIS_FRESHNESS_MS, MADIS_HOUR_MS } from '../weather-madis/source'
 
 export type MadisReading = { station:string; observedAt:number; receivedAt:number; wholeC:number }
-const maxAge = 15 * 60_000
-const hour = 3600_000
+const maxAge = MADIS_FRESHNESS_MS
+const hour = MADIS_HOUR_MS
 
 export function decodeMadis(data:Uint8Array, now:number) {
-  const file = new NetCDFReader(gunzipSync(data,{maxOutputLength:64*1024*1024}))
-  const [ids,observations,received,kelvin,quality] =
-    ['stationId','observationTime','receivedTime','temperature','temperatureDD'].map(key=>file.getDataVariable(key))
   const latest = new Map<string,MadisReading>()
-  for (let i=0;i<ids.length;i++) {
-    const station = String(ids[i]).replace(/\0/g,'').trim()
-    const observedAt = Number(observations[i])*1000, receivedAt = Number(received[i])*1000
-    const c = Number(kelvin[i])-273.15
-    if (!/^K[A-Z0-9]{3}$/.test(station) || !/^[CSV]/.test(String(quality[i])) ||
-        !(observedAt >= now-maxAge && observedAt <= receivedAt && receivedAt <= now) ||
-        !(c>=-80 && c<=60) || Math.abs(c-Math.round(c))>0.001) continue
+  for (const {station, observedAt, receivedAt, tempC, wholeDegree} of decodeMadisObservations(data, now)) {
+    if (observedAt < now - maxAge || !wholeDegree) continue
     if ((latest.get(station)?.observedAt ?? 0) < observedAt)
-      latest.set(station,{station,observedAt,receivedAt,wholeC:Math.round(c)})
+      latest.set(station,{station,observedAt,receivedAt,wholeC:tempC})
   }
   return latest
 }
 
 async function download(at:number) {
-  const key = new Date(at).toISOString().slice(0,13).replaceAll('-','').replace('T','_')
-  const res = await fetch('https://madis-data.ncep.noaa.gov/madisPublic1/data/LDAD/hfmetar/netCDF/'+key+'00.gz',
-    {signal:AbortSignal.timeout(10000),cache:'no-store'})
-  if (!res.ok) throw new Error('MADIS HTTP '+res.status)
-  return decodeMadis(new Uint8Array(await res.arrayBuffer()),Date.now())
+  const file = await fetchMadisFile(at, undefined, 10_000)
+  if (!file.data) throw new Error('MADIS 缺少文件内容')
+  return decodeMadis(file.data, file.checkedAt)
 }
 
 // One background refresh shared across US stations, including the preceding file near UTC hour boundaries.
