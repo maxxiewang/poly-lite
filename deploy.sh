@@ -35,12 +35,16 @@ ACTIVE_PM2_APPS=(
   "next-app"
   "weather-dsh"
   "sports-middle-live"
-  "sports-arbitrage-live"
   "qweather-archive"
   "tomorrow-hourly-archive"
   "weather-entry"
   "weather-stop-loss"
 )
+
+# Temporarily disable the cross-platform sports arbitrage worker by default.
+if [ "${SPORTS_ARB_WORKER_ENABLED:-false}" = true ]; then
+  ACTIVE_PM2_APPS+=("sports-arbitrage-live")
+fi
 
 # Retired services are removed on every deployment so an old PM2 dump cannot
 # revive a Crypto, weather, A-share, or experimental worker after a reboot.
@@ -215,6 +219,9 @@ npm run polymarket:v2-preflight -- --credentials-only
 # Reconcile PM2 to the explicit current service set.
 echo "♻️ 更新 PM2 服务..."
 stop_pm2_apps "${RETIRED_PM2_APPS[@]}"
+if [ "${SPORTS_ARB_WORKER_ENABLED:-false}" != true ]; then
+  stop_pm2_apps sports-arbitrage-live
+fi
 
 # Stop legacy Python services only after a successful build and after their
 # possible PM2 wrappers are gone. This keeps a failed build from taking down

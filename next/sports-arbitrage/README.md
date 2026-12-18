@@ -53,6 +53,8 @@
 
 在 next 目录使用 Node 24 运行 `node --env-file=.env.local --import tsx scripts/sports-arbitrage-live.ts --watch`。去掉 --watch 可单次扫描。生产部署由 PM2 单实例 sports-arbitrage-live 执行，密钥通过运行环境或未跟踪的 .env.production.local 注入。
 
+生产部署默认暂停该 Worker，并移除已有的 sports-arbitrage-live PM2 进程。恢复时在仓库根目录执行 `SPORTS_ARB_WORKER_ENABLED=true bash deploy.sh`，该开关需在每次部署时传入。
+
 每轮按 Predict SPORTS_NBA 开放市场游标读至末页，去重后保留胜负、让分、大小分，按关联 ID 查询 Gamma。分页失败和重复游标均标记未完成。目录完整不等于可估价，缺失关联、规则不一致、缺少有效报价及数量不足的盘口不会判为盈利。常驻模式每 60 秒启动一次全量目录和 REST 盘口复核，不重叠执行。Predict 限流后至少等待 60 秒。单次扫描仍使用 REST。
 
 常驻模式订阅 [Predict 行情及交易状态](https://dev.predict.fun/websocket) 和已匹配的 Polymarket 两侧 token。Predict 全量替换订单簿，平台可能合并连续更新。Poly 依据 [NEX 序号规则](https://docs.polymarket.com/nex/market-feed-sequencing) 按资产处理快照、增量及漏包重订。仅当连接健康、初始盘口已到达、市场状态与费率可核验时才对对应方向估价。本地卖盘与 Poly 推送的最优卖价冲突或出现买卖交叉时，清空对应订单簿并重订。仅买盘变化不会给未变的卖盘更新时间。心跳超时、断线或序列缺口会清除受影响缓存。每轮比对复核期间没有收到变更的本地盘口，出现差异时重订。持续两分钟没有刷新目录则停用旧订阅。

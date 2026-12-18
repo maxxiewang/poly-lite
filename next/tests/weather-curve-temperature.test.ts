@@ -4,9 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
 import { CombinedCurve, WeatherNwpDialog } from '../app/weather/WeatherNwpDialog'
 import { weatherCities } from '../app/weather/cities'
-import { fahrenheitAxis, formatTemperature, temperatureInUnit } from '../app/weather/temperature-display'
+import { marketTemperatureAxis, formatTemperature, temperatureInUnit } from '../app/weather/temperature-display'
 
 const marketLabels = ['60°F or higher', '56-57°F', '53°F or below', '58–59°F', '54-55°F']
+const celsiusLabels = ['17°C or higher', '14°C', '13°C or below', '16°C', '15°C']
 
 test('Fahrenheit conversion preserves fractional readings and Celsius display', () => {
   assert.equal(formatTemperature(14.8, 'F'), '58.6°F')
@@ -16,7 +17,7 @@ test('Fahrenheit conversion preserves fractional readings and Celsius display', 
 })
 
 test('axis uses real market ranges and the half-degree rounding boundaries', () => {
-  const axis = fahrenheitAxis([52, 61], marketLabels)
+  const axis = marketTemperatureAxis([52, 61], marketLabels, 'F')
   assert.equal(axis.actual, true)
   assert.deepEqual(axis.bands, [
     { lower: 50.5, upper: 53.5, label: '≤53°F' },
@@ -25,20 +26,40 @@ test('axis uses real market ranges and the half-degree rounding boundaries', () 
     { lower: 57.5, upper: 59.5, label: '58–59°F' },
     { lower: 59.5, upper: 62.5, label: '≥60°F' },
   ])
-  const below = fahrenheitAxis([32, 36], marketLabels)
+  const below = marketTemperatureAxis([32, 36], marketLabels, 'F')
   assert.equal(below.bands.length, 1)
   assert.equal(below.bands[0].label, '≤53°F')
   assert.equal(below.maximum, 37.5)
 })
 
 test('reference bands align with known odd-start ranges and cover negative temperatures', () => {
-  const axis = fahrenheitAxis([55, 57], ['55-56°F'])
+  const axis = marketTemperatureAxis([55, 57], ['55-56°F'], 'F')
   assert.equal(axis.actual, false)
   assert.ok(axis.bands.some((band) => band.label === '55–56°F' && band.lower === 54.5 && band.upper === 56.5))
-  const negative = fahrenheitAxis([-5, -2], ['-6°F or below', '-5--4°F', '-3°F or higher'])
+  const negative = marketTemperatureAxis([-5, -2], ['-6°F or below', '-5--4°F', '-3°F or higher'], 'F')
   assert.equal(negative.actual, true)
   assert.ok(negative.bands.some((band) => band.lower === -5.5 && band.upper === -3.5))
-  assert.equal(fahrenheitAxis([52, 54], ['52-53°F', '56°F or higher']).actual, false)
+  assert.equal(marketTemperatureAxis([52, 54], ['52-53°F', '56°F or higher'], 'F').actual, false)
+})
+
+test('Celsius uses one-degree market bands, including open-ended and negative outcomes', () => {
+  const axis = marketTemperatureAxis([12, 18], celsiusLabels, 'C')
+  assert.equal(axis.actual, true)
+  assert.deepEqual(axis.bands, [
+    { lower: 10.5, upper: 13.5, label: '≤13°C' },
+    { lower: 13.5, upper: 14.5, label: '14°C' },
+    { lower: 14.5, upper: 15.5, label: '15°C' },
+    { lower: 15.5, upper: 16.5, label: '16°C' },
+    { lower: 16.5, upper: 19.5, label: '≥17°C' },
+  ])
+  const negative = marketTemperatureAxis([-2.4, 0.4], ['−2°C or below', '-1°C', '0°C', '1°C or higher'], 'C')
+  assert.equal(negative.actual, true)
+  assert.ok(negative.bands.some((band) => band.lower === -1.5 && band.upper === -0.5 && band.label === '-1°C'))
+  const reference = marketTemperatureAxis([14.4, 15.6], ['14°C'], 'C')
+  assert.equal(reference.actual, false)
+  assert.equal(reference.referenceWidth, 1)
+  assert.ok(reference.bands.some((band) => band.lower === 14.5 && band.upper === 15.5 && band.label === '15°C'))
+  assert.equal(marketTemperatureAxis([14, 16], ['14°C or below', '15°F', '16°C or higher'], 'C').actual, false)
 })
 
 test('METAR, NWP, and archived model curves use the same display unit and market axis', () => {
@@ -63,10 +84,16 @@ test('METAR, NWP, and archived model curves use the same display unit and market
     assert.match(html, /58–59°F/)
     assert.match(html, /Polymarket 温度档/)
     assert.doesNotMatch(html, /°C/)
-    const celsius = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, unit: 'C' }))
+    const celsius = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, marketLabels: celsiusLabels, unit: 'C' }))
     assert.match(celsius, /METAR 10:00 15\.0°C/)
     assert.match(celsius, /ECMWF 10:00 15\.0°C/)
-    assert.doesNotMatch(celsius, /°F|Polymarket 温度档/)
+    assert.match(celsius, /Tomorrow\.io 15 分钟 10:15 14\.8°C/)
+    assert.match(celsius, /和风 09:00 档 11:00 16\.0°C/)
+    assert.match(celsius, /Polymarket 温度档/)
+    assert.match(celsius, />15°C<\/text>/)
+    assert.doesNotMatch(celsius, /°F/)
+    const reference = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, marketLabels: [], unit: 'C' }))
+    assert.match(reference, /1°C 参考档（未取得完整盘口）/)
 
     const renderCity = (cityId: number) => renderToStaticMarkup(React.createElement(WeatherNwpDialog, {
       card: { city: weatherCities.find((city) => city.id === cityId)!, date, metarRows: props.metarRows },

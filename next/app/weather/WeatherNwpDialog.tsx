@@ -6,7 +6,7 @@ import { Info, RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot, type QWeatherSnapshotSlot } from './qweather-snapshot-slots'
-import { fahrenheitAxis, formatTemperature, temperatureInUnit, type TemperatureUnit } from './temperature-display'
+import { marketTemperatureAxis, formatTemperature, temperatureInUnit, type TemperatureUnit } from './temperature-display'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
@@ -32,7 +32,7 @@ const END_HOUR = 24
 const CHART_WIDTH = 960
 const CHART_HEIGHT = 320
 const CHART_LEFT = 54
-const CHART_RIGHT = 24
+const CHART_RIGHT = 42
 const CHART_TOP = 28
 const CHART_BOTTOM = 38
 const SNAPSHOT_COLORS = ['#c2410c', '#0369a1', '#7e22ce', '#a16207', '#0f766e', '#be185d', '#4d7c0f', '#4338ca', '#b91c1c', '#0e7490', '#6d28d9', '#92400e', '#15803d', '#c026d3', '#1d4ed8', '#9f1239']
@@ -94,8 +94,8 @@ function SnapshotPicker({ title, slots, selectedHours, onChange, source }: { tit
 export function CombinedCurve({ models, metarRows, date, unit, marketLabels, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; date: string; unit: TemperatureUnit; marketLabels: readonly string[]; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
   const mobile = useMobileViewport()
   const chartWidth = mobile ? 350 : CHART_WIDTH
-  const chartLeft = unit === 'F' ? 72 : mobile ? 48 : CHART_LEFT
-  const chartRight = unit === 'F' ? 42 : mobile ? 12 : CHART_RIGHT
+  const chartLeft = unit === 'F' ? 72 : CHART_LEFT
+  const chartRight = CHART_RIGHT
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(['gfs_global'])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
@@ -125,16 +125,13 @@ export function CombinedCurve({ models, metarRows, date, unit, marketLabels, sel
   const values = [...visibleSeries.flatMap((model) => model.points.map((point) => point.value)), ...visibleMetarPoints.map((point) => point.value)]
   const displayValues = values.map((value) => temperatureInUnit(value, unit))
   const axisValues = displayValues.length ? displayValues : [0]
-  const marketAxis = unit === 'F' ? fahrenheitAxis(axisValues, marketLabels) : null
-  const minimum = marketAxis?.minimum ?? Math.floor(Math.min(...axisValues) - 1)
-  const maximum = marketAxis?.maximum ?? Math.ceil(Math.max(...axisValues) + 1)
+  const marketAxis = marketTemperatureAxis(axisValues, marketLabels, unit)
+  const { minimum, maximum, referenceWidth } = marketAxis
   const range = Math.max(maximum - minimum, 1)
-  const chartHeight = Math.max(mobile ? 330 : CHART_HEIGHT, marketAxis ? Math.min(640, CHART_TOP + CHART_BOTTOM + range * 12) : 0)
-  const tickStep = Math.max(2, 2 * Math.ceil(range / 20))
+  const chartHeight = Math.max(mobile ? 330 : CHART_HEIGHT, Math.min(640, CHART_TOP + CHART_BOTTOM + range * 24 / referenceWidth))
+  const tickStep = referenceWidth * Math.max(1, Math.ceil(range / (referenceWidth * 10)))
   const firstTick = Math.ceil(minimum / tickStep) * tickStep
-  const temperatureTicks = marketAxis
-    ? Array.from({ length: Math.floor((maximum - firstTick) / tickStep) + 1 }, (_, index) => firstTick + index * tickStep)
-    : Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
+  const temperatureTicks = Array.from({ length: Math.floor((maximum - firstTick) / tickStep) + 1 }, (_, index) => firstTick + index * tickStep)
   const x = (hour: number) => chartLeft + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (chartWidth - chartLeft - chartRight)
   const yDisplay = (value: number) => CHART_TOP + (maximum - value) / range * (chartHeight - CHART_TOP - CHART_BOTTOM)
   const y = (value: number) => yDisplay(temperatureInUnit(value, unit))
@@ -159,10 +156,10 @@ export function CombinedCurve({ models, metarRows, date, unit, marketLabels, sel
           </span>
         })}
       </div>
-      {marketAxis && values.length ? <p className="mt-2 text-[11px] text-muted-foreground">{marketAxis.actual ? 'Polymarket 温度档' : '2°F 参考档（未取得完整盘口）'} · 整度四舍五入分档，读数保留小数</p> : null}
+      {values.length ? <p className="mt-2 text-[11px] text-muted-foreground">{marketAxis.actual ? 'Polymarket 温度档' : `${referenceWidth}°${unit} 参考档（未取得完整盘口）`} · 整度四舍五入分档，读数保留小数</p> : null}
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
       <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线（°${unit}），含 METAR 实况和 Tomorrow.io 15 分钟预报，当地全天`}>
-        {marketAxis?.bands.map((band, index) => <g key={band.label}>
+        {marketAxis.bands.map((band, index) => <g key={band.label}>
           <rect x={chartLeft} y={yDisplay(band.upper)} width={chartWidth - chartLeft - chartRight} height={yDisplay(band.lower) - yDisplay(band.upper)} fill="#94a3b8" fillOpacity={index % 2 === 0 ? 0.12 : 0.035} />
           <line x1={chartLeft} x2={chartWidth - chartRight} y1={yDisplay(band.upper)} y2={yDisplay(band.upper)} stroke="#94a3b8" strokeOpacity="0.55" strokeDasharray="4 4" />
           <text x={chartLeft - 7} y={yDisplay((band.lower + band.upper) / 2) + 4} textAnchor="end" fontSize={mobile ? 10 : 11} fill="currentColor" className="text-muted-foreground">{band.label}</text>
@@ -171,12 +168,9 @@ export function CombinedCurve({ models, metarRows, date, unit, marketLabels, sel
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
           <text x={x(hour)} y={chartHeight - 10} textAnchor="middle" fontSize={mobile ? 12 : 10} fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
         </g>)}
-        {temperatureTicks.map((value) => marketAxis ? <g key={value}>
+        {temperatureTicks.map((value) => <g key={value}>
           <line x1={chartWidth - chartRight} x2={chartWidth - chartRight + 4} y1={yDisplay(value)} y2={yDisplay(value)} stroke="#94a3b8" strokeOpacity="0.65" />
-          <text x={chartWidth - chartRight + 7} y={yDisplay(value) + 4} fontSize={10} fill="currentColor" className="text-muted-foreground">{value}°F</text>
-        </g> : <g key={value}>
-          <line x1={chartLeft} x2={chartWidth - chartRight} y1={yDisplay(value)} y2={yDisplay(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
-          <text x={chartLeft - 8} y={yDisplay(value) + 4} textAnchor="end" fontSize={mobile ? 12 : 10} fill="#94a3b8">{value.toFixed(1)}°C</text>
+          <text x={chartWidth - chartRight + 7} y={yDisplay(value) + 4} fontSize={10} fill="currentColor" className="text-muted-foreground">{value}°{unit}</text>
         </g>)}
         <line x1={chartLeft} x2={chartLeft} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         <line x1={chartLeft} x2={chartWidth - chartRight} y1={chartHeight - CHART_BOTTOM} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
