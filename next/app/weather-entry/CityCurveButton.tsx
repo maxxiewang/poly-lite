@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { WeatherNwpDialog } from '../weather/WeatherNwpDialog'
 import type { WeatherCity } from '../weather/cities'
 import type { MetarRow } from '../weather/metar-temperature'
+import type { WatchedCityDay } from '@/weather-entry/status-types'
 
 type Snapshot = { rows: MetarRow[]; checked: number | null; needsRefresh?: boolean; refreshFailed?: boolean }
 
-export function CityCurveButton({ city, day, mobile = false }: { city: WeatherCity; day: string; mobile?: boolean }) {
+export function CityCurveButton({ city, day, mobile = false, market }: { city: WeatherCity; day: string; mobile?: boolean; market?: WatchedCityDay | null }) {
   const [open, setOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<{ key: string; data: Snapshot } | null>(null)
   const [status, setStatus] = useState<'loading' | 'failed'>()
@@ -51,10 +52,11 @@ export function CityCurveButton({ city, day, mobile = false }: { city: WeatherCi
     timeZone: city.timezone, hour: '2-digit', minute: '2-digit',
   }) : null
   const latest = data?.rows[0]?.observedAtLocal.slice(11)
+  const marketLabels = market?.bucketProgress?.length ? market.bucketProgress.map((bucket) => bucket.label) : market?.leadingBucket ? [market.leadingBucket] : []
   return <>
     <button type="button" onClick={() => { setStatus('loading'); setOpen(true) }} aria-label={city.nameCn + ' ' + day + ' 曲线'}
       className={(mobile ? 'inline-flex min-h-11 min-w-11 justify-center' : 'ml-2 inline-flex min-h-7 font-normal') + ' items-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'}>曲线</button>
-    {open && <WeatherNwpDialog card={{ city, date: day, metarRows: data?.rows ?? [] }} metarStatus={status}
+    {open && <WeatherNwpDialog card={{ city, date: day, metarRows: data?.rows ?? [] }} metarStatus={status} marketLabels={marketLabels}
       metarNote={data ? `${latest ? '最新报文 ' + latest : '当天暂无归档报文'}${checked ? ' · 上次成功检查 ' + checked : ''}（当地时间）` : undefined}
       onClose={() => setOpen(false)} />}
   </>

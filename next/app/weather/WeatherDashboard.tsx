@@ -24,7 +24,7 @@ const WeatherNwpDialog = dynamic(() => import('./WeatherNwpDialog').then((module
 const AirportReportsDialog = dynamic(() => import('./AirportReportsDialog').then((module) => module.AirportReportsDialog))
 
 type Market = { id: string; label: string; yesPrice: number | null; noPrice: number | null; volume: number | null; liquidity: number | null; acceptingOrders: boolean; updatedAt: string | null }
-type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; taf?: TafSummary; markets: Market[]; errors: string[] }
+type WeatherCard = { city: WeatherCity; date: string; eventHref: string; eventTitle: string | null; metarRows: MetarRow[]; taf?: TafSummary; markets: Market[]; allMarkets?: Market[]; errors: string[] }
 type DashboardResponse = { success: boolean; generatedAt: string; cards: WeatherCard[] }
 type TafFallbackResponse = { success: boolean; summaries?: Record<string, TafSummary> }
 
@@ -407,7 +407,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
       </div>
       {reportDialog ? <AirportReportsDialog city={reportDialog.card.city} metarRows={reportDialog.card.metarRows} initialTab={reportDialog.tab} onClose={() => setReportDialog(null)} /> : null}
       {backtestDialog ? <WeatherBacktestDialog city={backtestDialog.city} topTierPriceCents={backtestDialog.topTierPriceCents} onClose={() => setBacktestDialog(null)} /> : null}
-      {nwpDialog ? <WeatherNwpDialog key={`${nwpDialog.card.city.id}-${nwpDialog.card.date}`} card={nwpDialog.card} onClose={() => setNwpDialog(null)} /> : null}
+      {nwpDialog ? <WeatherNwpDialog key={`${nwpDialog.card.city.id}-${nwpDialog.card.date}`} card={nwpDialog.card} marketLabels={(nwpDialog.card.allMarkets ?? nwpDialog.card.markets).map((market) => market.label)} onClose={() => setNwpDialog(null)} /> : null}
       {opinionDialog ? <NwpOpinionDialog key={`${opinionDialog.card.city.id}-${opinionDialog.card.date}`} city={opinionDialog.card.city} date={opinionDialog.card.date} onOpenCurve={() => { setOpinionDialog(null); setNwpDialog(opinionDialog) }} onClose={() => setOpinionDialog(null)} /> : null}
     </div>
   )

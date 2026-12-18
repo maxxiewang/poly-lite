@@ -112,7 +112,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
         <MarketLink row={row} className="min-h-11" />
         <button type="button" aria-haspopup="dialog" aria-label={item.nameCn + ' ' + localDay + ' 查看诊断'}
           className={'inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-teal-400'} onClick={onDiagnose}>查看</button>
-        <CityCurveButton city={item} day={localDay} mobile/>
+        <CityCurveButton city={item} day={localDay} mobile market={market}/>
       </div>
     </div>
     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
@@ -282,7 +282,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
                 onClick={() => diagnose(row)}>
                 查看
               </button>
-              <CityCurveButton city={item} day={localDay}/>
+              <CityCurveButton city={item} day={localDay} market={market}/>
               </div>
             </td>
             {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} ended={ended} table /> : <><td>—</td><td>{ended ? '已结束' : '—'}</td></>}

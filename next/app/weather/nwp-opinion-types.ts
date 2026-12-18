@@ -1,3 +1,5 @@
+import { formatTemperature, type TemperatureUnit } from './temperature-display'
+
 export type NwpPeak = {
   temperatureC: number
   firstLocal: string
@@ -70,8 +72,8 @@ export type NwpHistory = {
   sources: { qweather: NwpSourceHistory; tomorrow: NwpSourceHistory }
 }
 
-export function formatNwpPeak(peak: NwpPeak | null) {
+export function formatNwpPeak(peak: NwpPeak | null, unit: TemperatureUnit = 'C') {
   if (!peak) return '暂无可用预报'
   const time = peak.firstLocal === peak.lastLocal ? peak.firstLocal : `${peak.firstLocal}–${peak.lastLocal}`
-  return `${peak.temperatureC.toFixed(1)}°C · ${time}`
+  return `${formatTemperature(peak.temperatureC, unit)} · ${time}`
 }

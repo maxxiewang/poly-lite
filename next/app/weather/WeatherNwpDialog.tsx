@@ -6,6 +6,7 @@ import { Info, RefreshCw, X } from 'lucide-react'
 
 import type { WeatherCity } from './cities'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot, type QWeatherSnapshotSlot } from './qweather-snapshot-slots'
+import { fahrenheitAxis, formatTemperature, temperatureInUnit, type TemperatureUnit } from './temperature-display'
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
@@ -13,9 +14,6 @@ type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
 type NwpResponse = { success: boolean; date?: string; models?: Model[]; qweatherSnapshots?: QWeatherSnapshot[]; tomorrowSnapshots?: QWeatherSnapshot[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
-function formatTemperature(value: number | null | undefined) {
-  return value == null ? '—' : `${value.toFixed(1)}°C`
-}
 
 type ModelStyle = { color: string; label: string; dashArray?: string }
 const MODEL_STYLE: Record<string, ModelStyle> = {
@@ -93,12 +91,11 @@ function SnapshotPicker({ title, slots, selectedHours, onChange, source }: { tit
   </details>
 }
 
-function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; date: string; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
+export function CombinedCurve({ models, metarRows, date, unit, marketLabels, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; date: string; unit: TemperatureUnit; marketLabels: readonly string[]; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
   const mobile = useMobileViewport()
   const chartWidth = mobile ? 350 : CHART_WIDTH
-  const chartHeight = mobile ? 330 : CHART_HEIGHT
-  const chartLeft = mobile ? 48 : CHART_LEFT
-  const chartRight = mobile ? 12 : CHART_RIGHT
+  const chartLeft = unit === 'F' ? 72 : mobile ? 48 : CHART_LEFT
+  const chartRight = unit === 'F' ? 42 : mobile ? 12 : CHART_RIGHT
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(['gfs_global'])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
@@ -126,12 +123,21 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
   const visibleSeries = series.filter((model) => !hiddenSeriesKeys.includes(model.key))
   const visibleMetarPoints = hiddenSeriesKeys.includes('metar') ? [] : metarPoints
   const values = [...visibleSeries.flatMap((model) => model.points.map((point) => point.value)), ...visibleMetarPoints.map((point) => point.value)]
-  const minimum = Math.floor(Math.min(...(values.length ? values : [0])) - 1)
-  const maximum = Math.ceil(Math.max(...(values.length ? values : [0])) + 1)
+  const displayValues = values.map((value) => temperatureInUnit(value, unit))
+  const axisValues = displayValues.length ? displayValues : [0]
+  const marketAxis = unit === 'F' ? fahrenheitAxis(axisValues, marketLabels) : null
+  const minimum = marketAxis?.minimum ?? Math.floor(Math.min(...axisValues) - 1)
+  const maximum = marketAxis?.maximum ?? Math.ceil(Math.max(...axisValues) + 1)
   const range = Math.max(maximum - minimum, 1)
-  const temperatureTicks = Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
+  const chartHeight = Math.max(mobile ? 330 : CHART_HEIGHT, marketAxis ? Math.min(640, CHART_TOP + CHART_BOTTOM + range * 12) : 0)
+  const tickStep = Math.max(2, 2 * Math.ceil(range / 20))
+  const firstTick = Math.ceil(minimum / tickStep) * tickStep
+  const temperatureTicks = marketAxis
+    ? Array.from({ length: Math.floor((maximum - firstTick) / tickStep) + 1 }, (_, index) => firstTick + index * tickStep)
+    : Array.from({ length: 5 }, (_, index) => minimum + index * range / 4)
   const x = (hour: number) => chartLeft + (hour - START_HOUR) / (END_HOUR - START_HOUR) * (chartWidth - chartLeft - chartRight)
-  const y = (value: number) => CHART_TOP + (maximum - value) / range * (chartHeight - CHART_TOP - CHART_BOTTOM)
+  const yDisplay = (value: number) => CHART_TOP + (maximum - value) / range * (chartHeight - CHART_TOP - CHART_BOTTOM)
+  const y = (value: number) => yDisplay(temperatureInUnit(value, unit))
   const metarPeak = visibleMetarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null)
   const legend = [
     ...(metarPoints.length ? [{ key: 'metar', label: 'METAR', color: METAR_COLOR, peak: metarPoints.reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null) }] : []),
@@ -153,15 +159,24 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
           </span>
         })}
       </div>
+      {marketAxis && values.length ? <p className="mt-2 text-[11px] text-muted-foreground">{marketAxis.actual ? 'Polymarket 温度档' : '2°F 参考档（未取得完整盘口）'} · 整度四舍五入分档，读数保留小数</p> : null}
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线，含 METAR 实况和 Tomorrow.io 15 分钟预报，当地全天`}>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线（°${unit}），含 METAR 实况和 Tomorrow.io 15 分钟预报，当地全天`}>
+        {marketAxis?.bands.map((band, index) => <g key={band.label}>
+          <rect x={chartLeft} y={yDisplay(band.upper)} width={chartWidth - chartLeft - chartRight} height={yDisplay(band.lower) - yDisplay(band.upper)} fill="#94a3b8" fillOpacity={index % 2 === 0 ? 0.12 : 0.035} />
+          <line x1={chartLeft} x2={chartWidth - chartRight} y1={yDisplay(band.upper)} y2={yDisplay(band.upper)} stroke="#94a3b8" strokeOpacity="0.55" strokeDasharray="4 4" />
+          <text x={chartLeft - 7} y={yDisplay((band.lower + band.upper) / 2) + 4} textAnchor="end" fontSize={mobile ? 10 : 11} fill="currentColor" className="text-muted-foreground">{band.label}</text>
+        </g>)}
         {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index).filter((hour) => !mobile || (hour - START_HOUR) % 3 === 0).map((hour) => <g key={hour}>
           <line x1={x(hour)} x2={x(hour)} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.2" strokeDasharray="4 6" />
           <text x={x(hour)} y={chartHeight - 10} textAnchor="middle" fontSize={mobile ? 12 : 10} fill="#94a3b8">{String(hour).padStart(2, '0')}:00</text>
         </g>)}
-        {temperatureTicks.map((value) => <g key={value}>
-          <line x1={chartLeft} x2={chartWidth - chartRight} y1={y(value)} y2={y(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
-          <text x={chartLeft - 8} y={y(value) + 4} textAnchor="end" fontSize={mobile ? 12 : 10} fill="#94a3b8">{value.toFixed(1)}°C</text>
+        {temperatureTicks.map((value) => marketAxis ? <g key={value}>
+          <line x1={chartWidth - chartRight} x2={chartWidth - chartRight + 4} y1={yDisplay(value)} y2={yDisplay(value)} stroke="#94a3b8" strokeOpacity="0.65" />
+          <text x={chartWidth - chartRight + 7} y={yDisplay(value) + 4} fontSize={10} fill="currentColor" className="text-muted-foreground">{value}°F</text>
+        </g> : <g key={value}>
+          <line x1={chartLeft} x2={chartWidth - chartRight} y1={yDisplay(value)} y2={yDisplay(value)} stroke="#94a3b8" strokeOpacity="0.24" strokeDasharray="4 6" />
+          <text x={chartLeft - 8} y={yDisplay(value) + 4} textAnchor="end" fontSize={mobile ? 12 : 10} fill="#94a3b8">{value.toFixed(1)}°C</text>
         </g>)}
         <line x1={chartLeft} x2={chartLeft} y1={CHART_TOP} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
         <line x1={chartLeft} x2={chartWidth - chartRight} y1={chartHeight - CHART_BOTTOM} y2={chartHeight - CHART_BOTTOM} stroke="#94a3b8" strokeOpacity="0.5" />
@@ -177,16 +192,16 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
             const labelOffset = model.key === 'qweather' ? 20 : -10
             const selected = selectedReading?.key === model.key && selectedReading.time === point.time
             return <g key={point.time} onClick={() => onSelectReading({ key: model.key, label: model.label, color: model.color, value: point.value, time: point.time, detail: point.capturedAtLocal ? `${point.capturedAtLocal.slice(11)} 抓取` : undefined })} className="cursor-pointer">
-              <circle cx={x(point.hour)} cy={y(point.value)} r={selected ? 5 : point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color} stroke={selected ? 'white' : 'none'} strokeWidth={selected ? 2 : 0}><title>{`${model.label} ${point.time} ${formatTemperature(point.value)}${point.capturedAtLocal ? ` · ${point.capturedAtLocal.slice(11)} 抓取` : ''}`}</title></circle>
+              <circle cx={x(point.hour)} cy={y(point.value)} r={selected ? 5 : point === model.peak ? 4 : model.key === 'tomorrow_15m' ? 2 : 3} fill={model.color} stroke={selected ? 'white' : 'none'} strokeWidth={selected ? 2 : 0}><title>{`${model.label} ${point.time} ${formatTemperature(point.value, unit)}${point.capturedAtLocal ? ` · ${point.capturedAtLocal.slice(11)} 抓取` : ''}`}</title></circle>
               <circle cx={x(point.hour)} cy={y(point.value)} r={mobile ? 9 : 7} fill="transparent" />
-              {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value)}</text> : null}
+              {labelled ? <text x={x(point.hour)} y={y(point.value) + labelOffset} textAnchor="middle" fontSize={mobile ? 12 : 10} fontWeight="600" fill={model.color} paintOrder="stroke" stroke="white" strokeWidth="3">{formatTemperature(point.value, unit)}</text> : null}
             </g>
           })}
         </g>)}
         {visibleMetarPoints.length ? <g>
           {visibleMetarPoints.length > 1 ? <polyline points={visibleMetarPoints.map((point) => `${x(point.hour)},${y(point.value)}`).join(' ')} fill="none" stroke={METAR_COLOR} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
           {visibleMetarPoints.map((point, index) => <g key={`${point.time}-${index}`} onClick={() => onSelectReading({ key: 'metar', label: 'METAR', color: METAR_COLOR, value: point.value, time: point.time })} className="cursor-pointer">
-            <circle cx={x(point.hour)} cy={y(point.value)} r={selectedReading?.key === 'metar' && selectedReading.time === point.time ? 5 : point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value)}`}</title></circle>
+            <circle cx={x(point.hour)} cy={y(point.value)} r={selectedReading?.key === 'metar' && selectedReading.time === point.time ? 5 : point === metarPeak ? 4.5 : 3.5} fill={METAR_COLOR}><title>{`METAR ${point.time} ${formatTemperature(point.value, unit)}`}</title></circle>
             <circle cx={x(point.hour)} cy={y(point.value)} r={mobile ? 9 : 7} fill="transparent" />
           </g>)}
         </g> : null}
@@ -196,8 +211,9 @@ function CombinedCurve({ models, metarRows, date, selectedReading, onSelectReadi
   </div>
 }
 
-export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote }: { card: Card; onClose: () => void; metarStatus?: 'loading'|'failed'; metarNote?: string }) {
+export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, marketLabels = [] }: { card: Card; onClose: () => void; metarStatus?: 'loading'|'failed'; metarNote?: string; marketLabels?: readonly string[] }) {
   const { city, date } = card
+  const unit: TemperatureUnit = city.country === '美国' ? 'F' : 'C'
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -273,7 +289,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote }: { ca
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h2 className="text-sm font-semibold text-foreground sm:text-base">机场实况与模型温度曲线</h2>
-              {selectedReading ? <span aria-live="polite" className="font-mono text-[12px] font-semibold tabular-nums" style={{ color: selectedReading.color }}>{selectedReading.label}: {formatTemperature(selectedReading.value)} · {selectedReading.time}{selectedReading.detail ? ` · ${selectedReading.detail}` : ''}</span> : null}
+              {selectedReading ? <span aria-live="polite" className="font-mono text-[12px] font-semibold tabular-nums" style={{ color: selectedReading.color }}>{selectedReading.label}: {formatTemperature(selectedReading.value, unit)} · {selectedReading.time}{selectedReading.detail ? ` · ${selectedReading.detail}` : ''}</span> : null}
             </div>
             <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p>
           </div>
@@ -284,7 +300,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote }: { ca
         </header>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-          <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} />
+          <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} unit={unit} />
           {!loading && !error && (city.experience.score ?? -1) >= 3 ? <>
             <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
             <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
@@ -295,7 +311,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote }: { ca
 
           {metarNote && <p className="px-4 py-1 text-xs text-muted-foreground">{metarNote}</p>}
           {metarStatus&&<p role="status" className="px-4 py-2 text-xs text-muted-foreground">{metarStatus==='loading'?'机场实况正在加载，模型曲线独立加载。':'机场实况暂时加载失败，模型曲线仍可查看。'}</p>}
-          {(models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
+          {(models.length || card.metarRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} date={date} unit={unit} marketLabels={marketLabels} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}
@@ -304,15 +320,15 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote }: { ca
           {response?.tomorrowStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
           {response?.tomorrow15mStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 15 分钟预报仅覆盖未来约 6 小时，今天的图表时段暂无数据。</p> : null}
           {response ? <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-muted px-3 py-2 font-mono text-[12px] tabular-nums sm:px-5">
-            <span className="text-pink-700 dark:text-pink-400">和风当日预报：{qweatherPeak ? `最高 ${formatTemperature(qweatherPeak.value)} · ${qweatherPeak.time}` : '暂无覆盖时段数据'}</span>
+            <span className="text-pink-700 dark:text-pink-400">和风当日预报：{qweatherPeak ? `最高 ${formatTemperature(qweatherPeak.value, unit)} · ${qweatherPeak.time}` : '暂无覆盖时段数据'}</span>
             {visibleSnapshotSlots.map(({ hour, snapshot }) => {
               const peak = modelPeak(models, `qweather_snapshot_${hour}`, date)
-              return <span key={`qweather-${hour}`} style={{ color: snapshotColor(hour, 'qweather') }}>和风 {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value)} · ${peak.time}` : '暂无当日数据'}</span>
+              return <span key={`qweather-${hour}`} style={{ color: snapshotColor(hour, 'qweather') }}>和风 {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value, unit)} · ${peak.time}` : '暂无当日数据'}</span>
             })}
-            <span className="text-slate-700 dark:text-slate-300">Tomorrow.io 1 小时：{tomorrowPeak ? `最高 ${formatTemperature(tomorrowPeak.value)} · ${tomorrowPeak.time}` : '暂无当日数据'}</span>
+            <span className="text-slate-700 dark:text-slate-300">Tomorrow.io 1 小时：{tomorrowPeak ? `最高 ${formatTemperature(tomorrowPeak.value, unit)} · ${tomorrowPeak.time}` : '暂无当日数据'}</span>
             {visibleTomorrowSlots.map(({ hour, snapshot }) => {
               const peak = modelPeak(models, `tomorrow_snapshot_${hour}`, date)
-              return <span key={`tomorrow-${hour}`} style={{ color: snapshotColor(hour, 'tomorrow') }}>Tomorrow.io {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value)} · ${peak.time}` : '暂无当日数据'}</span>
+              return <span key={`tomorrow-${hour}`} style={{ color: snapshotColor(hour, 'tomorrow') }}>Tomorrow.io {String(hour).padStart(2, '0')}:00 档（{snapshot.capturedAtLocal.slice(11, 16)} 抓取）：{peak ? `最高 ${formatTemperature(peak.value, unit)} · ${peak.time}` : '暂无当日数据'}</span>
             })}
           </div> : null}
         </div>

@@ -25,6 +25,10 @@ test('model dialog summary shows actual capture time, partial failure and reject
     assert.match(html, /ECMWF 19\.6°C · 15:00（14:50 抓取）/)
     assert.match(html, /DWD 获取失败/)
     assert.match(html, /aria-label="青岛 ECMWF与DWD当日预报峰值"/)
+    const fahrenheit = renderToStaticMarkup(React.createElement(NwpModelPeakStatus, {
+      cityName: '芝加哥', date: '2026-10-29', summary, loadFailed: false, unit: 'F',
+    }))
+    assert.match(fahrenheit, /ECMWF 67\.3°F · 15:00（14:50 抓取）/)
     assert.doesNotMatch(render('2026-10-30'), /19\.6|14:50/)
     assert.match(render('2026-10-29', null, true), /摘要读取失败/)
     assert.match(render('2026-10-29', summary, true), /摘要更新失败/)
