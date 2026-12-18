@@ -1,3 +1,5 @@
+const sportsArbitrage = require('./sports-arbitrage/trial.json')
+
 module.exports = {
   apps: [
     {
@@ -56,7 +58,7 @@ module.exports = {
       kill_timeout: 3500,
       env: { NODE_ENV: 'production', ...(process.env.DB_PATH ? { DB_PATH: process.env.DB_PATH } : {}) },
     },
-    ...(process.env.SPORTS_ARB_WORKER_ENABLED === 'true' ? [{
+    ...(sportsArbitrage.workerEnabled === true ? [{
       name: 'sports-arbitrage-live',
       script: 'node',
       args: '--env-file=.env.production --env-file-if-exists=.env.production.local --import tsx scripts/sports-arbitrage-live.ts --watch',

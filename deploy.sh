@@ -41,11 +41,6 @@ ACTIVE_PM2_APPS=(
   "weather-stop-loss"
 )
 
-# Temporarily disable the cross-platform sports arbitrage worker by default.
-if [ "${SPORTS_ARB_WORKER_ENABLED:-false}" = true ]; then
-  ACTIVE_PM2_APPS+=("sports-arbitrage-live")
-fi
-
 # Retired services are removed on every deployment so an old PM2 dump cannot
 # revive a Crypto, weather, A-share, or experimental worker after a reboot.
 RETIRED_PM2_APPS=(
@@ -181,6 +176,12 @@ fi
 # 进入 Next.js 代码目录
 cd "$APP_DIR"
 
+# Read the worker switch after pulling so config-only updates take effect.
+SPORTS_ARB_WORKER_ENABLED="$(node -p 'require("./sports-arbitrage/trial.json").workerEnabled === true')"
+if [ "$SPORTS_ARB_WORKER_ENABLED" = true ]; then
+  ACTIVE_PM2_APPS+=("sports-arbitrage-live")
+fi
+
 # 检查是否需要安装依赖（如果 package.json 有变化）
 if [ "$NEXT_DEPS_CHANGED" = true ]; then
   echo "📦 检测到依赖变更，按锁文件重新安装依赖..."
@@ -219,7 +220,7 @@ npm run polymarket:v2-preflight -- --credentials-only
 # Reconcile PM2 to the explicit current service set.
 echo "♻️ 更新 PM2 服务..."
 stop_pm2_apps "${RETIRED_PM2_APPS[@]}"
-if [ "${SPORTS_ARB_WORKER_ENABLED:-false}" != true ]; then
+if [ "$SPORTS_ARB_WORKER_ENABLED" != true ]; then
   stop_pm2_apps sports-arbitrage-live
 fi
 

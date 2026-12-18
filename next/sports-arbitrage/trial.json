@@ -1,4 +1,5 @@
 {
+  "workerEnabled": false,
   "mode": "paper",
   "maxPerGame": 3,
   "maxRolling24h": 6,

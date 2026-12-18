@@ -53,7 +53,7 @@
 
 在 next 目录使用 Node 24 运行 `node --env-file=.env.local --import tsx scripts/sports-arbitrage-live.ts --watch`。去掉 --watch 可单次扫描。生产部署由 PM2 单实例 sports-arbitrage-live 执行，密钥通过运行环境或未跟踪的 .env.production.local 注入。
 
-生产部署默认暂停该 Worker，并移除已有的 sports-arbitrage-live PM2 进程。恢复时在仓库根目录执行 `SPORTS_ARB_WORKER_ENABLED=true bash deploy.sh`，该开关需在每次部署时传入。
+生产部署和 PM2 均读取 trial.json 的 workerEnabled。设为 false 时，部署会移除已有的 sports-arbitrage-live PM2 进程。恢复时将 workerEnabled 改为 true，提交配置并同步至生产后执行 `bash deploy.sh`。
 
 每轮按 Predict SPORTS_NBA 开放市场游标读至末页，去重后保留胜负、让分、大小分，按关联 ID 查询 Gamma。分页失败和重复游标均标记未完成。目录完整不等于可估价，缺失关联、规则不一致、缺少有效报价及数量不足的盘口不会判为盈利。常驻模式每 60 秒启动一次全量目录和 REST 盘口复核，不重叠执行。Predict 限流后至少等待 60 秒。单次扫描仍使用 REST。
 
