@@ -125,9 +125,9 @@ test('DSH consumes the first publication independently and persists both legs ac
 })
 
 test('DSH order config defaults and invalid live sizes', () => {
-  assert.deepEqual(readDshOrderConfig({}), { enabled: false, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95 })
+  assert.deepEqual(readDshOrderConfig({}), { enabled: false, earlyFakAmountUsd: 5, earlyGtdShares: 5, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95 })
   assert.equal(readDshOrderConfig({ WEATHER_DSH_MAX_PRICE_CENTS: '94' }).maxPrice, .94)
-  for (const key of ['WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
+  for (const key of ['WEATHER_DSH_EARLY_FAK_AMOUNT_USD', 'WEATHER_DSH_EARLY_GTD_SHARES', 'WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
     for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
       assert.throws(() => readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', [key]: value }), new RegExp(key))
     }
@@ -136,17 +136,21 @@ test('DSH order config defaults and invalid live sizes', () => {
 
 test('DSH sizes by local preparation hour and keeps the ask cap before 08:00', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 0 })
-  const config = readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true' })
+  const config = readDshOrderConfig({
+    WEATHER_DSH_ORDERS_ENABLED: 'true',
+    WEATHER_DSH_EARLY_FAK_AMOUNT_USD: '6.25',
+    WEATHER_DSH_EARLY_GTD_SHARES: '9',
+  })
   for (const [utc, timezone, ask, expected] of [
-    ['2026-07-01T05:00:00Z', 'America/Chicago', .80, 5],
-    ['2026-07-01T12:59:59Z', 'America/Chicago', .94, 5],
-    ['2026-07-01T13:00:00Z', 'America/Chicago', .94, 7],
-    ['2026-12-01T13:59:59Z', 'America/Chicago', .95, 5],
-    ['2026-12-01T13:59:59Z', 'America/Chicago', .96, 0],
-    ['2026-12-01T13:59:59Z', 'America/Chicago', null, 0],
-    ['2026-12-01T14:00:00Z', 'America/Chicago', .95, 5],
-    ['2026-12-01T23:59:59Z', 'Asia/Shanghai', .94, 5],
-    ['2026-12-02T00:00:00Z', 'Asia/Shanghai', .94, 7],
+    ['2026-07-01T05:00:00Z', 'America/Chicago', .80, [6.25, 6.25, 9]],
+    ['2026-07-01T12:59:59Z', 'America/Chicago', .94, [6.25, 6.25, 9]],
+    ['2026-07-01T13:00:00Z', 'America/Chicago', .94, [7, 7, 7]],
+    ['2026-12-01T13:59:59Z', 'America/Chicago', .95, [6.25, 6.25, 9]],
+    ['2026-12-01T13:59:59Z', 'America/Chicago', .96, null],
+    ['2026-12-01T13:59:59Z', 'America/Chicago', null, null],
+    ['2026-12-01T14:00:00Z', 'America/Chicago', .95, [5, 5, 5]],
+    ['2026-12-01T23:59:59Z', 'Asia/Shanghai', .94, [6.25, 6.25, 9]],
+    ['2026-12-02T00:00:00Z', 'Asia/Shanghai', .94, [7, 7, 7]],
   ] as const) {
     t.mock.timers.setTime(Date.parse(utc))
     const db = new Database(':memory:')
@@ -170,7 +174,7 @@ test('DSH sizes by local preparation hour and keeps the ask cap before 08:00', a
         return result
       },
     })
-    assert.deepEqual(sent,expected ? [[expected,expected,expected]] : [],utc)
+    assert.deepEqual(sent,expected ? [expected] : [],utc)
   }
 })
 

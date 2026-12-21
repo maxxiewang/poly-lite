@@ -112,7 +112,7 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
       timeZone: day.timezone, hour: '2-digit', hourCycle: 'h23',
     }).format(new Date()))
     const sizeBand = localHour < 8 ? 'early' : ask >= 0.95 ? 'high_ask' : 'regular'
-    const [fakAmountUsd, gtdShares] = sizeBand === 'early' ? [5, 5]
+    const [fakAmountUsd, gtdShares] = sizeBand === 'early' ? [config.earlyFakAmountUsd, config.earlyGtdShares]
       : sizeBand === 'high_ask' ? [config.highAskFakAmountUsd, config.highAskGtdShares]
       : [config.fakAmountUsd, config.gtdShares]
     journal.setClaimAmount(key, fakAmountUsd)
