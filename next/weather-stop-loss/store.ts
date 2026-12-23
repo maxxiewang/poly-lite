@@ -1,3 +1,4 @@
+import type { Alert } from './logic'
 import type { Breach } from './breach'
 import type { Appointment } from './review'
 import type Database from 'better-sqlite3'
@@ -34,6 +35,7 @@ export class StopStore {
     db.transaction(() => {
       const columns = db.pragma('table_info(weather_stop_reviews)') as { name: string }[]
       if (!columns.some(c => c.name === 'appointment')) db.exec('ALTER TABLE weather_stop_reviews ADD COLUMN appointment TEXT')
+      if (!columns.some(c => c.name === 'alert')) db.exec('ALTER TABLE weather_stop_reviews ADD COLUMN alert TEXT')
     }).immediate()
   }
   heartbeat(wallet: string, payload: unknown) {
@@ -59,7 +61,7 @@ export class StopStore {
   }
   review(wallet: string, token: string) {
     const row = this.db.prepare('SELECT * FROM weather_stop_reviews WHERE wallet=? AND token=?').get(wallet,token) as
-      { due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null;appointment:string|null } | undefined
+      { alert:Alert|null;due:number;metar:string|null;reason:string|null;percent:number|null;target:number|null;appointment:string|null } | undefined
     return row && { ...row, appointment: row.appointment ? JSON.parse(row.appointment) as Appointment : null }
   }
   endReview(wallet:string, token:string, updatedAt:number) {

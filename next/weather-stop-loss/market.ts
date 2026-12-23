@@ -15,7 +15,7 @@ type Card = {
 
 function bounds(label: string) {
   const match = label.trim().replaceAll('−', '-').match(
-    /^(?:(-?\d+)\s*(?:°\s*([CF]))?\s*[-–—]\s*)?(-?\d+)\s*°\s*([CF])(?:\s+or\s+(below|higher|above|lower))?$/i)
+    /^(?:(-?\d+)(?:\s*°\s*([CF]))?(?:\s*[-–—]\s*|\s+to\s+))?(-?\d+)\s*°\s*([CF])(?:\s+or\s+(below|higher|above|lower))?$/i)
   if (!match) return null
   const [, low, unit1, high, unit2, suffix] = match
   const unit = unit2.toUpperCase()
@@ -74,7 +74,8 @@ export function marketPair(token: string, cards: Card[], now = Date.now(), madis
     weather:{ metar, madis:highFrequency, crossRisk },
     holder: { label: holder?.label ?? '持仓档', yesTokenId: token }, higher,
     challengerDirection: rival?.direction ?? null,
-    gap: !range ? '持仓档位资料缺失' : !higher ? '缺少可识别的最强竞争档' : null,
+    gap: !holder ? '持仓档位资料缺失' : !range ? '无法解析持仓档位温度范围'
+      : !higher ? '缺少可识别的最强竞争档' : null,
     date: card?.date ?? null, city: city?.nameEn ?? null, timezone: city?.timezone ?? null,
     minutes: city?.metarReportMinutes ?? [], latestMetar: Number.isFinite(latest) ? new Date(latest).toISOString() : '',
   }

@@ -1,4 +1,5 @@
-import { STOP_PRICE, shouldTrigger, sellShares, type Book } from './logic'
+import { leadTrend, sustainedLead } from './trend'
+import { ALERT_RULES, type Alert, sellShares, type Book } from './logic'
 import type { StopStore, StopPosition } from './store'
 import { centsDiff } from './market'
 import { StopTape } from './history'
@@ -15,7 +16,6 @@ function bookCents(book: Book) {
 }
 
 export class StopChannel {
-  private firstAsk = new Map<string,number>()
   constructor(private store:StopStore, private percent:number, private deps:{
     book:(token:string)=>Promise<Book>; balance:(token:string)=>Promise<number>; blocked:(token:string)=>boolean
     decide:typeof assess; tape?:(token:string)=>StopTape
@@ -35,7 +35,6 @@ export class StopChannel {
     const active = new Set(positions.filter(p => ['watching','reviewing'].includes(p.state)).map(p => p.token))
     for (const token of Array.from(this.tapes.keys())) if (!active.has(token)) {
       this.tapes.delete(token)
-      this.firstAsk.delete(token)
     }
     for (const token of Array.from(active)) this.tape(token)
   }
@@ -60,7 +59,6 @@ export class StopChannel {
       this.store.event(wallet,token,'dsh_paused',{note,askCents:ask,bidCents:bid,marketTitle:current.title})
     }).immediate()
     this.tapes.delete(token)
-    this.firstAsk.delete(token)
     return true
   }
 
@@ -83,9 +81,6 @@ export class StopChannel {
     }
     if (p.state!=='watching' && p.state!=='reviewing') return
     const watching = p.state==='watching'
-    const book = watching ? await this.deps.book(token) : null
-    if (this.store.get(wallet,token)?.state!==p.state || this.deps.blocked(token)) return
-    if (book && this.pauseIfNeeded(wallet,token,bookCents(book))) return
     const tape = this.tape(token)
     const current = await tape.latest()
     if (this.tapes.get(token)!==tape || !current.holder || this.deps.blocked(token)) return
@@ -94,36 +89,30 @@ export class StopChannel {
     if (this.pauseIfNeeded(wallet,token,current.holder)) return
     const {ask} = current.holder
     const previous = watching ? null : plan?.appointment
-    const madisAt = pair.weather.crossRisk ? pair.weather.madis?.observedAt : undefined
-    const since = Math.max(current.holder.at-300000,previous?.dropResetAt ?? 0)
+    const since = Math.max(current.holder.at-ALERT_RULES.dropMinutes*60000,previous?.dropResetAt ?? 0)
     const peak = tape.frames.reduce((high,f)=>f.holder?.ask!=null && f.holder.at>=since && f.holder.at<=current.holder!.at
       ? Math.max(high,f.holder.ask) : high,0)
     const drop = ask==null ? 0 : centsDiff(peak,ask)
-    let signal = drop>=10 ? 'RAPID_DROP'
-      : madisAt && madisAt>(previous?.madisAt ?? 0) ? 'MADIS_RISK' : null
+    const sustained = sustainedLead(tape.frames)
+    const newLeadAlert = sustained?.qualified && (previous?.sustainedAt ?? -1) < sustained.since
+    const signal: Alert | null = drop >= ALERT_RULES.dropCents ? 'RAPID_DROP'
+      : newLeadAlert ? 'SUSTAINED_LEAD' : null
 
-    // Only the fixed price threshold requires a second REST observation.
-    const low = book ? shouldTrigger(book) : ask!=null && ask<=STOP_PRICE*100
-    const armed = watching || (previous && tape.frames.some(f=>f.at>=previous.baseline.at &&
-      f.holder?.ask!=null && f.holder.ask>STOP_PRICE*100))
-    if (!low || !armed || signal) this.firstAsk.delete(token)
-    else {
-      const first = this.firstAsk.get(token)
-      const now = Date.now()
-      if (first===undefined || now-first>20000) this.firstAsk.set(token,now)
-      else if (now-first>=5000) {
-        this.firstAsk.delete(token)
-        signal='LOW_ASK'
-      }
-    }
-    if (watching) {
-      if (!signal) return
+    // Persist the alert separately from DSH's schedule. A legacy appointment
+    // may still wake DSH, but cannot authorize an exit on its own.
+    if (watching && !signal) return
+    if (signal && (watching || !plan?.alert)) {
       this.store.db.transaction(() => {
-        const current = this.store.get(wallet,token)
-        if (current?.state !== 'watching') return
-        this.store.save({...current,state:'reviewing',note:'dsh_review_due'})
-        this.store.db.prepare('INSERT OR REPLACE INTO weather_stop_reviews(wallet,token) VALUES (?,?)').run(wallet,token)
-        this.store.event(wallet,token,'dsh_channel_open',{ask:book?.ask,wake:signal,drop,weather:pair.weather})
+        const fresh = this.store.get(wallet,token)
+        if (fresh?.state !== p.state || this.deps.blocked(token)) return
+        if (watching) {
+          this.store.save({...fresh,state:'reviewing',note:'dsh_review_due'})
+          this.store.db.prepare('INSERT OR REPLACE INTO weather_stop_reviews(wallet,token,alert) VALUES (?,?,?)')
+            .run(wallet,token,signal)
+        } else {
+          this.store.db.prepare('UPDATE weather_stop_reviews SET alert=? WHERE wallet=? AND token=?').run(signal,wallet,token)
+        }
+        this.store.event(wallet,token,'dsh_channel_open',{current,wake:signal,drop,sustained,weather:pair.weather})
       }).immediate()
       plan = this.store.review(wallet,token)
     }
@@ -136,38 +125,52 @@ export class StopChannel {
     if (this.store.get(wallet,token)?.state !== 'reviewing') return
     const result = await this.deps.decide(token,input)
     if (this.tapes.get(token) !== tape || this.deps.blocked(token)) return
-    const evidence = { wake, drop, weather:input.weather, current, holding:input.holding, challenger:input.challenger, gap:input.gap }
-    if (result.action === 'HOLD') {
-      const after = await tape.latest()
-      if (this.tapes.get(token)!==tape || this.store.get(wallet,token)?.state!=='reviewing' || this.deps.blocked(token)) return
-      if (after.holder && this.pauseIfNeeded(wallet,token,after.holder)) return
-      const seen = { madisAt:madisAt ?? previous?.madisAt,
-        dropResetAt:drop>=10 ? current.holder.at : previous?.dropResetAt }
+    const after = await tape.latest()
+    if (this.tapes.get(token)!==tape || this.store.get(wallet,token)?.state!=='reviewing' || this.deps.blocked(token)) return
+    if (after.holder && this.pauseIfNeeded(wallet,token,after.holder)) return
+    const afterRival = tape.pair?.higher
+    const evidence = { wake, alert:plan.alert, drop, weather:input.weather, current, holding:input.holding,
+      challenger:input.challenger, gap:input.gap, trend:input.trend, sustainedLead:input.sustainedLead }
+    // Require the same evidence both at model input and when its answer arrives.
+    const afterTrend = leadTrend(tape.frames)
+    const invalid = result.action === 'HOLD' ? null : !input.exitAllowed ? 'trend_not_eligible'
+      : higher !== afterRival?.yesTokenId || after.askGap == null ? 'incomplete_pair'
+      : after.askGap >= 0 ? 'lead_recovered' : !afterTrend.exitEligible ? 'trend_changed' : null
+    if (result.action === 'HOLD' || invalid) {
+      // A rejected EXIT has no DSH appointment. Recheck shortly and consume
+      // this alert just like a HOLD so the same drop does not trigger a loop.
+      const hold = result.action === 'HOLD' ? result : {
+        reason:'程序拦截退出，需重新确认领先趋势', nextCheck:'重新核对警戒、领先、扩大和加速条件',
+        marketWatches:[], wakeOnMetar:false, reviewAfterSeconds:30,
+      }
+      const seen = { sustainedAt:sustained?.qualified ? current.at : undefined,
+        dropResetAt:drop >= ALERT_RULES.dropCents ? current.holder.at : previous?.dropResetAt }
       const at = Date.now()
-      const appointment: Appointment = { at, baseline:current, higherToken:higher, challenger:input.challenger, ...seen,
-        nextCheck:result.nextCheck, marketWatches:result.marketWatches ?? [] }
+      const appointment: Appointment = { at, baseline:current, baselineTrend:input.trend, higherToken:higher, challenger:input.challenger, ...seen,
+        nextCheck:hold.nextCheck, marketWatches:hold.marketWatches ?? [] }
       // A crossing after the input snapshot may already have come and gone while DSH was running.
-      const afterRival = tape.pair?.higher
       const crossed = marketWake({...appointment, at:current.at},tape.frames,afterRival?.yesTokenId ?? null)
       const lostLead = higher === afterRival?.yesTokenId && current.askGap != null && current.askGap >= 0 &&
         after.askGap != null && after.askGap < 0
-      const due = at + (crossed || lostLead ? 0 : 1000 * result.reviewAfterSeconds)
+      const due = at + (crossed || lostLead ? 0 : 1000 * hold.reviewAfterSeconds)
       this.store.db.transaction(() => {
         if (this.store.get(wallet,token)?.state !== 'reviewing') return
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=?,reason=?,appointment=? WHERE wallet=? AND token=?')
-          .run(due,result.wakeOnMetar ? pair.latestMetar : null,result.reason,JSON.stringify(appointment),wallet,token)
-        this.store.event(wallet,token,'dsh_hold',{...result,due,crossed,lostLead,after,afterChallenger:afterRival?.label ?? null,...evidence})
+          .run(due,hold.wakeOnMetar ? pair.latestMetar : null,hold.reason,JSON.stringify(appointment),wallet,token)
+        this.store.event(wallet,token,invalid ? 'dsh_exit_invalidated' : 'dsh_hold',{
+          ...result,due,crossed,lostLead,after,afterChallenger:afterRival?.label ?? null,...evidence,
+          ...(invalid ? { invalid,afterTrend } : {}),
+        })
       }).immediate()
       return
     }
-    // Commit the decision without another pair fetch. Execution checks the current bid separately.
     const committed = this.store.db.transaction(() => {
       const fresh = this.store.get(wallet,token)
       if (fresh?.state !== 'reviewing') return false
       this.store.db.prepare('UPDATE weather_stop_reviews SET due=0,metar=NULL,appointment=NULL,reason=?,percent=? WHERE wallet=? AND token=?')
         .run(result.reason,this.percent,wallet,token)
       this.store.save({...fresh,state:'sizing',note:'dsh_exit'})
-      this.store.event(wallet,token,'dsh_exit',{reason:result.reason,percent:this.percent,...evidence})
+      this.store.event(wallet,token,'dsh_exit',{reason:result.reason,percent:this.percent,after,afterTrend,...evidence})
       return true
     }).immediate()
     if (!committed) return

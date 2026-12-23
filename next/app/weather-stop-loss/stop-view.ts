@@ -7,7 +7,7 @@ export type Position = {
 }
 export type StopEvent = { id: number; at: number; token: string | null; event: string; details: string }
 export type Snapshot = {
-  enabled: boolean; initialized: boolean; thresholdCents: number; exitPercent: number
+  enabled: boolean; initialized: boolean; alertRules: typeof import('../../weather-stop-loss/logic').ALERT_RULES; exitPercent: number
   health: { fresh: boolean; at: number; phase: string } | null
   positions: Position[]
   events: StopEvent[]
@@ -47,6 +47,11 @@ export function watchText(w: Appointment['marketWatches'][number]) {
     case 'HOLDER_ASK_ABOVE': return '持仓卖一 ≥ ' + w.cents + '¢'
     case 'HIGHER_ASK_ABOVE': return '竞争档卖一 ≥ ' + w.cents + '¢'
     case 'ASK_GAP': return '持仓卖一减竞争档卖一 ≤ ' + w.maxCents + '¢'
+    case 'LEAD_AT_LEAST': return '竞争档领先 ≥ '+w.cents+'¢'
+    case 'LEAD_GAIN': return '竞争档较复核时扩大领先 ≥ '+w.cents+'¢'
+    case 'LEAD_GAIN_60S': return '竞争档 1 分钟内扩大领先 ≥ '+w.cents+'¢'
+    case 'LEAD_ACCELERATING': return '竞争档领先持续扩大且加速'
+    case 'HOLDER_LEADS': return '持仓重新领先'
     case 'HIGHER_LEADS': return '竞争档卖一持续领先 ' + w.holdSeconds + ' 秒'
   }
 }
@@ -93,12 +98,15 @@ function decode(details:string) {
 }
 
 const wakeNames:Record<string,string> = {
-  RAPID_DROP:'5 分钟卖一下跌至少 10¢', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
+  RAPID_DROP:'持仓卖一急跌', SUSTAINED_LEAD:'竞争档领先至少 40¢ 且连续超过 30 分钟', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
+  LEAD_AT_LEAST:'竞争档达到指定领先幅度',LEAD_GAIN:'竞争档领先扩大',LEAD_GAIN_60S:'竞争档近一分钟领先扩大',
+  LEAD_ACCELERATING:'竞争档领先持续扩大且加速',HOLDER_LEADS:'持仓重新领先',
   CHALLENGER_CHANGED:'竞争档已更换',
   timer:'定时复核',review_due:'进入复核',METAR:'新机场报文',HOLDER_ASK_BELOW:'持仓卖一下探',
   HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'竞争档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'竞争档持续领先',
 }
 const failures:Record<string,string> = {
+  trend_not_eligible:'复核时未同时满足警戒、领先、扩大和加速条件',trend_changed:'返回时领先趋势已不符合退出条件',
   incomplete_pair:'双档报价不完整或竞争档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
 }
 const problemTitles:Record<string,string> = {
@@ -139,6 +147,14 @@ export function describeEvent(e:StopEvent) {
   if (holderAsk !== null || holderBid !== null) add(temperatureLabel(holding) || '持仓档','卖一 '+price(holderAsk)+'　买一 '+price(holderBid))
   if (higherAsk !== null || higherBid !== null) add(challenger || '竞争档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
   add('数据缺口',str(d.gap))
+  const trend = record(d.trend)
+  if (num(trend.leadCents) !== null) add('竞争档卖一 − 持仓卖一',price(Number(trend.leadCents)))
+  if (num(d.drop) !== null) add('持仓卖一较 5 分钟高点下跌',price(Number(d.drop)))
+  if (Array.isArray(trend.minuteMedians) && trend.minuteMedians.length === 4) {
+    add('每分钟领先中位数',trend.minuteMedians.map(price).join(' → '))
+    if (Array.isArray(trend.speeds)) add('扩大速度（¢/分钟）',trend.speeds.join(' → '))
+    if (Array.isArray(trend.accelerations)) add('加速度（¢/分钟²）',trend.accelerations.join(' → '))
+  }
   if (e.event==='dsh_exit_invalidated') {
     const after = record(d.after)
     const askAfter = num(record(after.holder).ask), challengerAfter = num(record(after.higher).ask)
@@ -150,7 +166,7 @@ export function describeEvent(e:StopEvent) {
   if (due) add('预约时间',day(due)+' '+clock(due))
   const triggers = Array.isArray(d.marketWatches) ? d.marketWatches.flatMap(w => {
     const rule = record(w)
-    if (num(rule.cents ?? rule.holdSeconds ?? rule.maxCents) == null) return []
+    if (!['LEAD_ACCELERATING','HOLDER_LEADS'].includes(str(rule.type)) && num(rule.cents ?? rule.holdSeconds ?? rule.maxCents) == null) return []
     return [watchText(rule as Appointment['marketWatches'][number])]
   }) : []
   if (d.wakeOnMetar === true) triggers.push('收到新机场报文')

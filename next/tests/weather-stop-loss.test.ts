@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { StopStore } from '../weather-stop-loss/store'
 import { StopEngine, type StopDependencies } from '../weather-stop-loss/engine'
-import { parseBook, shouldTrigger, weatherYes } from '../weather-stop-loss/logic'
+import { parseBook, weatherYes } from '../weather-stop-loss/logic'
 import { StopTape } from '../weather-stop-loss/history'
 import { marketPair } from '../weather-stop-loss/market'
 import { claimStopProcess } from '../weather-stop-loss/process-lock'
@@ -21,10 +21,10 @@ function setup(overrides: Partial<StopDependencies> = {}) {
   }
   return { db,store,wallet,token,calls,deps,engine:new StopEngine(store,deps),position:() => store.get(wallet,token)! }
 }
-test('fresh best ask inclusive 75; no ask, stale/future/malformed books never signal',() => {
+test('best ask parsing distinguishes missing asks and rejects stale/future/malformed books',() => {
   const raw = { asset_id:'t',timestamp:'10000',asks:[{ price:'.75',size:'5' }],bids:[{ price:'.30',size:'4' }],tick_size:'.001',min_order_size:'1' }
-  assert.equal(shouldTrigger(parseBook(raw,'t',10000)),true)
-  assert.equal(shouldTrigger(parseBook({ ...raw,asks:[] },'t',10000)),false)
+  assert.equal(parseBook(raw,'t',10000).ask,.75)
+  assert.equal(parseBook({ ...raw,asks:[] },'t',10000).ask,null)
   assert.throws(() => parseBook(raw,'t',16000),/stale/)
   assert.throws(() => parseBook(raw,'t',8000),/stale/)
   assert.throws(() => parseBook({ ...raw,bids:[{ price:'NaN',size:'4' }] },'t',10000),/invalid_bid/)
@@ -96,27 +96,40 @@ test('legacy unknown Hermes order blocks stop instead of racing a prior submissi
   await s.engine.step(s.wallet,s.token);assert.equal(s.calls.length,0);assert.equal(s.position().note,'external_order_history_unknown');s.db.close()
 })
 
-test('ask confirmation, persistent HOLD appointment and one percentage target',async t=>{
+// Four consecutive one-minute medians of 10, 12, 16 and 22 cents.
+async function acceleratingTape(token:string, end:number, metar='') {
+  let at=end-240000
+  const tape=new StopTape(token,async()=>({...marketPair(token,[]),latestMetar:metar,
+    higher:{label:'21°C',yesTokenId:'2'},gap:null}),async()=>{
+    const lead=[10,12,16,22][Math.max(0,3-Math.floor((end-at)/60000))]
+    return {at,holder:{at,ask:40,bid:38,spread:2},higher:{at,ask:40+lead,bid:38+lead,spread:2},askGap:-lead}
+  })
+  for (;at<=end;at+=5000) await tape.sample()
+  return tape
+}
+
+test('rapid drop, persistent HOLD and METAR appointment, eligible EXIT and one percentage target',async t=>{
   const { StopChannel } = await import('../weather-stop-loss/channel')
   const s=setup()
   s.db.exec('DELETE FROM weather_stop_reviews')
   s.store.save({...s.position(),state:'watching'})
-  let now=1_000_000, ask=.80, calls=0, metar='A'
+  let now=1_000_000, ask=60, calls=0
   t.mock.method(Date,'now',()=>now)
-  const deps={...s.deps,book:async()=>({bid:.4,ask,tick:.01,minSize:1,at:now}),
-    tape:(token:string)=>new StopTape(token, async()=>({...marketPair(token,[]), latestMetar:metar,
-      higher:{label:'21°C',yesTokenId:'2'},gap:null}), async()=>({at:now,
-        holder:{at:now,ask:ask*100,bid:40,spread:ask*100-40},higher:{at:now,ask:10,bid:8,spread:2},askGap:ask*100-10})),
+  let tape=new StopTape(s.token,async()=>({...marketPair(s.token,[]),latestMetar:'A',
+    higher:{label:'21°C',yesTokenId:'2'},gap:null}),async()=>({at:now,
+    holder:{at:now,ask,bid:38,spread:ask-38},higher:{at:now,ask:50,bid:48,spread:2},askGap:ask-50}))
+  const deps={...s.deps,tape:()=>tape,
     decide:async()=> ++calls===1 ? {action:'HOLD' as const,reviewAfterSeconds:600,nextCheck:'watch',wakeOnMetar:true,reason:'wait'}
-      : {action:'EXIT' as const,reason:'new report'}}
+      : {action:'EXIT' as const,reason:'new report and accelerating lead'}}
   let channel=new StopChannel(s.store,80,deps)
   await channel.step(s.position());assert.equal(calls,0)
-  ask=.75;await channel.step(s.position());now+=4999;await channel.step(s.position())
-  assert.equal(calls,0)
-  now++;await channel.step(s.position())
+  now+=6000;await channel.step(s.position());assert.equal(calls,0)
+  ask=40;now+=3000;await channel.step(s.position())
   assert.equal(calls,1)
-  channel=new StopChannel(s.store,80,deps);ask=.90;await channel.step(s.position());assert.equal(calls,1)
-  now+=3000;metar='B'
+  channel=new StopChannel(s.store,80,deps);await channel.step(s.position());assert.equal(calls,1)
+  now+=240000
+  tape=await acceleratingTape(s.token,now,'B')
+  channel=new StopChannel(s.store,80,deps)
   const balance=deps.balance
   deps.balance=async()=>{throw new Error('balance unavailable')}
   await assert.rejects(channel.step(s.position()),/balance unavailable/)
@@ -250,11 +263,12 @@ test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alo
     return {terminal:true,filled}
   }})
   t.after(()=>s.db.close())
-  s.db.exec('UPDATE weather_stop_reviews SET target=NULL')
+  s.db.exec("UPDATE weather_stop_reviews SET target=NULL,alert='RAPID_DROP'")
   s.store.save({...s.position(),state:'reviewing',remaining:100})
-  const channel=new StopChannel(s.store,exitPercent,{...s.deps,
-    tape:token=>new StopTape(token,async()=>marketPair(token,[]),async()=>({
-      at:Date.now(),holder:{at:Date.now(),ask:45,bid:40,spread:5},higher:null,askGap:null})),
+  const now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const tape=await acceleratingTape(s.token,now)
+  const channel=new StopChannel(s.store,exitPercent,{...s.deps,tape:()=>tape,
     decide:async()=>({action:'EXIT',reason:'test'})})
   await channel.step(s.position())
   assert.equal(s.store.review(s.wallet,s.token)?.target,50)

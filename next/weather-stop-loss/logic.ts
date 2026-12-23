@@ -1,4 +1,5 @@
-export const STOP_PRICE = 0.75
+export const ALERT_RULES = { leadCents: 40, leadMinutes: 30, dropCents: 20, dropMinutes: 5 } as const
+export type Alert = 'SUSTAINED_LEAD' | 'RAPID_DROP'
 export const MAX_BOOK_AGE_MS = 5_000
 export type Book = { ask?: number | null; bidSize?: number; askSize?: number; bid: number | null; tick: number; minSize: number; at: number }
 export function parseBook(value: unknown, token: string, now = Date.now()): Book {
@@ -22,7 +23,6 @@ export function parseBook(value: unknown, token: string, now = Date.now()): Book
   const bidSize = b.bids.reduce((sum, level) => sum + (Number(level.price) === bid ? Number(level.size) : 0), 0)
   return { ask, bid, bidSize, askSize, tick,minSize,at }
 }
-export function shouldTrigger(book: Book) { return book.ask != null && book.ask <= STOP_PRICE }
 export function sellShares(remaining: number, available: number) {
   return Math.floor(Math.max(0,Math.min(remaining,available))*100)/100
 }

@@ -44,6 +44,43 @@ test('Atlanta 60–61°F compares with the stronger 58–59°F and sends only th
   assert.doesNotMatch(JSON.stringify(input),/62-63°F|yesPrice/)
 })
 
+test('San Francisco "54°F to 55°F" supplies both books and fresh weather to the review',async t=>{
+  const at=Date.parse('2026-12-22T23:37:03Z')
+  t.mock.method(Date,'now',()=>at)
+  const sf={city:{id:37},date:'2026-12-22',metarRows:[{observedAtUtc:'2026-12-22T22:56:00Z',tempC:12.8}],
+    allMarkets:[
+      {label:'54°F to 55°F',yesTokenId:'1',yesPrice:.32},
+      {label:'56°F to 57°F',yesTokenId:'2',yesPrice:.6},
+      {label:'53°F or below',yesTokenId:'3',yesPrice:.08},
+    ]}
+  const obs={station:'KSFO',observedAt:at-300000,receivedAt:at-150000,wholeC:13}
+  const resolved=marketPair('1',[sf],at,()=>obs)
+  assert.equal(resolved.gap,null)
+  const tape=new StopTape('1',async()=>resolved,p=>readFrame(p,async markets=>{
+    assert.deepEqual(markets.map(m=>m.yesTokenId),['1','2'])
+    return new Map(markets.map(({label,yesTokenId},i)=>[yesTokenId!,{token:yesTokenId!,label,at,
+      bid:i ? 58 : 28,ask:i ? 62 : 36,bidSize:null,askSize:null}]))
+  }))
+  const current=await tape.sample()
+  const input=reviewInput(resolved,current,tape.frames,'timer',{reason:null,appointment:null},tape.madisHistory())
+  assert.equal(input.challenger,'56°F to 57°F')
+  assert.equal(input.challengerDirection,'higher')
+  assert.equal(input.current.askGap,-26)
+  assert.equal(input.history60m.leaderTimeline[0].leader,'higher')
+  assert.equal(input.weather.metar?.rounded,55)
+  assert.deepEqual(input.weather.madis,obs)
+  assert.deepEqual(input.weather.madisHistory,[obs])
+})
+
+test('invalid ranges remain distinct from a missing holder and cannot supply a competitor',()=>{
+  for (const label of ['54°C to 55°F','55°F to 54°F','54°F to 55°F or higher']) {
+    const invalid=marketPair('1',[{...atlanta,allMarkets:[{label,yesTokenId:'1'},atlanta.allMarkets[1]]}],atlantaAt)
+    assert.equal(invalid.higher,null)
+    assert.equal(invalid.gap,'无法解析持仓档位温度范围')
+  }
+  assert.equal(marketPair('1',[]).gap,'持仓档位资料缺失')
+})
+
 test('rank all available alternative YES buckets in the same event, including open-ended ranges',()=>{
   assert.equal(pair.higher?.yesTokenId,'2')
   assert.equal(pair.challengerDirection,'higher')
@@ -129,7 +166,7 @@ test('all five watches respect identity, new observations and uninterrupted elap
   assert.ok(wake(watch,[low,frame(start+8000,40,55)]))
 })
 
-test('old reviews survive migration; EXIT goes straight to sizing even if quotes recovered during analysis',async t=>{
+test('old reviews survive migration and an EXIT without an accelerating lead is rejected',async t=>{
   const db = new Database(':memory:')
   t.after(()=>db.close())
   db.exec(`CREATE TABLE weather_stop_reviews(wallet TEXT,token TEXT,due INTEGER DEFAULT 0,metar TEXT,reason TEXT,percent REAL,target REAL,PRIMARY KEY(wallet,token));
@@ -157,7 +194,7 @@ test('old reviews survive migration; EXIT goes straight to sizing even if quotes
       now+=3000;ask=86;higher=12
       channel.sample(()=>assert.fail())
       await tape.sample()
-      t.mock.method(tape,'latest',async()=>assert.fail('unexpected pair recheck'))
+      assert.equal(input.exitAllowed,false)
       return {action:'EXIT',reason:'exit'}
     },
   })
@@ -169,9 +206,9 @@ test('old reviews survive migration; EXIT goes straight to sizing even if quotes
   assert.equal(new StopStore(db).review('w','1')?.appointment?.nextCheck,hold.nextCheck)
   now+=3000;ask=48;higher=50;await channel.step(position())
   assert.equal(calls,2)
-  assert.equal(position().state,'exiting')
-  assert.equal(store.review('w','1')?.target,5)
-  assert.equal(db.prepare("SELECT count(*) FROM weather_stop_events WHERE event='dsh_exit'").pluck().get(),1)
+  assert.equal(position().state,'reviewing')
+  assert.equal(store.review('w','1')?.target,null)
+  assert.equal(db.prepare("SELECT count(*) FROM weather_stop_events WHERE event='dsh_exit_invalidated'").pluck().get(),1)
 })
 
 test('real entry sampler converts REST decimals without leaking quantities or querying a third token', async t=>{
@@ -255,7 +292,7 @@ test('switching challengers preserves held prices, resets opponent history and r
   await step()
   now+=3000; rival=lowerPair; await step()
   assert.equal(reviews.length,0)
-  now+=3000; rival=upperPair; ask=72; await step()
+  now+=3000; rival=upperPair; ask=63; await step()
   assert.deepEqual(reviews,['RAPID_DROP'])
   const first=JSON.parse(String(db.prepare("SELECT details FROM weather_stop_events WHERE event='dsh_hold'").pluck().get()))
   assert.equal(first.crossed,'CHALLENGER_CHANGED')
@@ -330,7 +367,7 @@ test('Qingdao, Chongqing and Panama City keep in-bucket observations as context 
   }
 })
 
-test('MADIS wakes at 92 cents once per observation, then a 10 cent drop interrupts HOLD',async t=>{
+test('MADIS stays available as context while only a 20 cent drop opens or interrupts review',async t=>{
   let now=Date.parse('2026-12-14T21:20Z'), ask=92
   t.mock.method(Date,'now',()=>now)
   const chicago={city:{id:30},date:'2026-12-14',metarRows:[],allMarkets:[{label:'34–35°F',yesTokenId:'1'}]}
@@ -353,14 +390,18 @@ test('MADIS wakes at 92 cents once per observation, then a 10 cent drop interrup
   const step=()=>channel.step(store.get('w','1')!)
   await step()
   now+=5000;await step()
-  assert.deepEqual(wakes,['MADIS_RISK'])
-  now+=5000;ask=82;await step()
-  now+=5000;await step()
-  assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP'])
-  now+=300000;obs.observedAt+=300000;obs.receivedAt+=300000;await step()
-  assert.deepEqual(wakes,['MADIS_RISK','RAPID_DROP','MADIS_RISK'])
-  const first=obs.observedAt-300000
-  assert.deepEqual(windows,[[first],[first],[first,obs.observedAt]])
+  now+=5000;ask=73;await step()
+  now+=6000;await step()
+  assert.deepEqual(wakes,[])
+  now+=3000;ask=72;await step()
+  now+=3000;await step()
+  assert.deepEqual(wakes,['RAPID_DROP'])
+  now+=60000;obs.observedAt+=60000;obs.receivedAt+=60000;await step()
+  assert.deepEqual(wakes,['RAPID_DROP'])
+  now+=3000;ask=52;await step()
+  assert.deepEqual(wakes,['RAPID_DROP','RAPID_DROP'])
+  const first=obs.observedAt-60000
+  assert.deepEqual(windows,[[first],[first,obs.observedAt]])
   assert.equal(store.review('w','1')?.target,null)
 })
 
