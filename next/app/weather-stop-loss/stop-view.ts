@@ -98,6 +98,7 @@ function decode(details:string) {
 }
 
 const wakeNames:Record<string,string> = {
+  LARGE_LEAD:'竞争档大幅领先，买一同向确认',EXIT_READY:'满足新的退出条件',
   RAPID_DROP:'持仓卖一急跌', SUSTAINED_LEAD:'竞争档领先至少 40¢ 且连续超过 30 分钟', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
   LEAD_AT_LEAST:'竞争档达到指定领先幅度',LEAD_GAIN:'竞争档领先扩大',LEAD_GAIN_60S:'竞争档近一分钟领先扩大',
   LEAD_ACCELERATING:'竞争档领先持续扩大且加速',HOLDER_LEADS:'持仓重新领先',
@@ -106,8 +107,16 @@ const wakeNames:Record<string,string> = {
   HOLDER_ASK_ABOVE:'持仓卖一回升',HIGHER_ASK_ABOVE:'竞争档卖一上涨',ASK_GAP:'卖一差缩小',HIGHER_LEADS:'竞争档持续领先',
 }
 const failures:Record<string,string> = {
-  trend_not_eligible:'复核时未同时满足警戒、领先、扩大和加速条件',trend_changed:'返回时领先趋势已不符合退出条件',
+  trend_not_eligible:'复核时尚未满足退出条件',trend_changed:'返回时原退出依据已失效',
   incomplete_pair:'双档报价不完整或竞争档已变化',lead_recovered:'持仓已恢复至持平或领先',ask_recovered:'持仓卖一或两档卖一差已回升',
+}
+const routes:Record<string,string> = {
+  LARGE_LEAD:'大幅领先',CONFIRMED_DROP:'急跌后领先',EXPANDING:'四分钟领先扩大',
+}
+const gates:Record<string,string> = {
+  no_alert:'未进入警戒',missing_pair:'缺少双档报价',not_leading:'竞争档未领先',
+  threshold_lost:'窗口内未保持领先条件',warming_up:'观察时长不足',clock_gap:'报价时钟中断',
+  low_coverage:'有效采样不足',no_confirmation:'未满足退出条件',qualified:'已确认',
 }
 const problemTitles:Record<string,string> = {
   submission_unknown:'提交待核对',submission_unknown_manual_review:'需人工核对',order_rejected:'卖单被拒',
@@ -148,6 +157,16 @@ export function describeEvent(e:StopEvent) {
   if (higherAsk !== null || higherBid !== null) add(challenger || '竞争档','卖一 '+price(higherAsk)+'　买一 '+price(higherBid))
   add('数据缺口',str(d.gap))
   const trend = record(d.trend)
+  const sampling = record(d.sampling60m)
+  if (num(sampling.samples) !== null && num(sampling.incompleteOrDiscontinuous) !== null)
+    add('近一小时采样',sampling.samples+' 次，缺样或中断 '+sampling.incompleteOrDiscontinuous+' 次')
+  if (d.exitAllowed === true) add('允许退出',routes[str(trend.route)])
+  if (d.exitAllowed === false) add('暂不允许退出',gates[str(d.gate)])
+  for (const [key,label] of [['rapid','急跌确认'],['large','大幅领先'],['growth','四分钟趋势']]) {
+    const window = record(trend[key])
+    if (Array.isArray(window.coverage))
+      add(label,(gates[str(window.status)] || '待确认')+' · 有效格占比 '+window.coverage.join('% / ')+'%')
+  }
   if (num(trend.leadCents) !== null) add('竞争档卖一 − 持仓卖一',price(Number(trend.leadCents)))
   if (num(d.drop) !== null) add('持仓卖一较 5 分钟高点下跌',price(Number(d.drop)))
   if (Array.isArray(trend.minuteMedians) && trend.minuteMedians.length === 4) {
@@ -185,7 +204,9 @@ export function describeEvent(e:StopEvent) {
     case 'temperature_exceeded': return event('监测','gray','实测越界',str(d.station)+' '+str(d.observedAt)+' 实测 '+num(d.fahrenheit)+'°F，超过持仓上限 '+num(d.upper)+'°F。已停止复核，未据此卖出。')
     case 'dsh_paused': return event('监测','gray','复核暂停',d.note==='no_seller_at_ceiling' ? messages.no_seller_at_ceiling : messages.no_buyer_at_floor)
     case 'dsh_resumed': return event('监测','blue','恢复监测','盘口已脱离单边极值，恢复原监测流程。')
-    case 'dsh_hold': return event('复核','green','继续持有',reason || 'DSH 决定继续持有，等待下一次复核。')
+    case 'dsh_hold': return d.exitAllowed === false
+      ? event('复核','gray','等待退出条件',reason || gates[str(d.gate)] || '等待确认')
+      : event('复核','green','继续持有',reason || 'DSH 决定继续持有，等待下一次复核。')
     case 'dsh_exit': return event('复核','amber','决定退出',reason || 'DSH 已决定退出，等待核定卖出份额。')
     case 'dsh_exit_invalidated': return event('复核','amber','退出失效',(failures[str(d.invalid)] || '盘口变化或证据不足')+'，取消本次退出决定，等待复核。')
     case 'exit_target_locked': return event('交易','amber','锁定份额',target===null?'已核定本轮卖出目标。':'本轮计划卖出 '+shares(target)+(percent===null?'':'，占可卖余额的 '+percent+'%')+'。')

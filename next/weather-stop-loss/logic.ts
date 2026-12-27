@@ -1,5 +1,10 @@
 export const ALERT_RULES = { leadCents: 40, leadMinutes: 30, dropCents: 20, dropMinutes: 5 } as const
-export type Alert = 'SUSTAINED_LEAD' | 'RAPID_DROP'
+export const EXIT_RULES = {
+  rapidLeadCents: 20, rapidSeconds: 30, largeSeconds: 60,
+  slotSeconds: 5, minCoveragePercent: 70, maxGapSeconds: 15,
+  inactiveReviewSeconds: 120, eligibleReviewSeconds: 60,
+} as const
+export type Alert = 'SUSTAINED_LEAD' | 'RAPID_DROP' | 'LARGE_LEAD'
 export const MAX_BOOK_AGE_MS = 5_000
 export type Book = { ask?: number | null; bidSize?: number; askSize?: number; bid: number | null; tick: number; minSize: number; at: number }
 export function parseBook(value: unknown, token: string, now = Date.now()): Book {

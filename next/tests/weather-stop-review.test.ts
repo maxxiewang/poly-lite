@@ -166,7 +166,7 @@ test('all five watches respect identity, new observations and uninterrupted elap
   assert.ok(wake(watch,[low,frame(start+8000,40,55)]))
 })
 
-test('old reviews survive migration and an EXIT without an accelerating lead is rejected',async t=>{
+test('old reviews survive migration and an EXIT without confirmation is rejected',async t=>{
   const db = new Database(':memory:')
   t.after(()=>db.close())
   db.exec(`CREATE TABLE weather_stop_reviews(wallet TEXT,token TEXT,due INTEGER DEFAULT 0,metar TEXT,reason TEXT,percent REAL,target REAL,PRIMARY KEY(wallet,token));
@@ -202,7 +202,7 @@ test('old reviews survive migration and an EXIT without an accelerating lead is 
   await tape.sample()
   now+=3000;ask=65;higher=30;await channel.step(position())
   assert.equal(calls,1) // 89 → 65 triggers the rapid drop immediately
-  assert.equal(store.review('w','1')?.due,now+30000)
+  assert.equal(store.review('w','1')?.due,now+120000)
   assert.equal(new StopStore(db).review('w','1')?.appointment?.nextCheck,hold.nextCheck)
   now+=3000;ask=48;higher=50;await channel.step(position())
   assert.equal(calls,2)

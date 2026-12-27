@@ -1,9 +1,9 @@
 import { leadTrend, sustainedLead } from './trend'
-import { ALERT_RULES, type Alert, sellShares, type Book } from './logic'
+import { ALERT_RULES, EXIT_RULES, type Alert, sellShares, type Book } from './logic'
 import type { StopStore, StopPosition } from './store'
 import { centsDiff } from './market'
 import { StopTape } from './history'
-import { type assess, marketWake, reviewInput, type Appointment } from './review'
+import { type assess, exitGate, marketWake, reviewInput, type Appointment } from './review'
 
 function pauseReason(ask: number | null, bid: number | null) {
   if (bid === null && ask !== null && ask > 0 && ask <= 0.1) return 'no_buyer_at_floor'
@@ -94,9 +94,11 @@ export class StopChannel {
       ? Math.max(high,f.holder.ask) : high,0)
     const drop = ask==null ? 0 : centsDiff(peak,ask)
     const sustained = sustainedLead(tape.frames)
+    const trend = leadTrend(tape.frames)
     const newLeadAlert = sustained?.qualified && (previous?.sustainedAt ?? -1) < sustained.since
     const signal: Alert | null = drop >= ALERT_RULES.dropCents ? 'RAPID_DROP'
-      : newLeadAlert ? 'SUSTAINED_LEAD' : null
+      : newLeadAlert ? 'SUSTAINED_LEAD'
+      : !plan?.alert && trend.route === 'LARGE_LEAD' ? 'LARGE_LEAD' : null
 
     // Persist the alert separately from DSH's schedule. A legacy appointment
     // may still wake DSH, but cannot authorize an exit on its own.
@@ -112,16 +114,19 @@ export class StopChannel {
         } else {
           this.store.db.prepare('UPDATE weather_stop_reviews SET alert=? WHERE wallet=? AND token=?').run(signal,wallet,token)
         }
-        this.store.event(wallet,token,'dsh_channel_open',{current,wake:signal,drop,sustained,weather:pair.weather})
+        this.store.event(wallet,token,'dsh_channel_open',{marketTitle:p.title,current,wake:signal,drop,sustained,trend,weather:pair.weather})
       }).immediate()
       plan = this.store.review(wallet,token)
     }
     if (!plan) return
+    // Re-evaluate risk on every tick, even during a long model appointment.
+    const newlyEligible = exitGate(pair,plan.alert,trend) === 'allowed' &&
+      trend.route !== previous?.baselineTrend?.route
     const wake = watching ? signal : plan.due <= Date.now() ? (plan.due ? 'timer' : 'review_due')
       : plan.metar !== null && pair.latestMetar && pair.latestMetar > plan.metar ? 'METAR'
-      : (plan.appointment && marketWake(plan.appointment, tape.frames, higher)) || signal
+      : (plan.appointment && marketWake(plan.appointment, tape.frames, higher)) || signal || (newlyEligible ? 'EXIT_READY' : null)
     if (!wake || this.tapes.get(token) !== tape || this.deps.blocked(token)) return
-    const input = reviewInput(pair,current,tape.frames,wake,plan,tape.madisHistory())
+    const input = reviewInput(pair,current,tape.frames,wake,plan,tape.madisHistory(),trend)
     if (this.store.get(wallet,token)?.state !== 'reviewing') return
     const result = await this.deps.decide(token,input)
     if (this.tapes.get(token) !== tape || this.deps.blocked(token)) return
@@ -129,18 +134,22 @@ export class StopChannel {
     if (this.tapes.get(token)!==tape || this.store.get(wallet,token)?.state!=='reviewing' || this.deps.blocked(token)) return
     if (after.holder && this.pauseIfNeeded(wallet,token,after.holder)) return
     const afterRival = tape.pair?.higher
-    const evidence = { wake, alert:plan.alert, drop, weather:input.weather, current, holding:input.holding,
+    const {samples,incompleteOrDiscontinuous,firstAt} = input.history60m
+    const evidence = { marketTitle:p.title, wake, alert:plan.alert, gate:input.gate, exitAllowed:input.exitAllowed,
+      sampling60m:{samples,incompleteOrDiscontinuous,firstAt},
+      drop, weather:input.weather, current, holding:input.holding,
       challenger:input.challenger, gap:input.gap, trend:input.trend, sustainedLead:input.sustainedLead }
     // Require the same evidence both at model input and when its answer arrives.
     const afterTrend = leadTrend(tape.frames)
     const invalid = result.action === 'HOLD' ? null : !input.exitAllowed ? 'trend_not_eligible'
-      : higher !== afterRival?.yesTokenId || after.askGap == null ? 'incomplete_pair'
-      : after.askGap >= 0 ? 'lead_recovered' : !afterTrend.exitEligible ? 'trend_changed' : null
+      : higher !== afterRival?.yesTokenId || after.askGap == null || tape.pair?.gap ? 'incomplete_pair'
+      : after.askGap >= 0 ? 'lead_recovered'
+      : !input.trend.route || !afterTrend.routes.includes(input.trend.route) ? 'trend_changed' : null
     if (result.action === 'HOLD' || invalid) {
       // A rejected EXIT has no DSH appointment. Recheck shortly and consume
       // this alert just like a HOLD so the same drop does not trigger a loop.
       const hold = result.action === 'HOLD' ? result : {
-        reason:'程序拦截退出，需重新确认领先趋势', nextCheck:'重新核对警戒、领先、扩大和加速条件',
+        reason:'程序拦截退出，需重新确认退出条件', nextCheck:'重新核对竞争档、盘口覆盖与退出依据',
         marketWatches:[], wakeOnMetar:false, reviewAfterSeconds:30,
       }
       const seen = { sustainedAt:sustained?.qualified ? current.at : undefined,
@@ -152,7 +161,10 @@ export class StopChannel {
       const crossed = marketWake({...appointment, at:current.at},tape.frames,afterRival?.yesTokenId ?? null)
       const lostLead = higher === afterRival?.yesTokenId && current.askGap != null && current.askGap >= 0 &&
         after.askGap != null && after.askGap < 0
-      const due = at + (crossed || lostLead ? 0 : 1000 * hold.reviewAfterSeconds)
+      const seconds = invalid || !plan.alert ? hold.reviewAfterSeconds
+        : input.exitAllowed ? Math.min(hold.reviewAfterSeconds, EXIT_RULES.eligibleReviewSeconds)
+        : Math.max(hold.reviewAfterSeconds, EXIT_RULES.inactiveReviewSeconds)
+      const due = at + (crossed || lostLead ? 0 : 1000 * seconds)
       this.store.db.transaction(() => {
         if (this.store.get(wallet,token)?.state !== 'reviewing') return
         this.store.db.prepare('UPDATE weather_stop_reviews SET due=?,metar=?,reason=?,appointment=? WHERE wallet=? AND token=?')
