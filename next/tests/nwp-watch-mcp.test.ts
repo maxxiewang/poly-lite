@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
-import { weatherCities } from '../app/weather/cities'
+import { defaultWeatherCities } from '../app/weather/default-cities'
 import { NwpWatchBackend } from '../nwp-watch-mcp/backend'
 import { createNwpWatchServer } from '../nwp-watch-mcp/server'
 
@@ -30,7 +30,7 @@ const sourceSummary = {
   briefPeakTimeShifts: [{ capturedAtLocal: captures[1].capturedAtLocal,
     revertedAtLocal: captures[2].capturedAtLocal, peak: peak('12:00') }],
 }
-const monitored = weatherCities.filter((city) => (city.experience.score ?? -1) >= 3)
+const monitored = defaultWeatherCities
 const overview = { checkedAtUtc, cities: monitored.map((city) => ({
   cityId: city.id, date, status: 'available', sources: { qweather: sourceSummary, tomorrow: sourceSummary },
 })) }
@@ -56,7 +56,7 @@ function backend() {
 test('read-only backend keeps a brief 12:00 peak even after returning to 13:00', async () => {
   const source = backend()
   const listed = await source.overview()
-  assert.equal(listed.cities.length, 21)
+  assert.equal(listed.cities.length, 13)
   const qingdao = listed.cities.find((city) => city.cityId === 49)!
   assert.equal(qingdao.sources?.qweather.briefPeakTimeShiftCount, 1)
   const detail = await source.cityHistory(49)

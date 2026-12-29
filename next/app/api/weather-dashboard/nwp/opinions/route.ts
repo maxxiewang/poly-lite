@@ -2,7 +2,6 @@ import { defaultWeatherCities } from '@/app/weather/default-cities'
 import { cities as entryCities } from '@/weather-entry/cities'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { weatherCities } from '@/app/weather/cities'
 import { localForecastTime } from '../forecast-time'
 import { forecastOpinions } from '../forecast-opinions'
 import { summarizeNwpSource } from '../opinion-summary'
@@ -10,8 +9,6 @@ import { readQWeatherSnapshots } from '../qweather-archive'
 import { readTomorrowSnapshots } from '../tomorrow-archive'
 
 export const dynamic = 'force-dynamic'
-
-const monitoredCities = weatherCities.filter((city) => (city.experience.score ?? -1) >= 3)
 
 function validDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -34,11 +31,11 @@ export async function GET(request: NextRequest) {
   if (cityIdParam === null && request.nextUrl.searchParams.get('overview') === '1') {
     if (requestedDate !== null && !validDate(requestedDate)) return NextResponse.json({ error: 'date 无效' }, { status: 400 })
     const scope = request.nextUrl.searchParams.get('scope')
-    const selected = scope === 'entry' ? entryCities : scope === 'default' ? defaultWeatherCities : weatherCities
+    const selected = scope === 'entry' ? entryCities : defaultWeatherCities
     const now = new Date()
     return NextResponse.json({
       checkedAtUtc: now.toISOString(),
-      cities: monitoredCities.filter(city => selected.some(item => item.id === city.id)).map((city) => {
+      cities: selected.map((city) => {
         const localNow = localForecastTime(now.toISOString(), city.timezone)
         const today = localNow?.slice(0, 10) ?? null
         const date = requestedDate ?? today
@@ -56,13 +53,13 @@ export async function GET(request: NextRequest) {
     })
   }
   if (cityIdParam === null) return NextResponse.json({
-    cities: monitoredCities.map(({ id, nameCn, airportCode, timezone, experience }) => ({
+    cities: defaultWeatherCities.map(({ id, nameCn, airportCode, timezone, experience }) => ({
       cityId: id, nameCn, airportCode, timezone, score: experience.score,
     })),
   })
   if (!/^\d+$/.test(cityIdParam)) return NextResponse.json({ error: 'cityId 无效' }, { status: 400 })
-  const city = monitoredCities.find((item) => item.id === Number(cityIdParam))
-  if (!city) return NextResponse.json({ error: '城市不在评分 3 分及以上的观察范围内' }, { status: 404 })
+  const city = defaultWeatherCities.find((item) => item.id === Number(cityIdParam))
+  if (!city) return NextResponse.json({ error: '城市不在逐小时预报观察范围内' }, { status: 404 })
 
   const now = new Date()
   const localNow = localForecastTime(now.toISOString(), city.timezone)

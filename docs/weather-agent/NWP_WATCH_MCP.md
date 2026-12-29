@@ -1,6 +1,6 @@
 # Hermes 新预报观察 MCP
 
-`poly_nwp_watch` 通过 `weather-mcp` 容器的 HTTP 入口读取 Next.js 天气接口。它提供评分至少 3 分的城市当前预报峰值，以及和风、Tomorrow.io 的逐次抓取和逐小时档位。所有工具均为只读。
+`poly_nwp_watch` 通过 `weather-mcp` 容器的 HTTP 入口读取 Next.js 天气接口。它提供评分至少 3 分的城市当前预报峰值，以及中国大陆城市和扫尾城市的逐小时预报归档。Tomorrow.io 仅采集评分至少 3 分的城市。所有工具均为只读。
 
 | 工具 | 数据范围 |
 |---|---|

@@ -11,6 +11,10 @@ const SOURCES = [
   { key: 'tomorrow', label: 'Tomorrow.io' },
 ] as const
 
+function opinionSources(city: WeatherCity) {
+  return (city.experience.score ?? -1) >= 3 ? SOURCES : SOURCES.filter(source => source.key === 'qweather')
+}
+
 function isLate(now: Date, capturedAtUtc: string | undefined) {
   return !capturedAtUtc || now.getTime() - Date.parse(capturedAtUtc) > 45 * 60_000
 }
@@ -24,13 +28,14 @@ export function NwpOpinionStatus({ city, date, now, overview, loadFailed, onOpen
   onOpen: () => void
   leading?: ReactNode
 }) {
+  const providers = opinionSources(city)
   const sources = overview?.status === 'available' && overview.date === date ? overview.sources : undefined
-  const late = sources && SOURCES.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
+  const late = sources && providers.some(({ key }) => sources[key].current && isLate(now, sources[key].current.capturedAtUtc))
   const buttonStyle = 'whitespace-nowrap border-0 bg-transparent p-0 text-left text-muted-foreground hover:text-foreground'
   return <div className="flex w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">
     {leading}
     {sources ? <>
-      {SOURCES.map(({ key, label }) => {
+      {providers.map(({ key, label }) => {
         const current = sources[key].current
         const peak = current?.peak
         return <button key={key} type="button" onClick={onOpen} className={buttonStyle}
@@ -169,6 +174,7 @@ export function NwpOpinionDialog({ city, date, onOpenCurve, onClose }: {
   onOpenCurve: () => void
   onClose: () => void
 }) {
+  const providers = opinionSources(city)
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -213,9 +219,9 @@ export function NwpOpinionDialog({ city, date, onOpenCurve, onClose }: {
         <p className="text-[12px] text-subtle-foreground">热力矩阵使用每个小时档自己的完整曲线；下方可展开峰值前后的精确温度及小时内每次成功抓取。预测最高只代表该次预报在当地当天实际覆盖的时段，并非实测或交易信号。</p>
         {error ? <p className="flex items-center gap-2 text-[12px] text-amber-700 dark:text-amber-400"><AlertTriangle size={13} />{error}</p> : null}
         {!history && !error ? <p className="text-[12px] text-subtle-foreground">正在读取预报历史…</p> : null}
-        {history ? SOURCES.map(({ key, label }) => {
+        {history ? providers.map(({ key, label }) => {
           const source = history.sources[key]
-          const allHours = SOURCES.flatMap(({ key: sourceKey }) =>
+          const allHours = providers.flatMap(({ key: sourceKey }) =>
             history.sources[sourceKey].hourly.flatMap((item) => item.points.map((point) => point.time.slice(11, 16))))
           const hours = Array.from(new Set(allHours)).sort()
           return <section key={key} className="rounded-sm border border-border px-3 py-2">

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
+import { defaultWeatherCities } from '../app/weather/default-cities'
 import { weatherCities } from '../app/weather/cities'
 import { localForecastTime } from '../app/api/weather-dashboard/nwp/forecast-time'
 
-const monitoredCities = weatherCities.filter((city) => (city.experience.score ?? -1) >= 3)
+const monitoredCities = defaultWeatherCities
 const isoTime = z.string().datetime({ offset: true })
 const peak = z.object({
   temperatureC: z.number().finite(), firstLocal: z.string(), lastLocal: z.string(),
@@ -67,7 +68,7 @@ export class NwpWatchError extends Error {
 
 function cityFor(cityId: number) {
   const city = monitoredCities.find((item) => item.id === cityId)
-  if (!city) throw new NwpWatchError('CITY_NOT_MONITORED', '该城市不在评分 3 分及以上的观察范围；先查询概览中的城市 ID。')
+  if (!city) throw new NwpWatchError('CITY_NOT_MONITORED', '该城市不在逐小时预报观察范围内，请先查询概览中的城市 ID。')
   return city
 }
 
@@ -100,7 +101,8 @@ export class NwpWatchBackend {
   }
 
   async modelPeaks(cityId: number) {
-    const city = cityFor(cityId)
+    const city = weatherCities.find(item => item.id === cityId && (item.experience.score ?? -1) >= 3)
+    if (!city) throw new NwpWatchError('CITY_NOT_MONITORED', '实时模型查询仅限评分 3 分及以上的城市。')
     const parsed = modelPeaks.safeParse(await this.read(`/api/weather-dashboard/nwp/model-peaks?cityId=${cityId}&providers=1`))
     const now = this.clock()
     const today = localForecastTime(now.toISOString(), city.timezone)!.slice(0, 10)
@@ -163,7 +165,7 @@ export class NwpWatchBackend {
     }
     return {
       checkedAtUtc: parsed.data.checkedAtUtc,
-      scope: '评分 3 分及以上的城市；两家服务分别列出，缺失和接口故障不是无变化。',
+      scope: '中国大陆城市和扫尾城市。两家服务分别列出，数据缺失和接口故障不能视为预报无变化。',
       cities: parsed.data.cities.map((item) => {
         const city = cityFor(item.cityId)
         return {

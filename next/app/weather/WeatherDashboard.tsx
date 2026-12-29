@@ -110,7 +110,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
     {tafMaxima.map((maximum) => <span key={maximum.token} className="whitespace-nowrap"><span className="font-mono tabular-nums">{formatTemperature(maximum.tempC)}</span> <span className="font-mono font-semibold tabular-nums text-foreground">{tafMaximumLocalLabel(maximum, city.timezone)}</span></span>)}
     {card.taf?.staleFallback ? <span className="whitespace-nowrap text-amber-700 dark:text-amber-400" title={card.taf.checkedAtUtc ? `上次成功采集：${formatLocalTime(city, new Date(card.taf.checkedAtUtc))}` : undefined}>旧缓存{card.taf.refreshError ? ' · 更新失败' : ''}</span> : null}
   </button> : null
-  const forecastRow = (city.experience.score ?? -1) >= 3
+  const forecastRow = defaultWeatherCities.some(item => item.id === city.id)
     ? <NwpOpinionStatus city={city} date={card.date} now={now} overview={nwpOverview} loadFailed={nwpLoadFailed} onOpen={onOpenOpinion} leading={tafForecast} />
     : tafForecast ? <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-border-muted bg-surface-muted px-3 py-1.5 text-[12px]">{tafForecast}</div> : null
   return (
@@ -267,7 +267,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
       if (inFlight) return
       inFlight = true
       try {
-        const response = await fetch(`/api/weather-dashboard/nwp/opinions?overview=1${expanded ? '' : '&scope=default'}`, { cache: 'no-store', signal: controller.signal })
+        const response = await fetch('/api/weather-dashboard/nwp/opinions?overview=1', { cache: 'no-store', signal: controller.signal })
         if (!response.ok) throw new Error('预报摘要读取失败')
         const payload = await response.json() as { cities: NwpCityOverview[] }
         if (!Array.isArray(payload.cities)) throw new Error('预报摘要格式无效')
@@ -284,7 +284,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
     void load()
     const interval = window.setInterval(() => { if (!document.hidden) void load() }, 60_000)
     return () => { controller.abort(); window.clearInterval(interval) }
-  }, [dashboardReady, expanded])
+  }, [dashboardReady])
 
   const refresh = useCallback(async (force = false) => {
     refreshInFlightRef.current?.abort()
