@@ -1,4 +1,5 @@
 import { marketTradingAssets } from '@/scripts/polymarket-market-protocol.mjs'
+import { defaultWeatherCities } from '@/app/weather/default-cities'
 import { cities as entryCities } from '@/weather-entry/cities'
 import { readFile, stat } from 'fs/promises'
 import path from 'path'
@@ -268,7 +269,7 @@ function makeCityCard(city: WeatherCity, metarRows: MetarRow[], metarError: stri
 }
 
 async function buildDashboard(scope: string): Promise<DashboardSnapshot> {
-  const cities = scope === 'entry' ? entryCities : weatherCities
+  const cities = scope === 'entry' ? entryCities : scope === 'default' ? defaultWeatherCities : weatherCities
   const marketController = new AbortController()
   const marketTimeout = setTimeout(() => marketController.abort(), 10_000)
   const metarTask = loadMetarRows(cities)
@@ -306,7 +307,7 @@ export async function GET(request: NextRequest) {
       }
     }) })
   }
-  const scope = requested === 'entry' || requested === 'market' ? requested : 'full'
+  const scope = requested === 'entry' || requested === 'default' || requested === 'market' ? requested : 'full'
   const cached = request.nextUrl.searchParams.get('refresh') === '1' ? null : cacheValue(snapshots.get(scope), DASHBOARD_FRESH_TTL_MS)
   let snapshot = cached
   if (!snapshot) {

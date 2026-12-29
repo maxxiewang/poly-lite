@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { WeatherCity } from '../app/weather/cities'
-import { cities as entryCities } from '../weather-entry/cities'
+import { defaultWeatherCities } from '../app/weather/default-cities'
 import { qweatherArchiveSlot } from '../app/api/weather-dashboard/nwp/qweather-archive-schedule'
 import { claimQWeatherPoll, failQWeatherPoll, saveQWeatherPoll } from '../app/api/weather-dashboard/nwp/qweather-archive'
 import { fetchQWeatherHourly, qweatherAvailability } from '../app/api/weather-dashboard/nwp/qweather'
@@ -20,7 +20,7 @@ async function pollCity(city: WeatherCity, date: string, slotUtc: string) {
 
 async function runDue(signal?: AbortSignal) {
   const now = new Date()
-  const due = entryCities.flatMap((city) => {
+  const due = defaultWeatherCities.flatMap((city) => {
     const slot = qweatherArchiveSlot(city, now)
     return slot ? [{ city, ...slot }] : []
   })

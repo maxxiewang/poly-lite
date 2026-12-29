@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { defaultWeatherCities } from '../app/weather/default-cities'
+import { cities as entryCities } from '../weather-entry/cities'
 import { weatherCities } from '../app/weather/cities'
 import { qweatherArchiveSlot } from '../app/api/weather-dashboard/nwp/qweather-archive-schedule'
 import { selectArchivedQWeatherPoints, selectQWeatherSnapshots } from '../app/api/weather-dashboard/nwp/qweather-archive'
+
+test('QWeather polls each entry and mainland city once', () => {
+  const expected = new Set([...entryCities.map(city => city.id), 4, 5, 6, 7, 8, 10, 48, 49])
+  assert.equal(defaultWeatherCities.length, expected.size)
+  assert.deepEqual(new Set(defaultWeatherCities.map(city => city.id)), expected)
+})
 
 test('archive schedule follows the city clock and includes a pre-06:00 capture', () => {
   const qingdao = weatherCities.find((city) => city.id === 49)!

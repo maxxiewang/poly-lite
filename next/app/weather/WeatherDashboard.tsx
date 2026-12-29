@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBrand } from '@/components/mobile/MobileBrand'
+import { defaultWeatherCities } from '@/app/weather/default-cities'
 import { cities as entryCities } from '@/weather-entry/cities'
 import type { DashboardData as EntryDashboardData } from '@/weather-entry/status-types'
 import dynamic from 'next/dynamic'
@@ -176,7 +177,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
 
 export default function WeatherDashboard({ mobile = false }: { mobile?: boolean }) {
   const [expanded, setExpanded] = useState(false)
-  const cityList = expanded ? weatherCities : entryCities
+  const cityList = expanded ? weatherCities : defaultWeatherCities
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -266,7 +267,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
       if (inFlight) return
       inFlight = true
       try {
-        const response = await fetch(`/api/weather-dashboard/nwp/opinions?overview=1${expanded ? '' : '&scope=entry'}`, { cache: 'no-store', signal: controller.signal })
+        const response = await fetch(`/api/weather-dashboard/nwp/opinions?overview=1${expanded ? '' : '&scope=default'}`, { cache: 'no-store', signal: controller.signal })
         if (!response.ok) throw new Error('预报摘要读取失败')
         const payload = await response.json() as { cities: NwpCityOverview[] }
         if (!Array.isArray(payload.cities)) throw new Error('预报摘要格式无效')
@@ -291,7 +292,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
     refreshInFlightRef.current = controller
     setLoading(true)
     try {
-      const response = await fetch(`/api/weather-dashboard?scope=${expanded ? 'market' : 'entry'}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal })
+      const response = await fetch(`/api/weather-dashboard?scope=${expanded ? 'market' : 'default'}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal })
       const payload = await response.json() as DashboardResponse
       if (!response.ok || !payload.success) throw new Error('天气数据加载失败')
       if (controller.signal.aborted) return
@@ -340,7 +341,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
 
   // Rank cards by score within each region; keep the configured order for ties.
   const cards = useMemo(() => (data?.cards ?? []).map((card) => ({ ...card, taf: tafFallbacks[card.city.id] ?? card.taf })).sort((left, right) => (right.city.experience.score ?? -1) - (left.city.experience.score ?? -1) || left.city.displayOrder - right.city.displayOrder), [data, tafFallbacks])
-  const visibleCards = useMemo(() => cards.filter((card) => expanded ? matchesScoreFilter(card.city.experience.score, scoreFilter) : entryCities.some(city => city.id === card.city.id)), [cards, scoreFilter, expanded])
+  const visibleCards = useMemo(() => cards.filter((card) => expanded ? matchesScoreFilter(card.city.experience.score, scoreFilter) : defaultWeatherCities.some(city => city.id === card.city.id)), [cards, scoreFilter, expanded])
   const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
   const errorCount = visibleCards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
@@ -362,7 +363,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
           <span className="market-meta hidden font-mono text-[13px] tabular-nums text-subtle-foreground sm:inline">更新 {formatGeneratedAt(data?.generatedAt)}</span>
           <span className="market-meta font-mono text-[13px] tabular-nums text-subtle-foreground">城市 <span className="text-muted-foreground">{visibleCards.length || filteredCityCount}</span> · METAR <span className="text-muted-foreground">{metarCount}</span> · 档位 <span className="text-muted-foreground">{marketCount}</span>{errorCount ? <> · <span className="text-rose-600 dark:text-rose-400">异常 {errorCount}</span></> : null}</span>
           <div className="market-actions ml-auto flex flex-wrap items-center gap-1.5">
-            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : mobile ? '展开城市' : '扫尾七城 · 展开其他城市'}</button>
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="rounded-sm border border-border px-2 py-0.5 text-[13px] hover:bg-surface-muted">{expanded ? '收起其他城市' : mobile ? '展开城市' : '展开其他城市'}</button>
             {expanded && <>
             <div className="flex items-center rounded-sm border border-border" role="group" aria-label="展开其他城市后的评分筛选">
               <button type="button" onClick={() => setScoreFilter('all')} aria-pressed={scoreFilter === 'all'} className={`border-r border-border px-1.5 py-0.5 text-[13px] font-semibold ${scoreFilter === 'all' ? 'bg-violet-700 text-white dark:bg-violet-500 dark:text-slate-950' : 'text-subtle-foreground hover:bg-surface-muted hover:text-foreground'}`} title="显示所有评分城市">全部</button>

@@ -44,6 +44,8 @@ test('NWP opinion API reads separate QWeather and Tomorrow.io archives including
     assert.equal(body.sources.qweather.hourly[0].hourLocal, '00:00')
     assert.equal(body.sources.qweather.hourly[0].peak.firstLocal, '23:00')
     assert.equal(body.sources.tomorrow.hourly[0].peak.firstLocal, '14:00')
+    const defaults = await (await GET(new NextRequest('http://localhost/api/weather-dashboard/nwp/opinions?overview=1&scope=default'))).json()
+    assert.deepEqual(defaults.cities.map((item: { cityId: number }) => item.cityId).sort((a: number, b: number) => a - b), [6, 8, 29, 30, 33, 37, 47, 49])
     const overviewResponse = await GET(new NextRequest(`http://localhost/api/weather-dashboard/nwp/opinions?overview=1&date=${date}`))
     assert.equal(overviewResponse.status, 200)
     const overview = await overviewResponse.json()
