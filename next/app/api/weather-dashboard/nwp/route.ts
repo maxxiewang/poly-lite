@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { weatherCities } from '@/app/weather/cities'
+import { supportsHourlyForecastSnapshots, weatherCities } from '@/app/weather/cities'
 import { readQWeatherSnapshots } from './qweather-archive'
 import { fetchQWeatherHourly, qweatherAvailability } from './qweather'
 import { fetchTomorrowHourly, fetchTomorrowQuarterHourly, tomorrowAvailability } from './tomorrow'
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
   let tomorrowSnapshots: ReturnType<typeof readTomorrowSnapshots> = []
   let qweatherArchiveError = false
   let tomorrowArchiveError = false
-  if ((city.experience.score ?? -1) >= 3) {
+  if (supportsHourlyForecastSnapshots(city)) {
     try { qweatherSnapshots = readQWeatherSnapshots(city.id, date, city.timezone, now) }
     catch { qweatherArchiveError = true }
     try { tomorrowSnapshots = readTomorrowSnapshots(city.id, date, city.timezone, now) }

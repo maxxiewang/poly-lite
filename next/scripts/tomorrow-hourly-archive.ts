@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { weatherCities, type WeatherCity } from '../app/weather/cities'
+import { supportsHourlyForecastSnapshots, weatherCities, type WeatherCity } from '../app/weather/cities'
 import { forecastArchiveSlot } from '../app/api/weather-dashboard/nwp/qweather-archive-schedule'
 import { claimTomorrowPoll, failTomorrowPoll, saveTomorrowPoll } from '../app/api/weather-dashboard/nwp/tomorrow-archive'
 import { fetchTomorrowHourly, tomorrowAvailability } from '../app/api/weather-dashboard/nwp/tomorrow'
 
-const ELIGIBLE_CITIES = weatherCities.filter((city) => (city.experience.score ?? -1) >= 3)
+const ELIGIBLE_CITIES = weatherCities.filter(supportsHourlyForecastSnapshots)
 
 async function pollCity(city: WeatherCity, date: string, slotUtc: string) {
   try {

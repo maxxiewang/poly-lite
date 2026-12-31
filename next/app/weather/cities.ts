@@ -189,6 +189,14 @@ function createWeatherCities(): WeatherCity[] {
 
 export const weatherCities = createWeatherCities()
 
+export function isMainlandChinaCity(city: WeatherCity) {
+  return city.country === '中国' && city.timezone === 'Asia/Shanghai'
+}
+
+export function supportsHourlyForecastSnapshots(city: WeatherCity) {
+  return isMainlandChinaCity(city) || (city.experience.score ?? -1) >= 3
+}
+
 export function experienceFor(cityId: number): CityExperience {
   const experience = CITY_EXPERIENCE_BY_ID[cityId]
   if (!experience) throw new Error(`城市 ${cityId} 缺少用户评分配置`)

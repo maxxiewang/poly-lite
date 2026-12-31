@@ -1,0 +1,97 @@
+name: polylite
+
+services:
+  # Web 与 API。weather.env 中不要放钱包私钥。
+  next-app:
+    image: "ghcr.io/maxxiewang/poly-lite:nas"
+    pull_policy: always
+    init: true
+    restart: unless-stopped
+    command: ["node", "--require", "./config/nas.cjs", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]
+    env_file: ./weather.env
+    environment:
+      DB_PATH: /data/poly_data.db
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: "http://mihomo:7890"
+      HTTPS_PROXY: "http://mihomo:7890"
+      NO_PROXY: "localhost,127.0.0.1,next-app,weather-mcp,trading-mcp"
+      WEATHER_API_BASE_URL: http://next-app:3000
+    volumes:
+      - ./data:/data
+      - ./output/weather:/app/output/weather
+      - sports-state:/app/next/sports-middle/state
+    ports:
+      - "3081:3000"
+    networks: [default, mihomo]
+
+  # 单实例 PM2，任务开关读取镜像内 config/runtime.yaml 的 nas 段。
+  worker:
+    image: "ghcr.io/maxxiewang/poly-lite:nas"
+    pull_policy: always
+    init: true
+    restart: unless-stopped
+    command: ["pm2-runtime", "ecosystem.nas.config.js"]
+    depends_on: [next-app]
+    env_file: ./weather.env
+    environment:
+      DB_PATH: /data/poly_data.db
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: "http://mihomo:7890"
+      HTTPS_PROXY: "http://mihomo:7890"
+      NO_PROXY: "localhost,127.0.0.1,next-app,weather-mcp,trading-mcp"
+      WEATHER_API_BASE_URL: http://next-app:3000
+    volumes:
+      - ./data:/data
+      - ./output/weather:/app/output/weather
+      - sports-state:/app/next/sports-middle/state
+      - ./worker-secrets:/run/worker-secrets:ro
+    stop_grace_period: 240s
+    healthcheck:
+      test: ["CMD", "node", "scripts/nas-health.cjs"]
+      interval: 30s
+      timeout: 10s
+      start_period: 45s
+      retries: 3
+    networks: [default, mihomo]
+
+  # 天气查询，保留 Hermes 使用的服务名。
+  weather-mcp:
+    image: "ghcr.io/maxxiewang/poly-lite:nas"
+    pull_policy: always
+    init: true
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "scripts/weather-mcp-http.ts"]
+    environment:
+      WEATHER_API_BASE_URL: http://next-app:3000
+      WEATHER_MCP_TOKEN: "REPLACE_WEATHER_MCP_TOKEN"
+    networks: [default, mihomo]
+
+  # 保留交易 MCP 入口，关闭真实交易。
+  trading-mcp:
+    image: "ghcr.io/maxxiewang/poly-lite:nas"
+    pull_policy: always
+    init: true
+    restart: unless-stopped
+    command: ["node", "--require", "./config/nas.cjs", "--import", "tsx", "scripts/trading-mcp-http.ts"]
+    environment:
+      DB_PATH: /data/poly_data.db
+      NODE_USE_ENV_PROXY: "1"
+      HTTP_PROXY: "http://mihomo:7890"
+      HTTPS_PROXY: "http://mihomo:7890"
+      NO_PROXY: "localhost,127.0.0.1,next-app,weather-mcp,trading-mcp"
+      TRADING_MCP_TOKEN: "REPLACE_TRADING_MCP_TOKEN"
+      HERMES_TRADING_ENABLED: "false"
+    volumes:
+      - ./data:/data
+    stop_grace_period: 60s
+    networks: [mihomo]
+
+networks:
+  default:
+    name: polylite_default
+  mihomo:
+    external: true
+    name: hermes-network
+
+volumes:
+  sports-state:

@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { selectTomorrowSnapshots } from '../app/api/weather-dashboard/nwp/tomorrow-archive'
+import { supportsHourlyForecastSnapshots, weatherCities } from '../app/weather/cities'
 import { hourlyForecastSnapshotSlots } from '../app/weather/qweather-snapshot-slots'
+
+test('hourly snapshot collection and display include all mainland cities and retain other cities scoring at least three', () => {
+  const mainlandIds = [4, 5, 6, 7, 8, 10, 48, 49]
+  const previousIds = weatherCities.filter(city => (city.experience.score ?? -1) >= 3).map(city => city.id)
+  const eligible = weatherCities.filter(supportsHourlyForecastSnapshots)
+  assert.deepEqual(new Set(eligible.map(city => city.id)), new Set([...mainlandIds, ...previousIds]))
+})
 
 test('Tomorrow.io keeps each hourly capture and selects the last complete forecast cohort', () => {
   const earlier = [

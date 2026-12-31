@@ -4,7 +4,7 @@ import { DialogModelPeaks } from './NwpModelPeakStatus'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Info, RefreshCw, X } from 'lucide-react'
 
-import type { WeatherCity } from './cities'
+import { supportsHourlyForecastSnapshots, type WeatherCity } from './cities'
 import type { MadisCurveResponse, MadisCurveRow } from './madis-types'
 import { hourlyForecastSnapshotSlots, type QWeatherSnapshot, type QWeatherSnapshotSlot } from './qweather-snapshot-slots'
 import { marketTemperatureAxis, formatTemperature, temperatureInUnit, type TemperatureUnit } from './temperature-display'
@@ -375,7 +375,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
           <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} unit={unit} />
-          {!loading && !error && (city.experience.score ?? -1) >= 3 ? <>
+          {!loading && !error && supportsHourlyForecastSnapshots(city) ? <>
             <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
             <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
           </> : null}
