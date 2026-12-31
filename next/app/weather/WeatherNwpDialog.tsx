@@ -124,14 +124,29 @@ function SnapshotPicker({ title, slots, selectedHours, onChange, source }: { tit
   </details>
 }
 
-export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, marketLabels, selectedReading, onSelectReading }: { models: Model[]; metarRows: MetarRow[]; madisRows?: readonly MadisCurveRow[]; date: string; unit: TemperatureUnit; marketLabels: readonly string[]; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
+type CurveVisibility = {
+  metarOnly: boolean
+  hiddenKeys: string[]
+}
+
+const defaultVisibility: CurveVisibility = { metarOnly: false, hiddenKeys: ['gfs_global'] }
+
+export function CombinedCurve({ visibility: controlledVisibility, onVisibilityChange, models, metarRows, madisRows = [], date, unit, marketLabels, selectedReading, onSelectReading }: { visibility?: CurveVisibility; onVisibilityChange?: (next: CurveVisibility, manual: boolean) => void; models: Model[]; metarRows: MetarRow[]; madisRows?: readonly MadisCurveRow[]; date: string; unit: TemperatureUnit; marketLabels: readonly string[]; selectedReading: SelectedReading | null; onSelectReading: (reading: SelectedReading) => void }) {
   const mobile = useMobileViewport()
   const chartWidth = mobile ? 350 : CHART_WIDTH
   const chartLeft = unit === 'F' ? 72 : CHART_LEFT
   const chartRight = CHART_RIGHT
-  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(['gfs_global'])
+  const [localVisibility, setLocalVisibility] = useState(defaultVisibility)
+  const visibility = controlledVisibility ?? localVisibility
+  const updateVisibility = onVisibilityChange ?? setLocalVisibility
+  const { metarOnly, hiddenKeys } = visibility
+  const isHidden = (key: string) => metarOnly ? key !== 'metar' : hiddenKeys.includes(key)
   const toggleSeries = (key: string) => {
-    setHiddenSeriesKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key])
+    const current = metarOnly ? ['madis', ...models.map(model => model.key)] : hiddenKeys
+    updateVisibility({
+      metarOnly: false,
+      hiddenKeys: current.includes(key) ? current.filter(item => item !== key) : [...current, key],
+    }, true)
   }
   const series: ChartSeries[] = models.map((model) => {
     const snapshotSource = model.key.startsWith('qweather_snapshot_') ? 'qweather' : model.key.startsWith('tomorrow_snapshot_') ? 'tomorrow' : null
@@ -156,9 +171,9 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
 
   if (!series.length && !metarPoints.length && !madisPoints.length) return <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">该城市当天暂无温度数据。</p>
 
-  const visibleSeries = series.filter((model) => !hiddenSeriesKeys.includes(model.key))
-  const visibleMetarPoints = hiddenSeriesKeys.includes('metar') ? [] : metarPoints
-  const visibleMadisPoints = hiddenSeriesKeys.includes('madis') ? [] : madisPoints
+  const visibleSeries = series.filter((model) => !isHidden(model.key))
+  const visibleMetarPoints = isHidden('metar') ? [] : metarPoints
+  const visibleMadisPoints = isHidden('madis') ? [] : madisPoints
   const madisSegments = visibleMadisPoints.slice(1).flatMap((point, index) => {
     const previous = visibleMadisPoints[index]
     return adjacentMadisPoints(previous, point) ? [{ previous, point }] : []
@@ -191,7 +206,7 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
     <div className="rounded-xl border border-border bg-surface-muted/50 px-2 py-3 sm:px-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-muted-foreground">
         {legend.map((item) => {
-          const hidden = hiddenSeriesKeys.includes(item.key)
+          const hidden = isHidden(item.key)
           const peak = item.peak
           return <span key={item.key} className="inline-flex items-center gap-0.5">
             <button type="button" onClick={() => toggleSeries(item.key)} aria-pressed={!hidden} title={`${hidden ? '显示' : '隐藏'} ${item.label} 曲线`} className={`inline-flex cursor-pointer items-center gap-1.5 transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${hidden ? 'text-subtle-foreground line-through opacity-60' : ''}`}>
@@ -200,6 +215,13 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
             {peak && item.key !== 'qweather' && item.key !== 'tomorrow' ? <button type="button" onClick={() => onSelectReading({ key: item.key, label: item.label, color: item.color, value: peak.value, time: peak.time, detail: peak.capturedAtLocal ? `${peak.capturedAtLocal.slice(11)} 抓取` : undefined })} aria-label={`查看 ${item.label} 最高温`} title={`查看 ${item.label} 最高温`} className="inline-flex rounded-sm p-0.5 text-subtle-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"><Info size={12} /></button> : null}
           </span>
         })}
+        {(metarPoints.length > 0 || metarOnly) && (
+          <button type="button" aria-pressed={metarOnly}
+            onClick={() => updateVisibility({ ...visibility, metarOnly: !metarOnly }, false)}
+            className="ml-auto rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium hover:border-orange-500 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-orange-500 aria-pressed:border-orange-500 aria-pressed:text-orange-600 dark:aria-pressed:text-orange-400">
+            {metarOnly ? '恢复曲线' : '只看 METAR'}
+          </button>
+        )}
       </div>
       {values.length ? <p className="mt-2 text-[11px] text-muted-foreground">{marketAxis.actual ? 'Polymarket 温度档' : `${referenceWidth}°${unit} 参考档（未取得完整盘口）`} · 整度四舍五入分档，读数保留小数{visibleMadisPoints.some((point) => point.row.wholeDegree) ? ' · MADIS 绿色带表示整数 °C 的 ±0.5°C 量化区间' : ''}</p> : null}
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
@@ -279,6 +301,7 @@ export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatu
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [visibility, setVisibility] = useState(defaultVisibility)
   const [selectedReading, setSelectedReading] = useState<SelectedReading | null>(null)
   const [selectedSnapshotHours, setSelectedSnapshotHours] = useState<number[]>([])
   const [selectedTomorrowHours, setSelectedTomorrowHours] = useState<number[]>([])
@@ -288,6 +311,7 @@ export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatu
   function changeDate(next: string) {
     if (!next || next > today || next === date || next < '0001-01-01') return
     onHistoricalChange?.(next < today)
+    setVisibility(defaultVisibility)
     setSelectedDate(next === today ? null : next)
     setRefreshKey(0)
     setSelectedReading(null)
@@ -407,11 +431,32 @@ export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatu
     ? `最近观测 ${latestMadis.observedAtLocal.slice(11, 16)} · ${formatTemperature(latestMadis.tempC, unit)} · ${madisRows.length} 条${madis?.stale ? ' · 观测已超过 15 分钟' : ''}`
     : madis ? (madis.checkedAtUtc ? '当天暂无本站合格观测' : '等待后台采集') : madisLoadFailed ? '归档读取失败' : '正在读取归档…'
 
+  function changeVisibility(next: CurveVisibility, manual: boolean) {
+    setSelectedReading(null)
+    // A manual legend toggle starts a new selection. Restore keeps the original hours.
+    if (visibility.metarOnly && manual) {
+      setSelectedSnapshotHours([])
+      setSelectedTomorrowHours([])
+    }
+    setVisibility(next)
+  }
+
+  function selectHours(source: 'qweather' | 'tomorrow', hours: number[]) {
+    if (visibility.metarOnly) {
+      changeVisibility({ metarOnly: false, hiddenKeys: ['madis', ...(response?.models ?? []).map(model => model.key)] }, true)
+    }
+    setSelectedReading(null)
+    if (source === 'qweather') setSelectedSnapshotHours(hours)
+    else setSelectedTomorrowHours(hours)
+  }
+
+  const activeHours = visibility.metarOnly ? [] : selectedSnapshotHours
+  const activeTomorrowHours = visibility.metarOnly ? [] : selectedTomorrowHours
   const snapshots = response?.qweatherSnapshots ?? []
   const snapshotSlots = hourlyForecastSnapshotSlots(snapshots, date, city.timezone)
-  const visibleSnapshotSlots = snapshotSlots.filter((slot) => selectedSnapshotHours.includes(slot.hour))
+  const visibleSnapshotSlots = snapshotSlots.filter((slot) => activeHours.includes(slot.hour))
   const tomorrowSnapshotSlots = hourlyForecastSnapshotSlots(response?.tomorrowSnapshots ?? [], date, city.timezone)
-  const visibleTomorrowSlots = tomorrowSnapshotSlots.filter((slot) => selectedTomorrowHours.includes(slot.hour))
+  const visibleTomorrowSlots = tomorrowSnapshotSlots.filter((slot) => activeTomorrowHours.includes(slot.hour))
   const models = [...(response?.models ?? []), ...visibleSnapshotSlots.map(({ hour, snapshot }) => ({
     key: `qweather_snapshot_${hour}`, label: `和风 ${String(hour).padStart(2, '0')}:00 档`,
     points: snapshot.points
@@ -462,8 +507,8 @@ export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatu
             {response && <p className="text-muted-foreground">{missingSources && `${missingSources} 当日无可用小时档。`} Open-Meteo 各模型及 Tomorrow.io 15 分钟预报未归档。</p>}
           </div> : <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} unit={unit} />}
           {!loading && !error && (historical || supportsHourlyForecastSnapshots(city)) ? <>
-            <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
-            <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
+            <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={activeHours} onChange={hours => selectHours('qweather', hours)} />
+            <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={activeTomorrowHours} onChange={hours => selectHours('tomorrow', hours)} />
           </> : null}
           {error ? <p className="m-4 border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400">{error}</p> : null}
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
@@ -472,7 +517,7 @@ export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatu
           {useCard && metarNote && <p className="px-4 py-1 text-xs text-muted-foreground">{metarNote}</p>}
           {useCard && metarStatus&&<p role="status" className="px-4 py-2 text-xs text-muted-foreground">{metarStatus==='loading'?'机场实况正在加载，模型曲线独立加载。':'机场实况暂时加载失败，模型曲线仍可查看。'}</p>}
           {unit === 'F' ? <p role="status" className="px-4 py-1 text-xs text-muted-foreground"><span className="font-medium" style={{ color: MADIS_COLOR }}>MADIS {city.airportCode}</span> · {madisStatus}{!historical && madis?.checkedAtUtc ? ` · 采集器检查 ${new Date(madis.checkedAtUtc).toLocaleTimeString('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}{!historical && madisLoadFailed && madis ? ' · 归档刷新失败' : ''}{!historical && madis?.collectorError ? <span title={madis.collectorError}> · {madis.collectorError === 'MADIS HTTP 404' ? '等待小时文件发布' : '采集暂时失败'}</span> : null}</p> : null}
-          {(models.length || metarRows.length || madisRows.length) ? <CombinedCurve key={date} models={models} metarRows={metarRows} madisRows={madisRows} date={date} unit={unit} marketLabels={useCard ? marketLabels : []} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
+          {(models.length || metarRows.length || madisRows.length) ? <CombinedCurve key={date} visibility={visibility} onVisibilityChange={changeVisibility} models={models} metarRows={metarRows} madisRows={madisRows} date={date} unit={unit} marketLabels={useCard ? marketLabels : []} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}

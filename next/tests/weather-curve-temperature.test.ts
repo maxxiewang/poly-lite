@@ -103,6 +103,14 @@ test('METAR, NWP, and archived model curves use the same display unit and market
       tempC: 15, wholeDegree: true, quality: 'V',
     }))
     const madis = renderToStaticMarkup(React.createElement(CombinedCurve, { ...props, models: [], metarRows: [], madisRows, unit: 'F' }))
+    assert.doesNotMatch(madis, /只看 METAR/)
+    assert.match(html, /只看 METAR/)
+    const solo = renderToStaticMarkup(React.createElement(CombinedCurve, {
+      ...props, madisRows, unit: 'F', visibility: { metarOnly: true, hiddenKeys: ['metar'] },
+    }))
+    assert.match(solo, /恢复曲线/)
+    assert.match(solo, /METAR 10:00 59\.0°F/)
+    assert.doesNotMatch(solo, /MADIS 高频实况|ECMWF 10:00|Tomorrow\.io 15 分钟 10:15|和风 09:00 档/)
     assert.match(madis, /MADIS 高频实况/)
     assert.match(madis, /MADIS 10:00 59\.0°F · 原始 15°C（整数） · 量化区间 58\.1°F–59\.9°F/)
     assert.equal((madis.match(/fill="#16a34a" fill-opacity="0.13"/g) ?? []).length, 1)
