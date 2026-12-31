@@ -2,7 +2,7 @@
 
 import { DialogModelPeaks } from './NwpModelPeakStatus'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Info, RefreshCw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, RefreshCw, X } from 'lucide-react'
 
 import { supportsHourlyForecastSnapshots, type WeatherCity } from './cities'
 import type { MadisCurveResponse, MadisCurveRow } from './madis-types'
@@ -11,7 +11,7 @@ import { marketTemperatureAxis, formatTemperature, temperatureInUnit, type Tempe
 
 type Model = { key: string; label: string; points: Array<{ time: string; temperature: number; capturedAtLocal?: string }> }
 type MetarRow = { observedAtLocal: string; tempC: number | null }
-type SourceStatus = 'available' | 'no_today' | 'failed' | 'unconfigured'
+type SourceStatus = 'empty' | 'available' | 'no_today' | 'failed' | 'unconfigured'
 type NwpResponse = { success: boolean; date?: string; models?: Model[]; qweatherSnapshots?: QWeatherSnapshot[]; tomorrowSnapshots?: QWeatherSnapshot[]; errors?: string[]; error?: string; qweatherStatus?: SourceStatus; tomorrowStatus?: SourceStatus; tomorrow15mStatus?: SourceStatus }
 type Card = { city: WeatherCity; date: string; metarRows: MetarRow[] }
 
@@ -83,6 +83,21 @@ function chartPoints(model: Model, date: string): ChartPoint[] {
   }).sort((a, b) => a.hour - b.hour)
 }
 
+function metarChartPoints(metarRows: MetarRow[], date: string) {
+  return metarRows.flatMap((row) => {
+    if (!row.observedAtLocal.startsWith(`${date} `) || row.tempC == null || !Number.isFinite(row.tempC)) return []
+    const time = row.observedAtLocal.slice(11, 16)
+    const hour = Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60
+    return hour >= START_HOUR && hour < END_HOUR ? [{ hour, value: row.tempC, time }] : []
+  }).sort((a, b) => a.hour - b.hour)
+}
+
+function shiftDate(date: string, days: number) {
+  const day = new Date(date + 'T00:00:00Z')
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, 10)
+}
+
 function modelPeak(models: Model[], key: string, date: string): ChartPoint | null {
   const model = models.find((item) => item.key === key)
   return model ? chartPoints(model, date).reduce<ChartPoint | null>((best, point) => best == null || point.value > best.value ? point : best, null) : null
@@ -105,7 +120,7 @@ function SnapshotPicker({ title, slots, selectedHours, onChange, source }: { tit
         <button type="button" onClick={() => onChange(slots.map((slot) => slot.hour))} className="text-sky-700 hover:underline dark:text-sky-400">全部显示</button>
         <button type="button" onClick={() => onChange([])} className="text-sky-700 hover:underline dark:text-sky-400">全部隐藏</button>
       </div>
-    </div> : <p className="mt-2 text-subtle-foreground">今天尚无完整的小时走势留痕。</p>}
+    </div> : <p className="mt-2 text-subtle-foreground">所选日期暂无可用小时档。</p>}
   </details>
 }
 
@@ -129,12 +144,7 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
     return { key: model.key, label: style.label, color: style.color, dashArray: style.dashArray, points, peak }
   }).filter((model) => model.points.length)
 
-  const metarPoints = metarRows.flatMap((row) => {
-    if (!row.observedAtLocal.startsWith(`${date} `) || row.tempC == null || !Number.isFinite(row.tempC)) return []
-    const time = row.observedAtLocal.slice(11, 16)
-    const hour = Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60
-    return hour >= START_HOUR && hour < END_HOUR ? [{ hour, value: row.tempC, time }] : []
-  }).sort((a, b) => a.hour - b.hour)
+  const metarPoints = metarChartPoints(metarRows, date)
 
   const madisPoints: MadisPoint[] = unit === 'F' ? madisRows.flatMap((row) => {
     if (!row.observedAtLocal.startsWith(`${date}T`) || !Number.isFinite(row.tempC)) return []
@@ -193,7 +203,7 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
       </div>
       {values.length ? <p className="mt-2 text-[11px] text-muted-foreground">{marketAxis.actual ? 'Polymarket 温度档' : `${referenceWidth}°${unit} 参考档（未取得完整盘口）`} · 整度四舍五入分档，读数保留小数{visibleMadisPoints.some((point) => point.row.wholeDegree) ? ' · MADIS 绿色带表示整数 °C 的 ±0.5°C 量化区间' : ''}</p> : null}
       {values.length ? <div className="mt-2 overflow-x-auto pb-1">
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线（°${unit}），含 METAR${madisPoints.length ? '、MADIS' : ''} 实况和 Tomorrow.io 15 分钟预报，当地全天`}>
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="block w-full sm:min-w-[760px]" role="img" aria-label={`${date} 机场实况与模型温度曲线（°${unit}），当地全天`}>
         {marketAxis.bands.map((band, index) => <g key={band.label}>
           <rect x={chartLeft} y={yDisplay(band.upper)} width={chartWidth - chartLeft - chartRight} height={yDisplay(band.lower) - yDisplay(band.upper)} fill="#94a3b8" fillOpacity={index % 2 === 0 ? 0.12 : 0.035} />
           <line x1={chartLeft} x2={chartWidth - chartRight} y1={yDisplay(band.upper)} y2={yDisplay(band.upper)} stroke="#94a3b8" strokeOpacity="0.55" strokeDasharray="4 4" />
@@ -249,13 +259,23 @@ export function CombinedCurve({ models, metarRows, madisRows = [], date, unit, m
   </div>
 }
 
-export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, marketLabels = [] }: { card: Card; onClose: () => void; metarStatus?: 'loading'|'failed'; metarNote?: string; marketLabels?: readonly string[] }) {
-  const { city, date } = card
+export function WeatherNwpDialog({ card, onClose, onHistoricalChange, metarStatus, metarNote, marketLabels = [] }: { card: Card; onHistoricalChange?: (historical: boolean) => void; onClose: () => void; metarStatus?: 'loading'|'failed'; metarNote?: string; marketLabels?: readonly string[] }) {
+  const { city } = card
+  const [today, setToday] = useState(card.date)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const date = selectedDate ?? today
+  const historical = date < today
+  const [archive, setArchive] = useState<{ date: string; rows: MetarRow[]; failed?: boolean } | null>(null)
+  const useCard = !historical && date === card.date
+  const metarRows = useCard ? card.metarRows : archive?.date === date ? archive.rows : []
+  const observed = metarChartPoints(metarRows, date)
+  const high = observed.reduce<ChartPoint | null>((best, point) => !best || point.value > best.value ? point : best, null)
   const unit: TemperatureUnit = city.country === '美国' ? 'F' : 'C'
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
-  const [response, setResponse] = useState<NwpResponse | null>(null)
+  const [resultForDay, setResultForDay] = useState<NwpResponse | null>(null)
+  const response = resultForDay?.date === date ? resultForDay : null
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -264,6 +284,45 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
   const [selectedTomorrowHours, setSelectedTomorrowHours] = useState<number[]>([])
   const [madisResponse, setMadisResponse] = useState<MadisCurveResponse | null>(null)
   const [madisLoadFailed, setMadisLoadFailed] = useState(false)
+
+  function changeDate(next: string) {
+    if (!next || next > today || next === date || next < '0001-01-01') return
+    onHistoricalChange?.(next < today)
+    setSelectedDate(next === today ? null : next)
+    setRefreshKey(0)
+    setSelectedReading(null)
+    setResultForDay(null)
+    setError(null)
+    setLoading(true)
+    setArchive(null)
+    setMadisResponse(null)
+    setMadisLoadFailed(false)
+  }
+
+  useEffect(() => {
+    const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: city.timezone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    const update = () => setToday(formatter.format(new Date()))
+    update()
+    const timer = window.setInterval(update, 60_000)
+    return () => window.clearInterval(timer)
+  }, [city.timezone])
+
+  useEffect(() => {
+    if (useCard) return
+    const controller = new AbortController()
+    setArchive(null)
+    fetch(`/api/weather-dashboard/metar?cityId=${city.id}&date=${date}${historical ? '' : '&refresh=1'}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (result) => {
+        if (!result.ok) throw new Error('METAR 读取失败')
+        const data = await result.json()
+        if (!Array.isArray(data.rows)) throw new Error('METAR 格式异常')
+        if (!controller.signal.aborted) setArchive({ date, rows: data.rows, failed: data.refreshFailed })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setArchive({ date, rows: [], failed: true })
+      })
+    return () => controller.abort()
+  }, [city.id, date, historical, useCard, refreshKey])
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -280,37 +339,43 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
     const controller = new AbortController()
     setLoading(true)
     setError(null)
-    setResponse(null)
+    setResultForDay(null)
     setSelectedReading(null)
     setSelectedSnapshotHours([])
     setSelectedTomorrowHours([])
-    fetch(`/api/weather-dashboard/nwp?cityId=${city.id}${refreshKey ? '&refresh=1' : ''}`, { signal: controller.signal, cache: 'no-store' })
+    fetch(`/api/weather-dashboard/nwp?cityId=${city.id}&date=${date}${!historical && refreshKey ? '&refresh=1' : ''}`, { signal: controller.signal, cache: 'no-store' })
       .then(async (result) => {
         const payload = await result.json() as NwpResponse
+        if (controller.signal.aborted) return
         if (!result.ok || !payload.success) throw new Error(payload.error || '模型请求失败')
         if (payload.date !== date) throw new Error('模型日期与市场当地日期不一致，请刷新卡片')
-        if (!payload.models?.length && payload.qweatherSnapshots?.length) {
+        if (historical) {
+          // The earliest available capture usually covers the longest part of the day.
+          const first = (items: QWeatherSnapshot[] = []) => hourlyForecastSnapshotSlots(items, date, city.timezone).slice(0, 1).map(slot => slot.hour)
+          setSelectedSnapshotHours(first(payload.qweatherSnapshots))
+          setSelectedTomorrowHours(first(payload.tomorrowSnapshots))
+        } else if (!payload.models?.length && payload.qweatherSnapshots?.length) {
           const slots = hourlyForecastSnapshotSlots(payload.qweatherSnapshots, date, city.timezone)
           if (slots.length) setSelectedSnapshotHours([slots[slots.length - 1].hour])
         } else if (!payload.models?.length && payload.tomorrowSnapshots?.length) {
           const slots = hourlyForecastSnapshotSlots(payload.tomorrowSnapshots, date, city.timezone)
           if (slots.length) setSelectedTomorrowHours([slots[slots.length - 1].hour])
         }
-        setResponse(payload)
+        setResultForDay(payload)
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '模型请求失败')
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [city.id, city.timezone, date, refreshKey])
+  }, [city.id, city.timezone, date, historical, refreshKey])
 
   useEffect(() => {
     if (unit !== 'F') return
     const controller = new AbortController()
     let busy = false
     async function update() {
-      if (busy || document.hidden) return
+      if (busy || (!historical && document.hidden)) return
       busy = true
       try {
         const result = await fetch(`/api/weather-dashboard/madis?cityId=${city.id}&date=${date}`, { signal: controller.signal, cache: 'no-store' })
@@ -328,14 +393,17 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
     }
     setMadisLoadFailed(false)
     void update()
+    if (historical) return () => controller.abort()
     const timer = window.setInterval(update, 60_000)
     return () => { controller.abort(); window.clearInterval(timer) }
-  }, [unit, city.id, city.airportCode, date, refreshKey])
+  }, [unit, city.id, city.airportCode, date, historical, refreshKey])
 
   const madis = unit === 'F' && madisResponse?.cityId === city.id && madisResponse.date === date ? madisResponse : null
   const madisRows = madis?.rows ?? []
   const latestMadis = madisRows.at(-1)
-  const madisStatus = latestMadis
+  const madisStatus = historical
+    ? madisLoadFailed ? '归档读取失败' : !madis ? '正在读取归档…' : madisRows.length ? `${madisRows.length} 条观测` : '当日无归档观测'
+    : latestMadis
     ? `最近观测 ${latestMadis.observedAtLocal.slice(11, 16)} · ${formatTemperature(latestMadis.tempC, unit)} · ${madisRows.length} 条${madis?.stale ? ' · 观测已超过 15 分钟' : ''}`
     : madis ? (madis.checkedAtUtc ? '当天暂无本站合格观测' : '等待后台采集') : madisLoadFailed ? '归档读取失败' : '正在读取归档…'
 
@@ -356,6 +424,11 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
   const qweatherPeak = modelPeak(models, 'qweather', date)
   const tomorrowPeak = modelPeak(models, 'tomorrow', date)
 
+  const missingSources = [
+    response?.qweatherStatus !== 'failed' && !snapshotSlots.length && '和风',
+    response?.tomorrowStatus !== 'failed' && !tomorrowSnapshotSlots.length && 'Tomorrow.io 1 小时',
+  ].filter(Boolean).join('、')
+  const navClass = 'inline-flex min-h-8 items-center justify-center rounded-sm border border-border px-2 text-xs hover:bg-surface-muted disabled:opacity-40'
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-2 sm:p-5" onMouseDown={onClose}>
       <section role="dialog" aria-modal="true" aria-label={`${city.nameCn} NWP 温度曲线`} className="flex max-h-[94vh] w-full max-w-[1360px] flex-col overflow-hidden border border-border bg-surface shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
@@ -365,28 +438,41 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
               <h2 className="text-sm font-semibold text-foreground sm:text-base">机场实况与模型温度曲线</h2>
               {selectedReading ? <span aria-live="polite" className="font-mono text-[12px] font-semibold tabular-nums" style={{ color: selectedReading.color }}>{selectedReading.label}: {formatTemperature(selectedReading.value, unit)} · {selectedReading.time}{selectedReading.detail ? ` · ${selectedReading.detail}` : ''}</span> : null}
             </div>
-            <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {date} · {city.timezone}</p>
+            <p className="mt-1 font-mono text-[12px] text-subtle-foreground">{city.nameCn} · {city.airportCode} · {city.timezone}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading} className="inline-flex items-center gap-1 rounded-sm border border-border px-2 py-1 text-[12px] text-muted-foreground hover:bg-surface-muted hover:text-foreground disabled:opacity-50"><RefreshCw size={12} className={loading ? 'animate-spin' : ''} />刷新</button>
             <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="关闭曲线" className="rounded-sm border border-border p-1 text-muted-foreground hover:bg-surface-muted hover:text-foreground"><X size={15} /></button>
           </div>
         </header>
+        <div role="group" aria-label="城市当地日期" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-muted px-3 py-2 sm:px-5">
+          <button type="button" className={navClass} aria-label="前一天" disabled={date === '0001-01-01'} onClick={() => changeDate(shiftDate(date, -1))}><ChevronLeft size={15} /><span className="hidden sm:inline">前一天</span></button>
+          <input type="date" aria-label="选择当地日期" className="h-8 rounded-sm border border-border bg-surface px-1 font-mono text-xs" min="0001-01-01" max={today} value={date} onChange={event => changeDate(event.currentTarget.value)} />
+          <button type="button" className={navClass} aria-label="后一天" disabled={!historical} onClick={() => changeDate(shiftDate(date, 1))}><span className="hidden sm:inline">后一天</span><ChevronRight size={15} /></button>
+          <button type="button" className={navClass} disabled={!historical} onClick={() => changeDate(today)}>今天</button>
+          {historical && <span className="text-xs text-muted-foreground">历史回放 · 仅显示当地当日归档</span>}
+        </div>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-          <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} unit={unit} />
-          {!loading && !error && supportsHourlyForecastSnapshots(city) ? <>
+          {historical ? <div className="space-y-1 border-b border-border-muted bg-surface-muted px-3 py-2 text-xs sm:px-5">
+            <p role="status">{archive?.date !== date ? '正在读取 METAR…' : archive.failed ? 'METAR 归档读取失败' : high
+              ? `METAR 已归档最高温 ${formatTemperature(high.value, unit)} · ${high.time}（${observed.length} 条，${observed[0].time}–${observed[observed.length - 1].time}）`
+              : 'METAR 当日无有效温度归档'}</p>
+            <p className="text-muted-foreground">偏差 = 每档覆盖时段的预报最高温 − 当日已归档 METAR 最高温。缺测可能影响比较。</p>
+            {response && <p className="text-muted-foreground">{missingSources && `${missingSources} 当日无可用小时档。`} Open-Meteo 各模型及 Tomorrow.io 15 分钟预报未归档。</p>}
+          </div> : <DialogModelPeaks cityId={city.id} cityName={city.nameCn} date={date} unit={unit} />}
+          {!loading && !error && (historical || supportsHourlyForecastSnapshots(city)) ? <>
             <SnapshotPicker title="和风各小时完整走势" source="qweather" slots={snapshotSlots} selectedHours={selectedSnapshotHours} onChange={(hours) => { setSelectedSnapshotHours(hours); setSelectedReading(null) }} />
             <SnapshotPicker title="Tomorrow.io 1 小时完整走势" source="tomorrow" slots={tomorrowSnapshotSlots} selectedHours={selectedTomorrowHours} onChange={(hours) => { setSelectedTomorrowHours(hours); setSelectedReading(null) }} />
           </> : null}
           {error ? <p className="m-4 border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400">{error}</p> : null}
           {loading ? <p className="px-4 py-6 text-center font-mono text-[13px] text-subtle-foreground">正在读取逐小时温度预报…</p> : null}
-          {!loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报或历史快照</p> : null}
+          {!historical && !loading && !error && !models.length ? <p className="px-4 py-6 text-center text-[13px] text-subtle-foreground">当天没有可用的模型预报或历史快照</p> : null}
 
-          {metarNote && <p className="px-4 py-1 text-xs text-muted-foreground">{metarNote}</p>}
-          {metarStatus&&<p role="status" className="px-4 py-2 text-xs text-muted-foreground">{metarStatus==='loading'?'机场实况正在加载，模型曲线独立加载。':'机场实况暂时加载失败，模型曲线仍可查看。'}</p>}
-          {unit === 'F' ? <p role="status" className="px-4 py-1 text-xs text-muted-foreground"><span className="font-medium" style={{ color: MADIS_COLOR }}>MADIS {city.airportCode}</span> · {madisStatus}{madis?.checkedAtUtc ? ` · 采集器检查 ${new Date(madis.checkedAtUtc).toLocaleTimeString('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}{madisLoadFailed && madis ? ' · 归档刷新失败' : ''}{madis?.collectorError ? <span title={madis.collectorError}> · {madis.collectorError === 'MADIS HTTP 404' ? '等待小时文件发布' : '采集暂时失败'}</span> : null}</p> : null}
-          {(models.length || card.metarRows.length || madisRows.length) ? <CombinedCurve models={models} metarRows={card.metarRows} madisRows={madisRows} date={date} unit={unit} marketLabels={marketLabels} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
+          {useCard && metarNote && <p className="px-4 py-1 text-xs text-muted-foreground">{metarNote}</p>}
+          {useCard && metarStatus&&<p role="status" className="px-4 py-2 text-xs text-muted-foreground">{metarStatus==='loading'?'机场实况正在加载，模型曲线独立加载。':'机场实况暂时加载失败，模型曲线仍可查看。'}</p>}
+          {unit === 'F' ? <p role="status" className="px-4 py-1 text-xs text-muted-foreground"><span className="font-medium" style={{ color: MADIS_COLOR }}>MADIS {city.airportCode}</span> · {madisStatus}{!historical && madis?.checkedAtUtc ? ` · 采集器检查 ${new Date(madis.checkedAtUtc).toLocaleTimeString('zh-CN', { timeZone: city.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : ''}{!historical && madisLoadFailed && madis ? ' · 归档刷新失败' : ''}{!historical && madis?.collectorError ? <span title={madis.collectorError}> · {madis.collectorError === 'MADIS HTTP 404' ? '等待小时文件发布' : '采集暂时失败'}</span> : null}</p> : null}
+          {(models.length || metarRows.length || madisRows.length) ? <CombinedCurve key={date} models={models} metarRows={metarRows} madisRows={madisRows} date={date} unit={unit} marketLabels={useCard ? marketLabels : []} selectedReading={selectedReading} onSelectReading={setSelectedReading} /> : null}
 
           {response?.errors?.length ? <p className="px-3 py-2 text-[12px] text-amber-700 dark:text-amber-400 sm:px-5">部分模型暂不可用：{response.errors.join('；')}</p> : null}
           {response?.qweatherStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">和风天气暂未启用。</p> : null}
@@ -394,7 +480,7 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
           {response?.tomorrowStatus === 'unconfigured' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 暂未启用。</p> : null}
           {response?.tomorrowStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 只返回当前之后的预报，今天的图表时段暂无数据。</p> : null}
           {response?.tomorrow15mStatus === 'no_today' ? <p className="px-3 py-1 text-[12px] text-subtle-foreground sm:px-5">Tomorrow.io 15 分钟预报仅覆盖未来约 6 小时，今天的图表时段暂无数据。</p> : null}
-          {response ? <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-muted px-3 py-2 font-mono text-[12px] tabular-nums sm:px-5">
+          {historical ? <ArchivePeaks models={models} date={date} unit={unit} high={high?.value} /> : response ? <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-muted px-3 py-2 font-mono text-[12px] tabular-nums sm:px-5">
             <span className="text-pink-700 dark:text-pink-400">和风当日预报：{qweatherPeak ? `最高 ${formatTemperature(qweatherPeak.value, unit)} · ${qweatherPeak.time}` : '暂无覆盖时段数据'}</span>
             {visibleSnapshotSlots.map(({ hour, snapshot }) => {
               const peak = modelPeak(models, `qweather_snapshot_${hour}`, date)
@@ -410,4 +496,20 @@ export function WeatherNwpDialog({ card, onClose, metarStatus, metarNote, market
       </section>
     </div>
   )
+}
+
+export function ArchivePeaks({ models, date, unit, high }: { models: Model[]; date: string; unit: TemperatureUnit; high?: number }) {
+  if (!models.length) return null
+  return <div className="grid gap-1 border-t border-border-muted px-3 py-2 font-mono text-xs tabular-nums sm:grid-cols-2 sm:px-5">
+    {models.map(model => {
+      const peak = modelPeak(models, model.key, date)
+      if (!peak) return null
+      const delta = high == null ? null : Number(((peak.value - high) * (unit === 'F' ? 1.8 : 1)).toFixed(1))
+      const hour = Number(model.key.split('_').at(-1))
+      const source = model.key.startsWith('qweather') ? 'qweather' : 'tomorrow'
+      return <p key={model.key}>
+        <span style={{ color: snapshotColor(hour, source) }}>{model.label}</span> · {peak.capturedAtLocal?.slice(0, 10) !== date && '前日'}{peak.capturedAtLocal?.slice(11, 16)} 抓取 · 最高 {formatTemperature(peak.value, unit)} · {peak.time} · 偏差 {delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}°${unit}`}
+      </p>
+    })}
+  </div>
 }

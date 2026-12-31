@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
-import { CombinedCurve, WeatherNwpDialog } from '../app/weather/WeatherNwpDialog'
+import { ArchivePeaks, CombinedCurve, WeatherNwpDialog } from '../app/weather/WeatherNwpDialog'
 import { weatherCities } from '../app/weather/cities'
 import type { MadisCurveRow } from '../app/weather/madis-types'
 import { marketTemperatureAxis, formatTemperature, temperatureInUnit } from '../app/weather/temperature-display'
@@ -113,6 +113,13 @@ test('METAR, NWP, and archived model curves use the same display unit and market
       card: { city: weatherCities.find((city) => city.id === cityId)!, date, metarRows: props.metarRows },
       marketLabels, onClose: () => {},
     }))
+    const peaks = (unit: 'C' | 'F', high?: number) => renderToStaticMarkup(React.createElement(ArchivePeaks, {
+      date, models: props.models.slice(2), unit, high,
+    }))
+    assert.match(peaks('F', 15), /偏差 \+1\.8°F/)
+    assert.match(peaks('C', 17), /偏差 -1\.0°C/)
+    assert.match(peaks('C'), /偏差 —/)
+    assert.match(renderCity(27), /aria-label="选择当地日期"/)
     assert.match(renderCity(27), /METAR 10:00 59\.0°F/)
     assert.match(renderCity(26), /METAR 10:00 15\.0°C/)
   } finally {
