@@ -60,6 +60,8 @@ DSH 按目标城市的 IANA 时区等待当天首条有效的 METAR 或 SPECI。
 
 DSH 独立交易由 weather-dsh worker 的 `WEATHER_DSH_ORDERS_ENABLED=true` 启用，默认只分析。扫尾盘 worker 使用 mechanical。旧配置 WEATHER_ENTRY_SIGNAL_SOURCE=dsh 应移除。DSH worker 需要与交易执行模块相同的账户配置。
 
+DSH 下单准备时强制复核候选档买一和价差。买一必须存在且严格高于 60¢，卖一减买一必须在 0 至 WEATHER_ENTRY_MAX_SPREAD_CENTS 之间（含边界，沿用机械策略配置，默认 30¢）。任一条件失败，FAK 和 GTD 都跳过，记录原因且当天不补单。
+
 FAK 和 GTD 共用 `WEATHER_DSH_MAX_PRICE_CENTS`，默认 95¢（含），按盘口 tick 向下对齐。无卖一或卖一超过对齐后的上限时，FAK 和 GTD 均跳过，记录 dsh_order_skipped 及原因，当天不补单。卖一恰好为 95¢ 时，默认配置允许 FAK 在 95¢ 成交，GTD 则挂在卖一以下。DSH 提交前独立重新请求候选档的 V2 历史数据；前30分钟强制底线未通过或提交时历史过期则跳过，并记录 `dsh_history_30m_not_passed` 和复核证据。
 
 每个城市当地市场日最多提交一组订单，默认只处理首个正式发布的 BUY_YES。启用前的首条不补单。订单账本为 WEATHER_DSH_DIR/entry-orders.sqlite，在读盘、预热和提交前持久化占位。通过卖一和限价检查后，按提交准备时目标城市的当地时间分档。00:00 至 08:00 前用 `WEATHER_DSH_EARLY_FAK_AMOUNT_USD` 和 `WEATHER_DSH_EARLY_GTD_SHARES`（默认 5 USD、5 份）。08:00 起按目标 YES 的卖一分档：低于 95¢ 用 `WEATHER_DSH_FAK_AMOUNT_USD` 和 `WEATHER_DSH_GTD_SHARES`（默认 7 USD、7 份）；达到 95¢ 且未超过上限时用 `WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD` 和 `WEATHER_DSH_HIGH_ASK_GTD_SHARES`（默认 5 USD、5 份）。修改配置后重启 weather-dsh 生效。GTD 采用被动改善买一的价格，不能改善时在有效买一排队。无有效挂价或不足最小份数时只提交 FAK。两笔都可能成交。GTD 在约 30 分钟后到期，未终结订单按各自订单号对账。关闭开关后已登记的订单仍对账。重复提醒、提交失败、进程重启及换档均不追加第二组。

@@ -72,6 +72,7 @@ test('DSH consumes the first publication independently and persists both legs ac
     assert.equal(journal.pending().find(row => row.order_id === 'solo')?.status, 'acknowledged')
     day.cityId = 100
     for (const [price, bid, tick, expectedGtd] of [
+      [.91, .61, .01, .66],
       [.949, .948, .001, .948],
       [.95, .94, .01, .94],
     ] as const) {
@@ -114,6 +115,16 @@ test('DSH consumes the first publication independently and persists both legs ac
       assert.equal(skipped.length, 1)
       assert.equal(JSON.parse(String(skipped[0])).reason, price === null ? 'ask_missing' : 'ask_above_cap')
     }
+    for (const [bid, reason] of [[null, 'bid_missing'], [.60, 'bid_at_or_below_60'],
+      [.61, 'spread_above_cap'], [.93, 'crossed_book']] as const) {
+      day.cityId++
+      api.book = async () => ({ bestBid: bid, best: { price: .92, size: 10 }, tick: .01, minSize: 5, at: Date.now() })
+      await fire(journal)
+      const fields = db.prepare("SELECT fields FROM weather_entry_events WHERE city_key=? AND event='dsh_order_skipped'")
+        .pluck().get(day.cityId + ':' + day.marketDate)
+      assert.equal(JSON.parse(String(fields)).reason, reason)
+      assert.equal(unexpectedOrders, 0)
+    }
     day.cityId = 6
     api.book = async () => { throw new Error('book_http_error') }
     await fire(journal)
@@ -125,9 +136,9 @@ test('DSH consumes the first publication independently and persists both legs ac
 })
 
 test('DSH order config defaults and invalid live sizes', () => {
-  assert.deepEqual(readDshOrderConfig({}), { enabled: false, earlyFakAmountUsd: 5, earlyGtdShares: 5, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95 })
+  assert.deepEqual(readDshOrderConfig({}), { enabled: false, earlyFakAmountUsd: 5, earlyGtdShares: 5, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95, maxSpreadCents: 30 })
   assert.equal(readDshOrderConfig({ WEATHER_DSH_MAX_PRICE_CENTS: '94' }).maxPrice, .94)
-  for (const key of ['WEATHER_DSH_EARLY_FAK_AMOUNT_USD', 'WEATHER_DSH_EARLY_GTD_SHARES', 'WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
+  for (const key of ['WEATHER_ENTRY_MAX_SPREAD_CENTS', 'WEATHER_DSH_EARLY_FAK_AMOUNT_USD', 'WEATHER_DSH_EARLY_GTD_SHARES', 'WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
     for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
       assert.throws(() => readDshOrderConfig({ WEATHER_DSH_ORDERS_ENABLED: 'true', [key]: value }), new RegExp(key))
     }
@@ -232,7 +243,7 @@ test('DSH rechecks a newly completed price minute during preparation and blocks 
     let reads = 0
     let sent = 0
     await submitFirstDshBuy(day, [{ conditionId: 'market', signingVersion: 3, yesTokenId: '123' }], journal, cfg, new Set(), 0, {
-      book: async () => ({ bestBid: null, best: { price: .92, size: 10 }, tick: .01, minSize: 5, at: Date.now() }),
+      book: async () => ({ bestBid: .8, best: { price: .92, size: 10 }, tick: .01, minSize: 10, at: Date.now() }),
       warm: async () => ({}),
       history: async (token, end) => {
         reads++

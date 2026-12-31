@@ -74,6 +74,17 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
       journal.recordEvent(new Date().toISOString(), run.id, 'dsh_order_skipped', { cityDay: key, token, ...details })
       return
     }
+    const bid = book.bestBid
+    const { maxSpreadCents } = config
+    const spreadCents = bid === null ? null : (ask - bid) * 100
+    if (bid === null || bid <= .60 || bid > ask || spreadCents === null || !Number.isFinite(spreadCents) || spreadCents > maxSpreadCents + 1e-9) {
+      const reason = bid === null ? 'bid_missing' : bid <= .60 ? 'bid_at_or_below_60'
+        : bid > ask ? 'crossed_book' : 'spread_above_cap'
+      const details = { stage: 'prepare', reason, bestAsk: ask, bestBid: bid, spreadCents, maxSpreadCents }
+      journal.update(key, 'closed', null, details)
+      journal.recordEvent(new Date().toISOString(), run.id, 'dsh_order_skipped', { cityDay: key, token, ...details })
+      return
+    }
     // The model's input can already be stale. Every FAK/GTD submission needs its own fresh 30-minute history check.
     let historyPoints: HistoryPoint[] | null = null
     let historyIssue: string | undefined
@@ -118,12 +129,11 @@ export async function submitFirstDshBuy(day: CityDayRecord, markets: Market[], j
     journal.setClaimAmount(key, fakAmountUsd)
     const input = { tokenId: token, signingVersion: market.signingVersion, amount: fakAmountUsd, maxSpend: fakAmountUsd, maxPrice }
     const guard = { conditionId: market.conditionId, deadlineMs, beforeSubmit }
-    const bid = book.bestBid
-    const improved = bid === null ? null : weatherEntryGtdPrice(bid, ask, book.tick, maxPrice)
-    const passivePrice = bid === null ? 0 : improved ?? Math.min(bid, maxPrice)
+    const improved = weatherEntryGtdPrice(bid, ask, book.tick, maxPrice)
+    const passivePrice = improved ?? Math.min(bid, maxPrice)
     beforeSubmit()
     journal.recordEvent(new Date().toISOString(), run.id, 'dsh_order_attempt', {
-      cityDay: key, token, maxSpendUsd: fakAmountUsd, maxPrice, bestBid: bid, bestAsk: ask,
+      cityDay: key, token, maxSpendUsd: fakAmountUsd, maxPrice, bestBid: bid, bestAsk: ask, spreadCents, maxSpreadCents,
       signingVersion: market.signingVersion, gtdShares, passivePrice, sizeBand, localHour, timezone: day.timezone, history30m,
     })
     if (passivePrice > 0 && passivePrice < ask && book.minSize <= gtdShares) {
