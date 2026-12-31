@@ -46,6 +46,8 @@ const iso = () => new Date().toISOString()
 const busy = new Set<number>()
 let stopping = false
 const orderConfig = readDshOrderConfig()
+const triggerAskCents = Number(process.env.WEATHER_DSH_TRIGGER_ASK_CENTS ?? 80)
+if (!(triggerAskCents > 0 && triggerAskCents < 100)) throw new Error('invalid WEATHER_DSH_TRIGGER_ASK_CENTS')
 const activeOrders = new Set<string>()
 let orderJournal: DshOrderJournal | undefined
 let enabledSince = Date.now()
@@ -143,7 +145,7 @@ async function readReviewAsk(markets: Card['allMarkets']) {
   const tokens = new Set(markets.flatMap(m => m.acceptingOrders === true && m.yesTokenId ? [m.yesTokenId] : []))
   const books = await Promise.all(Array.from(tokens, token => fetchClobOrderBook(token, 1).catch(() => null)))
   const now = Date.now()
-  const book = books.find(book => book?.bestAsk && book.bestAsk.price >= 0.80 &&
+  const book = books.find(book => book?.bestAsk && book.bestAsk.price >= triggerAskCents / 100 &&
     book.freshness === 'recent' && now - Date.parse(book.bookTimestampUtc) <= book.maxAgeMs)
   if (!book?.bestAsk) return null
   return { label: markets.find(m => m.yesTokenId === book.tokenId)?.label, token: book.tokenId,
@@ -231,7 +233,7 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
   if (!reviewAsk || cityClock(city.timezone, new Date()).localDate !== card.date) return
   if (!last) {
     const observed = cityClock(city.timezone, new Date(reviewAsk.observedAt))
-    reason = `${observed.localTime} 首次观察到卖一达标：${reviewAsk.label} ${reviewAsk.askCents}¢（门槛 80¢）`
+    reason = `${observed.localTime} 首次观察到卖一达标：${reviewAsk.label} ${reviewAsk.askCents}¢（门槛 ${triggerAskCents}¢）`
   }
   const run: Run = {
     id: randomUUID(),

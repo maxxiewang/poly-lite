@@ -10,36 +10,37 @@ x-weather-runtime: &weather-runtime
   environment:
     DB_PATH: /data/poly_data.db
     NODE_USE_ENV_PROXY: "1"
+    WEATHER_API_BASE_URL: http://next-app:3000
+    NO_PROXY: localhost,127.0.0.1,next-app,weather-mcp,trading-mcp
   volumes:
-    - "${POLYLITE_DATA_DIR:?Set POLYLITE_DATA_DIR}:/data"
-    - "${POLYLITE_WEATHER_DIR:?Set POLYLITE_WEATHER_DIR}:/app/output/weather"
+    - &data "${POLYLITE_DATA_DIR:?Set POLYLITE_DATA_DIR}:/data"
+    - &weather "${POLYLITE_WEATHER_DIR:?Set POLYLITE_WEATHER_DIR}:/app/output/weather"
+    - &sports "sports-state:/app/next/sports-middle/state"
 
 services:
   next-app:
     <<: *weather-runtime
+    command: ["node", "--require", "./config/nas.cjs", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]
     ports:
       - "${POLYLITE_BIND_IP:-127.0.0.1}:${POLYLITE_WEB_PORT:-3000}:3000"
     networks: [default, shared]
 
-  qweather-archive:
+  worker:
     <<: *weather-runtime
-    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
-    stop_grace_period: 60s
-    command: ["node", "--import", "tsx", "scripts/qweather-archive.ts"]
-    networks: [default, shared]
-
-  tomorrow-hourly-archive:
-    <<: *weather-runtime
-    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
-    stop_grace_period: 60s
-    command: ["node", "--import", "tsx", "scripts/tomorrow-hourly-archive.ts"]
-    networks: [default, shared]
-
-  madis-archive:
-    <<: *weather-runtime
-    scale: ${POLYLITE_ARCHIVE_REPLICAS:-0}
-    stop_grace_period: 60s
-    command: ["node", "--import", "tsx", "scripts/madis-archive.ts"]
+    depends_on: [next-app]
+    stop_grace_period: 240s
+    command: ["pm2-runtime", "ecosystem.nas.config.js"]
+    volumes:
+      - *data
+      - *weather
+      - *sports
+      - "${POLYLITE_WORKER_SECRETS_DIR:-./worker-secrets}:/run/worker-secrets:ro"
+    healthcheck:
+      test: ["CMD", "node", "scripts/nas-health.cjs"]
+      interval: 30s
+      timeout: 10s
+      start_period: 45s
+      retries: 3
     networks: [default, shared]
 
   weather-mcp:
@@ -54,7 +55,7 @@ services:
     <<: *app
     scale: ${POLYLITE_TRADING_REPLICAS:-0}
     stop_grace_period: 60s
-    command: ["node", "--import", "tsx", "scripts/trading-mcp-http.ts"]
+    command: ["node", "--require", "./config/nas.cjs", "--import", "tsx", "scripts/trading-mcp-http.ts"]
     env_file:
       - path: "${POLYLITE_TRADING_ENV_FILE:-./trading.env}"
         required: false
@@ -74,3 +75,6 @@ networks:
   shared:
     external: true
     name: "${POLYLITE_DOCKER_NETWORK:?Set POLYLITE_DOCKER_NETWORK}"
+
+volumes:
+  sports-state:

@@ -279,3 +279,8 @@ __marimo__/
 !/output/nba/season/lock_241_v1/signals.csv
 /output/gold/minute_probe/*.json
 /output/gold/minute_probe/log.txt
+
+# NAS runtime credentials
+/weather.env
+/trading.env
+/worker-secrets/

@@ -20,13 +20,31 @@ npm run dev
 
 `npm run typecheck` 检查类型，`npm test` 运行测试，`npm run build` 构建生产网页。
 
+## 运行配置
+
+改 [config/runtime.yaml](config/runtime.yaml)，选择 `cloud` 或 `nas`。配置随 Git 发布，云端照常运行 `bash deploy.sh`，NAS 更新镜像并重建容器。只重启旧镜像不会读取新提交。无需重复上传天气凭据。
+
+| 字段 | 用途 |
+|---|---|
+| `workers` | 按进程名启停七个任务。weather-stop-loss 同时控制止损执行，关闭会暂停止损。 |
+| `dshAnalysisEnabled` | 入场分析总开关。关闭仍保留订单对账和结算，不影响独立止损复核。 |
+| `dshOrdersEnabled` | 允许入场下单。分析关闭时即使这里为 true 也不新下单。 |
+| `strategy` | 唤醒卖一、机械价格上限、价差、DSH 模型、限价及各时段金额和份数。价格与价差单位为美分，金额为 USD。 |
+
+云端的 null 和 strategy 中未写出的项保留进程环境、next/.env.production 和原代码默认值。要接管某项，把 null 改成布尔值或从 nas.strategy 复制相应键值到 cloud.strategy 即可。YAML 明确值优先。NAS 不接受 null。不要把私钥、API Key 或 Token 写进 YAML。直接运行单个开发脚本仍用原环境变量。
+
+**只暂停入场分析时保持 weather-dsh 为 true，设置 dshAnalysisEnabled 为 false。** 关闭整个进程会同时中断心跳和对账。NAS 初始运行机械监控、三项归档和仅维护的 DSH，关闭分析、新下单、止损和体育任务。固定的买一底线和历史规则仍由业务代码约束。体育套利试验继续使用原 trial.json，不在这七个任务内。
+
+运行以下命令可在 next 目录离线查看任务名单，不启动任务。
+
+```sh
+node config/runtime.cjs cloud
+node config/runtime.cjs nas
+```
+
 ## 绿联 NAS 部署
 
-仓库根目录的 `compose.nas.yaml` 用同一个镜像运行 Next.js、和风归档、
-Tomorrow.io 归档和只读 MCP。Docker 管理这些进程，归档时间仍由各 worker
-按原规则计算。归档容器收到停止信号后会等本批已开始的请求结束。
-天气入场、止损和体育 worker 暂由现有部署负责。
-日常发布在绿联的 Docker 项目页面完成，无需 SSH。
+仓库根目录的 `compose.nas.yaml` 提供 next-app、weather-mcp、trading-mcp 和 worker。两个 MCP 各自独立，交易 MCP 需指定副本数。worker 使用单实例 pm2-runtime 运行选定任务，健康检查核对 PM2 在线状态，业务是否成功仍需查看日志。不要扩容 worker。
 
 ### 首次配置
 
@@ -52,13 +70,16 @@ Tomorrow.io 归档和只读 MCP。Docker 管理这些进程，归档时间仍由
    POLYLITE_DATA_DIR=/实际路径/poly-lite/data
    POLYLITE_WEATHER_DIR=/实际路径/poly-lite/output/weather
    POLYLITE_WEATHER_ENV_FILE=./weather.env
-   POLYLITE_ARCHIVE_REPLICAS=0
+   POLYLITE_WEB_PORT=3081
+   POLYLITE_WORKER_SECRETS_DIR=./worker-secrets
    WEATHER_MCP_TOKEN=替换为至少32字符的随机令牌
    # 默认只在 NAS 的回环接口发布网页。需要局域网访问时设置自己的 NAS IP。
    # POLYLITE_BIND_IP=192.168.1.10
    ```
 
-   `weather.env` 放天气 API 配置。需要复用 Mihomo 时，配置指向容器
+   `weather.env` 放天气供应商凭据和 TOMORROW_IO_ENABLED=true。止损页面需要公开的钱包地址 POLYMARKET_FUNDER_ADDRESS 或 POLYMARKET_WALLET_ADDRESS。创建 worker-secrets 目录，将 DEEPSEEK_API_KEY、自动执行用的钱包和 CLOB 凭据按需放在 worker-secrets/trading.env，确保容器 UID 1000 可读。只有入场和止损进程通过 Node 加载此文件，同容器内的进程共享文件权限。不要把私钥放在 Web 共用的 weather.env 中。交易 MCP 的 trading.env 单独保管。
+
+   需要复用 Mihomo 时，配置指向容器
    可达地址的 `HTTP_PROXY` 和 `HTTPS_PROXY`，值采用 Mihomo 实际的
    HTTP 或 mixed 端口，例如 `http://mihomo:7890`。可用 `NO_PROXY`
    指定直连的主机。此配置覆盖这套天气服务的 Node HTTP 请求。先从
@@ -67,12 +88,12 @@ Tomorrow.io 归档和只读 MCP。Docker 管理这些进程，归档时间仍由
 
 ### 首次启动与 Hermes 接入
 
-先只启动面板和 MCP，保留云端归档，验证天气页面以及至少一个已注册城市
+验证天气页面以及至少一个已注册城市
 的回测 API。示例使用重庆的 `/api/weather-backtests/6`，还要在面板打开回测网格。
 在绿联打开 **Docker → 项目 → 创建**，用 `compose.nas.yaml` 创建
 `poly-lite`。选择配置文件和 `.env` 所在的项目路径，再点 **立即部署**。
 如果创建向导无法读取同目录的 `.env`，可在项目的 Compose 编辑器中
-把变量引用替换为实际值。两个归档服务的初始 `scale` 均为 0。
+把变量引用替换为实际值。初次迁移时在旧项目中停掉并移除原有独立归档容器，保留数据卷，避免同一数据库重复采集。
 
 把以下配置合并到 Hermes 已有的 `mcp_servers`，令牌与 NAS 的
 `WEATHER_MCP_TOKEN` 一致。如果 Hermes 全局配置了代理，让
@@ -92,11 +113,17 @@ mcp_servers:
 
 若 NAS 仅用于查看，小时归档只覆盖本机数据库已有的记录；云端后来新增的记录不会自动同步。可用青岛验证：调用 `poly_nwp_watch.get_nwp_city_history`，传 `{"cityId":49,"view":"recent"}`，核对抓取时间和次数。实时供应商状态与历史归档覆盖分别检查。
 
-仅在计划把小时采集从云端迁到 NAS 时执行交接。
-停掉云端两个归档 worker 后，用最终一致性快照迁移数据库。替换 NAS
-数据库前先在项目页停止 NAS 上的服务。将 `POLYLITE_ARCHIVE_REPLICAS`
-改为 1。如果用的是直接填写的 Compose 配置，将两个归档的 `scale`
-都改为 1。重新部署后检查两家的日志和归档时段，确认切换时的覆盖情况。
+### 交接和验证
+
+分别确认两端归档的时间范围和 API 配额。替换数据库前暂停两端写入，核对已有归档差异，避免直接覆盖 NAS 的新增记录。保留项目 SQLite 和 output/weather/dsh 下的账本、会话和人工停止标记。只在所有写入进程停止后复制完整目录，或使用一致性备份。
+
+迁移自动执行时，先将 cloud.dshOrdersEnabled 和 cloud.workers.weather-stop-loss 明确改为 false，部署云端并确认停止。核对在途订单、持仓、可用凭据及账本后再分开启用 NAS 止损和入场。配置校验能阻止同一版本两端重复授权，无法停掉运行旧版本的机器。镜像回滚也要核对旧版本的开关。
+
+```sh
+docker compose -f compose.nas.yaml config --quiet
+docker compose -f compose.nas.yaml exec worker pm2 list
+docker compose -f compose.nas.yaml logs --tail 100 worker
+```
 
 ### 日常整套更新
 

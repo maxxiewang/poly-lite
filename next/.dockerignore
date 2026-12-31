@@ -7,3 +7,7 @@ node_modules
 **/*.sqlite*
 **/*.pem
 **/*.key
+
+**/*.env
+**/worker-secrets/
+sports-middle/state/

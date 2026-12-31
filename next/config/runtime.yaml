@@ -1,0 +1,51 @@
+# 修改后重新部署对应环境。云端执行 bash deploy.sh，NAS 拉取新镜像并重建容器。
+# 开关使用不带引号的 true 或 false。仅云端标注可继承的字段允许使用 null。
+# 密钥、私钥和令牌只保存在部署端。不要把它们写入本文件。
+# 迁移自动交易时，先关闭并核实旧端，核对持仓、挂单和账本，再开启新端。
+
+cloud:  # HK 云服务器，由宿主机 PM2 管理
+  workers:  # 控制进程是否启动。关闭整个进程也会停止其维护任务。
+    weather-dsh: true            # 入场分析、结算核验和订单对账。只暂停分析时保留 true。
+    weather-entry: true          # 机械五项监控，只记录信号
+    weather-stop-loss: null      # 自动止损。null 保留进程，沿用 WEATHER_STOP_LOSS_ENABLED，缺省开启。
+    qweather-archive: true       # 和风天气逐小时预报归档
+    tomorrow-hourly-archive: true  # Tomorrow.io 逐小时预报归档
+    madis-archive: true          # MADIS 气象观测归档
+    sports-middle-live: true     # 体育中间盘扫描和结算刷新
+
+  dshAnalysisEnabled: null  # 入场分析。null 沿用 WEATHER_DSH_ANALYSIS_ENABLED，缺省开启。
+  dshOrdersEnabled: null    # 入场下单。null 沿用 WEATHER_DSH_ORDERS_ENABLED，缺省关闭。
+  strategy:  # 明确填写的参数优先，省略的参数沿用云端环境和代码默认值。
+    WEATHER_DSH_TRIGGER_ASK_CENTS: 80  # 任一开放档的新鲜卖一达到此值（美分）才可唤醒分析
+
+nas:  # NAS Docker 部署，以下配置随镜像发布
+  workers:  # 单个 worker 容器内的 PM2 进程开关
+    weather-dsh: true            # 保留心跳、结算核验和订单对账。分析与下单由下方开关控制。
+    weather-entry: true          # 机械五项监控，只记录信号
+    weather-stop-loss: false     # 独立止损复核与卖出，开启前须将云端同项设为 false
+    qweather-archive: true       # 和风天气逐小时预报归档
+    tomorrow-hourly-archive: true  # Tomorrow.io 逐小时预报归档
+    madis-archive: true          # MADIS 气象观测归档
+    sports-middle-live: false    # 体育中间盘扫描和结算刷新
+
+  dshAnalysisEnabled: false  # 关闭时停止入场分析和新买单，不影响独立止损复核
+  dshOrdersEnabled: false    # 允许真实买入，须开启分析并将云端下单开关设为 false
+  strategy:  # NAS 策略参数必须填全。价格和价差用美分，金额用美元，份数用 YES 份。
+    # 机械五项条件及共用限制
+    WEATHER_ENTRY_MAX_PRICE_CENTS: 95   # 机械信号要求卖一严格低于此值，不含上限
+    WEATHER_ENTRY_MAX_SPREAD_CENTS: 30  # 机械与 DSH 共用的最大买卖价差，含上限
+    WEATHER_ENTRY_MAX_SPEND_USD: 5      # 机械信号检查最小订单量时使用的预算
+    WEATHER_ENTRY_GTD_SHARES: 5         # 机械策略保留的 GTD 份数参数，不控制 DSH 下单
+
+    # DSH 分析与买入限制
+    WEATHER_DSH_TRIGGER_ASK_CENTS: 80  # 任一开放档的新鲜卖一达到此值才可唤醒分析
+    WEATHER_DSH_MODEL: deepseek-flash  # 入场分析与止损复核共用的 DeepSeek 模型
+    WEATHER_DSH_MAX_PRICE_CENTS: 95    # FAK 与 GTD 共用的买入限价，含上限，按最小报价单位向下对齐
+
+    # 按准备下单时目标城市的当地时间分档。FAK 和 GTD 两笔都可能成交。
+    WEATHER_DSH_EARLY_FAK_AMOUNT_USD: 5     # 08:00 前，FAK 买入金额
+    WEATHER_DSH_EARLY_GTD_SHARES: 5         # 08:00 前，GTD 挂单份数
+    WEATHER_DSH_FAK_AMOUNT_USD: 7           # 08:00 起且卖一低于 95¢，FAK 买入金额
+    WEATHER_DSH_GTD_SHARES: 7               # 08:00 起且卖一低于 95¢，GTD 挂单份数
+    WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD: 5  # 08:00 起且卖一达到 95¢、未超限，FAK 买入金额
+    WEATHER_DSH_HIGH_ASK_GTD_SHARES: 5      # 08:00 起且卖一达到 95¢、未超限，GTD 挂单份数

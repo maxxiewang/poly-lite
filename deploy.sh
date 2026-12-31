@@ -31,7 +31,7 @@ fi
 
 # Keep the deployed application set explicit so adding an entry to
 # ecosystem.config.js cannot silently deploy an unrelated worker.
-ACTIVE_PM2_APPS=(
+MANAGED_PM2_APPS=(
   "next-app"
   "weather-dsh"
   "sports-middle-live"
@@ -180,7 +180,7 @@ cd "$APP_DIR"
 # Read the worker switch after pulling so config-only updates take effect.
 SPORTS_ARB_WORKER_ENABLED="$(node -p 'require("./sports-arbitrage/trial.json").workerEnabled === true')"
 if [ "$SPORTS_ARB_WORKER_ENABLED" = true ]; then
-  ACTIVE_PM2_APPS+=("sports-arbitrage-live")
+  MANAGED_PM2_APPS+=("sports-arbitrage-live")
 fi
 
 # 检查是否需要安装依赖（如果 package.json 有变化）
@@ -192,6 +192,15 @@ else
   echo "⏭️ 无依赖变更，跳过安装"
 fi
 
+# Only start enabled jobs, but also retire any previously online jobs now disabled.
+CLOUD_JOBS="$(node config/runtime.cjs cloud)"
+ACTIVE_PM2_APPS=()
+for app in "${MANAGED_PM2_APPS[@]}"; do
+  if [[ "$app" == next-app || "$app" == sports-arbitrage-live || " $CLOUD_JOBS " == *" $app "* ]]; then
+    ACTIVE_PM2_APPS+=("$app")
+  fi
+done
+
 # Validate live settings before building or stopping PM2 services. Export the
 # existing Next.js database path so Web and the worker use the same SQLite.
 echo "🔎 预检天气扫尾盘实盘配置..."
@@ -200,8 +209,10 @@ DB_PATH="$(NODE_ENV=production node -e '
   process.stdout.write(process.env.DB_PATH || "");
 ')"
 export DB_PATH
-DB_PATH="$(node --env-file=.env.production --import tsx scripts/weather-entry-preflight.ts)"
-node --env-file=.env.production --import tsx scripts/weather-stop-loss-preflight.ts
+DB_PATH="$(node --env-file=.env.production --require ./config/cloud.cjs --import tsx scripts/weather-entry-preflight.ts)"
+if [[ " $CLOUD_JOBS " == *" weather-stop-loss "* ]]; then
+  node --env-file=.env.production --require ./config/cloud.cjs --import tsx scripts/weather-stop-loss-preflight.ts
+fi
 export DB_PATH
 
 # 构建项目 (构建时会读取 .env.production)
@@ -230,7 +241,7 @@ fi
 # the host and prevents PM2 from immediately respawning a terminated process.
 retire_legacy_python_services
 
-stop_pm2_apps "${ACTIVE_PM2_APPS[@]}"
+stop_pm2_apps "${MANAGED_PM2_APPS[@]}"
 
 # 设置 TZ 让 PM2 日志时间戳使用东八区。--only is a deployment guard:
 # only the services declared above may be started by this script.

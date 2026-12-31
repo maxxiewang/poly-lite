@@ -138,3 +138,11 @@ module.exports = {
     },
   ],
 }
+
+// PM2 environment takes precedence over Node's --env-file. Keep legacy
+// values untouched for settings that have not migrated to Git yet.
+const cloud = require('./config/runtime.cjs').runtime('cloud')
+module.exports.apps = module.exports.apps.filter(app => cloud.workers[app.name] !== false)
+for (const app of module.exports.apps) {
+  if (app.name === 'next-app' || cloud.names.includes(app.name)) Object.assign(app.env, cloud.env)
+}

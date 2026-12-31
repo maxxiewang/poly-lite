@@ -26,6 +26,12 @@
 - 接入前端的摘要必须是当前统一口径的 `closed_time_full_archive.summary.json`：目标城市本地 10:00–17:00、5 分钟 checkpoint、60–85¢ 每 1¢、固定 1 USD 名义显示价代理收益，以及实际 `closedTime` 截止。不得接入旧版 `endDate`、小时级或不完整网格的摘要。
 - 注册后必须验证对应 `/api/weather-backtests/<cityId>` 可读取摘要，且天气面板显示该城市的“回测”入口并能打开网格。前端只展示历史显示价代理结果，不能表述为可执行收益或实盘盈利。
 
+## NAS 分层部署
+
+- NAS 保留四个服务边界。网页和 HTTP API 由 `next-app` 承载，`weather-mcp` 和 `trading-mcp` 各自独立，后台任务统一由单个 `worker` 容器内的 PM2 管理。新增定时任务默认接入该容器。
+- Compose 管理镜像、网络和挂载。业务开关与策略参数维护在 `next/config/runtime.yaml` 的 `nas` 段。密钥仅保存在部署端，交易私钥不得放入 Web 共用的 `weather.env`。保留云端 `bash deploy.sh` 入口。
+- 分阶段上线。先验证 Web、MCP 只读访问、数据归档和机械监控，再验证只分析模式。交接自动交易前，确认旧端已停止对应执行任务，核对持仓、挂单和账本，再启用 NAS 止损及入场。不得仅凭新版 YAML 推断旧端已停机。
+
 ## 修改与交付
 
 - 业务变更运行相关离线测试、`git diff --check`，并说明没有运行的测试及原因。
