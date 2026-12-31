@@ -2,6 +2,14 @@
 
 DSH 和 Mastra 共用一个城市日身份，分别持有独立的运行日志。写入与读取使用 `cityDayRecord.parse()` 校验。城市 ID 和时区沿用天气城市表；`marketDate` 是目标市场在当地的日期，`eventId` 是覆盖全部温度档的 Polymarket 事件 ID。运行可发生在该日期之前或之后。业务时间统一以 UTC ISO 8601 保存，界面按记录内的 IANA 时区显示。
 
+## 全局入场分析开关
+
+云端在 next/.env.production、NAS 在 weather-dsh 进程的环境中配置 `WEATHER_DSH_ANALYSIS_ENABLED`，修改后重启该进程或重建对应容器。未配置时默认 true，仅接受 true 或 false。
+
+设为 false 后，所有城市暂停入场盘口采样、模型分析和新买单，即使 WEATHER_DSH_ORDERS_ENABLED=true 也不会买入。进程仍上报心跳、读取天气面板、核验历史结算并对账，不撤销挂单。重新开启时保留当日人工停止标记，不补下关闭前的建议。仅需观察时将分析设为 true、下单设为 false。
+
+此开关不影响独立的 weather-stop-loss，启用止损时仍可能调用 DeepSeek。网页通过共享心跳读取全局状态。
+
 ## 今日 DSH 开关
 
 天气卡片顶部的 DSH 开关与「曲线」「回测」并列。点击关闭，再次点击即可恢复，后台按正常触发条件继续分析。操作只影响该城市当前当地市场日，次日按正常条件重新启动。前端和 `weather-dsh` 必须共用同一个可读写的 `WEATHER_DSH_DIR`（默认 `output/weather/dsh`）。停止标记单独存放在 `manual-stops/<城市 ID>/<当地日期>.json`，历史分析和预约仍可查阅。

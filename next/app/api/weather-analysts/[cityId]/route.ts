@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: { cityId: stri
       jsonFile(path.join(root, 'heartbeat.json')),
     ])
     return NextResponse.json({
-      stopped: dshStopped(city.id, date),
+      stopped: worker?.analysisEnabled === false || dshStopped(city.id, date),
       record,
       worker,
       online: !!worker && Date.now() - Date.parse(worker.at) < 120000,
@@ -41,6 +41,10 @@ export async function POST(req: NextRequest, { params }: { params: { cityId: str
     return NextResponse.json({ error: '当地市场日已变化，请刷新天气卡片' }, { status: 409 })
   }
   try {
+    const worker = await jsonFile(path.join(root, 'heartbeat.json'))
+    if (worker?.analysisEnabled === false) {
+      return NextResponse.json({ error: 'DSH 入场分析已全局关闭' }, { status: 409 })
+    }
     await setDshStopped(city.id, date, action === 'stop')
     return NextResponse.json({ stopped: dshStopped(city.id, date) })
   } catch {

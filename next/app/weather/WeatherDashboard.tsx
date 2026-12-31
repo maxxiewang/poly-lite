@@ -128,8 +128,8 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
           {watchesEntry && dsh.data?.record?.analysts.dsh.at(-1)?.trigger !== 'settlement' && (
             <button type="button" role="switch" aria-label={city.nameCn + ' 今日 DSH 分析'}
               aria-checked={!!dsh.data && !dsh.data.stopped} aria-busy={dsh.saving}
-              disabled={!dsh.data || dsh.saving} onClick={dsh.toggle}
-              title={!dsh.data ? '正在读取 DSH 状态' : dsh.data.stopped ? '点击开启今日 DSH 分析' : '点击关闭今日 DSH 分析'}
+              disabled={!dsh.data || dsh.data.worker?.analysisEnabled === false || dsh.saving} onClick={dsh.toggle}
+              title={!dsh.data ? '正在读取 DSH 状态' : dsh.data.worker?.analysisEnabled === false ? 'DSH 入场分析已全局关闭' : dsh.data.stopped ? '点击开启今日 DSH 分析' : '点击关闭今日 DSH 分析'}
               className="city-tool inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[13px] font-semibold disabled:opacity-50">
               <span aria-hidden="true" className={`inline-flex h-3 w-5 shrink-0 items-center rounded-full p-0.5 ${dsh.data && !dsh.data.stopped ? 'bg-teal-600' : 'bg-slate-400'}`}>
                 <span className={`h-2 w-2 rounded-full bg-white motion-safe:transition-transform ${dsh.data && !dsh.data.stopped ? 'translate-x-2' : ''}`} />

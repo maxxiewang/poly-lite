@@ -179,7 +179,7 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
     }
   `)
   const args = ['--import', pathToFileURL(publicFixture).href, '--import', import.meta.resolve('tsx'), path.resolve('scripts/weather-dsh-worker.ts')]
-  function start() {
+  function start(overrides = {}) {
     const proc = spawn(process.execPath, args, {
       cwd: home,
       env: {
@@ -188,6 +188,8 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
         WEATHER_API_BASE_URL: 'http://127.0.0.1:' + server.address().port,
         DEEPSEEK_API_KEY: 'offline-fixture',
         WEATHER_DSH_ORDERS_ENABLED: 'false',
+        WEATHER_DSH_ANALYSIS_ENABLED: 'true',
+        ...overrides,
       },
       stdio: ['ignore', 'ignore', 'inherit'],
     })
@@ -203,8 +205,24 @@ test('DSH restores its session, reviews on METAR, then waits quietly for materia
     assert.equal(gateReads, 0)
     proc.kill('SIGKILL')
     await once(proc, 'exit')
-    // A manually stopped city-day stays quiet even with fresh METAR and an eligible ask.
+    // Global pause takes precedence over orders, even without a model key.
     hasTodayReport = true
+    const heartbeat = path.join(home, 'data', 'heartbeat.json')
+    await rm(heartbeat, { force: true })
+    proc = start({ WEATHER_DSH_ANALYSIS_ENABLED: 'false', WEATHER_DSH_ORDERS_ENABLED: 'true', DEEPSEEK_API_KEY: '' })
+    let beat
+    for (let i = 0; !beat && proc.exitCode === null && i < 150; i++) {
+      await sleep(100)
+      beat = await readFile(heartbeat, 'utf8').catch(() => null)
+    }
+    assert.equal(JSON.parse(beat).analysisEnabled, false)
+    await sleep(500)
+    assert.equal(modelCalls, 0)
+    assert.equal(gateReads, 0)
+    assert.ok(!(await readdir(path.join(home, 'data'))).includes('entry-orders.sqlite'))
+    proc.kill('SIGKILL')
+    await once(proc, 'exit')
+    // A manually stopped city-day stays quiet even with fresh METAR and an eligible ask.
     const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
     const stops = path.join(home, 'data', 'manual-stops', '6')
     await mkdir(stops, { recursive: true })

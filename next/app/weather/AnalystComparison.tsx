@@ -7,7 +7,7 @@ import type { CityDayRecord } from '@/weather-analysts/record'
 import { opportunityEnded, runLabel } from '@/weather-analysts/run-label'
 import { StatusPill } from './weather-ui'
 
-type Data = { stopped: boolean; record: CityDayRecord | null; online: boolean; worker: { error: string | null } | null }
+type Data = { stopped: boolean; record: CityDayRecord | null; online: boolean; worker: { analysisEnabled?: boolean; error: string | null } | null }
 type Run = CityDayRecord['analysts']['dsh'][number]
 type Completed = Extract<Run['outcome'], { status: 'completed' }>
 
@@ -52,7 +52,7 @@ export function useCityDsh(cityId: number, date: string, enabled: boolean) {
   const [saving, setSaving] = useState(false)
   const revision = useRef(0)
   async function toggle() {
-    if (!data || saving) return
+    if (!data || data.worker?.analysisEnabled === false || saving) return
     const stopped = !data.stopped
     setSaving(true)
     revision.current++
@@ -141,7 +141,8 @@ export function AnalystComparison({ data, error, timezone }: { data: Data | null
   else if (plan) waiting = (Date.now() > Date.parse(plan.dueAt) ? '预约已到，尚无新记录 · ' : '预约复看 · ') + time(plan.dueAt) + (triggers?.length ? '，提前触发：' + triggers.join('、') : '')
   else if (result?.status === 'completed' && opportunityEnded(result)) waiting = '已停止例行复看 · 仅在盘口重新打开机会或出现实测冲突等新证据时复看'
   else if (result?.status === 'completed') waiting = '等待盘口事件或结算' + (result.wakeOn?.length ? ' · 已订阅 ' + result.wakeOn.join('、') : '')
-  if (stopped) waiting = '今日 DSH 已关闭 · 可随时开启，当地次日自动恢复'
+  if (data?.worker?.analysisEnabled === false) waiting = 'DSH 入场分析已全局关闭'
+  else if (stopped) waiting = '今日 DSH 已关闭 · 可随时开启，当地次日自动恢复'
   const online = !error && data?.online
   const lightColor = online ? 'bg-green-600 dark:bg-green-400'
     : data || error ? 'bg-red-600 dark:bg-red-400' : 'bg-slate-400'

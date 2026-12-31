@@ -458,7 +458,8 @@ async function settle(city: City, date: string) {
   await save(day)
 }
 async function main() {
-  if (!process.env.DEEPSEEK_API_KEY) throw new Error('缺少 DEEPSEEK_API_KEY')
+  const { analysisEnabled } = orderConfig
+  if (analysisEnabled && !process.env.DEEPSEEK_API_KEY) throw new Error('缺少 DEEPSEEK_API_KEY')
   await mkdir(root, { recursive: true })
   const lock = new Database(path.join(root, 'owner.sqlite'))
   lock.exec('BEGIN EXCLUSIVE')
@@ -501,7 +502,7 @@ async function main() {
       if (!response.ok) throw new Error('天气接口不可用')
       const data = (await response.json()) as { cards: Card[] }
       // Sample even while both model slots are occupied.
-      await Promise.all(cities.map(async city => {
+      if (analysisEnabled) await Promise.all(cities.map(async city => {
         const card = data.cards.find(c => c.city.id === city.id)
         const active = watches.get(city.id)
         const today = cityClock(city.timezone, new Date()).localDate
@@ -547,7 +548,7 @@ async function main() {
             }
             audited.set(city.id, Date.now())
           }
-          await review(city, card, watches.get(city.id)?.watch)
+          if (analysisEnabled) await review(city, card, watches.get(city.id)?.watch)
         })()
           .catch((e) => console.error('DSH city', city.id, e.message))
           .finally(() => busy.delete(city.id))
@@ -556,7 +557,7 @@ async function main() {
       for (const { watch } of Array.from(watches.values())) watch.resetContinuity()
       error = '天气接口不可用'
     }
-    await atomicJson(path.join(root, 'heartbeat.json'), { at: iso(), error })
+    await atomicJson(path.join(root, 'heartbeat.json'), { at: iso(), error, analysisEnabled })
     if (!stopping) await sleep(15000)
   }
   while (busy.size) await sleep(200)

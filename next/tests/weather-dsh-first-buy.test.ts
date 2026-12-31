@@ -135,8 +135,17 @@ test('DSH consumes the first publication independently and persists both legs ac
   } finally { db.close(); mechanicalDb.close() }
 })
 
+test('global entry analysis switch overrides order activation and rejects typos', () => {
+  const env = { WEATHER_DSH_ORDERS_ENABLED: 'true' }
+  assert.equal(readDshOrderConfig(env).enabled, true)
+  const off = readDshOrderConfig({ ...env, WEATHER_DSH_ANALYSIS_ENABLED: 'false' })
+  assert.equal(off.analysisEnabled, false)
+  assert.equal(off.enabled, false)
+  assert.throws(() => readDshOrderConfig({ ...env, WEATHER_DSH_ANALYSIS_ENABLED: 'off' }), /WEATHER_DSH_ANALYSIS_ENABLED/)
+})
+
 test('DSH order config defaults and invalid live sizes', () => {
-  assert.deepEqual(readDshOrderConfig({}), { enabled: false, earlyFakAmountUsd: 5, earlyGtdShares: 5, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95, maxSpreadCents: 30 })
+  assert.deepEqual(readDshOrderConfig({}), { analysisEnabled: true, enabled: false, earlyFakAmountUsd: 5, earlyGtdShares: 5, fakAmountUsd: 7, gtdShares: 7, highAskFakAmountUsd: 5, highAskGtdShares: 5, maxPrice: .95, maxSpreadCents: 30 })
   assert.equal(readDshOrderConfig({ WEATHER_DSH_MAX_PRICE_CENTS: '94' }).maxPrice, .94)
   for (const key of ['WEATHER_ENTRY_MAX_SPREAD_CENTS', 'WEATHER_DSH_EARLY_FAK_AMOUNT_USD', 'WEATHER_DSH_EARLY_GTD_SHARES', 'WEATHER_DSH_FAK_AMOUNT_USD', 'WEATHER_DSH_GTD_SHARES', 'WEATHER_DSH_HIGH_ASK_FAK_AMOUNT_USD', 'WEATHER_DSH_HIGH_ASK_GTD_SHARES']) {
     for (const value of ['', '0', '-1', 'Infinity', 'abc']) {
