@@ -1,5 +1,5 @@
 import { leadTrend, sustainedLead } from './trend'
-import { ALERT_RULES, EXIT_RULES, type Alert, sellShares, type Book } from './logic'
+import { ALERT_RULES, EXIT_PERCENT, EXIT_RULES, type Alert, sellShares, type Book } from './logic'
 import type { StopStore, StopPosition } from './store'
 import { centsDiff } from './market'
 import { StopTape } from './history'
@@ -194,14 +194,20 @@ export class StopChannel {
     const {wallet,token} = p
     const available = await this.deps.balance(token)
     if (!Number.isFinite(available) || available<0) throw new Error('invalid_balance')
+    const percent = this.store.review(wallet,token)?.percent
+    if (!percent) return
+    // Only apply the fallback once, before locking the target. Preserve legacy decisions.
+    const minSize = percent === EXIT_PERCENT ? (await this.deps.book(token)).minSize : null
+    const planned = sellShares(available*percent/100,available)
+    const fullExit = minSize !== null && planned < minSize
+    const target = fullExit ? sellShares(available,available) : planned
+    const effectivePercent = fullExit ? 100 : percent
     this.store.db.transaction(() => {
       const current = this.store.get(wallet,token)
-      const percent = this.store.review(wallet,token)?.percent
-      if (current?.state !== 'sizing' || !percent || this.deps.blocked(token)) return
-      const target = sellShares(available*percent/100,available)
-      this.store.db.prepare('UPDATE weather_stop_reviews SET target=? WHERE wallet=? AND token=?').run(target,wallet,token)
+      if (current?.state !== 'sizing' || this.store.review(wallet,token)?.percent !== percent || this.deps.blocked(token)) return
+      this.store.db.prepare('UPDATE weather_stop_reviews SET target=?,percent=? WHERE wallet=? AND token=?').run(target,effectivePercent,wallet,token)
       this.store.save({...current,remaining:target,state:target>0?'exiting':'done',note:'dsh_exit_sized'})
-      this.store.event(wallet,token,'exit_target_locked',{available,percent,target})
+      this.store.event(wallet,token,'exit_target_locked',{available,percent:effectivePercent,target,planned,minSize,fullExit})
     }).immediate()
   }
 }

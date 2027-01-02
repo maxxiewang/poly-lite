@@ -99,7 +99,7 @@ function decode(details:string) {
 
 const wakeNames:Record<string,string> = {
   LARGE_LEAD:'竞争档大幅领先，买一同向确认',EXIT_READY:'满足新的退出条件',
-  RAPID_DROP:'持仓卖一急跌', SUSTAINED_LEAD:'竞争档领先至少 40¢ 且连续超过 30 分钟', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
+  RAPID_DROP:'持仓卖一急跌', SUSTAINED_LEAD:'竞争档领先至少 30¢ 且连续超过 30 分钟', MADIS_RISK:'美国 MADIS 跨档风险', LOW_ASK:'卖一 ≤ 75¢ 二次确认',
   LEAD_AT_LEAST:'竞争档达到指定领先幅度',LEAD_GAIN:'竞争档领先扩大',LEAD_GAIN_60S:'竞争档近一分钟领先扩大',
   LEAD_ACCELERATING:'竞争档领先持续扩大且加速',HOLDER_LEADS:'持仓重新领先',
   CHALLENGER_CHANGED:'竞争档已更换',

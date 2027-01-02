@@ -25,13 +25,13 @@ function series(leads:number[]) {
   return rows
 }
 
-test('40 cents is inclusive, 30 minutes is strict, and continuity requires both book clocks',()=>{
-  const rows=series(Array(30).fill(40))
+test('30 cents is inclusive, 30 minutes is strict, and continuity requires both book clocks',()=>{
+  const rows=series(Array(30).fill(30))
   assert.deepEqual(sustainedLead(rows),{since:start,seconds:1800,qualified:false})
-  const last=frame(start+1802500,40)
+  const last=frame(start+1802500,30)
   assert.equal(sustainedLead([...rows,last])?.qualified,true)
   assert.equal(sustainedLead([...rows,{...last,higher:rows.at(-1)!.higher}])?.qualified,false)
-  for(const interruption of [frame(rows[1].at,39.99),{...rows[1],higher:null,askGap:null}]) {
+  for(const interruption of [frame(rows[1].at,29.99),{...rows[1],higher:null,askGap:null}]) {
     assert.equal(sustainedLead([rows[0],interruption,...rows.slice(2),last])?.qualified,false)
   }
   assert.equal(sustainedLead([rows[0],...rows.slice(2),last])?.qualified,false)
@@ -99,12 +99,12 @@ test('sustained lead starts review only once and an in-flight reversal vetoes an
   const store=new StopStore(db)
   store.sync('w',[{token:'1',title:'test',conditionId:'c',size:10}])
   const position=()=>store.get('w','1')!
-  let now=start+1800000, lead=40
+  let now=start+1800000, lead=30
   t.mock.method(Date,'now',()=>now)
   const tape=new StopTape('1',async()=>pair,async()=>frame(now,lead))
   await tape.sample()
   // The legacy ask-only alert still works without bid confirmation.
-  tape.frames=series(Array(30).fill(40)).map(f=>({...f,higher:{...f.higher!,bid:null}}))
+  tape.frames=series(Array(30).fill(30)).map(f=>({...f,higher:{...f.higher!,bid:null}}))
   const calls:string[]=[]
   const channel=new StopChannel(store,50,{
     tape:()=>tape,blocked:()=>false,balance:async()=>assert.fail(),book:async()=>assert.fail(),

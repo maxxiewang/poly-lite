@@ -1,6 +1,7 @@
-export const ALERT_RULES = { leadCents: 40, leadMinutes: 30, dropCents: 20, dropMinutes: 5 } as const
+export const ALERT_RULES = { leadCents: 30, leadMinutes: 30, dropCents: 20, dropMinutes: 5 } as const
+export const EXIT_PERCENT = 80
 export const EXIT_RULES = {
-  rapidLeadCents: 20, rapidSeconds: 30, largeSeconds: 60,
+  rapidLeadCents: 20, rapidSeconds: 30, largeLeadCents: 40, largeSeconds: 60,
   slotSeconds: 5, minCoveragePercent: 70, maxGapSeconds: 15,
   inactiveReviewSeconds: 120, eligibleReviewSeconds: 60,
 } as const
@@ -29,7 +30,10 @@ export function parseBook(value: unknown, token: string, now = Date.now()): Book
   return { ask, bid, bidSize, askSize, tick,minSize,at }
 }
 export function sellShares(remaining: number, available: number) {
-  return Math.floor(Math.max(0,Math.min(remaining,available))*100)/100
+  const cap = Math.max(0,Math.min(remaining,available))
+  // A decimal such as 5.10 scales to 509.99999999999994. Never exceed the cap.
+  const nearest = Math.round(cap*100)/100
+  return nearest <= cap ? nearest : Math.floor(cap*100)/100
 }
 export function weatherYes(p: { outcome: string; eventSlug: string; size: number }) {
   return p.outcome.toLowerCase() === 'yes' && /^highest-temperature-in-[a-z0-9-]+-on-[a-z]+-\d{1,2}-\d{4}$/.test(p.eventSlug)

@@ -286,7 +286,7 @@ export default function StopDashboard() {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">持仓止损</h1><Badge tone={tone} text={status}/></div>
-        {data && <p className={'mt-1.5 text-[13px] '+muted}>持仓卖一 {data.alertRules.dropMinutes} 分钟内跌 ≥ {data.alertRules.dropCents}¢，或竞争档领先 ≥ {data.alertRules.leadCents}¢ 且连续超过 {data.alertRules.leadMinutes} 分钟，进入警戒。竞争档领先 ≥ {data.alertRules.leadCents}¢ 且买一同向确认 {EXIT_RULES.largeSeconds} 秒也可直接进入复核。大幅领先、急跌后领先 ≥ {EXIT_RULES.rapidLeadCents}¢ 并获买一确认 {EXIT_RULES.rapidSeconds} 秒，或警戒后四分钟领先逐步扩大时，DSH 可决定卖出 {data.exitPercent}% 可卖份额。</p>}
+        {data && <p className={'mt-1.5 text-[13px] '+muted}>持仓卖一 {data.alertRules.dropMinutes} 分钟内跌 ≥ {data.alertRules.dropCents}¢，或竞争档领先 ≥ {data.alertRules.leadCents}¢ 且连续超过 {data.alertRules.leadMinutes} 分钟，进入警戒。竞争档领先 ≥ {EXIT_RULES.largeLeadCents}¢ 且买一同向确认 {EXIT_RULES.largeSeconds} 秒也可直接进入复核。大幅领先、急跌后领先 ≥ {EXIT_RULES.rapidLeadCents}¢ 并获买一确认 {EXIT_RULES.rapidSeconds} 秒，或警戒后四分钟领先逐步扩大时，DSH 可决定卖出可卖份额的 {data.exitPercent}%。若目标低于最小委托量，改为全卖。全仓仍不足时暂停下单。</p>}
       </div>
       <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
         <p className={'text-[13px] '+muted}>每 10 秒刷新{data?.health && ' · 最近心跳 '+when(data.health.at,Date.now())}</p>

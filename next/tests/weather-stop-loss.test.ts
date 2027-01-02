@@ -250,13 +250,31 @@ test('KORD routine METAR above 35°F ends review once, without touching committe
   assert.equal(s.calls.length,0)
 })
 
-test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alone',async t=>{
+test('80% below the minimum switches to a full exit only at initial sizing',async t=>{
+  const { StopChannel }=await import('../weather-stop-loss/channel')
+  for (const [balance,target,percent] of [[6.25,5,80],[6.24,6.24,100],[5.109,5.10,100],[5,5,100],[4.99,4.99,100]]) {
+    const s=setup({balance:async()=>balance,book:async()=>({bid:.3,tick:.01,minSize:5,at:Date.now()})})
+    t.after(()=>s.db.close())
+    s.db.exec('UPDATE weather_stop_reviews SET target=NULL,percent=80')
+    s.store.save({...s.position(),state:'sizing'})
+    const channel=new StopChannel(s.store,80,{...s.deps,decide:async()=>assert.fail()})
+    await channel.step(s.position())
+    const review=s.store.review(s.wallet,s.token)
+    assert.equal(review?.target,target)
+    assert.equal(review?.percent,percent)
+    await s.engine.step(s.wallet,s.token)
+    assert.deepEqual(s.calls,target<5?[]:[{shares:target,floor:.3}])
+    if (target<5) assert.equal(s.position().note,'remaining_below_market_minimum')
+  }
+})
+
+test('new EXIT locks 80% once, reconciles 20 + 60 and leaves the remaining 20% alone',async t=>{
   const { StopChannel }=await import('../weather-stop-loss/channel')
   const { stopConfig }=await import('../weather-stop-loss/config')
-  const { exitPercent }=stopConfig({NODE_ENV:'test',POLYMARKET_FUNDER_ADDRESS:'0x'+'1'.repeat(40),WEATHER_STOP_LOSS_EXIT_PERCENT:'80'})
-  assert.equal(exitPercent,50)
+  const { exitPercent }=stopConfig({NODE_ENV:'test',POLYMARKET_FUNDER_ADDRESS:'0x'+'1'.repeat(40),WEATHER_STOP_LOSS_EXIT_PERCENT:'50'})
+  assert.equal(exitPercent,80)
   let balance=100
-  const fills=[20,30]
+  const fills=[20,60]
   const s=setup({balance:async()=>balance,reconcile:async()=>{
     const filled=fills.shift()!
     balance-=filled
@@ -271,7 +289,7 @@ test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alo
   const channel=new StopChannel(s.store,exitPercent,{...s.deps,tape:()=>tape,
     decide:async()=>({action:'EXIT',reason:'test'})})
   await channel.step(s.position())
-  assert.equal(s.store.review(s.wallet,s.token)?.target,50)
+  assert.equal(s.store.review(s.wallet,s.token)?.target,80)
   const sync=()=>s.store.sync(s.wallet,[{token:s.token,conditionId:'condition',title:'test',size:balance}])
   for (let i=0;i<2;i++) {
     await s.engine.step(s.wallet,s.token)
@@ -279,8 +297,8 @@ test('new EXIT locks half once, reconciles 20 + 30 and leaves the other half alo
     sync()
   }
   await s.engine.step(s.wallet,s.token)
-  assert.deepEqual(s.calls,[{shares:50,floor:.3},{shares:30,floor:.3}])
-  assert.equal(balance,50)
+  assert.deepEqual(s.calls,[{shares:80,floor:.3},{shares:60,floor:.3}])
+  assert.equal(balance,20)
   assert.equal(s.position().state,'done')
   assert.deepEqual(s.db.prepare('SELECT event FROM weather_stop_events ORDER BY id').pluck().all(),
     ['dsh_exit','exit_target_locked','sell_submitted','order_reconciled','sell_submitted','order_reconciled'])

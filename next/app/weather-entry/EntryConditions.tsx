@@ -1,4 +1,5 @@
 import React from 'react'
+import { translate } from './diagnostic-labels'
 import { HoverDetails } from './HoverDetails'
 import { entryConditions, type EntryCondition } from '@/weather-entry/condition-status'
 import type { BucketProgress, MechanicalSignal, WatchedCityDay, WorkerStatus } from '@/weather-entry/status-types'
@@ -12,7 +13,7 @@ export function MechanicalSignalEvidence({ signal, timezone }: { signal: Mechani
   const localTime = new Date(signal.at).toLocaleString('zh-CN', { timeZone: timezone, hour12: false })
   return <div className="mt-1 whitespace-normal text-xs leading-5">
     <div className="font-medium text-teal-700 dark:text-teal-400">
-      {signal.source === 'signal' ? '已记录机械信号' : '五条条件复查通过（旧日志）'} · {signal.bucket}
+      {signal.source === 'signal' ? translate('signal_detected') : '五条条件复查通过（旧日志）'} · {signal.bucket}
     </div>
     <div className="text-muted-foreground"><time dateTime={signal.at} title={timezone}>{localTime}</time>（城市当地）</div>
     <div className="flex flex-wrap gap-x-2 text-muted-foreground">

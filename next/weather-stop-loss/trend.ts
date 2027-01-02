@@ -120,7 +120,7 @@ export function leadTrend(frames: Frame[], end = frames.length - 1) {
   const accelerations = deltas(speeds)
   const expanding = speeds.length === 3 && speeds.every(v => v > 0)
   const accelerating = accelerations.length === 2 && accelerations.every(v => v > 0)
-  const large = leadWindow(frames, end, EXIT_RULES.largeSeconds, ALERT_RULES.leadCents)
+  const large = leadWindow(frames, end, EXIT_RULES.largeSeconds, EXIT_RULES.largeLeadCents)
   const rapid = rapidWindow(frames, end)
   // Keep overlapping confirmations: a stronger signal must not invalidate
   // an in-flight decision while its original evidence is still valid.

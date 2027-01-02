@@ -1,7 +1,7 @@
 import type { MadisReading } from './madis'
 import { z } from 'zod'
 import { analystHarness } from '../weather-analysts/model'
-import { EXIT_RULES, type Alert } from './logic'
+import { ALERT_RULES, EXIT_RULES, type Alert } from './logic'
 import { leadContext, leadTrend, sustainedLead } from './trend'
 import { continuous, history60m } from './history'
 import { centsDiff, reportClock, type Frame, type Pair } from './market'
@@ -134,9 +134,9 @@ const prompt = `你负责复核最高温 YES 持仓。比较持仓档 holder 与
 天气：weather.metar 为近期观测。madisHistory 按观测时间列出近一小时实采记录，包含最新值，不能和 madis 重复计数。wholeC 为整数摄氏度，crossRisk 仅表示可能跨档。相同读数不代表持续升温，缺样不能推断连续变化。没有新鲜 MADIS 时不推定安全或危险，更重视双档持续变化和买一修复。不得用 MADIS 确认结算。
 时间：预计报时不保证到达。临近报文时关注能否在下次复核前重新判断。可按需订阅新报文。临近报文、天气变化或单一预警都不能单独触发 EXIT。
 方向：竞争档更低时，考虑当天最高温可能达不到持仓档下界。crossRisk 只检查向上越界，false 不能排除低温档胜出。当前降温也不会抹去当日已达到的最高温。
-警戒：RAPID_DROP 为持仓卖一5分钟内跌至少20¢，SUSTAINED_LEAD 为竞争档卖一领先至少40¢且连续超过30分钟，LARGE_LEAD 为大幅领先且买一同向确认。警戒来源记录首次触发原因，当前退出依据以 trend.route 和 exitAllowed 为准。
+警戒：RAPID_DROP 为持仓卖一5分钟内跌至少20¢，SUSTAINED_LEAD 为竞争档卖一领先至少${ALERT_RULES.leadCents}¢且连续超过${ALERT_RULES.leadMinutes}分钟，LARGE_LEAD 为大幅领先且买一同向确认。警戒来源记录首次触发原因，当前退出依据以 trend.route 和 exitAllowed 为准。
 趋势：leadCents 是竞争档卖一减持仓卖一，正数表示竞争档领先，与 askGap 符号相反。bidLeadCents 为买一差。leadChange30s、leadChange60s、leadChange120s 仅反映严格连续时段。maxLead5m 为近5分钟实采最大正领先，leadRecovery 为优势收窄幅度，leadRatio60s 为完整一分钟内领先的时间占比。
-退出依据独立成立。CONFIRMED_DROP 表示较之前5分钟实采高点跌至少20¢且竞争档领先至少${EXIT_RULES.rapidLeadCents}¢，观察${EXIT_RULES.rapidSeconds}秒。LARGE_LEAD 表示竞争档领先至少40¢，观察${EXIT_RULES.largeSeconds}秒。两者均需买一同向确认，无需四分钟趋势或30分钟警戒。EXPANDING 表示最近四个滚动分钟的领先中位数连续扩大且当前领先不低于末分钟中位数。加速度仅作参考。各窗口 coverage 为每段有效采样格占比（百分数），缺样不代表价格恢复或持续。
+退出依据独立成立。CONFIRMED_DROP 表示较之前5分钟实采高点跌至少20¢且竞争档领先至少${EXIT_RULES.rapidLeadCents}¢，观察${EXIT_RULES.rapidSeconds}秒。LARGE_LEAD 表示竞争档领先至少${EXIT_RULES.largeLeadCents}¢，观察${EXIT_RULES.largeSeconds}秒。两者均需买一同向确认，无需四分钟趋势或30分钟警戒。EXPANDING 表示最近四个滚动分钟的领先中位数连续扩大且当前领先不低于末分钟中位数。加速度仅作参考。各窗口 coverage 为每段有效采样格占比（百分数），缺样不代表价格恢复或持续。
 仅 exitAllowed 为 true 时可以 EXIT。结合买一、价差、修复、天气独立判断，明确失势时不必等待加速。若 HOLD，区分 gate 所示的数据或程序限制与允许退出后的主动持有。无法退出时定时预约可能延长，满足新的退出条件会提前唤醒。
 只输出一个 JSON 对象。退出时输出 {"action":"EXIT","reason":"说明相互印证的证据、修复情况和不再等待的理由"}。
 否则输出 {"action":"HOLD","reason":"判断和证据缺口","nextCheck":"下次验证什么","reviewAfterSeconds":60,"wakeOnMetar":false,"marketWatches":[]}。

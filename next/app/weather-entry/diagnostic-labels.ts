@@ -16,7 +16,7 @@ export const labels: Record<string, string> = {
   subscriptions_changed: '订阅变更', opening_watch_armed: '已确认开盘前覆盖',
   pre_submit_read_retry: '盘口复查重试', quote_recovery: '缺价恢复',
   recovery_evaluated: '恢复入场复查', historical_cross: '历史确认跨越', confirmed_not_sent: '原信号确认未发单', recovery_ask_below_threshold: '当前卖一已回到门槛以下',
-  signal_detected: '已记录扫尾信号', cross_detected: '收到卖一跨越', first_touch: '入场条件检查', pre_submit: '下单前检查', execution_skipped: '跳过执行',
+  signal_detected: '机械入场信号已触发', cross_detected: '收到卖一跨越', first_touch: '入场条件检查', pre_submit: '下单前检查', execution_skipped: '跳过执行',
   order_claim: '城市日防重', order_queued: '进入下单队列', order_acknowledged: '交易所回执',
   order_not_sent: '订单未发出', order_result_unknown: '提交结果待确认', order_reconciled: '成交对账',
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',

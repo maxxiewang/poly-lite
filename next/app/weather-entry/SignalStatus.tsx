@@ -110,7 +110,7 @@ export function CompactSignalStatus({ market, signal, timezone, status, unavaila
       <span>{mismatch ? '模式待确认' : mode}</span>
     </div>
     {signal && signalAt ? <div className="flex items-baseline gap-x-1.5 whitespace-nowrap font-medium text-teal-700 dark:text-teal-400">
-      <span className="shrink-0">{signal.source === 'signal' ? '已记录机械信号' : '旧日志复查通过'}</span>
+      <span className="shrink-0">{signal.source === 'signal' ? translate('signal_detected') : '旧日志复查通过'}</span>
       <span className="min-w-0 truncate" title={signal.bucket}>· {signal.bucket}</span>
       <time className="shrink-0 tabular-nums" dateTime={signal.at} title={`${signalAt.toLocaleString('zh-CN', { timeZone: timezone, hour12: false })}（${timezone}）`}>
         · {signalAt.toLocaleTimeString('zh-CN', { timeZone: timezone, hour12: false })}
