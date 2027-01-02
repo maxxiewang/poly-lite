@@ -55,11 +55,13 @@ commits before `status.json` is updated, and the dashboard pages through quote
 periods. Older overwritten `status.json` snapshots cannot be recovered.
 
 The worker also checks archived candidates against public Gamma market results
-every five minutes, in bounded batches. It requires both market IDs, the
+every five minutes, up to 60 distinct pairs per batch without blocking the
+watch loop on network requests. It requires both market IDs, the
 selected outcomes and lines, closed markets, and resolved status before saving
 each leg's payout in `sports_middle_candidate_settlements`. Pending and
-unverifiable results are retried. Past dates in event slugs get priority using
-the America/New_York calendar. For past-date NBA full-game half-point spreads
+unverifiable results are retried after 15 minutes. Pairs are ordered by last
+check (first sighting if unchecked), with past dates winning ties.
+For past-date NBA, CFB, NFL, CBB and NCAAB (America/New_York) full-game half-point spreads
 and totals, Gamma's final score can populate an estimated payout. Estimates
 remain eligible for retry and are excluded from confirmed profit totals
 and the profitable-only filter.

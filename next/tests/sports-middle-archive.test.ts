@@ -145,7 +145,7 @@ test('candidate periods merge repeated quotes and preserve changes, gaps, and le
     assert.equal(readSportsMiddleArchive(1, 1, { nbaMarket: 'total', profitableOnly: true }).total, 0)
     assert.ok(!readUnsettledSportsMiddlePairs(20, '2026-10-09T00:12:00.000Z')
       .some(row => row.pairId === nbaTotal.pairId))
-    assert.equal(readUnsettledSportsMiddlePairs(3, '2026-10-09T00:30:00.000Z', '2026-10-10')[1].pairId,
+    assert.equal(readUnsettledSportsMiddlePairs(3, '2026-10-09T00:30:00.000Z', '2026-10-10')[2].pairId,
       nbaTotal.pairId)
     saveSportsMiddlePairSettlement(nbaTotal.pairId, nbaTotal.marketIds, '2026-10-09T00:13:00.000Z',
       { status: 'resolved', legPayouts: [1, 1] })

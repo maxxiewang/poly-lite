@@ -29,6 +29,26 @@ test('does not grade open, mismatched, or malformed settlement data', () => {
   assert.equal(resolveSportsMiddleCandidate(candidate, [first, { ...second, outcomePrices: '["0.4","0.4"]' }]).status, 'pending')
 })
 
+test('CFB estimates require verified teams and give way to official results', () => {
+  const slug = 'cfb-bayl-miss-2026-12-31'
+  const pair = { ...candidate, eventSlug: slug, legs: ['Missouri -3.5', 'Baylor +4.5'] as [string, string],
+    marketIds: ['7973017', '7973018'] as [string, string] }
+  const market = (i: number) => ({ ...first, id: pair.marketIds[i], closed: false,
+    outcomes: '["Missouri","Baylor"]', line: -3.5 - i, slug: `${slug}-spread-home-${3+i}pt5` })
+  const event = { slug, ended: true, live: false, score: '20-24',
+    teams: [{ name: 'Missouri', abbreviation: 'MISS', ordering: 'home' },
+      { name: 'Baylor', abbreviation: 'BAYL', ordering: 'away' }] }
+  const today = '2027-01-02'
+  assert.deepEqual(resolveSportsMiddleCandidate(pair, [market(0), market(1)], event, today),
+    { status: 'estimated', legPayouts: [1, 1], reason: '终场比分 Baylor 20–24 Missouri' })
+  for (const bad of [{ live: true }, { teams: [] }, { score: '20-20' }, { slug: 'other' }]) {
+    assert.equal(resolveSportsMiddleCandidate(pair, [market(0), market(1)], { ...event, ...bad }, today).status, 'pending')
+  }
+  assert.deepEqual(resolveSportsMiddleCandidate(pair,
+    [{ ...market(0), closed: true }, { ...market(1), closed: true }], event, today),
+    { status: 'resolved', legPayouts: [0, 1] })
+})
+
 test('estimates an older NBA spread only with a matching final score', () => {
   const event = { slug: candidate.eventSlug, ended: true, live: false, score: '100-111',
     teams: [{ name: 'Kings', abbreviation: 'sac', ordering: 'away' },

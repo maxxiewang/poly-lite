@@ -7,6 +7,7 @@ import { refreshSportsMiddleSettlements } from '../sports-middle/settlement'
 import { STATE_DIR, writeStatus } from '../sports-middle/status'
 
 let nextSettlementAt = 0
+let settling = false
 
 async function once() {
   const events = await discoverSportsEvents(Date.now(), 8)
@@ -40,13 +41,16 @@ async function once() {
 }
 
 async function refreshSettlementsIfDue() {
-  if (Date.now() >= nextSettlementAt) {
+  if (!settling && Date.now() >= nextSettlementAt) {
+    settling = true
     nextSettlementAt = Date.now() + 5 * 60_000
     try {
-      const result = await refreshSportsMiddleSettlements(12)
+      const result = await refreshSportsMiddleSettlements(60)
       process.stdout.write(`${new Date().toISOString()} settlement=${JSON.stringify(result)}\n`)
     } catch (error) {
       process.stderr.write(`Sports Middle settlement refresh failed: ${error instanceof Error ? error.message : String(error)}\n`)
+    } finally {
+      settling = false
     }
   }
 }
@@ -94,8 +98,8 @@ async function main() {
     } finally {
       if (heartbeat) clearInterval(heartbeat)
     }
-    await refreshSettlementsIfDue()
-    if (!watch) return
+    if (!watch) return refreshSettlementsIfDue()
+    void refreshSettlementsIfDue()
     await new Promise(resolve => setTimeout(resolve, 20_000))
   } while (true)
 }

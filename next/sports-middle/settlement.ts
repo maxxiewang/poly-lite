@@ -24,19 +24,19 @@ type Resolution = { status: 'pending'; reason: string } |
   { status: 'resolved'; legPayouts: [number, number] } |
   { status: 'estimated'; legPayouts: [number, number]; reason: string }
 
-const nbaGameSlug = /^nba-([a-z]+)-([a-z]+)-(\d{4}-\d{2}-\d{2})$/
+const gameSlug = /^(?:nba|cfb|nfl|cbb|ncaab)-([a-z0-9]+)-([a-z0-9]+)-(\d{4}-\d{2}-\d{2})$/
 const gameCalendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York',
   year: 'numeric', month: '2-digit', day: '2-digit' })
 
-function nbaFinalScores(candidate: ArchivedCandidate, event: ScoreEvent, today: string) {
-  const game = nbaGameSlug.exec(candidate.eventSlug)
+function finalScores(candidate: ArchivedCandidate, event: ScoreEvent, today: string) {
+  const game = gameSlug.exec(candidate.eventSlug)
   const score = /^(\d{1,3})\s*-\s*(\d{1,3})$/.exec(event.score ?? '')
   if (!game || game[3] >= today || event.slug !== candidate.eventSlug ||
     event.ended !== true || event.live === true || !score || Number(score[1]) === Number(score[2])) return
-  if (!Array.isArray(event.teams)) return
-  const away = event.teams.find(team => team.ordering === 'away' && team.abbreviation === game[1])
-  const home = event.teams.find(team => team.ordering === 'home' && team.abbreviation === game[2])
-  if (!away || !home || away.name === home.name) return
+  if (!Array.isArray(event.teams) || event.teams.length !== 2 || game[1] === game[2]) return
+  const away = event.teams.find(team => team.ordering === 'away' && team.abbreviation?.toLowerCase() === game[1])
+  const home = event.teams.find(team => team.ordering === 'home' && team.abbreviation?.toLowerCase() === game[2])
+  if (!away?.name || !home?.name || away.name === home.name) return
   return { score: `${score[1]}–${score[2]}`, away: { name: away.name, points: Number(score[1]) },
     home: { name: home.name, points: Number(score[2]) } }
 }
@@ -56,7 +56,7 @@ export function resolveSportsMiddleCandidate(candidate: ArchivedCandidate,
     return { status: 'pending', reason: '不支持的盘口类型' }
   }
   const payouts: number[] = []
-  const scores = event && nbaFinalScores(candidate, event, today)
+  const scores = event && finalScores(candidate, event, today)
   let estimated = false
   for (const index of [0, 1] as const) {
     const market = markets[index]
@@ -81,7 +81,7 @@ export function resolveSportsMiddleCandidate(candidate: ArchivedCandidate,
       const lineSlug = String(Math.abs(line)).replace('.', 'pt')
       let selectedFirst: boolean
       if (!scores || !Number.isFinite(line) || Math.abs(line) % 1 !== 0.5) {
-        return { status: 'pending', reason: '市场尚未完成结算' }
+        return { status: 'pending', reason: event ? '待结算，终场比分或球队信息无法核验' : '市场尚未完成结算' }
       }
       if (candidate.kind === 'total' && line > 0 && market.slug === `${candidate.eventSlug}-total-${lineSlug}`) {
         selectedFirst = scores.away.points + scores.home.points > line
@@ -149,7 +149,7 @@ export async function refreshSportsMiddleSettlements(limit = 30, now = new Date(
       try {
         const markets = await Promise.all(candidate.marketIds.map(market)) as [GammaSettlementMarket, GammaSettlementMarket]
         result = resolveSportsMiddleCandidate(candidate, markets)
-        const gameDate = nbaGameSlug.exec(candidate.eventSlug)?.[3]
+        const gameDate = gameSlug.exec(candidate.eventSlug)?.[3]
         if (result.status === 'pending' && result.reason === '市场尚未完成结算' && gameDate && gameDate < today) {
           const slug = candidate.eventSlug
           const request = eventRequests.get(slug) ?? loadEvent(slug)

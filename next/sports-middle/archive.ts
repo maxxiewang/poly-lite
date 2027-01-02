@@ -254,8 +254,9 @@ export function readUnsettledSportsMiddlePairs(limit: number, retryBefore: strin
     LEFT JOIN sports_middle_candidate_settlements s ON s.period_id = p.id
     WHERE s.status IS NULL OR (s.status IN ('pending', 'estimated') AND s.checked_at < ?)
     GROUP BY p.pair_id, p.market_ids_json
-    ORDER BY MIN(CASE WHEN date(substr(p.event_slug, -10)) < ? THEN 0 ELSE 1 END),
-      MIN(COALESCE(s.checked_at, '')), MIN(p.first_seen) ASC LIMIT ?`)
+    ORDER BY MIN(COALESCE(s.checked_at, p.first_seen)),
+      MIN(CASE WHEN date(substr(p.event_slug, -10)) < ? THEN 0 ELSE 1 END),
+      MIN(p.id) ASC LIMIT ?`)
     .all(retryBefore, today, limit) as Array<{ candidate_json: string }>
   return rows.map(row => JSON.parse(row.candidate_json) as ArchivedCandidate)
 }
