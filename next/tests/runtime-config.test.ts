@@ -35,13 +35,17 @@ test('null keeps legacy values, explicit false wins even over a live environment
   const input = structuredClone(source)
   input.nas.dshOrdersEnabled = input.nas.workers['weather-stop-loss'] = false
   input.cloud.workers['weather-dsh'] = true
+  input.cloud.entryOrdersEnabled = false
   input.cloud.dshAnalysisEnabled = input.cloud.dshOrdersEnabled = null
   input.cloud.strategy = {}
-  const old = { WEATHER_DSH_ORDERS_ENABLED: 'true', WEATHER_ENTRY_MAX_PRICE_CENTS: '94' }
+  const old = { WEATHER_DSH_ORDERS_ENABLED: 'true', WEATHER_ENTRY_ORDERS_ENABLED: 'true', WEATHER_ENTRY_MAX_PRICE_CENTS: '94' }
   const inherited = { ...old, ...runtime('cloud', input).env }
   assert.equal(readDshOrderConfig(inherited).enabled, false)
   assert.equal(readWeatherEntryConfig(inherited).ordersEnabled, false)
   assert.equal(readWeatherEntryConfig(inherited).maxPrice, .94)
+  input.cloud.entryOrdersEnabled = true
+  assert.equal(readWeatherEntryConfig(runtime('cloud', input).env).ordersEnabled, true)
+  assert.equal(readWeatherEntryConfig(runtime('nas', input).env).ordersEnabled, false)
   input.cloud.dshAnalysisEnabled = false
   input.cloud.strategy.WEATHER_ENTRY_MAX_PRICE_CENTS = 96
   assert.throws(() => runtime('cloud', input))

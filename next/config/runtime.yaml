@@ -17,7 +17,7 @@ cloud: # HK 云服务器，由宿主机 PM2 管理
 
   dshAnalysisEnabled: false # 扫尾入场停用模型分析，独立止损不变
   dshOrdersEnabled: false # 旧入口停用
-  entryOrdersEnabled: false # 八城机械下单，关闭时只记录信号
+  entryOrdersEnabled: true # HK 八城机械下单，关闭时只记录信号
   strategy: # 明确填写的参数优先，省略的参数沿用云端环境和代码默认值。
     WEATHER_ENTRY_MAX_PRICE_CENTS: 95
     WEATHER_ENTRY_MAX_SPREAD_CENTS: 30
