@@ -22,7 +22,7 @@ test('PM2 definitions cover the selected jobs once, with valid scripts and share
     if (app.name === 'maintenance') continue
     assert.equal(app.instances, 1)
     assert.ok(existsSync(app.args.find((arg: string) => arg.endsWith('.ts'))))
-    assert.equal(app.args.some((s: string) => s.includes('trading.env')), ['weather-dsh','weather-stop-loss'].includes(app.name))
+    assert.equal(app.args.some((s: string) => s.includes('trading.env')), ['weather-entry','weather-dsh','weather-stop-loss'].includes(app.name))
     assert.deepEqual(readWeatherEntryConfig(app.env).invalid, [])
     assert.equal(readDshOrderConfig(app.env).analysisEnabled, source.nas.dshAnalysisEnabled && source.nas.workers['weather-dsh'])
   }
@@ -39,13 +39,16 @@ test('null keeps legacy values, explicit false wins even over a live environment
   input.cloud.strategy = {}
   const old = { WEATHER_DSH_ORDERS_ENABLED: 'true', WEATHER_ENTRY_MAX_PRICE_CENTS: '94' }
   const inherited = { ...old, ...runtime('cloud', input).env }
-  assert.equal(readDshOrderConfig(inherited).enabled, true)
+  assert.equal(readDshOrderConfig(inherited).enabled, false)
+  assert.equal(readWeatherEntryConfig(inherited).ordersEnabled, false)
   assert.equal(readWeatherEntryConfig(inherited).maxPrice, .94)
   input.cloud.dshAnalysisEnabled = false
   input.cloud.strategy.WEATHER_ENTRY_MAX_PRICE_CENTS = 96
+  assert.throws(() => runtime('cloud', input))
+  input.cloud.strategy.WEATHER_ENTRY_MAX_PRICE_CENTS = 95
   const updated = { ...old, ...runtime('cloud', input).env }
   assert.equal(readDshOrderConfig(updated).enabled, false)
-  assert.equal(readWeatherEntryConfig(updated).maxPrice, .96)
+  assert.equal(readWeatherEntryConfig(updated).maxPrice, .95)
 })
 
 test('invalid values, unknown fields, and overlapping execution hosts are rejected', () => {
@@ -55,6 +58,12 @@ test('invalid values, unknown fields, and overlapping execution hosts are reject
   input.cloud.dshOrdersEnabled = null
   assert.throws(() => runtime('nas', input), /cloud.dshOrdersEnabled/)
   input.cloud.dshOrdersEnabled = false
+  assert.throws(() => runtime('nas', input), /retired/)
+  input.nas.dshOrdersEnabled = false
+  input.nas.entryOrdersEnabled = input.cloud.entryOrdersEnabled = true
+  assert.throws(() => runtime('nas', input), /mechanical/)
+  input.cloud.entryOrdersEnabled = false
+  assert.equal(runtime('nas', input).env.WEATHER_ENTRY_ORDERS_ENABLED, 'true')
   input.nas.workers['weather-stop-loss'] = true
   input.cloud.workers['weather-stop-loss'] = true
   assert.throws(() => runtime('cloud', input), /cloud weather-stop-loss/)

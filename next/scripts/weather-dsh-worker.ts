@@ -50,14 +50,6 @@ const triggerAskCents = Number(process.env.WEATHER_DSH_TRIGGER_ASK_CENTS ?? 80)
 if (!(triggerAskCents > 0 && triggerAskCents < 100)) throw new Error('invalid WEATHER_DSH_TRIGGER_ASK_CENTS')
 const activeOrders = new Set<string>()
 let orderJournal: DshOrderJournal | undefined
-let enabledSince = Date.now()
-
-async function tradeFirstBuy(day: CityDayRecord, card: Card, publishedId?: string) {
-  if (orderConfig.enabled && orderJournal && !dshStopped(day.cityId, day.marketDate)) {
-    const { submitFirstDshBuy } = await import('../weather-analysts/first-buy')
-    await submitFirstDshBuy(day, card.allMarkets, orderJournal, orderConfig, activeOrders, enabledSince, undefined, publishedId)
-  }
-}
 async function save(day: CityDayRecord) {
   await atomicJson(dayFile(day.cityId, day.marketDate), cityDayRecord.parse(day))
 }
@@ -157,7 +149,7 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
       source.date !== cityClock(city.timezone, nowAtPoll).localDate || source.dataQuality?.metarStaleFallback) return
 
   if (dshStopped(city.id, source.date)) return
-  // Gate both pending order checks and every wake path on the same local-day evidence.
+  // Gate analysis on local-day evidence.
   const metarRows = reviewReports(source.metarRows, city.airportCode, city.timezone, source.date, nowAtPoll.getTime())
   if (!metarRows.length) return
   const card = { ...source, metarRows }
@@ -172,7 +164,6 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
       analysts: { mastra: [], dsh: [] },
     } as CityDayRecord)
   if (day.eventId !== card.eventId) throw new Error('同城日事件 ID 变化')
-  await tradeFirstBuy(day, card)
   const runs = day.analysts.dsh
   const last = runs.at(-1)
   const outcome = last?.outcome
@@ -376,7 +367,6 @@ async function review(city: City, source: Card, watch?: MarketWatch) {
     console.error('DSH review failed', city.id, run.id, run.outcome.error)
   }
   await save(day)
-  await tradeFirstBuy(day, card, run.id)
 }
 async function sampleCity(city: City, card: Card, watch: MarketWatch) {
   const day = await readDay(city.id, card.date)
@@ -472,14 +462,9 @@ async function main() {
     stopping = true
   })
   const orderPath = path.join(root, 'entry-orders.sqlite')
-  const orderDb = orderConfig.enabled || existsSync(orderPath) ? new Database(orderPath) : undefined
+  const orderDb = existsSync(orderPath) ? new Database(orderPath) : undefined
   if (orderDb) {
     orderJournal = new DshOrderJournal(orderDb)
-    orderDb.exec('CREATE TABLE IF NOT EXISTS dsh_activation (id INTEGER PRIMARY KEY, since INTEGER NOT NULL)')
-    if (orderConfig.enabled) {
-      orderDb.prepare('INSERT OR IGNORE INTO dsh_activation VALUES (1, ?)').run(enabledSince)
-      enabledSince = Number(orderDb.prepare('SELECT since FROM dsh_activation WHERE id = 1').pluck().get())
-    } else orderDb.exec('DELETE FROM dsh_activation')
   }
   let reconciliation: Promise<void> | undefined
   let nextReconcile = 0

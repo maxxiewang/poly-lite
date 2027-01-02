@@ -19,7 +19,7 @@ export function MechanicalSignalEvidence({ signal, timezone }: { signal: Mechani
       {signal.bestAsk !== undefined && <span>卖一 {cents(signal.bestAsk)}</span>}
       {signal.bestBid !== undefined && <span>买一 {cents(signal.bestBid)}</span>}
       {signal.spreadCents !== undefined && <span>价差 {Number(signal.spreadCents.toFixed(2))}¢</span>}
-      {signal.historyMinimum !== undefined && <span>前 1 小时最低 {cents(signal.historyMinimum)}</span>}
+      {signal.historyMinimum !== undefined && <span>观察窗口最低 {cents(signal.historyMinimum)}</span>}
     </div>
   </div>
 }

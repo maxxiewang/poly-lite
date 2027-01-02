@@ -85,6 +85,13 @@ export function readDashboard(filename: string | undefined, filters: Query = {})
     const orders = db.prepare(`SELECT key, signal_id AS signalId, status, order_id AS orderId, reserved AS maxSpendUsd,
       updated_at AS updatedAt, details FROM weather_entry_claims ${orderWhere} ORDER BY updated_at DESC LIMIT 200`).all(...orderValues) as
       (Omit<EntryOrder, 'details'> & { details: string | null })[]
+    const gtdQuery = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='weather_entry_gtd'").get()
+      ? db.prepare('SELECT price, shares, expires_at AS expiresAt, status, order_id AS orderId, details FROM weather_entry_gtd WHERE key=?')
+      : undefined
+    for (const order of orders) {
+      const leg = gtdQuery?.get(order.key) as (Omit<NonNullable<EntryOrder['gtd']>, 'details'> & { details: string | null }) | undefined
+      if (leg) order.gtd = { ...leg, details: leg.details ? JSON.parse(leg.details) : null }
+    }
     const coverage = detailKey ? db.prepare(`SELECT min(at) AS earliest,max(at) AS latest,count(*) AS count
       FROM weather_entry_events WHERE city_key=?`).get(detailKey) as {earliest:string|null;latest:string|null;count:number} : undefined
     const serviceRows = detailKey ? db.prepare(`SELECT id,at,run_id AS runId,event,city_key AS cityKey,fields

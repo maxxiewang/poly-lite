@@ -105,8 +105,8 @@ export class MarketWatch {
       const reason = !last ? 'no_quote' : last.ask === null ? 'no_ask'
         : this.waiting?.bucket.token === bucket.token ? 'waiting_history_floor'
         : ask === null ? 'stale_quote' : ask >= threshold ? 'above_threshold'
-        : samples !== 60 ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
-      return { label: bucket.label, ask, samples, minimum, latestBelowFloor: floorEvidence?.below.at(-1), belowFloorSamples: floorEvidence?.below, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
+        : samples !== this.market.city.minutes ? 'price_history_incomplete' : minimum! < FLOOR ? 'below_floor' : 'awaiting_cross'
+      return { minutes: this.market.city.minutes, label: bucket.label, ask, samples, minimum, latestBelowFloor: floorEvidence?.below.at(-1), belowFloorSamples: floorEvidence?.below, historyFetchedAt: fetchedAt, newestHistoryAt: newestAt,
         lastSeenAsk: lastSeen?.ask, lastSeenAt: lastSeen?.at, lastQuoteAt: last?.at ?? null,
         gapCount: this.tokenRevision(bucket.token), gapReason: this.tokenGapReasons.get(bucket.token) ?? this.gapReason, reason }
     })
@@ -138,7 +138,7 @@ export class MarketWatch {
   }
 
   qualify(signal: Signal, history: HistoryWindow, historyAt: number): Signal {
-    const reason = history.samples !== 60 || history.minimum === null ? 'history_incomplete'
+    const reason = history.samples !== this.market.city.minutes || history.minimum === null ? 'history_incomplete'
       : signal.ask === 1 ? 'ask_above_cap'
       : history.minimum < FLOOR ? 'history_below_floor'
       : 'qualified'
@@ -155,7 +155,7 @@ export class MarketWatch {
 
   qualifyWaiting(history: HistoryWindow, at: number): Signal | undefined {
     const waiting = this.waiting
-    if (!waiting || this.consumed || history.samples !== 60 || history.minimum === null || history.minimum < FLOOR) return
+    if (!waiting || this.consumed || history.samples !== this.market.city.minutes || history.minimum === null || history.minimum < FLOOR) return
     const ask = this.quotes.get(waiting.bucket.token)?.ask
     if (ask == null || ask < this.market.city.threshold || ask >= 1) return
     this.waiting = undefined

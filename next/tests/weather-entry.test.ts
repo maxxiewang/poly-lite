@@ -10,7 +10,8 @@ import type { WatchedCityDay, WorkerStatus } from '../weather-entry/status-types
 const minute = 60_000
 const market: Market = {
   key: '49:2026-10-19', day: '2026-10-19', slug: 'highest-temperature-in-qingdao-on-october-19-2026',
-  city: cities.find(city => city.id === 49)!,
+  // Historical crossing tests use a synthetic 60-minute, 90-cent rule.
+  city: { ...cities.find(city => city.id === 49)!, threshold: .90, minutes: 60 },
   buckets: [{ token: '1', conditionId: '1', label: '18°C' }, { token: '2', conditionId: '2', label: '19°C' }],
   preopen: true, accepting: false,
 }
@@ -33,14 +34,13 @@ function crossing(watch: MarketWatch, updates: [string, number][], at: number, w
   return signal?.reason === 'history_pending' ? watch.qualify(signal, window, at) : signal
 }
 
-test('retains the selected 7 cities, thresholds and local dates', () => {
-  assert.equal(cities.length, 7)
-  assert.equal(cities.some(city => [3, 48, 39, 5, 16, 44, 36, 18, 20, 26, 51].includes(city.id)), false)
-  assert.equal(cities.find(city => city.id === 47)?.threshold, .91)
-  assert.equal(cities.find(city => city.id === 30)?.threshold, .93)
+test('eight cities have explicit thresholds, windows and tiers', () => {
+  assert.deepEqual(cities.map(c => [c.id, c.threshold, c.minutes, c.tier]), [
+    [49,.80,30,'A'], [6,.80,30,'A'], [18,.80,30,'A'], [36,.79,60,'A'],
+    [33,.78,40,'B'], [8,.75,45,'B'], [32,.81,60,'B'], [37,.80,45,'B'],
+  ])
   const current = candidates(new Date('2026-10-19T01:00:00Z'), 0, 0)
-  assert.equal(current.some(item => [3, 48, 39, 5, 16, 44, 36, 18, 20, 26, 51].includes(item.city.id)), false)
-  assert.equal(current.find(item => item.city.id === 30)?.day, '2026-10-18')
+  assert.equal(current.find(item => item.city.id === 32)?.day, '2026-10-18')
   assert.equal(current.find(item => item.city.id === 49)?.day, '2026-10-19')
   assert.equal(current.find(item => item.city.id === 37)?.day, '2026-10-18')
 })
@@ -168,7 +168,7 @@ test('durable order claims prevent duplicate city days after restart without blo
 
 test('weather entry requires no cumulative budget and ignores the legacy setting', async () => {
   const { readWeatherEntryConfig } = await import('../weather-entry/config')
-  const env: NodeJS.ProcessEnv = { NODE_ENV: 'test', WEATHER_ENTRY_MAX_PRICE_CENTS: '98', WEATHER_ENTRY_MAX_SPEND_USD: '5' }
+  const env: NodeJS.ProcessEnv = { NODE_ENV: 'test', WEATHER_ENTRY_MAX_PRICE_CENTS: '95', WEATHER_ENTRY_MAX_SPEND_USD: '5' }
   const config = readWeatherEntryConfig(env)
   assert.deepEqual(config.invalid, [])
   assert.equal(config.maxSpendUsd, 5)

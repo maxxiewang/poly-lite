@@ -1,4 +1,7 @@
 export const labels: Record<string, string> = {
+  check_order_status: '需核对订单状态', submitted: '已提交，成交待核对',
+  mechanical_order_attempt: '机械下单准备', mechanical_order_result: '机械订单提交结果',
+  book_stale: '复查盘口已过期', size_band_changed: '已跨下单时段',
   entry_waiting:'等待入场', entry_wait_resolved:'等待条件已恢复', submission_guard_rejected:'提交前拦截明细',
   socket_disconnected:'盘口连接断开', watch_replaced:'市场监控已替换', market_revision_changed:'市场行情连续性已重置', token_revision_changed:'该档行情连续性已重置',
   bucket_identity_changed:'市场档位发生变化', not_local_today:'不是城市当地今天', quote_missing_or_stale:'报价缺失或过期',
@@ -19,8 +22,8 @@ export const labels: Record<string, string> = {
   reconcile_failed: '对账失败', reconcile_manual_review: '需要人工核对', city_day_summary: '城市日归档',
   stale: '实时更新过期', future: '实时更新时间超前', malformed: '实时更新时间无效', out_of_order: '实时更新乱序',
   no_quote: '尚无报价或覆盖已重置', no_ask: '当前没有卖一', stale_quote: '卖一已过期',
-  above_threshold: '已达门槛，持续复查入场条件', warming: '积累60分钟窗口', history_pending: '正在查询历史价',
-  waiting_history_floor: '已跨门槛，等待前60分钟全部达到65¢', rolling_window: '跨越后滚动窗口达标',
+  above_threshold: '已达门槛，持续复查入场条件', warming: '积累历史窗口', history_pending: '正在查询历史价',
+  waiting_history_floor: '已跨门槛，等待观察窗口全部达到65¢', rolling_window: '跨越后滚动窗口达标',
   price_history_incomplete: '历史价覆盖不足', price_history_failed: '历史价查询失败',
   below_floor: '窗口内历史价低于65¢', awaiting_cross: '历史达标，等待价格达标',
   signal_expired: '信号已过期', submit_window_expired: '盘口复查后发单超时', market_stream_changed: '下单前盘口或连续性变化',

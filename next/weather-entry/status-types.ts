@@ -2,6 +2,7 @@ import type { TerminalEvidence } from './terminal-market'
 import type { HistorySample } from './price-history'
 
 export type BucketProgress = {
+  minutes?: number
   label: string
   ask: number | null
   samples: number
@@ -52,6 +53,7 @@ export type WorkerStatus = {
   codeVersion?: string
   diagnostics?: { pending: number; dropped: number; failed: number; available: boolean }
   historySource?: 'prices-history'
+  ordersEnabled?: boolean
   entrySignalSource?: 'mechanical' | 'dsh'
   phase: 'starting' | 'running' | 'stopped' | 'blocked'
   connected: boolean
@@ -76,6 +78,7 @@ export type EntryEvent = {
 }
 
 export type EntryOrder = {
+  gtd?: { price: number; shares: number; expiresAt: number; status: string; orderId: string | null; details: Record<string, unknown> | null }
   key: string
   signalId: string
   status: 'claimed' | 'unknown' | 'acknowledged' | 'closed'

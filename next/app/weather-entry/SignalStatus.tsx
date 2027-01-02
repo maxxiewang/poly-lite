@@ -88,7 +88,7 @@ export function CompactSignalStatus({ market, signal, timezone, status, unavaila
           {current && <ConditionDetails {...current} />}
           {signal && <>
             <MechanicalSignalEvidence signal={signal} timezone={timezone} />
-            <p className="text-muted-foreground">买一、卖一和价差取自触发时的盘口复查。前 1 小时最低是触发前历史价格窗口的最低记录。</p>
+            <p className="text-muted-foreground">买一、卖一和价差取自触发时的盘口复查。观察窗口最低是触发前历史价格窗口的最低记录。</p>
           </>}
         </div>
       </HoverDetails>}

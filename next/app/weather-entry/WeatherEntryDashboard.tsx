@@ -88,7 +88,7 @@ function CandidateSummary({ market, compact = false }: { market: WatchedCityDay 
       {candidate.reason === 'waiting_history_floor'
         ? translate(candidate.reason) + (historical ? ' · ' + time(candidate.lastSeenAt) : '')
         : historical ? '待实时报价 · ' + time(candidate.lastSeenAt) : translate(candidate.reason)}
-      {' · 历史 ' + candidate.samples + '/60 · 最低 ' + cents(candidate.minimum)}
+      {' · 历史 ' + candidate.samples + '/' + (candidate.minutes ?? 60) + ' · 最低 ' + cents(candidate.minimum)}
     </div>
   </>
 }
@@ -116,7 +116,7 @@ function MarketCard({ row, light, onDiagnose, status, unavailable, weather }: { 
       </div>
     </div>
     <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] -mx-3 gap-x-2 border-y border-border-muted bg-surface-muted px-3 py-2 font-mono text-[13px] tabular-nums">
-      <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold text-foreground">{cents(item.threshold)}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">入场门槛</dt><dd className="font-semibold text-foreground">{cents(item.threshold)} · {item.minutes}分钟 · {item.tier}级</dd></div>
       <div><dt className="text-xs text-muted-foreground">最高卖一</dt><dd className="font-semibold">
         {(market?.endEvidence?.label ?? market?.leadingBucket) && <span className="font-normal">{market?.endEvidence?.label ?? market?.leadingBucket} · </span>}{market?.endEvidence ? market.endEvidence.ask === null ? '无卖盘' : cents(market.endEvidence.ask) : cents(market?.leadingAsk)}
       </dd></div>
@@ -211,7 +211,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
     <header className="space-y-2 border-b border-border-muted pb-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h1 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">{cities.length}城扫尾盘</h1>
-        <span role="status" className="text-sm font-medium text-muted-foreground">仅挖掘信号 · {statusLabel}</span>
+        <span role="status" className="text-sm font-medium text-muted-foreground">{status?.ordersEnabled ? '机械下单已开启' : '仅监控信号'} · {statusLabel}</span>
       </div>
       <details className="group border border-border bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
@@ -231,7 +231,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{status?.entrySignalSource === 'dsh'
             ? '按信号档位复核四项静态盘口条件'
-            : (status?.historySource === 'prices-history' ? '前1小时历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '前1小时价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天</p>
+            : (status?.historySource === 'prices-history' ? '各城观察窗口内历史价一直 ≥65¢' : status ? '前1小时卖一一直 ≥65¢（旧版）' : '观察窗口内价格一直 ≥65¢') + ' · 五条件持续复查'} · 城市当地当天</p>
         </div>
       </details>
     </header>
@@ -286,7 +286,7 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
               </div>
             </td>
             {localDay === row.today ? <CityWeatherSummary city={item} date={localDay} weather={weather} ended={ended} table /> : <><td>—</td><td>{ended ? '已结束' : '—'}</td></>}
-            <td>{cents(item.threshold)}</td>
+            <td>{cents(item.threshold)} · {item.minutes}分钟 · {item.tier}级</td>
             <td>
               {market?.endEvidence
                 ? <span className="font-mono tabular-nums">{market.endEvidence.label} · {market.endEvidence.ask === null ? '无卖盘' : cents(market.endEvidence.ask)}</span>
@@ -324,12 +324,14 @@ export default function WeatherEntryDashboard({ mobile = false }: { mobile?: boo
           <td><Details value={{ runId: row.runId, ...row.fields }} /></td>
         </tr>)}</tbody>
       </table> : <table className={table}>
-        <thead><tr>{['更新时间', '城市 / 当地日', '状态', '单笔含费上限', '成交份额', '成交均价', '名义金额 / 费用', '订单与详情'].map(x => <th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['更新时间', '城市 / 当地日', 'FAK 状态', 'FAK 预算', 'FAK 成交份额', 'FAK 均价', 'FAK 金额 / 费用', 'GTD 挂单 / 状态', '订单与详情'].map(x => <th key={x}>{x}</th>)}</tr></thead>
         <tbody>{data?.orders.map(order => <tr key={order.key}>
           <td>{time(order.updatedAt)}</td><td>{cityName(order.key)} {order.key.split(':')[1]}</td>
           <td>{translate(order.details?.fill ?? order.status)}</td><td>{usd(order.maxSpendUsd)}</td>
           <td>{typeof order.details?.filledShares === 'number' ? order.details.filledShares : '—'}</td>
           <td>{cents(order.details?.averageFillPrice)}</td><td>{usd(order.details?.notionalUsd)} / {usd(order.details?.feeUsd)}</td>
+          <td>{order.gtd ? <>{order.gtd.shares} 份 × {cents(order.gtd.price)} · {translate(order.gtd.status)}
+            {typeof order.gtd.details?.filledShares === 'number' && <div>成交 {order.gtd.details.filledShares} 份</div>}</> : '—'}</td>
           <td><Details value={order} title={order.orderId ? order.orderId.slice(0, 14) + '…' : undefined} /></td>
         </tr>)}</tbody>
       </table>}</div>

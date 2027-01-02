@@ -6,7 +6,7 @@
 | --- | --- |
 | 天气市场 | 桌面和手机默认先显示中国大陆 8 城，再显示扫尾策略的美洲 5 城，仅在展开其他城市时读取全城。回测网格从城市的「回测」入口打开。 |
 | 温度曲线 | METAR 为机场报文，模型线为预报。Tomorrow.io 提供小时预报和约未来六小时的 15 分钟预报。小时归档保留历次成功抓取；原 5 分钟采集与回看工具已移除。 |
-| 天气扫尾盘 | 页面读取当前数据库的 worker 状态和近期执行事件。曲线按机场与当地日期读取 METAR 归档。策略与诊断见[七城扫尾](weather-entry/README.md)。 |
+| 天气扫尾盘 | 页面读取当前数据库的 worker 状态和近期执行事件。曲线按机场与当地日期读取 METAR 归档。策略与诊断见[八城扫尾](weather-entry/README.md)。 |
 | Hermes | `weather-mcp` 承载 `poly_weather` 与 `poly_nwp_watch`。独立的 `trading-mcp` 提供盘口、账户和经配置启用的交易工具。 |
 
 ## 开发与验证
@@ -28,7 +28,8 @@ npm run dev
 |---|---|
 | `workers` | 按进程名启停七个任务。weather-stop-loss 同时控制止损执行，关闭会暂停止损。 |
 | `dshAnalysisEnabled` | 入场分析总开关。关闭仍保留订单对账和结算，不影响独立止损复核。 |
-| `dshOrdersEnabled` | 允许入场下单。分析关闭时即使这里为 true 也不新下单。 |
+| `entryOrdersEnabled` | 八城机械下单。默认关闭，继续记录信号与核对历史订单。 |
+| `dshOrdersEnabled` | 旧下单入口已停用，保持 false。 |
 | `strategy` | 唤醒卖一、机械价格上限、价差、DSH 模型、限价及各时段金额和份数。价格与价差单位为美分，金额为 USD。 |
 
 云端的 null 和 strategy 中未写出的项保留进程环境、next/.env.production 和原代码默认值。要接管某项，把 null 改成布尔值或从 nas.strategy 复制相应键值到 cloud.strategy 即可。YAML 明确值优先。NAS 不接受 null。不要把私钥、API Key 或 Token 写进 YAML。直接运行单个开发脚本仍用原环境变量。
@@ -117,7 +118,7 @@ mcp_servers:
 
 分别确认两端归档的时间范围和 API 配额。替换数据库前暂停两端写入，核对已有归档差异，避免直接覆盖 NAS 的新增记录。保留项目 SQLite 和 output/weather/dsh 下的账本、会话和人工停止标记。只在所有写入进程停止后复制完整目录，或使用一致性备份。
 
-迁移自动执行时，先将 cloud.dshOrdersEnabled 和 cloud.workers.weather-stop-loss 明确改为 false，部署云端并确认停止。核对在途订单、持仓、可用凭据及账本后再分开启用 NAS 止损和入场。配置校验能阻止同一版本两端重复授权，无法停掉运行旧版本的机器。镜像回滚也要核对旧版本的开关。
+迁移自动执行时，先将 cloud.entryOrdersEnabled、cloud.dshOrdersEnabled 和 cloud.workers.weather-stop-loss 明确改为 false，部署云端并确认停止。核对在途订单、持仓、可用凭据及账本后再分开启用 NAS 止损和入场。配置校验能阻止同一版本两端重复授权，无法停掉运行旧版本的机器。镜像回滚也要核对旧版本的开关。
 
 ```sh
 docker compose -f compose.nas.yaml config --quiet

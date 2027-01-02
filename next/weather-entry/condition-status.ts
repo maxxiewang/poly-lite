@@ -1,9 +1,10 @@
 import type { BucketProgress } from './status-types'
 export type EntryCondition = { name: string; rule: string; state: 'pass' | 'fail' | 'unknown'; detail: string }
 const cents = (value: number) => `${Number((value * 100).toFixed(2))}¢`
-type ConditionInputs = Pick<BucketProgress, 'ask' | 'samples' | 'minimum' | 'historyFetchedAt' | 'bookCheck'>
+type ConditionInputs = Pick<BucketProgress, 'minutes' | 'ask' | 'samples' | 'minimum' | 'historyFetchedAt' | 'bookCheck'>
 export function historyAndBookConditions(candidate: Omit<ConditionInputs, 'ask'> | null | undefined,
   spreadCap: number | undefined, now: number, available = true): EntryCondition[] {
+  const minutes = candidate?.minutes ?? 60
   const window = available && candidate?.historyFetchedAt != null && now - candidate.historyFetchedAt <= 120_000 ? candidate : null
   const book = available && candidate?.bookCheck && now - candidate.bookCheck.fetchedAt <= 30_000 ? candidate.bookCheck : null
   const bid = book?.bid ?? null
@@ -11,8 +12,8 @@ export function historyAndBookConditions(candidate: Omit<ConditionInputs, 'ask'>
   const historyGap = !available ? '快照不可用' : candidate?.historyFetchedAt == null ? '尚无历史刷新记录' : '历史刷新已超过120秒'
   const bookGap = !available ? '快照不可用' : !candidate?.bookCheck ? '尚无盘口复查记录' : '盘口复查已超过30秒'
   return [
-    {name:'② 历史底线',rule:'前60分钟全部 ≥ 65¢',state:!window||window.samples!==60||window.minimum===null?'unknown':window.minimum>=.65?'pass':'fail',
-      detail:!window?historyGap:window.samples!==60?`有效 ${window.samples}/60，缺 ${60-window.samples} 个分钟检查点`:`有效 60/60，最低 ${window.minimum===null?'—':cents(window.minimum)}`},
+    {name:'② 历史底线',rule:`前${minutes}分钟全部 ≥ 65¢`,state:!window||window.samples!==minutes||window.minimum===null?'unknown':window.minimum>=.65?'pass':'fail',
+      detail:!window?historyGap:window.samples!==minutes?`有效 ${window.samples}/${minutes}，缺 ${minutes-window.samples} 个分钟检查点`:`有效 ${minutes}/${minutes}，最低 ${window.minimum===null?'—':cents(window.minimum)}`},
     {name:'④ 买一底线',rule:'买一 > 60¢',state:!book?'unknown':bid===null?'fail':bid>.60?'pass':'fail',
       detail:!book?bookGap:bid===null?'当前没有有效买盘':`当前 ${cents(bid)}${bid<=.60?'，等待买一恢复':''}`},
     {name:'⑤ 买卖价差',rule:spreadCap===undefined?'上限待读取':`价差 ≤ ${spreadCap}¢`,state:spread===null||spreadCap===undefined?'unknown':spread>=0&&spread<=spreadCap+1e-9?'pass':'fail',

@@ -8,13 +8,13 @@ import { OrderJournal } from '../weather-entry/journal'
 const at = Date.parse('2026-11-15T05:28:00Z')
 const target = candidates(new Date(at)).find(c => c.city.id === 49)!
 const market = {...target, accepting:true, preopen:false, buckets:[{token:'1',conditionId:'1',label:'15°C'}]}
-const history = (minimum=.65, samples=60) => ({minimum,samples,fetchedAt:at,newestAt:at})
+const history = (minimum=.65, samples=30) => ({minimum,samples,fetchedAt:at,newestAt:at})
 function watch(ask: number, time=at) {
  const w = new MarketWatch(market); w.update(new Map([['1',ask]]),time,false); return w
 }
-test('all seven cities discover only their own local today, including date differences', () => {
+test('all eight cities discover only their own local today, including date differences', () => {
  const cs = candidates(new Date('2026-11-15T01:00:00Z'))
- assert.equal(cs.length,7)
+ assert.equal(cs.length,8)
  assert.equal(cs.find(c=>c.city.id===49)?.day,'2026-11-15')
  assert.equal(cs.find(c=>c.city.id===37)?.day,'2026-11-14')
  assert.equal(isLocalMarketDay(market,Date.parse('2026-11-15T16:00:00Z')),false)
@@ -31,13 +31,13 @@ test('98/99 pause then 95 qualifies without a new crossing, even after restart',
 test('history failure pauses; each later check uses current window, 65 included', () => {
  const w=watch(.95)
  assert.equal(currentEntrySignal(w,at,.98,()=>history(.64)),undefined)
- assert.equal(currentEntrySignal(w,at,.98,()=>history(.70,59)),undefined)
+ assert.equal(currentEntrySignal(w,at,.98,()=>history(.70,29)),undefined)
  assert.ok(currentEntrySignal(w,at+1000,.98,()=>history(.65)))
  assert.equal(currentEntrySignal(w,at+2000,.98,()=>history(.64)),undefined)
 })
 test('current price threshold, closed market, stale quote and next local day block entry', () => {
- assert.equal(currentEntrySignal(watch(.89),at,.98,()=>history()),undefined)
- assert.ok(currentEntrySignal(watch(.90),at,.98,()=>history()))
+ assert.equal(currentEntrySignal(watch(.79),at,.98,()=>history()),undefined)
+ assert.ok(currentEntrySignal(watch(.80),at,.98,()=>history()))
  assert.equal(currentEntrySignal(watch(.95),at+301000,.98,()=>history()),undefined)
  const w=watch(.95);w.market={...market,accepting:false}
  assert.equal(currentEntrySignal(w,at,.98,()=>history()),undefined)

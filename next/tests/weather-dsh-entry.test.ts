@@ -56,7 +56,7 @@ test('DSH city-day publication, independent qualification, replacement and expir
       entryDecision: { action: 'WAIT', reason: '价格已收敛' } } }
     assert.deepEqual([ended, later, run].map(runLabel), ['机会已结束', '建议等待', '建议下单'])
     assert.equal(runLabel({ ...ended, trigger: 'settlement' }), '已结算')
-    for (const price of [.89, .98]) {
+    for (const price of [.79, .98]) {
       watch.update(new Map([[bucket.token, price]]), now, false)
       assert.equal(dshEntrySignal(watch, now, .98, run), undefined)
     }

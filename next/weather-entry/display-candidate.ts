@@ -48,7 +48,7 @@ export function marketWatchLight(market: WatchedCityDay | null, status: WorkerSt
   const candidate = market.closest
   if (!candidate) return { color: 'gray', label: '盯盘中' }
   if (candidate.ask === null) return { color: 'yellow', label: '等待实时报价' }
-  if (candidate.samples !== 60 || candidate.minimum === null) return { color: 'yellow', label: '历史价不足' }
+  if (candidate.samples !== (candidate.minutes ?? 60) || candidate.minimum === null) return { color: 'yellow', label: '历史价不足' }
   if (candidate.minimum < FLOOR) return { color: 'yellow', label: '历史价未达标' }
   if (status.maxPrice !== null && Math.max(candidate.ask, market.threshold) >= status.maxPrice) {
     return { color: 'yellow', label: '买价超限' }

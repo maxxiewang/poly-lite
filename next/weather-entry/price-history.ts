@@ -85,7 +85,7 @@ export function recentHistoricalCross(points: readonly HistoryPoint[], threshold
   return { at, previousPrice: previous.p, price: cross.p }
 }
 
-type HistoryEntry = { points: HistoryPoint[]; fetchedAt: number }
+type HistoryEntry = { points: HistoryPoint[]; fetchedAt: number; end: number }
 const REFRESH_AFTER = 30_000
 const CACHE_LIFETIME = 120_000
 const LOOKBACK_SECONDS = 3962
@@ -161,10 +161,10 @@ export class PriceHistoryCache {
     return !this.pending.has(token) && now - this.lastAttempt(token) >= REFRESH_AFTER
   }
 
-  window(token: string, at: number, now = Date.now(), floor?: number): HistoryWindow {
+  window(token: string, at: number, now = Date.now(), floor?: number, windowMs = HISTORY_WINDOW_MS): HistoryWindow {
     const entry = this.entries.get(token)
     return entry && now - entry.fetchedAt <= CACHE_LIFETIME
-      ? historicalWindow(entry.points, at, entry.fetchedAt, floor) : { ...EMPTY }
+      ? historicalWindow(entry.points, at, entry.fetchedAt, floor, windowMs) : { ...EMPTY }
   }
 
   crossing(token: string, threshold: number, now: number, after?: number) {
@@ -181,6 +181,11 @@ export class PriceHistoryCache {
     }
   }
 
+  coversMinute(token: string, at: number) {
+    const entry = this.entries.get(token)
+    return !!entry && entry.end * 1000 >= Math.floor(at / MINUTE) * MINUTE
+  }
+
   refresh(token: string) {
     const existing = this.pending.get(token)
     if (existing) return existing
@@ -188,7 +193,7 @@ export class PriceHistoryCache {
     this.attempts.set(token, now)
     const end = Math.ceil(now / 1000)
     const request = fetchMinutePriceHistory(token, end).then(points => {
-      this.entries.set(token, { points, fetchedAt: Date.now() })
+      this.entries.set(token, { points, end, fetchedAt: Date.now() })
     }).finally(() => this.pending.delete(token))
     this.pending.set(token, request)
     return request

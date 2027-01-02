@@ -284,3 +284,24 @@ __marimo__/
 /weather.env
 /trading.env
 /worker-secrets/
+
+# Local weather and gasoline replay inputs, caches and generated tables
+/output/weather/us_gas_daily/**/*.csv
+/output/weather/us_gas_daily/**/*.json
+/output/weather/us_gas_daily/**/*.gz
+/output/weather/seven_rolling_80_95/**/*.csv
+/output/weather/seven_rolling_80_95/**/*.json
+/output/weather/seven_rolling_80_95/**/*.gz
+/output/weather/all_47_rolling_80_95/**/*.csv
+/output/weather/all_47_rolling_80_95/**/*.json
+/output/weather/all_47_rolling_80_95/**/*.gz
+/output/weather/all_47_floor65_75_95/**/*.csv
+/output/weather/all_47_floor65_75_95/**/*.json
+/output/weather/all_47_floor65_75_95/**/*.gz
+/output/weather/entry_features_47/**/*.csv
+/output/weather/entry_features_47/**/*.json
+/output/weather/entry_features_47/**/*.gz
+/output/weather/shortlist_13_through_20270101/**/*.gz
+/output/weather/shortlist_13_through_20270101/**/*.csv
+/output/weather/shortlist_13_through_20270101/**/*.json
+/output/weather/shortlist_13_through_20270101/**/*.part

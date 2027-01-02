@@ -10,7 +10,7 @@ export function currentEntrySignal(watch: MarketWatch, at: number, cap: number,
     const ask = watch.currentAsk(bucket.token, at)
     if (ask === null || ask < watch.market.city.threshold || ask >= cap) return []
     const window = history(bucket.token, at)
-    if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return []
+    if (window.samples !== watch.market.city.minutes || window.minimum === null || window.minimum < FLOOR) return []
     return [{bucket, ask, window}]
   })
   if (eligible.length !== 1) return

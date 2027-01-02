@@ -5,10 +5,12 @@ const { z } = require('zod')
 const positive = z.number().positive()
 const cents = positive.lt(100)
 const strategy = z.strictObject({
-  WEATHER_ENTRY_MAX_PRICE_CENTS: cents,
+  WEATHER_ENTRY_MAX_PRICE_CENTS: cents.max(95),
   WEATHER_ENTRY_MAX_SPREAD_CENTS: cents,
   WEATHER_ENTRY_MAX_SPEND_USD: positive,
   WEATHER_ENTRY_GTD_SHARES: positive,
+  WEATHER_ENTRY_REGULAR_USD: positive,
+  WEATHER_ENTRY_REGULAR_GTD_SHARES: positive,
   WEATHER_DSH_TRIGGER_ASK_CENTS: cents,
   WEATHER_DSH_MODEL: z.string().trim().min(1),
   WEATHER_DSH_MAX_PRICE_CENTS: cents,
@@ -33,6 +35,7 @@ function profile(cloud) {
     }),
     dshAnalysisEnabled: flag,
     dshOrdersEnabled: flag,
+    entryOrdersEnabled: z.boolean(),
     strategy: cloud ? strategy.partial() : strategy,
   })
 }
@@ -53,12 +56,15 @@ function runtime(target, source = readConfig()) {
     throw Error('Set cloud.dshOrdersEnabled=false before enabling NAS orders')
   if (nas.workers['weather-stop-loss'] && cloud.workers['weather-stop-loss'] !== false)
     throw Error('Disable cloud weather-stop-loss before enabling NAS stop loss')
+  if (nas.entryOrdersEnabled && cloud.entryOrdersEnabled) throw Error('Disable cloud mechanical orders before enabling NAS orders')
+  if (nas.dshOrdersEnabled || cloud.dshOrdersEnabled) throw Error('DSH order entry retired')
   const config = target === 'cloud' ? cloud : nas
   const { workers } = config
   const values = {
     ...config.strategy,
     WEATHER_DSH_ANALYSIS_ENABLED: workers['weather-dsh'] && config.dshAnalysisEnabled,
-    WEATHER_DSH_ORDERS_ENABLED: workers['weather-dsh'] && config.dshOrdersEnabled,
+    WEATHER_DSH_ORDERS_ENABLED: false,
+    WEATHER_ENTRY_ORDERS_ENABLED: workers['weather-entry'] && config.entryOrdersEnabled,
     WEATHER_STOP_LOSS_ENABLED: workers['weather-stop-loss'],
   }
   // Null keeps the existing cloud process / .env.production setting during migration.

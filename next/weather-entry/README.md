@@ -1,7 +1,7 @@
-# 七城天气盘口扫尾
+# 八城天气盘口扫尾
 
 前端 `/weather-entry`（手机 `/m/weather-entry`）只读展示。worker 在 `next/` 下由 Node 24 运行：
-`node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。满足条件只记录信号。
+`node --env-file=.env.production --import tsx scripts/weather-entry-worker.ts`。默认只记录信号。
 Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生产 PM2 使用单实例 `weather-entry`。
 
 ## 曲线中的机场实况
@@ -13,12 +13,21 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 ## 统一规则
 
 全部城市使用同一流程，只处理该城市 IANA 时区的当地今天；每分钟刷新日期与市场，提交前再次检查日期。
-青岛、重庆、休斯顿、亚特兰大、旧金山门槛90¢，芝加哥93¢，巴拿马城91¢。
+城市规则见 [cities.ts](cities.ts)。各城按当地时间切换时段。
+
+| 城市 | 观察分钟 | 卖一下限 | 等级 |
+|---|---:|---:|---|
+| 青岛、重庆、华沙 | 30 | 80¢ | A |
+| 洛杉矶 | 60 | 79¢ | A |
+| 休斯顿 | 40 | 78¢ | B |
+| 深圳 | 45 | 75¢ | B |
+| 达拉斯 | 60 | 81¢ | B |
+| 旧金山 | 45 | 80¢ | B |
 
 未真实下单、未被其他结束规则关闭的城市日，持续复查：
 
 1. 当前卖一达到城市门槛。
-2. 当前时刻前60分钟的60个分钟检查点历史价格全部≥65¢。
+2. 城市观察窗口内的每个分钟检查点历史价格全部≥65¢。
 3. 当前卖一严格低于配置的价格上限。例如上限设为 95¢ 时，卖一达到 95¢ 就不产生入场信号。
 4. 当前买一严格大于60¢。
 5. 当前买卖价差不超过配置上限（默认30¢）。
@@ -30,27 +39,34 @@ Web 与 worker 共用 `DB_PATH`（默认仓库根目录 `poly_data.db`）。生�
 
 ## 历史口径
 
-历史来自公开 `prices-history`，不是历史best ask或可成交盘口。每个分钟检查点取该时刻之前最近的原始历史价格，最多允许陈旧5分钟；必须60个位置全部有效。可能多个位置沿用同一原始价格。
+历史来自公开 `prices-history`，不是历史best ask或可成交盘口。每个分钟检查点取该时刻之前最近的原始历史价格，最多允许陈旧5分钟；必须全部位置有效。可能多个位置沿用同一原始价格。
 每10秒最多预取4个距离门槛20¢以内的档位，同一token至少间隔30秒请求，缓存有效期120秒。
 每次检查以当前时间重算窗口，排除窗口截止时刻，不复用以前“已通过”的结论。
 
-60/60仍表示分钟检查点的数据覆盖，不表示只检查60条价格。
-`historicalWindow` 同时检查 [评估时间−60分钟, 评估时间) 内全部原始历史点，
+历史覆盖按观察分钟数计算。
+`historicalWindow` 同时检查 [评估时间−城市观察窗口, 评估时间) 内全部原始历史点，
 包括两个检查点之间及最后一分钟的价格。任意点低于65¢都进入最低价与失败证据；
 窗口起点的有效前置报价仍保守参与判断。行情缺失不能因原始点扫描而视为覆盖完整。
 下单、前端和日志共用该窗口计算；正好65¢通过，评估时刻及未来点不进入历史窗口。
 
-从 `next/` 运行 `node --import tsx scripts/compare-weather-price-history.ts <YES-token-id> [Unix秒]` 可只读对照 CLOB 与 Data API v2 的 65¢ 判定。对照以分钟桶的最后一秒作为价格可用时间，单独列出可能包含结算价的精确点。实盘检查继续使用 CLOB 历史价。
+从 `next/` 运行 `node --import tsx scripts/compare-weather-price-history.ts <YES-token-id> [Unix秒]` 可只读对照 CLOB 与 Data API v2 的 65¢ 判定。对照以分钟桶的最后一秒作为价格可用时间，单独列出可能包含结算价的精确点。机械判断使用 Data API v2 的 60 秒桶。
 
 ## 信号记录
 
-五项条件及原盘口复查通过后，按城市日在 SQLite 表 `weather_entry_signals` 保存一条记录。重启后沿用已有记录。诊断事件 `signal_detected` 包含档位、买一、卖一及历史底价。worker 不提交 FAK 或 GTD，也不再轮询旧订单。历史订单仍可查阅。
+五项条件及原盘口复查通过后，按城市日在 SQLite 表 `weather_entry_signals` 保存一条记录。重启后沿用已有记录。诊断事件 `signal_detected` 包含档位、买一、卖一及历史底价。
+## 分级下单和切换
+
+[运行配置](../config/runtime.yaml) 的 `entryOrdersEnabled` 控制机械买入，对应 `WEATHER_ENTRY_ORDERS_ENABLED`。两端默认关闭。监控阶段已记录的信号不补单。旧 DSH 下单入口停用，保持 `dshOrdersEnabled: false`。先核对旧端进程已停单、未完成订单、持仓、钱包及两份账本，再只在一个执行端开启机械买入。不同主机不会自动共享 SQLite。NAS 密钥放在 worker 专用 trading.env。
+
+当地 08:00 前 FAK 预算 5 美元，08:00 起为 7 美元。A 级同时提交 5 或 7 份 GTD，改善买一或在买一排队，约 30 分钟到期。无合规被动价或 GTD 不足最小份数时只提交 FAK。B 级只提交 FAK。FAK 限价按最小报价单位对齐至严格低于 95¢。GTD 可能另行成交，B 级不保证实际支出正好减半。
+
+机械程序在项目 SQLite 中按城市日占位并保存订单，双单一次占位，每 30 秒对账。提交结果不明时保留占位，禁止自动重发。关闭新买入后仍对账并处理已过期的挂单。启动下单时若本机存在原 DSH 账本，会只读检查同日占位。旧账本仍由 DSH worker 对账。
 
 ## 日志与验收
 
 - `first_touch`：当前条件检查（保留旧事件名以兼容诊断）。
 - `pre_submit`：盘口复查结果，尤其是 `ask_above_cap`、`bid_at_or_below_60`、`spread_above_cap`。
-- `order_not_sent`：明确未发送，允许后续复查。
+- `mechanical_order_attempt`、`mechanical_order_result` 记录提交参数与返回状态，成交以对账为准。
 - `order_result_unknown` / `reconcile_manual_review`：禁止重复提交，先查订单。
 - `order_acknowledged` / `order_reconciled`：订单确认、成交核对。
 

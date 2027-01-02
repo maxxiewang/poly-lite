@@ -9,7 +9,7 @@ const scripts = {
   'sports-middle-live': 'sports-middle-live.ts',
 }
 const apps = names.map(name => {
-  const trading = name === 'weather-dsh' || name === 'weather-stop-loss'
+  const trading = name === 'weather-entry' || name === 'weather-dsh' || name === 'weather-stop-loss'
   return {
     name, cwd: __dirname, script: process.execPath, interpreter: 'none', exec_mode: 'fork', instances: 1,
     args: [

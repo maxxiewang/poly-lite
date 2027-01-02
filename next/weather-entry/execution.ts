@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import {
-  auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder,
+  auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder, warmPolymarketBuyExecution,
   reconcilePolymarketOrder,
 } from '../services/polymarket/fak-order-client'
 import { orderRecoveryEvidence, type OrderRecoveryAudit } from '../services/polymarket/order-recovery'
 import { getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from './markets'
 import { FLOOR, type Signal } from './strategy'
-import { HISTORY_WINDOW_MS } from './price-history'
+import { orderSize, submitMechanicalOrder, type Sizing } from './mechanical-orders'
 import type { OrderJournal } from './journal'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export type Logger = (event: string, fields?: Record<string, unknown>) => void
-type Settings = { maxSpendUsd: number; gtdShares?: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
+type Settings = { liveSizing?: Sizing; maxSpendUsd: number; gtdShares?: number; maxPrice: number; maxSpreadCents: number; journal: OrderJournal }
 type MarketCheckFailure = 'market_stream_changed' | 'stream_ask_missing' | 'stream_ask_above_cap' | 'stream_ask_below_threshold' | 'history_no_longer_qualified' | 'dsh_signal_inactive'
 
 const MAX_READ_MS = 1_750
@@ -31,7 +31,7 @@ const knownErrors = new Set([
   'price_history_http_error', 'invalid_price_history', 'conflicting_price_history', 'gamma_http_error', 'book_http_error', 'invalid_gamma_response', 'invalid_book_identity', 'invalid_bucket_identity',
   'invalid_bucket_set', 'missing_order_id', 'invalid_mode', 'submit_window_expired', 'execution_timeout', 'market_stream_changed',
   'stream_ask_missing', 'stream_ask_above_cap', 'stream_ask_below_threshold', 'history_no_longer_qualified',
-  'warm_queue_timeout', 'warm_execution_timeout', 'dsh_signal_inactive', 'dsh_book_stale',
+  'size_band_changed', 'warm_queue_timeout', 'warm_execution_timeout', 'dsh_signal_inactive', 'book_stale',
   'invalid_open_orders_token', 'open_orders_market_http_error', 'invalid_open_orders_market',
 ])
 const transportCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ERR_NETWORK',
@@ -95,9 +95,10 @@ export async function readWithRetry<T>(
 }
 
 export async function handleSignal(signal: Signal, settings: Settings,
-  checkMarket: (maxPrice: number, bookAt: number) => MarketCheckFailure | undefined, log: Logger) {
+  checkMarket: (maxPrice: number, bookAt: number) => MarketCheckFailure | undefined, log: Logger,
+  execution = { warm: warmPolymarketBuyExecution, submit: submitMechanicalOrder }) {
   const { market, bucket, ask } = signal
-  const { maxSpendUsd } = settings
+  const { liveSizing } = settings
   const signalId = signal.dsh ? `weather-dsh:${market.key}:${signal.dsh.runId}` : `weather-floor65:${market.key}`
   const context = { attemptId: signal.attemptId ?? randomUUID(), signalId, cityId: market.city.id, city: market.city.nameCn, day: market.day, slug: market.slug,
     token: bucket?.token, bucket: bucket?.label, conditionId: bucket?.conditionId }
@@ -105,12 +106,14 @@ export async function handleSignal(signal: Signal, settings: Settings,
   event('first_touch', { triggerAt: new Date(signal.at).toISOString(), threshold: market.city.threshold,
     previousAsk: signal.previousAsk, triggerAsk: ask, historySamples: signal.dsh ? undefined : signal.samples, historyMinimum: signal.dsh ? undefined : signal.minimum,
     historySource: signal.dsh ? undefined : 'prices-history', dsh: signal.dsh, recovery: signal.recovery, historyAt: signal.historyAt,
-    historyWindowStartAt: signal.historyAt === undefined ? undefined : signal.historyAt - HISTORY_WINDOW_MS,
+    historyWindowStartAt: signal.historyAt === undefined ? undefined : signal.historyAt - market.city.minutes * 60_000,
     historyFloor: signal.dsh ? undefined : FLOOR, historyFloorEvidence: signal.historyFloorEvidence,
     historyFetchedAt: signal.historyFetchedAt, newestHistoryAt: signal.newestHistoryAt,
     openingVerified: signal.openingVerified, reason: signal.reason })
   if (!bucket || (ask === undefined && !signal.recovery) || signal.reason !== 'qualified') return
   if (!isLocalMarketDay(market)) { event('pre_submit', {reason:'not_local_today'}); return }
+  if (signal.dsh || (liveSizing && (settings.maxPrice > .95 || signal.samples !== market.city.minutes ||
+      signal.minimum === null || signal.minimum < FLOOR || settings.journal.hasClaim(market.key)))) return
   const retryMaxPrice = signal.recovery?.maxPrice
   const comparisonMaxPrice = settings.maxPrice
   let stage = 'market_refresh'
@@ -127,6 +130,11 @@ export async function handleSignal(signal: Signal, settings: Settings,
     const events = await read('gamma', timeout => getEvents([market.slug], timeout))
     const latest = events.length === 1 && parseMarket(market, events[0])
     marketReadMs = Date.now() - marketReadStart
+    if (liveSizing) {
+      if (!bucket.signingVersion || !bucket.conditionId) throw new Error('missing_market_identity')
+      stage = 'execution_warm'
+      await execution.warm({ conditionId: bucket.conditionId }, WARM_TIMEOUT_MS)
+    }
     for (let refreshed = false; ; refreshed = true) {
       stage = 'final_book_read'
       const bookReadStart = Date.now()
@@ -134,6 +142,8 @@ export async function handleSignal(signal: Signal, settings: Settings,
       marketReadMs += Date.now() - bookReadStart
       stage = 'pre_submit'
       const checkedAt = Date.now()
+      const size = liveSizing && orderSize(market.city, liveSizing, checkedAt)
+      const maxSpendUsd = size?.amount ?? settings.maxSpendUsd
       const bookAgeMs = checkedAt - book.at
       const aboveCap = book.best && book.best.price >= comparisonMaxPrice
       const maxPrice = Number(((Math.ceil(comparisonMaxPrice / book.tick - 1e-9) - 1) * book.tick).toFixed(8))
@@ -145,12 +155,13 @@ export async function handleSignal(signal: Signal, settings: Settings,
         : book.best.price < market.city.threshold ? 'recovery_ask_below_threshold'
         : book.bestBid === null ? 'bid_missing'
         : book.bestBid <= .60 ? 'bid_at_or_below_60'
-        : signal.dsh && bookAgeMs > 15_000 ? 'dsh_book_stale'
+        : bookAgeMs > 15_000 ? 'book_stale'
         : spreadCents! < 0 ? 'crossed_book'
         : spreadCents! > settings.maxSpreadCents + 1e-9 ? 'spread_above_cap'
         : aboveCap ? 'ask_above_cap'
         : !Number.isFinite(book.minSize) || book.minSize <= 0 || !Number.isFinite(book.tick) || book.tick <= 0 ? 'market_constraints_missing'
         : Math.abs(maxPrice / book.tick - Math.round(maxPrice / book.tick)) > 1e-7 ? 'invalid_price_tick'
+        : maxPrice <= 0 || maxPrice >= comparisonMaxPrice || book.best.price > maxPrice ? 'invalid_price_tick'
         : maxSpendUsd / maxPrice < book.minSize ? 'budget_below_minimum_size'
         : 'ready'
       event('pre_submit', { reason: decision, readRetries, marketReadMs, signalAgeMs: Date.now() - signal.at, bestAsk: book.best?.price, bestAskShares: book.best?.size,
@@ -165,7 +176,9 @@ export async function handleSignal(signal: Signal, settings: Settings,
       const guard = () => {
         if (!isLocalMarketDay(market)) throw new Error('not_local_today')
         if (Date.now() >= deadlineMs) throw new Error('submit_window_expired')
-        if (signal.dsh && Date.now() - book.at > 15_000) throw new Error('dsh_book_stale')
+        if (Date.now() - book.at > 15_000) throw new Error('book_stale')
+        if (size && liveSizing && size.early !== orderSize(market.city, liveSizing, Date.now()).early)
+          throw new Error('size_band_changed')
         const failure = checkMarket(maxPrice, book.at)
         if (failure) throw new Error(failure)
       }
@@ -179,11 +192,28 @@ export async function handleSignal(signal: Signal, settings: Settings,
       const fields = { ...context, at: new Date(checkedAt).toISOString(), bestAsk: book.best?.price,
         bestBid: book.bestBid, spreadCents, threshold: market.city.threshold, historyMinimum: signal.minimum,
         historySamples: signal.samples }
-      if (settings.journal.recordSignal(market.key, fields)) event('signal_detected', fields)
+      if (!settings.journal.recordSignal(market.key, fields)) return
+      event('signal_detected', fields)
+      if (!size || !bucket.signingVersion || book.bestBid === null || !book.best) return
+      const passive = weatherEntryGtdPrice(book.bestBid, book.best.price, book.tick, maxPrice) ?? book.bestBid
+      const gtd = size.shares >= book.minSize && passive > 0 && passive < book.best.price && passive <= maxPrice
+        ? { price: passive, shares: size.shares, expiresAt: Math.floor(Date.now() / 1000) + 1800 } : undefined
+      stage = 'submit'
+      event('mechanical_order_attempt', { tier: market.city.tier, amount: size.amount, maxPrice, gtd })
+      const outcome = await execution.submit({
+        journal: settings.journal, key: market.key, signalId, tokenId: bucket.token,
+        signingVersion: bucket.signingVersion, amount: size.amount, maxPrice, gtd,
+        guard: { conditionId: bucket.conditionId, deadlineMs, beforeSubmit: guard },
+      })
+      event('mechanical_order_result', { reason: outcome })
       return
     }
   } catch (error) {
-    const retryable = isTransientRequestError(error)
+    const retryable = stage !== 'submit' && isTransientRequestError(error)
+    if (stage === 'submit') {
+      event('mechanical_order_result', { reason: 'check_order_status', ...errorFields(error) })
+      return
+    }
     event('execution_skipped', { stage, ...errorFields(error), retryablePreSubmit: retryable,
       retryNotBefore: retryable ? Date.now() + (retryAfterMs(error) ?? 0) : undefined })
   }

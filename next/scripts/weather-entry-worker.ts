@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import Database from 'better-sqlite3'
 import { DiagnosticLog, DiagnosticChanges } from '../weather-entry/diagnostic-log'
 import { getDatabasePath } from '../database/db'
 import { execFileSync } from 'node:child_process'
@@ -12,7 +15,7 @@ import { randomUUID } from 'node:crypto'
 import { readWeatherEntryConfig } from '../weather-entry/config'
 import { candidates, getAsk, getEvents, parseMarket, sameBuckets, isLocalMarketDay } from '../weather-entry/markets'
 import { cities, FLOOR, MarketWatch } from '../weather-entry/strategy'
-import { errorFields, handleSignal } from '../weather-entry/execution'
+import { errorFields, handleSignal, reconcile } from '../weather-entry/execution'
 import { OrderJournal } from '../weather-entry/journal'
 import type { DecisionProgress, WorkerStatus } from '../weather-entry/status-types'
 
@@ -28,7 +31,7 @@ const log = (event: string, fields: Record<string, unknown> = {}) => {
 }
 
 async function main() {
-  const { maxSpendUsd, maxPrice, maxSpreadCents, invalid } = readWeatherEntryConfig()
+  const { maxSpendUsd, maxPrice, maxSpreadCents, invalid, sizing, ordersEnabled } = readWeatherEntryConfig()
   if (invalid.length) {
     log('invalid_config', { invalid })
     process.exitCode = 1
@@ -37,7 +40,12 @@ async function main() {
   const liveJournal = new OrderJournal()
   diagnostic = new DiagnosticLog(getDatabasePath())
   const diagnosticChanges = new DiagnosticChanges()
-  const settings = { journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
+  const legacyPath = resolve(process.env.WEATHER_DSH_DIR || '../output/weather/dsh', 'entry-orders.sqlite')
+  const legacy = ordersEnabled && existsSync(legacyPath)
+    ? new Database(legacyPath, { readonly: true, fileMustExist: true }) : undefined
+  const priorClaim = legacy?.prepare('SELECT 1 FROM weather_entry_claims WHERE key = ?')
+  const hasClaim = (key: string) => liveJournal.hasClaim(key) || Boolean(priorClaim?.get(key))
+  const settings = { liveSizing: ordersEnabled ? sizing : undefined, journal: liveJournal, maxSpendUsd, maxPrice, maxSpreadCents }
   const watches = new Map<string, MarketWatch>()
   const assetWatches = new Map<string, MarketWatch>()
   const subscribed = new Set<string>()
@@ -94,7 +102,7 @@ async function main() {
         const ask = watch.currentAsk(bucket.token, now)
         return ask === null ? [] : [{ label: bucket.label, ask }]
       }).sort((a, b) => b.ask - a.ask)
-      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now, FLOOR))
+      const bucketProgress = watch.progress(now, (token, at) => history.window(token, at, now, FLOOR, watch.market.city.minutes * 60_000))
         .map((bucket, index) => ({...bucket, bookCheck: bookChecks.get(watch.market.buckets[index].token)}))
       return { key: watch.market.key, cityId: watch.market.city.id, day: watch.market.day,
         slug: watch.market.slug, threshold: watch.market.city.threshold, accepting: watch.market.accepting,
@@ -104,7 +112,7 @@ async function main() {
         leadingBucket: quotes[0]?.label ?? null, leadingAsk: quotes[0]?.ask ?? null }
     })
     liveJournal.writeStatus({ runId, codeVersion:buildVersion, diagnostics:diagnostic?.stats(), phase, historySource: 'prices-history', connected: phase !== 'stopped' && socket?.readyState === WebSocket.OPEN,
-      entrySignalSource: 'mechanical',
+      entrySignalSource: 'mechanical', ordersEnabled,
       lastMessageAt: lastActualMessage, lastDiscoveryAt: lastRefresh,
       subscribedAssets: subscribed.size, inFlight: inFlight.size, maxPrice, maxSpreadCents, maxSpendUsd, markets })
   }
@@ -177,7 +185,7 @@ async function main() {
                   outcomes.set(target.key, 'signal_detected')
                   decisions.set(target.key, {event: 'signal_detected', reason: null, at: recorded.at, bucket: recorded.bucket})
                 }
-                watch.consumed = Boolean(recorded) || liveJournal.hasClaim(target.key) || liveJournal.isEnded(target.key)
+                watch.consumed = Boolean(recorded) || hasClaim(target.key) || liveJournal.isEnded(target.key)
                 watches.set(target.key, watch)
                 log('market_discovered', { cityId: target.city.id, day: target.day, slug: target.slug,
                   buckets: market.buckets.length, preopen: market.preopen, accepting: market.accepting })
@@ -313,7 +321,7 @@ async function main() {
       await Promise.all(Array.from(watches.values()).map(async watch => {
         if (!watch.market.accepting || watch.consumed) return
         const now = Date.now()
-        const candidate = displayCandidate(watch.progress(now, (token, at) => history.window(token, at, now)), watch.market.city.threshold, now)
+        const candidate = displayCandidate(watch.progress(now, (token, at) => history.window(token, at, now, FLOOR, watch.market.city.minutes * 60_000)), watch.market.city.threshold, now)
         const bucket = watch.market.buckets.find(b => b.label === candidate?.label)
         if (!bucket) return
         const revision = watch.tokenRevision(bucket.token)
@@ -332,7 +340,7 @@ async function main() {
     const market = watch.market, key = market.key, now = Date.now()
     const blocked = stopping ? 'worker_stopping' : watches.get(key) !== watch ? 'watch_replaced'
       : socket?.readyState !== WebSocket.OPEN ? 'socket_disconnected' : inFlight.has(key) ? 'execution_in_flight'
-      : watch.consumed ? 'watch_consumed' : liveJournal.hasClaim(key) ? 'existing_order_claim'
+      : watch.consumed ? 'watch_consumed' : hasClaim(key) ? 'existing_order_claim'
       : liveJournal.isEnded(key) ? 'city_day_ended' : now < (requestBackoff.get(key) ?? 0) ? 'request_backoff' : undefined
     if (blocked) {
       try {
@@ -343,17 +351,17 @@ async function main() {
       } catch {}
       return
     }
-    const signal = currentEntrySignal(watch, now, settings.maxPrice, (token, at) => history.window(token, at, now))
+    const signal = currentEntrySignal(watch, now, settings.maxPrice, (token, at) => history.window(token, at, now, FLOOR, watch.market.city.minutes * 60_000))
     if (!signal?.bucket) {
       try {
         const checks = watch.market.buckets.map(bucket => {
           const ask = watch.currentAsk(bucket.token, now)
           const window = ask !== null && ask >= market.city.threshold && ask < settings.maxPrice
-            ? history.window(bucket.token, now, now, FLOOR) : undefined
+            ? history.window(bucket.token, now, now, FLOOR, market.city.minutes * 60_000) : undefined
           const reason = ask === null ? 'quote_missing_or_stale' : ask < market.city.threshold ? 'ask_below_threshold'
-            : ask >= settings.maxPrice ? 'ask_at_or_above_cap' : window?.samples !== 60 ? 'history_incomplete'
+            : ask >= settings.maxPrice ? 'ask_at_or_above_cap' : window?.samples !== market.city.minutes ? 'history_incomplete'
             : window.minimum === null || window.minimum < FLOOR ? 'history_below_floor' : 'eligible'
-          return {token:bucket.token,bucket:bucket.label,ask,reason,historySamples:window?.samples,historyMinimum:window?.minimum,
+          return {token:bucket.token,bucket:bucket.label,ask,reason,minutes:market.city.minutes,historySamples:window?.samples,historyMinimum:window?.minimum,
             historyFetchedAt:window?.fetchedAt,latestBelowFloor:window?.floorEvidence?.below.at(-1)}
         })
         const reason = !market.accepting ? 'market_not_accepting' : !isLocalMarketDay(market, now) ? 'not_local_today'
@@ -371,9 +379,23 @@ async function main() {
     const bucket = signal.bucket, revision = watch.revision, tokenRevision = watch.tokenRevision(bucket.token)
     inFlight.add(key)
     try {
+      // Refresh a stale minute boundary before committing real money. An API
+      // failure leaves the day unclaimed and the next evaluation can retry.
+      if (ordersEnabled && !history.coversMinute(bucket.token, now)) {
+        try { await history.refresh(bucket.token) }
+        catch (error) {
+          logDecision('execution_skipped', { cityDay: key, stage: 'history_refresh', ...errorFields(error), retryablePreSubmit: true })
+          return
+        }
+        const at = Date.now()
+        const fresh = currentEntrySignal(watch, at, settings.maxPrice,
+          (token, time) => history.window(token, time, at, FLOOR, market.city.minutes * 60_000))
+        if (!fresh || fresh.bucket?.token !== bucket.token) return
+        Object.assign(signal, fresh)
+      }
       await handleSignal(signal, settings, (cap) => {
         const continuityReason = entryContinuityReason(watch, market, bucket.token, revision, tokenRevision, {
-          stopping, ended: liveJournal.isEnded(key), current: watches.get(key) === watch,
+          stopping, ended: liveJournal.isEnded(key) || Boolean(priorClaim?.get(key)), current: watches.get(key) === watch,
           connected: socket?.readyState === WebSocket.OPEN,
         })
         if (continuityReason) {
@@ -385,8 +407,10 @@ async function main() {
         if (ask === null) return 'stream_ask_missing'
         if (ask < market.city.threshold) return 'stream_ask_below_threshold'
         if (ask > cap) return 'stream_ask_above_cap'
-        const window = history.window(bucket.token, Date.now())
-        if (window.samples !== 60 || window.minimum === null || window.minimum < FLOOR) return 'history_no_longer_qualified'
+        const at = Date.now()
+        if (ordersEnabled && !history.coversMinute(bucket.token, at)) return 'history_no_longer_qualified'
+        const window = history.window(bucket.token, at, at, FLOOR, market.city.minutes * 60_000)
+        if (window.samples !== market.city.minutes || window.minimum === null || window.minimum < FLOOR) return 'history_no_longer_qualified'
       }, logDecision)
     } finally { inFlight.delete(key) }
   }
@@ -549,7 +573,16 @@ async function main() {
     })
   }
 
+  let reconciling = false
+  async function reconcileOrders() {
+    if (stopping || reconciling) return
+    reconciling = true
+    try { await reconcile(liveJournal, log, inFlight) }
+    catch (error) { log('reconcile_failed', errorFields(error)) }
+    finally { reconciling = false }
+  }
   const timers = [
+    setInterval(() => void reconcileOrders(), 30_000),
     setInterval(() => void refreshTerminalMarkets().catch(error => log('terminal_check_failed', errorFields(error))), 30_000),
     setInterval(() => void refreshDisplayBooks().catch(error => log('display_book_failed', errorFields(error))), 15_000),
     setInterval(() => { for (const watch of Array.from(watches.values())) launchRecovery(watch) }, 5_000),
@@ -591,8 +624,9 @@ async function main() {
   process.once('SIGINT', () => stop('SIGINT'))
   process.once('SIGTERM', () => stop('SIGTERM'))
   try { publish('starting') } catch { log('status_write_failed') }
-  log('worker_started', { cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
+  log('worker_started', { ordersEnabled, sizing, cityIds: cities.map(city => city.id), maxSpendUsd, maxPrice, maxSpreadCents, historySource: 'prices-history',
     nodeVersion: process.version, codeVersion: buildVersion, diagnosticRetentionDays:30 })
+  void reconcileOrders()
   connect()
   await refresh()
 }
