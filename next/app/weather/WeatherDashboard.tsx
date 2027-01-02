@@ -162,7 +162,7 @@ function CityCard({ card, now, nwpOverview, nwpLoadFailed, entryData, entryUnava
 
 export default function WeatherDashboard({ mobile = false }: { mobile?: boolean }) {
   const [expanded, setExpanded] = useState(false)
-  const cityList = expanded ? weatherCities : defaultWeatherCities
+  const cityList = expanded ? weatherCities : entryCities
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -277,7 +277,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
     refreshInFlightRef.current = controller
     setLoading(true)
     try {
-      const response = await fetch(`/api/weather-dashboard?scope=${expanded ? 'market' : 'default'}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal })
+      const response = await fetch(`/api/weather-dashboard?scope=${expanded ? 'market' : 'entry'}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal })
       const payload = await response.json() as DashboardResponse
       if (!response.ok || !payload.success) throw new Error('天气数据加载失败')
       if (controller.signal.aborted) return
@@ -326,7 +326,7 @@ export default function WeatherDashboard({ mobile = false }: { mobile?: boolean 
 
   // Rank cards by score within each region; keep the configured order for ties.
   const cards = useMemo(() => (data?.cards ?? []).map((card) => ({ ...card, taf: tafFallbacks[card.city.id] ?? card.taf })).sort((left, right) => (right.city.experience.score ?? -1) - (left.city.experience.score ?? -1) || left.city.displayOrder - right.city.displayOrder), [data, tafFallbacks])
-  const visibleCards = useMemo(() => cards.filter((card) => expanded ? matchesScoreFilter(card.city.experience.score, scoreFilter) : defaultWeatherCities.some(city => city.id === card.city.id)), [cards, scoreFilter, expanded])
+  const visibleCards = useMemo(() => cards.filter((card) => expanded ? matchesScoreFilter(card.city.experience.score, scoreFilter) : entryCities.some(city => city.id === card.city.id)), [cards, scoreFilter, expanded])
   const marketCount = visibleCards.reduce((total, card) => total + card.markets.length, 0)
   const metarCount = visibleCards.reduce((total, card) => total + card.metarRows.length, 0)
   const errorCount = visibleCards.reduce((total, card) => total + (card.errors.length ? 1 : 0), 0)
