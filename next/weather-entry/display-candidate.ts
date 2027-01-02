@@ -1,5 +1,6 @@
 import type { BucketProgress, WatchedCityDay, WorkerStatus } from './status-types'
 import { FLOOR } from './strategy'
+import { entryConditions } from './condition-status'
 
 const LAST_SEEN_MAX_AGE_MS = 10 * 60_000
 
@@ -57,8 +58,10 @@ export function marketWatchLight(market: WatchedCityDay | null, status: WorkerSt
     (decision.event === 'execution_skipped' || (decision.event === 'pre_submit' && decision.reason !== 'ready'))) {
     return { color: 'yellow', label: decision.reason === 'bid_at_or_below_60' ? '等待买一恢复' : decision.reason === 'spread_above_cap' ? '等待价差收窄' : decision.reason === 'ask_above_cap' ? '等待价格回落' : '等待条件复查' }
   }
-  if (candidate.reason === 'awaiting_cross' || candidate.reason === 'waiting_history_floor') {
-    return { color: 'green', label: candidate.ask < market.threshold ? '接近入场' : '待入场复查' }
-  }
-  return { color: 'green', label: '等待条件复查' }
+  if (candidate.ask < market.threshold) return { color: 'yellow', label: '卖一未达门槛' }
+  const checks = entryConditions(candidate, market.threshold, status.maxPrice, status.maxSpreadCents, Date.now())
+  if (checks[3].state === 'fail') return { color: 'yellow', label: '等待买一恢复' }
+  if (checks[4].state === 'fail') return { color: 'yellow', label: '价差不合格' }
+  if (checks.some(check => check.state !== 'pass')) return { color: 'yellow', label: '等待条件复查' }
+  return { color: 'green', label: '五项通过，待复查' }
 }

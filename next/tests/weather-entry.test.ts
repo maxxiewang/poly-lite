@@ -667,9 +667,17 @@ test('watch lights distinguish current opportunities, blocked or uncertain state
   const watched: WatchedCityDay = { key: market.key, cityId: 49, day: market.day, slug: market.slug, threshold: .90,
     accepting: true, openingVerified: true, outcome: null, bucketCount: 11, quotedCount: 11,
     leadingBucket: closest.label, leadingAsk: closest.ask, closest }
-  assert.deepEqual(marketWatchLight(watched, status, false), { color: 'green', label: '接近入场' })
+  assert.deepEqual(marketWatchLight(watched, status, false), { color: 'yellow', label: '卖一未达门槛' })
   assert.equal(marketWatchLight({ ...watched, closest: null }, status, false).color, 'gray')
-  assert.equal(marketWatchLight({ ...watched, closest: { ...closest, reason: 'above_threshold', ask: .93 } }, status, false).color, 'green')
+  const above = { ...closest, reason: 'above_threshold' as const, ask: .93 }
+  assert.equal(marketWatchLight({ ...watched, closest: above }, status, false).color, 'yellow')
+  const check = (bid: number, age = 0) => marketWatchLight({ ...watched, closest: {
+    ...above, historyFetchedAt: Date.now(), bookCheck: { bid, ask: .93, fetchedAt: Date.now() - age },
+  } }, { ...status, maxSpreadCents: 30 }, false)
+  assert.equal(check(.8).color, 'green')
+  assert.equal(check(.6).label, '等待买一恢复')
+  assert.equal(check(.61).label, '价差不合格')
+  assert.equal(check(.8, 31000).color, 'yellow')
   assert.equal(marketWatchLight({ ...watched, closest: { ...closest, minimum: .64 } }, status, false).color, 'yellow')
   assert.equal(marketWatchLight({ ...watched, closest: { ...closest, ask: null } }, status, false).color, 'yellow')
   assert.equal(marketWatchLight(watched, status, true).color, 'yellow')

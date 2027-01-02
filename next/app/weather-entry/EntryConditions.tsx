@@ -12,7 +12,7 @@ export function MechanicalSignalEvidence({ signal, timezone }: { signal: Mechani
   const localTime = new Date(signal.at).toLocaleString('zh-CN', { timeZone: timezone, hour12: false })
   return <div className="mt-1 whitespace-normal text-xs leading-5">
     <div className="font-medium text-teal-700 dark:text-teal-400">
-      {signal.source === 'signal' ? '原五条规则已触发' : '原五条规则复查通过（旧日志）'} · {signal.bucket}
+      {signal.source === 'signal' ? '已记录机械信号' : '五条条件复查通过（旧日志）'} · {signal.bucket}
     </div>
     <div className="text-muted-foreground"><time dateTime={signal.at} title={timezone}>{localTime}</time>（城市当地）</div>
     <div className="flex flex-wrap gap-x-2 text-muted-foreground">
@@ -35,7 +35,7 @@ export function currentConditions(market: WatchedCityDay | null, status: WorkerS
 export function CompactConditionMarks({ conditions }: { conditions: EntryCondition[] }) {
   const labels = ['门槛', '历史', '上限', '买一', '价差']
   return <div className="flex gap-x-2 whitespace-nowrap text-xs" aria-label="五条入场条件">
-    {conditions.map((condition, index) => <span key={condition.name} className={colors[condition.state]} title={condition.detail}>
+    {conditions.map((condition, index) => <span key={condition.name} className={colors[condition.state]} title={condition.rule + ' · ' + condition.detail}>
       <span aria-hidden="true">{marks[condition.state]} </span>{labels[index]}<span className="sr-only">：{words[condition.state]}</span>
     </span>)}
   </div>

@@ -3,6 +3,8 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+const usePanelLayout = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 /** Portal keeps details outside table flow and overflow containers. */
 export function HoverDetails({label,children,className=''}:{label:string;children:ReactNode;className?:string}) {
   const [open,setOpen]=useState(false)
@@ -14,7 +16,7 @@ export function HoverDetails({label,children,className=''}:{label:string;childre
   const show=()=>{cancel();setOpen(true)}
   const leave=()=>{cancel();timer.current=setTimeout(()=>setOpen(false),180)}
   useEffect(()=>()=>clearTimeout(timer.current),[])
-  useLayoutEffect(()=>{
+  usePanelLayout(()=>{
     if(!open){setPosition(null);return}
     const place=()=>{
       if(!trigger.current||!panel.current)return

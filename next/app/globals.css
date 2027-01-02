@@ -392,34 +392,6 @@ nav[data-weather-terminal] .pc-nav-links [aria-current="page"] {
   --no-bar: color-mix(in srgb, var(--no-fill) 55%, rgb(var(--surface)));
 }
 
-[data-weather-terminal="market"] .analysis-heading > svg {
-  display: none;
-}
-
-[data-weather-terminal="market"] .analysis-dot {
-  /* Visually hidden; keep the status label available to assistive technology. */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-
-[data-weather-terminal="market"] .analysis-title {
-  color: rgb(var(--foreground));
-}
-
-[data-weather-terminal="market"] [data-health="pending"] .analysis-title {
-  color: rgb(var(--muted-foreground));
-}
-
-[data-weather-terminal="market"] [data-health="error"] .analysis-title {
-  color: #b42337;
-}
-
-.dark [data-weather-terminal="market"] [data-health="error"] .analysis-title {
-  color: #ff929d;
-}
-
 .mobile-shell[data-weather-terminal="market"] {
   --terminal-nav-height: 0px;
 }
